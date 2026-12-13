@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DatePicker
@@ -332,7 +333,8 @@ private fun Pille(text: String, onClick: () -> Unit, betont: Boolean = false) {
         shape = MaterialTheme.shapes.medium,
         color = if (betont) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = if (betont) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.heightIn(min = 48.dp),
+        // Uhrzeiten gleich breit, damit Beginn und Ende sauber untereinander stehen
+        modifier = Modifier.heightIn(min = 48.dp).then(if (betont) Modifier.widthIn(min = 84.dp) else Modifier),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp)) {
             Text(text, style = MaterialTheme.typography.titleMedium)
