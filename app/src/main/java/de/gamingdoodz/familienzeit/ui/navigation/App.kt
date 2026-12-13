@@ -27,6 +27,10 @@ import androidx.compose.ui.Modifier
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.ui.daten.DatenBildschirm
+import de.gamingdoodz.familienzeit.ui.daten.ImportBildschirm
+import de.gamingdoodz.familienzeit.ui.daten.ImportQuelle
+import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
 import de.gamingdoodz.familienzeit.ui.einstellungen.ErlaubnisEinmalAnfragen
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
@@ -99,6 +103,18 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         } else {
             zeigeWillkommen(Schritt.BEITRETEN)
         }
+    }
+    // Termine übernehmen: woher (Handy oder Datei). Eine mit FamilienZeit geöffnete .ics-Datei startet gleich.
+    var importQuelle by remember { mutableStateOf<ImportQuelle?>(null) }
+    val oeffneImport = { q: ImportQuelle ->
+        importQuelle = q
+        navigator.geheZu(Ziel.IMPORT)
+    }
+    LaunchedEffect(Uebergabe.datei) {
+        val uri = Uebergabe.datei ?: return@LaunchedEffect
+        Uebergabe.datei = null
+        if (navigator.aktuell == Ziel.IMPORT) navigator.zurueck()
+        oeffneImport(ImportQuelle.Datei(uri))
     }
     if (schonInFamilie) {
         SchonInFamilie(konto.familienName) { schonInFamilie = false }
@@ -182,6 +198,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 vorlagen = kalender.daten.vorlagen.size,
                 onVorlagen = { navigator.geheZu(Ziel.VORLAGEN) },
                 onKinder = { navigator.geheZu(Ziel.KINDER) },
+                onDaten = { navigator.geheZu(Ziel.DATEN) },
             )
             Ziel.VORLAGEN -> VorlagenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onBearbeiten = { id ->
                 vorlageId = id
@@ -189,6 +206,15 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             })
             Ziel.VORLAGE -> VorlageBearbeitenBildschirm(kalender, vorlageId, onZurueck = navigator::zurueck)
             Ziel.PAPIERKORB -> PapierkorbBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+            Ziel.DATEN -> DatenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onImport = oeffneImport)
+            Ziel.IMPORT -> {
+                val q = importQuelle
+                if (q == null) {
+                    LaunchedEffect(Unit) { navigator.zurueck() }
+                } else {
+                    ImportBildschirm(kalender, konto.darfSchreiben, q, onFertig = navigator::zurueck)
+                }
+            }
             Ziel.WILLKOMMEN -> WillkommenBildschirm(
                 konto,
                 start = willkommenStart,

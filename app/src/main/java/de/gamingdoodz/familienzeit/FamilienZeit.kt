@@ -4,6 +4,7 @@ import android.app.Application
 import de.gamingdoodz.familienzeit.benachrichtigung.Benachrichtigungen
 import de.gamingdoodz.familienzeit.daten.Feriendienst
 import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.Sicherung
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import kotlinx.coroutines.CoroutineScope
@@ -24,4 +25,6 @@ class FamilienZeit : Application() {
             feriendienst.start(it)
         }
     }
+    /** Tägliche Sicherung auf dem Handy und Wiederherstellen. */
+    val sicherung: Sicherung by lazy { Sicherung(this, konto, kalender) }
 }
