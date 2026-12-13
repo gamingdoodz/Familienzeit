@@ -59,6 +59,6 @@ object Beispieldaten {
         t("Dienstreise", heute.minusDays(3), ende = heute.minusDays(2), wer = arrayOf("papa"))
         t("Laternenumzug", heute.minusDays(1), "17:00", "18:30", "lena", "mama")
 
-        return Kalenderdaten(personen, termine)
+        return Kalenderdaten(personen, termine, beispiel = true)
     }
 }

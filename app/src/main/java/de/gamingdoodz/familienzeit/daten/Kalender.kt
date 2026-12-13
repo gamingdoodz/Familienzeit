@@ -1,0 +1,261 @@
+package de.gamingdoodz.familienzeit.daten
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.konto.ServerFehler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.security.SecureRandom
+import java.time.Instant
+import java.time.LocalDate
+
+enum class AbgleichZustand {
+    /** Alles abgeglichen (oder noch keine Familie). */
+    AKTUELL,
+    LAEUFT,
+    /** Kein Internet: Änderungen warten auf dem Handy. */
+    OFFLINE,
+    /** Server antwortet gerade nicht richtig: später noch mal. */
+    STOERUNG,
+}
+
+/**
+ * Der Kalender der Familie: lokale Datenbank, aktueller Stand für die Ansichten und Abgleich.
+ *
+ * Alles wird zuerst auf dem Handy gespeichert und sofort angezeigt (geht auch offline).
+ * Danach wird sparsam abgeglichen:
+ * - nach einer eigenen Änderung (kurz gesammelt, dann ein Aufruf),
+ * - beim Öffnen der App (höchstens einmal pro Minute),
+ * - solange die App offen ist alle 5 Minuten, bei "sparsam" alle 15, bei "pause" alle 30 nur Senden,
+ * - fehlt das Internet, übernimmt Android später im Hintergrund ([AbgleichArbeit]).
+ */
+class Kalender(private val context: Context, private val konto: Konto, private val scope: CoroutineScope) {
+    private val db = Datenbank(context)
+    private val abgleich = Abgleich(konto, db)
+    private val speicher = context.getSharedPreferences("kalender", Context.MODE_PRIVATE)
+    private val sperre = Mutex()
+
+    var daten by mutableStateOf(Kalenderdaten.LEER)
+        private set
+    var zustand by mutableStateOf(AbgleichZustand.AKTUELL)
+        private set
+    /** Anzahl eigener Änderungen, die noch zum Server müssen. */
+    var wartend by mutableStateOf(0)
+        private set
+    /** Letzter erfolgreicher Abgleich. */
+    var zuletzt by mutableStateOf(speicher.getLong(ZULETZT, 0L).takeIf { it > 0 }?.let(Instant::ofEpochMilli))
+        private set
+    /** Hinweis, wenn der Server eine Änderung abgelehnt hat. */
+    var hinweis by mutableStateOf<String?>(null)
+    /** Hinweisleiste "Beispielfamilie" zeigen (für die Bilder im Workflow ausgeschaltet). */
+    var beispielHinweis by mutableStateOf(true)
+    var lage by mutableStateOf(Lage.FREI)
+        private set
+
+    private var vordergrund: Job? = null
+    private var gleich: Job? = null
+    private var letzterAbruf = 0L
+
+    init {
+        scope.launch {
+            neuLaden()
+            // Familie gewechselt, verlassen oder entfernt: lokale Daten passend machen und abgleichen
+            snapshotFlow { konto.familieId }.collect { fam -> familieGeaendert(fam) }
+        }
+    }
+
+    // ---------------- Lesen ----------------
+
+    /** Termin mit allen Feldern (auch im Papierkorb). */
+    fun termin(id: String): Termin? = daten.termin(id)
+
+    // ---------------- Schreiben (für Termin anlegen, Personen, Papierkorb) ----------------
+
+    /** Termin anlegen oder ändern. Neue Termine bekommen eine id, wenn [Termin.id] leer ist. */
+    suspend fun terminSpeichern(t: Termin): Termin = schreiben {
+        val neu = if (t.id.isBlank()) t.copy(id = neueId()) else t
+        speichern(Abgleich.TERMINE, neu.id, Umwandlung.felder(neu))
+        neu
+    }
+
+    /** In den Papierkorb (30 Tage, Rückgängig möglich). */
+    suspend fun inPapierkorb(id: String) = schreiben {
+        db.lokalAendern(Abgleich.TERMINE, id, JSONObject().put("deleted_at", Umwandlung.text(Instant.now())))
+    }
+
+    suspend fun ausPapierkorb(id: String) = schreiben {
+        db.lokalAendern(Abgleich.TERMINE, id, JSONObject().put("deleted_at", ""))
+    }
+
+    suspend fun endgueltigLoeschen(id: String) = schreiben { db.lokalLoeschen(Abgleich.TERMINE, id) }
+
+    suspend fun personSpeichern(p: Person): Person = schreiben {
+        val neu = if (p.id.isBlank()) p.copy(id = neueId()) else p
+        speichern(Abgleich.PERSONEN, neu.id, Umwandlung.felder(neu))
+        neu
+    }
+
+    suspend fun personLoeschen(id: String) = schreiben { db.lokalLoeschen(Abgleich.PERSONEN, id) }
+
+    /** Nur geänderte Felder vormerken, damit gleichzeitige Änderungen an anderen Feldern erhalten bleiben. */
+    private fun speichern(coll: String, id: String, felder: JSONObject) {
+        val alt = db.eintrag(coll, id)
+        if (alt == null) {
+            db.lokalAnlegen(coll, id, felder)
+            return
+        }
+        val geaendert = JSONObject()
+        for (k in felder.keys()) {
+            if (alt.opt(k)?.toString().orEmpty() != felder.opt(k)?.toString().orEmpty()) geaendert.put(k, felder.get(k))
+        }
+        if (geaendert.length() > 0) db.lokalAendern(coll, id, geaendert)
+    }
+
+    private suspend fun <T> schreiben(block: () -> T): T {
+        if (!konto.darfSchreiben) throw ServerFehler(403, "Kinder dürfen nur ansehen.")
+        val ergebnis = withContext(Dispatchers.IO) { block() }
+        neuLaden()
+        bald()
+        return ergebnis
+    }
+
+    // ---------------- Abgleich ----------------
+
+    /** App ist sichtbar: gleich abgleichen (wenn länger her) und dann regelmäßig. */
+    fun vordergrund() {
+        vordergrund?.cancel()
+        vordergrund = scope.launch {
+            if (System.currentTimeMillis() - letzterAbruf > 60_000) abgleichen()
+            while (isActive) {
+                delay(
+                    when (lage) {
+                        Lage.FREI -> 5 * 60_000L
+                        Lage.SPARSAM -> 15 * 60_000L
+                        Lage.PAUSE -> 30 * 60_000L
+                    },
+                )
+                abgleichen()
+            }
+        }
+    }
+
+    /** App ist weg: nicht mehr regelmäßig fragen. Wartet noch etwas, übernimmt Android. */
+    fun hintergrund() {
+        vordergrund?.cancel()
+        vordergrund = null
+        if (wartend > 0) AbgleichArbeit.planen(context)
+    }
+
+    /** Von Hand (nach unten ziehen): sofort. */
+    fun aktualisieren() {
+        scope.launch { abgleichen(vonHand = true) }
+    }
+
+    /** Nach einer eigenen Änderung: kurz sammeln, dann senden. */
+    private fun bald() {
+        gleich?.cancel()
+        gleich = scope.launch {
+            delay(1_500)
+            abgleichen(nurSenden = System.currentTimeMillis() - letzterAbruf < 60_000)
+        }
+    }
+
+    /**
+     * Ein Durchgang: erst senden, dann holen. Gibt true zurück, wenn alles geklappt hat
+     * (oder es nichts zu tun gab), false wenn später noch mal versucht werden soll.
+     */
+    suspend fun abgleichen(nurSenden: Boolean = false, vonHand: Boolean = false): Boolean = sperre.withLock {
+        val fam = konto.familieId
+        if (fam == null) {
+            zustand = AbgleichZustand.AKTUELL
+            return@withLock true
+        }
+        zustand = AbgleichZustand.LAEUFT
+        try {
+            val abgelehnt = abgleich.senden(fam)
+            if (abgelehnt > 0) {
+                hinweis = if (abgelehnt == 1) "Eine Änderung hat der Server nicht angenommen." else "$abgelehnt Änderungen hat der Server nicht angenommen."
+            }
+            // Bei "pause" nur Eigenes senden, außer von Hand
+            if (!nurSenden && (lage != Lage.PAUSE || vonHand || zuletzt == null)) {
+                val e = abgleich.holen(fam)
+                lage = e.lage
+                letzterAbruf = System.currentTimeMillis()
+            }
+            zuletzt = Instant.now()
+            speicher.edit().putLong(ZULETZT, zuletzt!!.toEpochMilli()).apply()
+            zustand = AbgleichZustand.AKTUELL
+            true
+        } catch (e: ServerFehler) {
+            zustand = if (e.keineVerbindung) AbgleichZustand.OFFLINE else AbgleichZustand.STOERUNG
+            false
+        } catch (e: Exception) {
+            zustand = AbgleichZustand.STOERUNG
+            false
+        } finally {
+            neuLaden()
+            if (wartend > 0 && zustand != AbgleichZustand.AKTUELL) AbgleichArbeit.planen(context)
+        }
+    }
+
+    private suspend fun familieGeaendert(fam: String?) {
+        val vorher = speicher.getString(DATEN_FAMILIE, null)
+        if (fam != vorher) {
+            sperre.withLock {
+                withContext(Dispatchers.IO) {
+                    // Neue Familie gegründet oder beigetreten: was vorher ohne Familie angelegt wurde, darf mit.
+                    // Familie verlassen, entfernt oder gewechselt: alles der alten Familie vom Handy löschen.
+                    if (vorher != null) db.leeren()
+                    speicher.edit().putString(DATEN_FAMILIE, fam).apply()
+                }
+                letzterAbruf = 0
+                zuletzt = null
+                speicher.edit().remove(ZULETZT).apply()
+            }
+            neuLaden()
+            if (fam != null) abgleichen()
+        }
+    }
+
+    private suspend fun neuLaden() {
+        val (personen, termine, anzahl, leer) = withContext(Dispatchers.IO) {
+            Viererpack(
+                db.alle(Abgleich.PERSONEN).map(Umwandlung::person).sortedWith(compareBy({ it.sortierung }, { it.name.lowercase() })),
+                db.alle(Abgleich.TERMINE).mapNotNull { runCatching { Umwandlung.termin(it) }.getOrNull() },
+                db.wartend(),
+                db.istLeer(),
+            )
+        }
+        wartend = anzahl
+        daten = if (konto.familieId == null && leer) {
+            // Noch keine Familie: Beispielfamilie zum Umsehen
+            Beispieldaten.erzeugen(LocalDate.now())
+        } else {
+            Kalenderdaten(personen, termine)
+        }
+    }
+
+    private data class Viererpack(val personen: List<Person>, val termine: List<Termin>, val wartend: Int, val leer: Boolean)
+
+    companion object {
+        private const val ZULETZT = "zuletzt"
+        private const val DATEN_FAMILIE = "daten_familie"
+        private const val ZEICHEN = "abcdefghijklmnopqrstuvwxyz0123456789"
+        private val zufall = SecureRandom()
+
+        /** id wie bei PocketBase (15 Zeichen a-z0-9), damit offline Angelegtes seine id behält. */
+        fun neueId(): String = (1..15).map { ZEICHEN[zufall.nextInt(ZEICHEN.length)] }.joinToString("")
+    }
+}

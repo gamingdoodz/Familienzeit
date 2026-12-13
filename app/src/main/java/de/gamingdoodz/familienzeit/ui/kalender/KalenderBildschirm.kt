@@ -25,6 +25,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
-import de.gamingdoodz.familienzeit.daten.Beispieldaten
+import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Termin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -57,6 +58,7 @@ enum class Ansicht(val titel: String, val symbol: ImageVector) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KalenderBildschirm(
+    kalender: Kalender,
     onNeuerTermin: () -> Unit,
     onFamilie: () -> Unit,
     onEinstellungen: () -> Unit,
@@ -71,7 +73,8 @@ fun KalenderBildschirm(
             value = LocalTime.now().withSecond(0).withNano(0)
         }
     }
-    val daten = remember { Beispieldaten.erzeugen(heute) }
+    val daten = kalender.daten
+    var zieht by remember { mutableStateOf(false) }
     var offenerTermin by remember { mutableStateOf<Termin?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -153,6 +156,18 @@ fun KalenderBildschirm(
         },
     ) { innen ->
         Column(Modifier.padding(innen)) {
+            AbgleichLeiste(kalender, onFamilie)
+            // Nach unten ziehen: sofort abgleichen
+            PullToRefreshBox(
+                isRefreshing = zieht,
+                onRefresh = {
+                    scope.launch {
+                        zieht = true
+                        kalender.abgleichen(vonHand = true)
+                        zieht = false
+                    }
+                },
+            ) {
             AnimatedContent(
                 targetState = ansicht,
                 transitionSpec = {
@@ -192,6 +207,7 @@ fun KalenderBildschirm(
                     }
                     Ansicht.LISTE -> ListenSeite(heute = heute, jetzt = jetzt, daten = daten, onTermin = zeigeTermin)
                 }
+            }
             }
         }
     }

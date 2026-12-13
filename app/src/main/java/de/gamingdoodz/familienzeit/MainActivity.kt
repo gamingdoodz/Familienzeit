@@ -39,9 +39,20 @@ class MainActivity : ComponentActivity() {
                 onDispose { }
             }
             FamilienZeitTheme(dunkel = dunkel, hintergrundFarben = einstellungen.hintergrundFarben) {
-                FamilienZeitApp(einstellungen, konto)
+                FamilienZeitApp(einstellungen, konto, (application as FamilienZeit).kalender)
             }
         }
+    }
+
+    // Sichtbar: abgleichen und solange offen regelmäßig nachsehen
+    override fun onStart() {
+        super.onStart()
+        (application as FamilienZeit).kalender.vordergrund()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        (application as FamilienZeit).kalender.hintergrund()
     }
 
     // App läuft schon und ein Einladungslink wird geöffnet

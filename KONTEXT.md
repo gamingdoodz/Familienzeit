@@ -110,6 +110,14 @@ Abwesenheiten zum Beispiel wann ein Kind bei der Mama ist.
 Wandmodus für ein altes Tablet als Familienkalender an der Wand.
 Abfahrtserinnerung mit Fahrzeit zum Ort.
 Foto von einem Elternbrief machen und Termine daraus erkennen.
+Termin bestätigen: „Ich übernehme das“ beim Bringen und Abholen.
+Wochenrückblick am Sonntagabend: was kommt nächste Woche.
+Kita- und Schul-Kalender (ICS-Abo) automatisch übernehmen.
+Kleine Packliste am Termin, zum Beispiel Turnbeutel oder Schwimmsachen.
+Gemeinsame freie Zeit der Familie finden.
+Ferienbetreuung planen: Tage ohne Betreuung sichtbar machen.
+Gemeinsame Einkaufsliste, live geteilt und abhakbar.
+Wichtige Infos an einem Ort, zum Beispiel Kinderarzt und Kita-Telefon.
 
 ---
 
@@ -125,6 +133,8 @@ Foto von einem Elternbrief machen und Termine daraus erkennen.
 - 13.12.2026: Bilder der App entstehen automatisch (Workflow „Bilder“, ohne Handy): alle Bildschirme hell und dunkel, 1200 x 2400. Ansehen im Zweig `bilder` auf GitHub (README dort zeigt alle Bilder).
 - 13.12.2026: Wochenansicht scrollt beim Öffnen so, dass heute sichtbar ist.
 
+- 13.12.2026: Offline und Abgleich stehen: Alles wird zuerst auf dem Handy gespeichert (SQLite) und sofort angezeigt, dann sparsam abgeglichen. Ein Aufruf holt alle Änderungen der Familie, eigene Änderungen gehen gesammelt in einem Aufruf. Abgleich beim Öffnen, alle 5 Minuten solange offen (sparsam 15, pause 30), nach eigenen Änderungen und durch Herunterziehen. Offline angelegte Änderungen schickt Android später im Hintergrund. Kleine Leiste zeigt Offline, Serverstörung oder Beispielfamilie. Der Kalender zeigt jetzt echte Termine der Familie; ohne Familie die Beispielfamilie zum Umsehen.
+
 ## Offene Aufgaben – Aufteilung in Chats
 
 Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
@@ -134,7 +144,7 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - [x] 3. **Server einrichten**: PocketBase auf dem Oracle Server, Datenmodell, Zugriffsregeln (keine fremden Familien), Anmeldung bei der Serverabsprache.
 - [x] 4. **Konto und Familie**: Anmelden, Familie gründen, Rollen, Mitglieder entfernen, Konto und Daten löschen.
 - [x] 5. **Einladungen**: Link oder Code, nur einmal gültig, 48 Stunden.
-- [ ] 6. **Offline und Abgleich**: lokale Datenbank, sparsamer Abgleich mit dem Server.
+- [x] 6. **Offline und Abgleich**: lokale Datenbank, sparsamer Abgleich mit dem Server.
 - [ ] 7. **Personen**: Farbe, Foto oder Symbol, Personen ohne Handy, Geburtstage mit Alter.
 - [x] 8. **Kalenderansichten**: Tag, Woche, Monat, Liste, Wischen, Heute markiert, Start in der Woche.
 - [ ] 9. **Termin anlegen und bearbeiten**: mehrere Personen, ganztägig und mehrtägig, Wiederholungen, bringt/holt ab, Ort mit Google Maps, Notiz, Warnung bei Überschneidung.
@@ -159,7 +169,7 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - Kein Hinweis auf Claude in App, Repo oder Commits.
 - Design: feste Farben in ui/theme (Farben vom Hintergrundbild nur als Schalter), Personenfarben-Liste `PersonFarben`, Animationen über `Bewegung`. Symbole selbst gezeichnet in ui/symbole (keine Icon-Bibliothek).
 - Navigation ohne Zusatzbibliothek: `Navigator` mit Verlauf in ui/navigation, neue Bildschirme dort im enum `Ziel` eintragen.
-- Lokales Datenmodell vorerst in `daten/` (Person, Termin, Kalenderdaten). Beispieldaten in `Beispieldaten.kt` kommen weg, sobald Personen und Abgleich stehen. Gemeinsame Termin-Bausteine (Karte, Zeile, Personenbild, Farbstreifen) in ui/kalender/TerminTeile.kt.
+- Daten in `daten/`: Modell (Termin.kt, mit Wiederholungen über `vorkommenAm`), `Kalender` (in FamilienZeit.kalender) ist der einzige Weg zum Lesen und Schreiben: `terminSpeichern` (leere id = neu), `inPapierkorb`, `ausPapierkorb`, `endgueltigLoeschen`, `personSpeichern`, `personLoeschen`. Nie direkt zum Server schreiben. Umwandlung Server ↔ App in Umwandlung.kt. Beispieldaten nur noch ohne Familie. Gemeinsame Termin-Bausteine (Karte, Zeile, Personenbild, Farbstreifen) in ui/kalender/TerminTeile.kt.
 - Technik: Kotlin, Jetpack Compose, Material 3, minSdk 26, targetSdk 36, compileSdk 37.2 (neue Compose Versionen brauchen das). Versionen in gradle/libs.versions.toml.
 - Signierung wie bei Hitradar: Secrets UPLOAD_KEYSTORE_B64 und UPLOAD_KEYSTORE_PASSWORD, Alias "upload". Ohne Secrets nur Debug APK. Erzeugen geht einmalig mit dem Workflow "Signierschlüssel erzeugen" (braucht Secret SECRETS_TOKEN). Bei Verlust Upload-Schlüssel über Play App Signing zurücksetzen.
 - Vorschlag Android Auto (Recherche 13.12.2026): Eine eigene Ansicht ist nicht erlaubt. Google lässt in Android Auto nur bestimmte Kategorien zu (Medien, Nachrichten, Navigation, Orte wie Parken/Laden, Smart Home, Wetter, im Stand Spiele). Kalender gehört nicht dazu, so eine App würde im Play Store abgelehnt. Normale Erinnerungen fremder Apps zeigt Android Auto auch nicht an, nur echte Messenger (das als Trick zu nutzen verstößt gegen die Regeln). Empfehlung: Punkt 20 nur über die Google Kalender Spiegelung (Punkt 19) lösen. Dann zeigt die Kalender-Ansicht von Android Auto die Termine, mit Navigation zum Ort, und Google Assistant/Gemini liest sie vor. Kein eigener Code fürs Auto. Quellen: developer.android.com/training/cars (Kategorien), developer.android.com/training/cars/messaging.
@@ -167,5 +177,6 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - Ein Nutzer ist in höchstens einer Familie. Familie und Rolle setzt nur der Server.
 - Server: PocketBase 0.40.6, eigener Benutzer familienzeit, Port 8300 nur lokal, Caddy macht HTTPS. Kein SSH-Schlüssel und keine Secrets nötig: der Server holt neue Fassungen von server/ alle 10 Minuten selbst aus dem Repo. Eingerichtet einmalig über einen Lauf auf dem Valdrakor-Runner.
 - Konto in der App: package konto (Konto.kt hält Konto und Familie, Server.kt ohne Zusatzbibliothek). Wiederherstellungscode = Kennung (8) + Passwort (16) aus den Code-Zeichen ohne 0/O/1/I, E-Mail `kennung@geraet.invalid`. Zugangsdaten nur auf dem Handy (in der Android-Sicherung enthalten). Kinder dürfen nichts ändern: `konto.darfSchreiben` beim Termin anlegen (Chat 9) beachten.
+- Abgleich: lokale SQLite ohne Zusatzbibliothek (Datenbank.kt), wartende Änderungen im „Ausgang“, nur geänderte Felder werden gesendet (gleichzeitige Änderungen an anderen Feldern bleiben erhalten). Neue Einträge bekommen die id schon auf dem Handy. Holen über `/api/familienzeit/abgleich`, Senden über `/api/batch`. Hintergrund nur per WorkManager, wenn Änderungen warten (kein regelmäßiges Abfragen; das prüft Chat 12 für Benachrichtigungen). Familie verlassen oder entfernt: lokale Daten werden gelöscht. Ganztägige Termine: start_at/end_at = erster/letzter Tag 00:00 UTC. Personenfarbe auf dem Server als Hex der hellen Farbe aus `PersonFarben`.
 - Einladungen: Link https://familienzeit.valdrakor.duckdns.org/e/CODE (Seite und Vorschau in server/pb_hooks/einladung.pb.js). App Links über /.well-known/assetlinks.json mit dem Fingerabdruck des Upload-Schlüssels (lib.js). Für den Play Store (Chat 21) den Fingerabdruck von Play App Signing dort ergänzen und den Download-Link (HERUNTERLADEN) auf den Store umstellen. Debug-APKs öffnen den Link über den Knopf auf der Seite.
 - Bilder: Test `AppBilder` (Robolectric + Roborazzi, braucht Java 21). Neue Bildschirme dort ergänzen. Bilder von main im Zweig `bilder`, von PRs in `bilder-pr-<Nr>`. Maven Central über Google-Spiegel (settings.gradle.kts), weil GitHub Actions sonst oft 429 bekommt.

@@ -21,7 +21,8 @@ PocketBase 0.40.6 auf dem Oracle-Server, nur lokal auf `127.0.0.1:8300`, nach au
   repeat_until, skip_dates, reminders, countdown, deleted_at für den Papierkorb).
 - `templates`: Vorlagen. `invites`: Einladungscodes. `tombstones`: endgültig Gelöschtes für den Abgleich.
 
-Abgleich: `?filter=updated > "<letzter Stand>"` je Sammlung plus `tombstones`. Mehrere Änderungen über `/api/batch`.
+Abgleich: ein Aufruf `GET /api/familienzeit/abgleich?p=&e=&t=&g=` (Stände je Sammlung) liefert alle Änderungen seit dem letzten Stand,
+dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehen gesammelt über `/api/batch`, neue Einträge mit id vom Handy.
 
 ## Eigene Endpunkte
 - `POST /api/familienzeit/beitreten` `{code}` Einladung einlösen

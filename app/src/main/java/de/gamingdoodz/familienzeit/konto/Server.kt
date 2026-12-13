@@ -2,6 +2,7 @@ package de.gamingdoodz.familienzeit.konto
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -44,7 +45,12 @@ object Server {
             val text = (if (status in 200..299) verbindung.inputStream else verbindung.errorStream)
                 ?.bufferedReader()?.use { it.readText() }
                 .orEmpty()
-            val json = if (text.isBlank()) JSONObject() else runCatching { JSONObject(text) }.getOrElse { JSONObject() }
+            // Listen (z. B. Antwort von /api/batch) stehen unter "liste"
+            val json = when {
+                text.isBlank() -> JSONObject()
+                text.trimStart().startsWith("[") -> runCatching { JSONObject().put("liste", JSONArray(text)) }.getOrElse { JSONObject() }
+                else -> runCatching { JSONObject(text) }.getOrElse { JSONObject() }
+            }
             if (status !in 200..299) throw ServerFehler(status, fehlerText(status, json))
             json
         } catch (e: IOException) {

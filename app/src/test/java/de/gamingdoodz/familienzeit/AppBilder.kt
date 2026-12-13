@@ -11,10 +11,13 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -94,9 +97,12 @@ class AppBilder {
         // Kein Netz: das Konto bleibt lokal, start() wird nicht aufgerufen.
         val konto = Konto(compose.activity)
         if (willkommenErledigt) konto.willkommenFertig()
+        // Ohne Familie zeigt der Kalender die Beispielfamilie; der Hinweis darauf stört auf den Bildern.
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        kalender.beispielHinweis = false
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                FamilienZeitApp(Einstellungen(compose.activity), konto)
+                FamilienZeitApp(Einstellungen(compose.activity), konto, kalender)
             }
         }
         warten()
