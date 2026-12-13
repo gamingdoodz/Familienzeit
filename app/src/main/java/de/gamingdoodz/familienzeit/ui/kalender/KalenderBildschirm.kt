@@ -1,0 +1,156 @@
+package de.gamingdoodz.familienzeit.ui.kalender
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+enum class Ansicht(val titel: String, val symbol: ImageVector) {
+    TAG("Tag", Symbole.Tag),
+    WOCHE("Woche", Symbole.Woche),
+    MONAT("Monat", Symbole.Monat),
+    LISTE("Liste", Symbole.Liste),
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun KalenderBildschirm(
+    onNeuerTermin: () -> Unit,
+    onFamilie: () -> Unit,
+    onEinstellungen: () -> Unit,
+) {
+    // Start ist immer die Woche.
+    var ansicht by rememberSaveable { mutableStateOf(Ansicht.WOCHE) }
+    val heute = remember { LocalDate.now() }
+    val scope = rememberCoroutineScope()
+
+    val tagSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
+    val wochenSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
+    val monatsSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
+    val seiten: PagerState? = when (ansicht) {
+        Ansicht.TAG -> tagSeiten
+        Ansicht.WOCHE -> wochenSeiten
+        Ansicht.MONAT -> monatsSeiten
+        Ansicht.LISTE -> null
+    }
+    val versatz = (seiten?.currentPage ?: Zeitraum.START) - Zeitraum.START
+    val zeigtHeute = versatz == 0
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = Zeitraum.titel(ansicht, heute, versatz),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                actions = {
+                    AnimatedVisibility(
+                        visible = seiten != null && !zeigtHeute,
+                        enter = fadeIn(Bewegung.weich()) + scaleIn(Bewegung.weich()),
+                        exit = fadeOut(Bewegung.weich()) + scaleOut(Bewegung.weich()),
+                    ) {
+                        FilledTonalButton(
+                            onClick = { scope.launch { seiten?.animateScrollToPage(Zeitraum.START) } },
+                            modifier = Modifier.padding(end = 4.dp),
+                        ) {
+                            Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Text("Heute", modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                    IconButton(onClick = onFamilie) {
+                        Icon(Symbole.Familie, contentDescription = "Familie")
+                    }
+                    IconButton(onClick = onEinstellungen) {
+                        Icon(Symbole.Einstellungen, contentDescription = "Einstellungen")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+            )
+        },
+        bottomBar = {
+            NavigationBar {
+                Ansicht.entries.forEach { eintrag ->
+                    NavigationBarItem(
+                        selected = ansicht == eintrag,
+                        onClick = { ansicht = eintrag },
+                        icon = { Icon(eintrag.symbol, contentDescription = null) },
+                        label = { Text(eintrag.titel) },
+                    )
+                }
+            }
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onNeuerTermin,
+                icon = { Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(28.dp)) },
+                text = { Text("Neuer Termin", style = MaterialTheme.typography.titleMedium) },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            )
+        },
+    ) { innen ->
+        Column(Modifier.padding(innen)) {
+            AnimatedContent(
+                targetState = ansicht,
+                transitionSpec = {
+                    fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2)))
+                },
+                label = "Ansicht",
+            ) { aktuelleAnsicht ->
+                when (aktuelleAnsicht) {
+                    Ansicht.TAG -> HorizontalPager(state = tagSeiten) { seite ->
+                        TagSeite(tag = heute.plusDays((seite - Zeitraum.START).toLong()), heute = heute)
+                    }
+                    Ansicht.WOCHE -> HorizontalPager(state = wochenSeiten) { seite ->
+                        WochenSeite(montag = Zeitraum.montag(heute).plusWeeks((seite - Zeitraum.START).toLong()), heute = heute)
+                    }
+                    Ansicht.MONAT -> HorizontalPager(state = monatsSeiten) { seite ->
+                        MonatsSeite(monat = Zeitraum.monat(heute).plusMonths((seite - Zeitraum.START).toLong()), heute = heute)
+                    }
+                    Ansicht.LISTE -> ListenSeite()
+                }
+            }
+        }
+    }
+}
