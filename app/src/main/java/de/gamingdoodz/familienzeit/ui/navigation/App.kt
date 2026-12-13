@@ -36,6 +36,7 @@ import de.gamingdoodz.familienzeit.ui.einstellungen.ErlaubnisEinmalAnfragen
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
+import de.gamingdoodz.familienzeit.ui.kinder.KinderBildschirm
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.WillkommenBildschirm
 import de.gamingdoodz.familienzeit.ui.termin.Auftrag
@@ -72,7 +73,10 @@ fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto, kalender: Kalend
 
 @Composable
 private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
-    val navigator = rememberNavigator()
+    // Auf Wunsch (zum Beispiel Tablet der Kinder) gleich die Kinderansicht, mit dem Kalender dahinter
+    val navigator = rememberNavigator(
+        if (einstellungen.kinderStart) listOf(Ziel.KALENDER, Ziel.KINDER) else listOf(Ziel.KALENDER),
+    )
     // Termin anlegen oder bearbeiten: was genau, und die Rückmeldung danach (mit Rückgängig)
     var auftrag by rememberSaveable(stateSaver = Auftrag.Saver) { mutableStateOf<Auftrag?>(null) }
     var meldung by remember { mutableStateOf<Meldung?>(null) }
@@ -155,7 +159,11 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onMeldung = { meldung = it },
                 onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
                 onEinstellungen = { navigator.geheZu(Ziel.EINSTELLUNGEN) },
+                onKinder = { navigator.geheZu(Ziel.KINDER) },
+                countdown = einstellungen.countdownZeigen,
+                geburtstagCountdown = einstellungen.geburtstagCountdown,
             )
+            Ziel.KINDER -> KinderBildschirm(kalender, einstellungen, onZurueck = navigator::zurueck)
             Ziel.TERMIN -> {
                 val a = auftrag
                 if (a == null) {
@@ -189,6 +197,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onPapierkorb = { navigator.geheZu(Ziel.PAPIERKORB) },
                 vorlagen = kalender.daten.vorlagen.size,
                 onVorlagen = { navigator.geheZu(Ziel.VORLAGEN) },
+                onKinder = { navigator.geheZu(Ziel.KINDER) },
                 onDaten = { navigator.geheZu(Ziel.DATEN) },
             )
             Ziel.VORLAGEN -> VorlagenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onBearbeiten = { id ->

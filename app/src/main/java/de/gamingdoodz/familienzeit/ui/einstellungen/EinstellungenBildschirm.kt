@@ -53,6 +53,7 @@ fun EinstellungenBildschirm(
     onPapierkorb: () -> Unit = {},
     vorlagen: Int = 0,
     onVorlagen: () -> Unit = {},
+    onKinder: () -> Unit = {},
     onDaten: () -> Unit = {},
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
@@ -140,6 +141,7 @@ fun EinstellungenBildschirm(
                 trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onDaten),
             )
+            KinderEinstellungen(einstellungen, onKinder) { Ueberschrift(it) }
             FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) }
             BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) }
             Ueberschrift("Konto")
