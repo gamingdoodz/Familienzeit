@@ -23,6 +23,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
@@ -50,7 +52,7 @@ fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit
             Row(Modifier.height(IntrinsicSize.Min)) {
                 FarbStreifen(farben, Modifier.fillMaxHeight(), breite = 8.dp)
                 Spacer(Modifier.width(16.dp))
-                Text(termin.titel, style = MaterialTheme.typography.headlineSmall)
+                Text(termin.titel, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             }
             val wann = when {
                 termin.mehrtaegig -> "${datumKurz.format(termin.beginn)} bis ${datumKurz.format(termin.ende)}"
