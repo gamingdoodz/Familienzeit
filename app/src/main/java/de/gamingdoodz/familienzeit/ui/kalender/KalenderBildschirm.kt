@@ -91,6 +91,7 @@ fun KalenderBildschirm(
     onFamilie: () -> Unit,
     onEinstellungen: () -> Unit,
     onMeldung: (Meldung) -> Unit = {},
+    onSuche: () -> Unit = {},
 ) {
     // Start ist immer die Woche.
     var ansicht by rememberSaveable { mutableStateOf(Ansicht.WOCHE) }
@@ -215,6 +216,9 @@ fun KalenderBildschirm(
                             Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(20.dp))
                             Text("Heute", modifier = Modifier.padding(start = 8.dp))
                         }
+                    }
+                    IconButton(onClick = onSuche) {
+                        Icon(Symbole.Lupe, contentDescription = "Suchen")
                     }
                     IconButton(onClick = onFamilie) {
                         Icon(Symbole.Familie, contentDescription = "Familie")

@@ -45,6 +45,8 @@ import de.gamingdoodz.familienzeit.ui.papierkorb.PapierkorbBildschirm
 import de.gamingdoodz.familienzeit.ui.vorlagen.VorlageBearbeitenBildschirm
 import de.gamingdoodz.familienzeit.ui.vorlagen.VorlagenBildschirm
 import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
+import de.gamingdoodz.familienzeit.ui.suche.SucheBildschirm
+import de.gamingdoodz.familienzeit.ui.suche.Suchfrage
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 
 @Composable
@@ -85,6 +87,9 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     var personId by rememberSaveable { mutableStateOf("") }
     // Vorlage, die gerade bearbeitet wird ("" = neue Vorlage)
     var vorlageId by rememberSaveable { mutableStateOf("") }
+    // Suche: bleibt stehen, solange man von dort aus einen Termin bearbeitet
+    var suchText by rememberSaveable { mutableStateOf("") }
+    var suchPersonen by rememberSaveable { mutableStateOf("") }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)
@@ -155,6 +160,22 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onMeldung = { meldung = it },
                 onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
                 onEinstellungen = { navigator.geheZu(Ziel.EINSTELLUNGEN) },
+                onSuche = {
+                    suchText = ""
+                    suchPersonen = ""
+                    navigator.geheZu(Ziel.SUCHE)
+                },
+            )
+            Ziel.SUCHE -> SucheBildschirm(
+                kalender,
+                darfSchreiben = konto.darfSchreiben,
+                frage = Suchfrage(suchText, suchPersonen.split(',').filter { it.isNotBlank() }.toSet()),
+                onFrage = { f ->
+                    suchText = f.text
+                    suchPersonen = f.personen.joinToString(",")
+                },
+                onZurueck = navigator::zurueck,
+                onBearbeiten = oeffneTermin,
             )
             Ziel.TERMIN -> {
                 val a = auftrag
