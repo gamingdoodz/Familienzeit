@@ -9,7 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
 /** Alle Bildschirme der App. */
-enum class Ziel { KALENDER, NEUER_TERMIN, FAMILIE, EINLADEN, EINSTELLUNGEN, WILLKOMMEN }
+enum class Ziel { KALENDER, TERMIN, FAMILIE, EINLADEN, EINSTELLUNGEN, WILLKOMMEN }
 
 /** Einfacher Verlauf: vor mit [geheZu], zurück mit [zurueck]. */
 class Navigator(start: List<Ziel>) {
@@ -37,7 +37,7 @@ class Navigator(start: List<Ziel>) {
     companion object {
         val Saver = listSaver<Navigator, String>(
             save = { n -> n.stapel.map { it.name } },
-            restore = { namen -> Navigator(namen.map { Ziel.valueOf(it) }) },
+            restore = { namen -> Navigator(namen.mapNotNull { n -> Ziel.entries.firstOrNull { it.name == n } }.ifEmpty { listOf(Ziel.KALENDER) }) },
         )
     }
 }

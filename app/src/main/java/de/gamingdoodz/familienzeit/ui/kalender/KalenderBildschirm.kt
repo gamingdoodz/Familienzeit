@@ -43,6 +43,12 @@ import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.ui.termin.Auftrag
+import de.gamingdoodz.familienzeit.ui.termin.Meldung
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -60,7 +66,11 @@ enum class Ansicht(val titel: String, val symbol: ImageVector) {
 @Composable
 fun KalenderBildschirm(
     kalender: Kalender,
-    onNeuerTermin: () -> Unit,
+    darfSchreiben: Boolean,
+    meldung: Meldung?,
+    onMeldungWeg: () -> Unit,
+    onNeuerTermin: (LocalDate) -> Unit,
+    onBearbeiten: (Auftrag) -> Unit,
     onFamilie: () -> Unit,
     onEinstellungen: () -> Unit,
 ) {
@@ -110,7 +120,33 @@ fun KalenderBildschirm(
         }
     }
 
+    // Rückmeldung nach Speichern oder Löschen, beim Löschen mit "Rückgängig"
+    val leiste = remember { SnackbarHostState() }
+    LaunchedEffect(meldung) {
+        val m = meldung ?: return@LaunchedEffect
+        val ergebnis = leiste.showSnackbar(
+            message = m.text,
+            actionLabel = if (m.rueckgaengig != null) "Rückgängig" else null,
+            withDismissAction = m.rueckgaengig != null,
+            duration = if (m.rueckgaengig != null) SnackbarDuration.Long else SnackbarDuration.Short,
+        )
+        if (ergebnis == SnackbarResult.ActionPerformed) {
+            m.rueckgaengig?.let { r -> scope.launch { runCatching { r() } } }
+        }
+        onMeldungWeg()
+    }
+    // Neuer Termin: am Tag, der gerade zu sehen ist (in Woche und Monat heute oder der erste Tag)
+    val neuerTerminTag = {
+        when (ansicht) {
+            Ansicht.TAG -> heute.plusDays(versatz.toLong())
+            Ansicht.WOCHE -> if (versatz == 0) heute else Zeitraum.montag(heute).plusWeeks(versatz.toLong())
+            Ansicht.MONAT -> if (versatz == 0) heute else Zeitraum.monat(heute).plusMonths(versatz.toLong()).atDay(1)
+            Ansicht.LISTE -> heute
+        }
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             TopAppBar(
                 title = {
@@ -159,8 +195,9 @@ fun KalenderBildschirm(
             }
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onNeuerTermin,
+            // Kinder dürfen nur ansehen
+            if (darfSchreiben) ExtendedFloatingActionButton(
+                onClick = { onNeuerTermin(neuerTerminTag()) },
                 icon = { Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(28.dp)) },
                 text = { Text("Neuer Termin", style = MaterialTheme.typography.titleMedium) },
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -226,6 +263,18 @@ fun KalenderBildschirm(
     }
 
     offenerTermin?.let { termin ->
-        TerminDetails(termin, daten, onSchliessen = { offenerTermin = null })
+        TerminDetails(
+            termin,
+            daten,
+            onSchliessen = { offenerTermin = null },
+            onBearbeiten = if (darfSchreiben && !daten.beispiel) {
+                { a ->
+                    offenerTermin = null
+                    onBearbeiten(a)
+                }
+            } else {
+                null
+            },
+        )
     }
 }

@@ -6,6 +6,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.isSelectable
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -53,6 +55,10 @@ class AppBilder {
 
     @Test fun familieDunkel() = familie(dunkel = true)
 
+    @Test fun terminHell() = neuerTermin(dunkel = false)
+
+    @Test fun terminDunkel() = neuerTermin(dunkel = true)
+
     @Test fun einstellungenHell() = einstellungen(dunkel = false)
 
     @Test fun einstellungenDunkel() = einstellungen(dunkel = true)
@@ -74,6 +80,15 @@ class AppBilder {
         // Termin-Details liegen in einem eigenen Fenster, deshalb zuletzt.
         compose.onAllNodes(hasText("Oma kommt", substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
         foto("5_termin_$modus")
+    }
+
+    private fun neuerTermin(dunkel: Boolean) {
+        starten(dunkel)
+        compose.onAllNodes(hasText("Neuer Termin") and hasClickAction()).onFirst().tippen(); warten()
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Schwimmkurs")
+        compose.onAllNodes(hasText("Lena") and hasClickAction()).onFirst().tippen()
+        compose.onAllNodes(hasText("Wöchentlich") and hasClickAction()).onFirst().tippen(); warten()
+        foto("8_neuer_termin_${modus(dunkel)}")
     }
 
     private fun einstellungen(dunkel: Boolean) {
