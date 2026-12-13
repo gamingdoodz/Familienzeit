@@ -32,6 +32,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="${klartext}"
         android:theme="@style/Theme.FamilienZeit">
         <activity
             android:name=".MainActivity"

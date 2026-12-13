@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.konto
 
+import de.gamingdoodz.familienzeit.BuildConfig
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -16,7 +18,12 @@ class ServerFehler(val status: Int, text: String) : Exception(text) {
 
 /** Kleiner Zugang zum FamilienZeit-Server (PocketBase), ohne Zusatzbibliothek. */
 object Server {
-    const val ADRESSE = "https://familienzeit.valdrakor.duckdns.org"
+    /** Adresse des Servers. Tests können einen eigenen Server angeben (Systemeigenschaft familienzeit.server). */
+    private val STANDARD: String = System.getProperty("familienzeit.server")?.trimEnd('/')?.ifBlank { null } ?: BuildConfig.SERVER
+    val ADRESSE: String get() = umleitung ?: STANDARD
+
+    /** Nur für Tests: andere Adresse, z. B. eine unerreichbare, um „offline“ zu prüfen. */
+    @Volatile internal var umleitung: String? = null
 
     suspend fun anfrage(
         methode: String,
@@ -26,7 +33,7 @@ object Server {
     ): JSONObject = withContext(Dispatchers.IO) {
         val verbindung = try {
             (URL(ADRESSE + pfad).openConnection() as HttpURLConnection).apply {
-                requestMethod = methode
+                methodeSetzen(this, methode)
                 connectTimeout = 10_000
                 readTimeout = 15_000
                 setRequestProperty("Accept", "application/json")
@@ -72,7 +79,7 @@ object Server {
         val grenze = "----FamilienZeit" + System.nanoTime()
         val verbindung = try {
             (URL(ADRESSE + pfad).openConnection() as HttpURLConnection).apply {
-                requestMethod = "PATCH"
+                methodeSetzen(this, "PATCH")
                 connectTimeout = 10_000
                 readTimeout = 30_000
                 doOutput = true
@@ -124,6 +131,19 @@ object Server {
             throw ServerFehler(0, KEINE_VERBINDUNG)
         } finally {
             verbindung.disconnect()
+        }
+    }
+
+    /**
+     * Android kann PATCH. Die Java-Fassung auf dem PC (Tests) kennt es nicht: dort wird die Methode direkt gesetzt.
+     */
+    private fun methodeSetzen(v: HttpURLConnection, methode: String) {
+        try {
+            v.requestMethod = methode
+        } catch (e: java.net.ProtocolException) {
+            val feld = HttpURLConnection::class.java.getDeclaredField("method")
+            feld.isAccessible = true
+            feld.set(v, methode)
         }
     }
 

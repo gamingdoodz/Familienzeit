@@ -1,0 +1,293 @@
+package de.gamingdoodz.familienzeit
+
+import android.app.Application
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.testing.WorkManagerTestInitHelper
+import de.gamingdoodz.familienzeit.daten.AbgleichZustand
+import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Zustandsmelder
+import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.konto.Rolle
+import de.gamingdoodz.familienzeit.konto.Server
+import de.gamingdoodz.familienzeit.konto.ServerFehler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalTime
+
+/**
+ * Abgleich von Ende zu Ende: mehrere „Handys“ (je eigenes Konto, eigene Datenbank) gegen ein frisches PocketBase
+ * mit dem Datenmodell und den Hooks aus server/. Läuft im Workflow „Build“ (Umgebungsvariable FZ_TEST_SERVER),
+ * sonst wird er übersprungen.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class AbgleichTest {
+    private val geraete = mutableListOf<Geraet>()
+    private val tag = LocalDate.now().plusDays(3)
+
+    @Before fun vorbereiten() {
+        assumeTrue("Kein Test-Server", !System.getProperty("familienzeit.server").isNullOrBlank())
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
+        Zustandsmelder.starten(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        // Server erreichbar? Sonst gleich mit der echten Ursache abbrechen
+        try {
+            val v = java.net.URL(Server.ADRESSE + "/api/health").openConnection() as java.net.HttpURLConnection
+            assertEquals(200, v.responseCode)
+            v.disconnect()
+        } catch (e: Exception) {
+            throw AssertionError("Test-Server nicht erreichbar: $e", e)
+        }
+    }
+
+    @After fun aufraeumen() {
+        Server.umleitung = null
+        geraete.forEach { it.scope.cancel() }
+    }
+
+    /** Ein Handy: eigene Einstellungen, Datenbank und Dateien. */
+    inner class Geraet(val name: String) {
+        private val basis = ApplicationProvider.getApplicationContext<Application>()
+        val ctx: Context = object : ContextWrapper(basis) {
+            override fun getSharedPreferences(n: String, mode: Int): SharedPreferences = basis.getSharedPreferences("$name-$n", mode)
+            override fun getDatabasePath(n: String): File = basis.getDatabasePath("$name-$n")
+            override fun getFilesDir(): File = File(basis.filesDir, name).apply { mkdirs() }
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val konto = Konto(ctx)
+        val kalender = Kalender(ctx, konto, scope)
+
+        init {
+            // Anmelden ist auf dem Server gebremst (2 in 3 Sekunden)
+            Thread.sleep(3_300)
+            runBlocking { konto.start() }
+            assertNotNull("$name hat kein Konto", konto.nutzerId)
+            geraete += this
+        }
+
+        fun abgleichen(): Boolean = runBlocking { kalender.abgleichen(vonHand = true) }
+
+        fun termine(): List<Termin> = kalender.daten.termine
+
+        fun termin(titel: String): Termin? = termine().firstOrNull { it.titel == titel }
+
+        fun ichAlsPerson(): Person = kalender.daten.personen.first { it.nutzer == konto.nutzerId }
+    }
+
+    /** Wartet, bis die Bedingung stimmt (Abgleich läuft teils nebenher). */
+    private fun warte(was: String, sekunden: Int = 20, bedingung: () -> Boolean) {
+        val ende = System.currentTimeMillis() + sekunden * 1000L
+        while (System.currentTimeMillis() < ende) {
+            Snapshot.sendApplyNotifications()
+            if (bedingung()) return
+            Thread.sleep(200)
+        }
+        fail("Zeit abgelaufen: $was")
+    }
+
+    /** A gründet, B (Erwachsener) tritt bei. */
+    private fun familie(): Pair<Geraet, Geraet> {
+        val a = Geraet("a${System.nanoTime()}")
+        runBlocking { a.konto.familieGruenden("Familie Test", "Anna") }
+        warte("A hat Familie und eigene Person") { a.abgleichen() && a.kalender.daten.personen.any { it.nutzer == a.konto.nutzerId } }
+        val b = beitreten(a, Rolle.ERWACHSENER, "Ben")
+        return a to b
+    }
+
+    private fun beitreten(a: Geraet, rolle: Rolle, name: String): Geraet {
+        val code = runBlocking { a.konto.einladen(rolle) }.code
+        val b = Geraet("${name.lowercase()}${System.nanoTime()}")
+        runBlocking { b.konto.beitreten(code, name) }
+        assertEquals(a.konto.familieId, b.konto.familieId)
+        assertEquals(rolle, b.konto.rolle)
+        warte("$name sieht die Familie") { b.abgleichen() && b.kalender.daten.personen.any { it.nutzer == b.konto.nutzerId } }
+        return b
+    }
+
+    private fun speichern(g: Geraet, t: Termin): Termin = runBlocking { g.kalender.terminSpeichern(t) }
+
+    // ---------------------------------------------------------------------------------------------
+
+    @Test fun terminKommtBeimAnderenAn() {
+        val (a, b) = familie()
+        val t = speichern(a, Termin("", "Turnen", tag, von = LocalTime.of(15, 0), bis = LocalTime.of(16, 0), personen = listOf(a.ichAlsPerson().id), erinnerungen = listOf(15)))
+        assertTrue(a.abgleichen())
+        assertEquals(0, a.kalender.wartend)
+        assertTrue(b.abgleichen())
+        val beiB = b.termin("Turnen")
+        assertNotNull(beiB)
+        assertEquals(t.id, beiB!!.id)
+        assertEquals(LocalTime.of(15, 0), beiB.von)
+        assertEquals(listOf(a.ichAlsPerson().id), beiB.personen)
+        assertEquals(a.konto.nutzerId, beiB.erstelltVon)
+    }
+
+    @Test fun gleichzeitigeÄnderungenAnVerschiedenenFeldernBleibenErhalten() {
+        val (a, b) = familie()
+        val t = speichern(a, Termin("", "Kita", tag))
+        a.abgleichen(); b.abgleichen()
+        // Beide ändern, bevor sie voneinander wissen
+        Server.umleitung = "http://127.0.0.1:9"
+        speichern(a, a.kalender.termin(t.id)!!.copy(ort = "Kita Sonnenschein"))
+        speichern(b, b.kalender.termin(t.id)!!.copy(notiz = "Hausschuhe mitbringen"))
+        Server.umleitung = null
+        assertTrue(a.abgleichen())
+        assertTrue(b.abgleichen())
+        assertTrue(a.abgleichen())
+        for (g in listOf(a, b)) {
+            val x = g.kalender.termin(t.id)!!
+            assertEquals(g.name, "Kita Sonnenschein", x.ort)
+            assertEquals(g.name, "Hausschuhe mitbringen", x.notiz)
+        }
+    }
+
+    @Test fun offlineAngelegtesGehtSpäterRaus() {
+        val (a, b) = familie()
+        Server.umleitung = "http://127.0.0.1:9"
+        speichern(a, Termin("", "Zahnarzt", tag, von = LocalTime.of(9, 0), bis = LocalTime.of(9, 30)))
+        assertFalse(a.abgleichen())
+        assertEquals(AbgleichZustand.OFFLINE, a.kalender.zustand)
+        assertEquals(1, a.kalender.wartend)
+        assertNotNull("offline sofort sichtbar", a.termin("Zahnarzt"))
+        // Noch offline weiter bearbeitet: bleibt eine einzige Änderung
+        speichern(a, a.termin("Zahnarzt")!!.copy(titel = "Zahnarzt Lena"))
+        assertEquals(1, a.kalender.wartend)
+        Server.umleitung = null
+        assertTrue(a.abgleichen())
+        assertEquals(0, a.kalender.wartend)
+        assertEquals(AbgleichZustand.AKTUELL, a.kalender.zustand)
+        b.abgleichen()
+        assertNotNull(b.termin("Zahnarzt Lena"))
+        assertNull(b.termin("Zahnarzt"))
+    }
+
+    @Test fun papierkorbZurückholenUndEndgültigLöschen() {
+        val (a, b) = familie()
+        val t = speichern(a, Termin("", "Schwimmen", tag))
+        a.abgleichen()
+        runBlocking { a.kalender.inPapierkorb(t.id) }
+        a.abgleichen(); b.abgleichen()
+        assertNull(b.termin("Schwimmen"))
+        assertEquals(listOf(t.id), b.kalender.daten.papierkorb.map { it.id })
+        runBlocking { b.kalender.ausPapierkorb(t.id) }
+        b.abgleichen(); a.abgleichen()
+        assertNotNull(a.termin("Schwimmen"))
+        runBlocking { a.kalender.inPapierkorb(t.id) }
+        runBlocking { a.kalender.endgueltigLoeschen(t.id) }
+        a.abgleichen(); b.abgleichen()
+        assertNull(b.kalender.termin(t.id))
+        assertTrue(b.kalender.daten.papierkorb.isEmpty())
+    }
+
+    @Test fun kindSiehtAllesDarfAberNichtsÄndern() {
+        val (a, _) = familie()
+        speichern(a, Termin("", "Ballett", tag))
+        a.abgleichen()
+        val k = beitreten(a, Rolle.KIND, "Kim")
+        assertNotNull(k.termin("Ballett"))
+        assertFalse(k.konto.darfSchreiben)
+        try {
+            speichern(k, Termin("", "Party", tag))
+            fail("Kind durfte speichern")
+        } catch (e: ServerFehler) {
+            assertEquals(403, e.status)
+        }
+    }
+
+    @Test fun rolleGeändertZiehtBeimAbgleichMit() {
+        val (a, b) = familie()
+        runBlocking { a.konto.mitgliederLaden() }
+        val ben = a.konto.mitglieder.first { it.id == b.konto.nutzerId }
+        runBlocking { a.konto.rolleAendern(ben, Rolle.KIND) }
+        warte("B ist jetzt Kind") { b.abgleichen() && b.konto.rolle == Rolle.KIND }
+        assertFalse(b.konto.darfSchreiben)
+    }
+
+    @Test fun entferntesMitgliedVerliertDieDaten() {
+        val (a, b) = familie()
+        speichern(a, Termin("", "Geheimtreffen", tag))
+        a.abgleichen(); b.abgleichen()
+        assertNotNull(b.termin("Geheimtreffen"))
+        runBlocking { a.konto.mitgliederLaden() }
+        runBlocking { a.konto.entfernen(a.konto.mitglieder.first { it.id == b.konto.nutzerId }) }
+        b.abgleichen()
+        warte("B ohne Familie und ohne Daten") { b.konto.familieId == null && b.kalender.daten.termine.none { it.titel == "Geheimtreffen" } }
+        assertEquals("Du bist nicht mehr in der Familie.", b.konto.hinweis)
+    }
+
+    @Test fun personGelöschtWährendAndererOfflineBearbeitet() {
+        val (a, b) = familie()
+        val oma = runBlocking { a.kalender.personSpeichern(Person("", "Oma", 4, "👵")) }
+        val t = speichern(a, Termin("", "Abholen", tag))
+        a.abgleichen(); b.abgleichen()
+        // B (offline) trägt Oma ein und ändert den Titel, A löscht Oma inzwischen
+        Server.umleitung = "http://127.0.0.1:9"
+        speichern(b, b.kalender.termin(t.id)!!.copy(titel = "Abholen Kita", personen = listOf(oma.id), holtAb = oma.id))
+        Server.umleitung = null
+        runBlocking { a.kalender.personLoeschen(oma.id) }
+        assertTrue(a.abgleichen())
+        b.abgleichen()
+        val x = b.kalender.termin(t.id)!!
+        assertEquals("Titeländerung darf nicht verloren gehen", "Abholen Kita", x.titel)
+        assertTrue(x.personen.isEmpty())
+        assertNull(x.holtAb)
+        assertNull(b.kalender.hinweis)
+    }
+
+    @Test fun wiederherstellenAufNeuemHandy() {
+        val (a, _) = familie()
+        speichern(a, Termin("", "Urlaub", tag, tag.plusDays(6)))
+        a.abgleichen()
+        val code = a.konto.code!!
+        val neu = Geraet("neu${System.nanoTime()}")
+        runBlocking { neu.konto.wiederherstellen(code) }
+        assertEquals(a.konto.nutzerId, neu.konto.nutzerId)
+        assertEquals(a.konto.familieId, neu.konto.familieId)
+        assertEquals(Rolle.ERSTELLER, neu.konto.rolle)
+        warte("Termine auf dem neuen Handy") { neu.abgleichen() && neu.termin("Urlaub") != null }
+        assertEquals(tag.plusDays(6), neu.termin("Urlaub")!!.ende)
+    }
+
+    @Test fun erstellerLöschtKontoFamilieIstWeg() {
+        val (a, b) = familie()
+        speichern(a, Termin("", "Geheim", tag))
+        a.abgleichen()
+        runBlocking { a.konto.kontoLoeschen() }
+        assertNull(a.konto.familieId)
+        b.abgleichen()
+        warte("B ohne Familie") { b.konto.familieId == null && b.termin("Geheim") == null }
+    }
+
+    @Test fun vieleTermineKommenVollständigAn() {
+        val (a, b) = familie()
+        // Mehr als ein Stapel (50) und mehr als eine Abgleich-Seite (300)
+        runBlocking { repeat(320) { a.kalender.terminSpeichern(Termin("", "Termin $it", tag.plusDays(it.toLong() % 40))) } }
+        warte("alle gesendet", 60) { a.abgleichen() && a.kalender.wartend == 0 }
+        b.abgleichen()
+        assertEquals(320, b.termine().count { it.titel.startsWith("Termin ") })
+    }
+}
