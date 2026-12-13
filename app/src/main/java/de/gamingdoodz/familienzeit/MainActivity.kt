@@ -3,6 +3,7 @@ package de.gamingdoodz.familienzeit
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.provider.CalendarContract
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -11,6 +12,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.lifecycleScope
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
+import de.gamingdoodz.familienzeit.daten.Spiegel
 import de.gamingdoodz.familienzeit.konto.EinladungsCode
 import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
@@ -83,6 +85,14 @@ class MainActivity : ComponentActivity() {
 
     // Tippen auf eine Erinnerung, einen Hinweis oder das Widget: Termin bzw. Tag zeigen
     private fun terminAus(intent: Intent?) {
+        // „In FamilienZeit öffnen“ bei einem gespiegelten Termin im Google Kalender
+        if (intent?.action == CalendarContract.ACTION_HANDLE_CUSTOM_EVENT) {
+            val beginn = intent.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0L)
+            val tag = beginn.takeIf { it > 0 }?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
+            val id = Spiegel.terminAus(intent.getStringExtra(CalendarContract.EXTRA_CUSTOM_APP_URI))
+            if (id != null || tag != null) (application as FamilienZeit).kalender.oeffnen = id.orEmpty() to tag
+            return
+        }
         val termin = intent?.getStringExtra(TERMIN)
         val tag = intent?.getStringExtra(TAG)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         // Plus-Knopf im Widget: gleich einen neuen Termin anlegen

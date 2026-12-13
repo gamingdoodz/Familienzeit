@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.FamilienZeit
+import androidx.compose.ui.platform.LocalContext
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.daten.DatenBildschirm
 import de.gamingdoodz.familienzeit.ui.daten.ImportBildschirm
@@ -43,6 +45,7 @@ import de.gamingdoodz.familienzeit.ui.termin.Auftrag
 import de.gamingdoodz.familienzeit.ui.termin.Meldung
 import de.gamingdoodz.familienzeit.ui.termin.TerminBearbeitenBildschirm
 import de.gamingdoodz.familienzeit.ui.papierkorb.PapierkorbBildschirm
+import de.gamingdoodz.familienzeit.ui.einstellungen.GoogleKalenderBildschirm
 import de.gamingdoodz.familienzeit.ui.vorlagen.VorlageBearbeitenBildschirm
 import de.gamingdoodz.familienzeit.ui.vorlagen.VorlagenBildschirm
 import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
@@ -205,6 +208,13 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onVorlagen = { navigator.geheZu(Ziel.VORLAGEN) },
                 onKinder = { navigator.geheZu(Ziel.KINDER) },
                 onDaten = { navigator.geheZu(Ziel.DATEN) },
+                onGoogle = { navigator.geheZu(Ziel.GOOGLE) },
+            )
+            Ziel.GOOGLE -> GoogleKalenderBildschirm(
+                kalender,
+                (LocalContext.current.applicationContext as FamilienZeit).spiegel,
+                konto,
+                onZurueck = navigator::zurueck,
             )
             Ziel.VORLAGEN -> VorlagenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onBearbeiten = { id ->
                 vorlageId = id

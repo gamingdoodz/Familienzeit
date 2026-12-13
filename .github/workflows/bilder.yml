@@ -31,7 +31,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
 
       - name: Bilder erzeugen
-        run: ./gradlew --no-daemon testDebugUnitTest --tests "de.gamingdoodz.familienzeit.AppBilder" --tests "de.gamingdoodz.familienzeit.ImportBilder" --tests "de.gamingdoodz.familienzeit.WidgetBilder"
+        run: ./gradlew --no-daemon testDebugUnitTest --tests "de.gamingdoodz.familienzeit.AppBilder" --tests "de.gamingdoodz.familienzeit.ImportBilder" --tests "de.gamingdoodz.familienzeit.SpiegelBilder" --tests "de.gamingdoodz.familienzeit.WidgetBilder"
 
       - uses: actions/upload-artifact@v5
         if: always()
