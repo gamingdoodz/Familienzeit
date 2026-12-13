@@ -1,0 +1,329 @@
+package de.gamingdoodz.familienzeit.konto
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
+
+enum class Rolle(val wert: String, val titel: String, val erklaerung: String) {
+    ERSTELLER("ersteller", "Ersteller", "Hat die Familie gegründet und verwaltet sie."),
+    ERWACHSENER("erwachsener", "Erwachsener", "Darf Termine anlegen, ändern und löschen."),
+    KIND("kind", "Kind", "Darf alles ansehen, aber nichts ändern."),
+    ;
+
+    companion object {
+        fun aus(wert: String?): Rolle? = entries.firstOrNull { it.wert == wert }
+    }
+}
+
+data class Mitglied(val id: String, val name: String, val rolle: Rolle?)
+
+/**
+ * Das unsichtbare Gerätekonto und die eigene Familie.
+ *
+ * Beim ersten Start legt die App still ein Konto an (keine Anmeldung). Zugangsdaten bleiben nur auf dem Handy,
+ * der Wiederherstellungscode holt das Konto auf ein neues Handy. Familie und Rolle setzt nur der Server.
+ * Das Wichtigste wird zwischengespeichert, damit die App auch offline sofort Bescheid weiß.
+ */
+class Konto(context: Context) {
+    private val speicher = context.getSharedPreferences("konto", Context.MODE_PRIVATE)
+    private val sperre = Mutex()
+    private var token: String? = null
+
+    var nutzerId by mutableStateOf(speicher.getString(NUTZER, null))
+        private set
+    var name by mutableStateOf(speicher.getString(NAME, "").orEmpty())
+        private set
+    var familieId by mutableStateOf(speicher.getString(FAMILIE, null))
+        private set
+    var familienName by mutableStateOf(speicher.getString(FAMILIEN_NAME, "").orEmpty())
+        private set
+    var rolle by mutableStateOf(Rolle.aus(speicher.getString(ROLLE, null)))
+        private set
+    var mitglieder by mutableStateOf(ladeMitglieder())
+        private set
+
+    /** Willkommen schon gesehen (gegründet, beigetreten oder „erst mal umsehen“). */
+    var willkommenErledigt by mutableStateOf(speicher.getBoolean(WILLKOMMEN, false))
+        private set
+
+    /** Hinweis, wenn der Ersteller einen entfernt hat oder die Familie gelöscht wurde. */
+    var hinweis by mutableStateOf<String?>(null)
+
+    val hatFamilie: Boolean get() = familieId != null
+    val istErsteller: Boolean get() = rolle == Rolle.ERSTELLER
+    val darfSchreiben: Boolean get() = rolle != Rolle.KIND
+
+    /** Wiederherstellungscode in Vierergruppen, oder null wenn noch kein Konto angelegt ist. */
+    val code: String?
+        get() {
+            val k = speicher.getString(KENNUNG, null) ?: return null
+            val p = speicher.getString(PASSWORT, null) ?: return null
+            if (nutzerId == null) return null
+            return Wiederherstellungscode.lesbar(Wiederherstellungscode.zusammensetzen(k, p))
+        }
+
+    fun willkommenFertig() {
+        willkommenErledigt = true
+        speicher.edit().putBoolean(WILLKOMMEN, true).apply()
+    }
+
+    // ---------------- Ablauf ----------------
+
+    /** Beim App-Start: Konto anlegen oder anmelden und Familie auffrischen. Ohne Netz still. */
+    suspend fun start() {
+        runCatching { anmelden(); if (hatFamilie) mitgliederLaden() }
+    }
+
+    /** Sorgt für ein gültiges Konto und gibt den Token zurück. */
+    private suspend fun anmelden(): String {
+        sperre.lock()
+        try {
+            return anmeldenOhneSperre()
+        } finally {
+            sperre.unlock()
+        }
+    }
+
+    private suspend fun anmeldenOhneSperre(): String {
+        token?.let { return it }
+        var kennung = speicher.getString(KENNUNG, null)
+        var passwort = speicher.getString(PASSWORT, null)
+        if (kennung == null || passwort == null) {
+            // Neues Gerätekonto. Kennung belegt? Dann einfach eine neue.
+            for (versuch in 0..2) {
+                val k = Wiederherstellungscode.neueKennung()
+                val p = Wiederherstellungscode.neuesPasswort()
+                try {
+                    Server.anfrage(
+                        "POST", "/api/collections/users/records",
+                        JSONObject()
+                            .put("email", Wiederherstellungscode.email(k))
+                            .put("password", p)
+                            .put("passwordConfirm", p)
+                            .put("name", name),
+                    )
+                    kennung = k
+                    passwort = p
+                    speicher.edit().putString(KENNUNG, k).putString(PASSWORT, p).commit()
+                    break
+                } catch (e: ServerFehler) {
+                    if (e.keineVerbindung || e.status != 400 || versuch == 2) throw e
+                }
+            }
+        }
+        val antwort = try {
+            Server.anfrage(
+                "POST", "/api/collections/users/auth-with-password",
+                JSONObject().put("identity", Wiederherstellungscode.email(kennung!!)).put("password", passwort),
+            )
+        } catch (e: ServerFehler) {
+            // Konto gibt es auf dem Server nicht mehr (z. B. gelöscht): beim nächsten Mal neu anlegen.
+            if (e.status == 400) vergessen()
+            throw e
+        }
+        val t = antwort.getString("token")
+        token = t
+        uebernehmen(antwort.getJSONObject("record"))
+        return t
+    }
+
+    /** Anfrage mit Token. Ist er abgelaufen, einmal neu anmelden. */
+    private suspend fun mitToken(methode: String, pfad: String, inhalt: JSONObject? = null): JSONObject {
+        val t = anmelden()
+        return try {
+            Server.anfrage(methode, pfad, inhalt, t)
+        } catch (e: ServerFehler) {
+            if (e.status != 401) throw e
+            token = null
+            Server.anfrage(methode, pfad, inhalt, anmelden())
+        }
+    }
+
+    private fun uebernehmen(nutzer: JSONObject) {
+        val vorher = familieId
+        val fam = nutzer.optString("family").ifBlank { null }
+        nutzerId = nutzer.getString("id")
+        name = nutzer.optString("name")
+        familieId = fam
+        rolle = Rolle.aus(nutzer.optString("role"))
+        if (fam == null) {
+            familienName = ""
+            mitglieder = emptyList()
+            if (vorher != null) hinweis = "Du bist nicht mehr in der Familie."
+        }
+        speichern()
+    }
+
+    private fun speichern() {
+        speicher.edit()
+            .putString(NUTZER, nutzerId)
+            .putString(NAME, name)
+            .putString(FAMILIE, familieId)
+            .putString(FAMILIEN_NAME, familienName)
+            .putString(ROLLE, rolle?.wert)
+            .putString(MITGLIEDER, JSONArray(mitglieder.map {
+                JSONObject().put("id", it.id).put("name", it.name).put("role", it.rolle?.wert ?: "")
+            }).toString())
+            .apply()
+    }
+
+    private fun ladeMitglieder(): List<Mitglied> = runCatching {
+        val liste = JSONArray(speicher.getString(MITGLIEDER, "[]"))
+        (0 until liste.length()).map { i ->
+            val m = liste.getJSONObject(i)
+            Mitglied(m.getString("id"), m.optString("name"), Rolle.aus(m.optString("role")))
+        }
+    }.getOrDefault(emptyList())
+
+    private fun vergessen() {
+        token = null
+        speicher.edit().clear().putBoolean(WILLKOMMEN, willkommenErledigt).commit()
+        nutzerId = null
+        familieId = null
+        familienName = ""
+        rolle = null
+        mitglieder = emptyList()
+    }
+
+    // ---------------- Familie ----------------
+
+    /** Familie und Mitglieder vom Server holen. */
+    suspend fun mitgliederLaden() {
+        val ich = mitToken("GET", "/api/collections/users/records/${idNachAnmeldung()}")
+        uebernehmen(ich)
+        val fam = familieId ?: return
+        val familie = mitToken("GET", "/api/collections/families/records/$fam")
+        familienName = familie.optString("name")
+        val filter = Server.kodiert("family='$fam'")
+        val liste = mitToken("GET", "/api/collections/users/records?filter=$filter&perPage=200&fields=id,name,role")
+            .getJSONArray("items")
+        mitglieder = (0 until liste.length()).map { i ->
+            val m = liste.getJSONObject(i)
+            Mitglied(m.getString("id"), m.optString("name"), Rolle.aus(m.optString("role")))
+        }.sortedWith(compareBy({ it.rolle?.ordinal ?: 9 }, { it.name.lowercase() }))
+        speichern()
+    }
+
+    suspend fun nameAendern(neu: String) {
+        val n = neu.trim().take(60)
+        uebernehmen(mitToken("PATCH", "/api/collections/users/records/${idNachAnmeldung()}", JSONObject().put("name", n)))
+        mitglieder = mitglieder.map { if (it.id == nutzerId) it.copy(name = n) else it }
+        speichern()
+    }
+
+    suspend fun familieGruenden(familie: String, meinName: String) {
+        if (meinName.isNotBlank() && meinName.trim() != name) nameAendern(meinName)
+        val id = idNachAnmeldung()
+        val f = mitToken(
+            "POST", "/api/collections/families/records",
+            JSONObject().put("name", familie.trim().take(60)).put("owner", id),
+        )
+        familienName = f.optString("name")
+        mitgliederLaden()
+    }
+
+    suspend fun beitreten(einladung: String, meinName: String) {
+        if (meinName.isNotBlank() && meinName.trim() != name) nameAendern(meinName)
+        mitToken("POST", "/api/familienzeit/beitreten", JSONObject().put("code", einladung))
+        mitgliederLaden()
+    }
+
+    suspend fun familieUmbenennen(neu: String) {
+        val fam = familieId ?: return
+        val f = mitToken("PATCH", "/api/collections/families/records/$fam", JSONObject().put("name", neu.trim().take(60)))
+        familienName = f.optString("name")
+        speichern()
+    }
+
+    suspend fun rolleAendern(mitglied: Mitglied, neu: Rolle) {
+        mitToken("POST", "/api/familienzeit/mitglied", JSONObject().put("user", mitglied.id).put("aktion", "rolle").put("role", neu.wert))
+        mitglieder = mitglieder.map { if (it.id == mitglied.id) it.copy(rolle = neu) else it }
+        speichern()
+    }
+
+    suspend fun entfernen(mitglied: Mitglied) {
+        mitToken("POST", "/api/familienzeit/mitglied", JSONObject().put("user", mitglied.id).put("aktion", "entfernen"))
+        mitglieder = mitglieder.filter { it.id != mitglied.id }
+        speichern()
+    }
+
+    suspend fun verlassen() {
+        mitToken("POST", "/api/familienzeit/verlassen")
+        familieVerlassenLokal()
+    }
+
+    suspend fun familieLoeschen() {
+        val fam = familieId ?: return
+        mitToken("DELETE", "/api/collections/families/records/$fam")
+        familieVerlassenLokal()
+    }
+
+    private fun familieVerlassenLokal() {
+        familieId = null
+        familienName = ""
+        rolle = null
+        mitglieder = emptyList()
+        speichern()
+    }
+
+    // ---------------- Konto ----------------
+
+    /** Konto und alle Daten auf dem Server löschen. Beim Ersteller verschwindet die ganze Familie. */
+    suspend fun kontoLoeschen() {
+        val id = idNachAnmeldung()
+        mitToken("DELETE", "/api/collections/users/records/$id")
+        vergessen()
+        name = ""
+        willkommenErledigt = false
+        speicher.edit().clear().commit()
+    }
+
+    /** Konto vom alten Handy holen. Das bisherige Gerätekonto wird nur gelöscht, wenn es leer war. */
+    suspend fun wiederherstellen(eingabe: String) {
+        val (kennung, passwort) = Wiederherstellungscode.zerlegen(eingabe)
+            ?: throw ServerFehler(400, "Der Code hat 24 Zeichen. Bitte genau prüfen.")
+        val antwort = try {
+            Server.anfrage(
+                "POST", "/api/collections/users/auth-with-password",
+                JSONObject().put("identity", Wiederherstellungscode.email(kennung)).put("password", passwort),
+            )
+        } catch (e: ServerFehler) {
+            if (e.status == 400) throw ServerFehler(400, "Diesen Code kennen wir nicht. Bitte genau prüfen.")
+            throw e
+        }
+        val altesLeeresKonto = token?.takeIf { !hatFamilie && nutzerId != null && nutzerId != antwort.getJSONObject("record").getString("id") }
+        val alteId = nutzerId
+        if (altesLeeresKonto != null && alteId != null) {
+            runCatching { Server.anfrage("DELETE", "/api/collections/users/records/$alteId", token = altesLeeresKonto) }
+        }
+        sperre.withLock {
+            speicher.edit().putString(KENNUNG, kennung).putString(PASSWORT, passwort).commit()
+            token = antwort.getString("token")
+            uebernehmen(antwort.getJSONObject("record"))
+        }
+        hinweis = null
+        if (hatFamilie) mitgliederLaden()
+    }
+
+    private suspend fun idNachAnmeldung(): String {
+        anmelden()
+        return nutzerId ?: throw ServerFehler(0, Server.KEINE_VERBINDUNG)
+    }
+
+    private companion object {
+        const val KENNUNG = "kennung"
+        const val PASSWORT = "passwort"
+        const val NUTZER = "nutzer"
+        const val NAME = "name"
+        const val FAMILIE = "familie"
+        const val FAMILIEN_NAME = "familien_name"
+        const val ROLLE = "rolle"
+        const val MITGLIEDER = "mitglieder"
+        const val WILLKOMMEN = "willkommen"
+    }
+}
