@@ -28,6 +28,7 @@ import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
+import de.gamingdoodz.familienzeit.ui.einstellungen.ErlaubnisEinmalAnfragen
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
@@ -81,6 +82,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     if (schonInFamilie) {
         SchonInFamilie(konto.familienName) { schonInFamilie = false }
     }
+    // Sobald es eine Familie gibt, einmal um Erlaubnis für Benachrichtigungen bitten
+    ErlaubnisEinmalAnfragen(aktiv = konto.hatFamilie)
     BackHandler(enabled = navigator.kannZurueck && navigator.aktuell != Ziel.WILLKOMMEN) { navigator.zurueck() }
 
     AnimatedContent(

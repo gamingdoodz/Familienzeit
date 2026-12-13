@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit
 
+import android.Manifest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
@@ -29,6 +30,7 @@ import org.junit.runner.RunWith
 import org.junit.Assert.assertTrue
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
@@ -148,6 +150,8 @@ class AppBilder {
         // Ohne Familie zeigt der Kalender die Beispielfamilie; der Hinweis darauf stört auf den Bildern.
         val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
         kalender.beispielHinweis = false
+        // Benachrichtigungen erlaubt, sonst zeigen die Einstellungen den Hinweis dazu
+        Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
                 FamilienZeitApp(Einstellungen(compose.activity), konto, kalender)

@@ -58,6 +58,8 @@ data class Termin(
     /** Im Papierkorb seit. */
     val geloeschtAm: Instant? = null,
     val erstelltVon: String? = null,
+    /** Auf dem Server angelegt (für Hinweise "neu" oder "geändert"). */
+    val erstelltAm: Instant? = null,
     val geaendertVon: String? = null,
     val geaendertAm: Instant? = null,
 ) {

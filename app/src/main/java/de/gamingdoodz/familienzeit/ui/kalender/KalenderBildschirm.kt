@@ -27,6 +27,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -107,6 +108,18 @@ fun KalenderBildschirm(
         ansicht = Ansicht.TAG
     }
     val zeigeTermin: (Termin) -> Unit = { offenerTermin = it }
+
+    // Von einer Benachrichtigung aus geöffnet: Termin zeigen (oder den Tag, wenn es ihn nicht mehr gibt)
+    LaunchedEffect(kalender.oeffnen, kalender.geladen) {
+        val (id, tag) = kalender.oeffnen ?: return@LaunchedEffect
+        if (!kalender.geladen) return@LaunchedEffect
+        kalender.oeffnen = null
+        val t = kalender.termin(id)?.takeIf { !it.imPapierkorb }
+        when {
+            t != null -> offenerTermin = (tag?.let { t.vorkommenAm(it) }) ?: t
+            tag != null -> oeffneTag(tag)
+        }
+    }
 
     Scaffold(
         topBar = {

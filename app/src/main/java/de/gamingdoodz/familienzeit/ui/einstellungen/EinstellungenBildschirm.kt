@@ -97,6 +97,7 @@ fun EinstellungenBildschirm(
                     },
                 )
             }
+            BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) }
             Ueberschrift("Konto")
             ListItem(
                 headlineContent = { Text("Dein Name") },
