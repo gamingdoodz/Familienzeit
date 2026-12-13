@@ -9,7 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
 /** Alle Bildschirme der App. */
-enum class Ziel { KALENDER, TERMIN, FAMILIE, EINLADEN, EINSTELLUNGEN, WILLKOMMEN, PERSON, PAPIERKORB }
+enum class Ziel { KALENDER, TERMIN, FAMILIE, EINLADEN, EINSTELLUNGEN, WILLKOMMEN, PERSON, PAPIERKORB, VORLAGEN, VORLAGE }
 
 /** Einfacher Verlauf: vor mit [geheZu], zurück mit [zurueck]. */
 class Navigator(start: List<Ziel>) {

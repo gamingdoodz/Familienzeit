@@ -1,22 +1,42 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
 import androidx.compose.runtime.saveable.Saver
+import org.json.JSONObject
 import java.time.LocalDate
 
 /**
  * Was das Formular tun soll.
- * - [id] null: neuer Termin am [tag].
+ * - [id] null: neuer Termin am [tag], auf Wunsch schon ausgefüllt aus einem gesprochenen [satz]
+ *   oder aus der Vorlage [vorlageId].
  * - sonst: Termin bearbeiten; bei Serien ist [tag] das angetippte Vorkommen und
  *   [nurDieses] entscheidet, ob nur dieses oder dieses und alle folgenden geändert werden.
  */
-data class Auftrag(val id: String?, val tag: LocalDate, val nurDieses: Boolean = false) {
+data class Auftrag(
+    val id: String?,
+    val tag: LocalDate,
+    val nurDieses: Boolean = false,
+    val satz: String? = null,
+    val vorlageId: String? = null,
+) {
     companion object {
         val Saver = Saver<Auftrag?, String>(
-            save = { a -> a?.let { "${it.id.orEmpty()}|${it.tag}|${it.nurDieses}" } ?: "" },
+            save = { a ->
+                a?.let {
+                    JSONObject().put("id", it.id.orEmpty()).put("tag", it.tag.toString()).put("nur", it.nurDieses)
+                        .put("satz", it.satz.orEmpty()).put("vorlage", it.vorlageId.orEmpty()).toString()
+                } ?: ""
+            },
             restore = { s ->
-                s.split('|').takeIf { it.size == 3 }?.let {
-                    Auftrag(it[0].ifBlank { null }, LocalDate.parse(it[1]), it[2].toBoolean())
-                }
+                runCatching {
+                    val j = JSONObject(s)
+                    Auftrag(
+                        j.optString("id").ifBlank { null },
+                        LocalDate.parse(j.getString("tag")),
+                        j.optBoolean("nur"),
+                        j.optString("satz").ifBlank { null },
+                        j.optString("vorlage").ifBlank { null },
+                    )
+                }.getOrNull()
             },
         )
     }

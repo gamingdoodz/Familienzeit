@@ -327,7 +327,7 @@ private fun ZeitZeile(name: String, tag: String, zeit: String?, onDatum: () -> U
 
 /** Runder Knopf mit Datum oder Uhrzeit. */
 @Composable
-private fun Pille(text: String, onClick: () -> Unit, betont: Boolean = false) {
+internal fun Pille(text: String, onClick: () -> Unit, betont: Boolean = false) {
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
@@ -368,7 +368,7 @@ private fun TagDialog(start: LocalDate, fruehestens: LocalDate?, onWeg: () -> Un
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ZeitDialog(start: LocalTime, titel: String, onWeg: () -> Unit, onZeit: (LocalTime) -> Unit) {
+internal fun ZeitDialog(start: LocalTime, titel: String, onWeg: () -> Unit, onZeit: (LocalTime) -> Unit) {
     val zustand = rememberTimePickerState(initialHour = start.hour, initialMinute = start.minute, is24Hour = true)
     AlertDialog(
         onDismissRequest = onWeg,

@@ -143,6 +143,30 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         neu
     }
 
+    /**
+     * Vorlage anlegen oder ändern (leere id oder Vorschlag = neu). Personen nur aus der Familie
+     * (in der Beispielfamilie ohne Personen, sonst kämen sie später nicht durch).
+     */
+    suspend fun vorlageSpeichern(v: Vorlage): Vorlage {
+        val ids = if (daten.beispiel) emptySet() else daten.personen.map { it.id }.toSet()
+        val neu = (if (v.id.isBlank() || v.vorschlag) v.copy(id = neueId(), vorschlag = false) else v).copy(
+            titel = v.titel.trim().take(120),
+            personen = v.personen.filter { it in ids }.distinct(),
+            bringt = v.bringt?.takeIf { it in ids },
+            holtAb = v.holtAb?.takeIf { it in ids },
+            ort = v.ort?.trim()?.ifBlank { null },
+            notiz = v.notiz?.trim()?.ifBlank { null },
+            erinnerungen = v.erinnerungen.distinct().sorted(),
+            sortierung = if (v.id.isBlank() || v.vorschlag) (daten.vorlagen.maxOfOrNull { it.sortierung } ?: 0) + 1 else v.sortierung,
+        )
+        return schreiben {
+            speichern(Abgleich.VORLAGEN, neu.id, Umwandlung.felder(neu))
+            neu
+        }
+    }
+
+    suspend fun vorlageLoeschen(id: String) = schreiben { db.lokalLoeschen(Abgleich.VORLAGEN, id) }
+
     suspend fun personLoeschen(id: String) = schreiben {
         db.lokalLoeschen(Abgleich.PERSONEN, id)
         fotos.entfernen(id)
@@ -274,8 +298,8 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     }
 
     private suspend fun neuLaden() {
-        val (personen, termine, anzahl, leer) = withContext(Dispatchers.IO) {
-            Viererpack(
+        val (personen, termine, anzahl, leer, vorlagen) = withContext(Dispatchers.IO) {
+            Ladung(
                 db.alle(Abgleich.PERSONEN).map(Umwandlung::person).map { p ->
                     val f = fotos.datei(p.id)
                     if (f == null) p else p.copy(foto = f, fotoStand = f.lastModified() * 31 + f.length())
@@ -283,6 +307,8 @@ class Kalender(private val context: Context, private val konto: Konto, private v
                 papierkorbAufraeumen(db.alle(Abgleich.TERMINE).mapNotNull { runCatching { Umwandlung.termin(it) }.getOrNull() }),
                 db.wartend() + fotos.wartend,
                 db.istLeer(),
+                db.alle(Abgleich.VORLAGEN).mapNotNull { runCatching { Umwandlung.vorlage(it) }.getOrNull() }
+                    .sortedWith(compareBy({ it.sortierung }, { it.titel.lowercase() })),
             )
         }
         wartend = anzahl
@@ -290,7 +316,7 @@ class Kalender(private val context: Context, private val konto: Konto, private v
             // Noch keine Familie: Beispielfamilie zum Umsehen
             Beispieldaten.erzeugen(LocalDate.now())
         } else {
-            Kalenderdaten(personen, termine)
+            Kalenderdaten(personen, termine, vorlagen = vorlagen)
         }.mit(besondere)
         geladen = true
     }
@@ -307,7 +333,7 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         return termine - alt.toSet()
     }
 
-    private data class Viererpack(val personen: List<Person>, val termine: List<Termin>, val wartend: Int, val leer: Boolean)
+    private data class Ladung(val personen: List<Person>, val termine: List<Termin>, val wartend: Int, val leer: Boolean, val vorlagen: List<Vorlage>)
 
     companion object {
         private const val ZULETZT = "zuletzt"
