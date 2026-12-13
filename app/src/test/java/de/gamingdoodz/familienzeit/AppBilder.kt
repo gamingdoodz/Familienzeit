@@ -13,6 +13,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
@@ -84,7 +85,7 @@ class AppBilder {
 
     private fun neuerTermin(dunkel: Boolean) {
         starten(dunkel)
-        compose.onAllNodes(hasText("Neuer Termin") and hasClickAction()).onFirst().tippen(); warten()
+        compose.onNodeWithTag("neuer_termin").tippen(); warten()
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Schwimmkurs")
         compose.onAllNodes(hasText("Lena") and hasClickAction()).onFirst().tippen()
         compose.onAllNodes(hasText("Wöchentlich") and hasClickAction()).onFirst().tippen(); warten()
