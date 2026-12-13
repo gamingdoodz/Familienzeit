@@ -1,0 +1,38 @@
+name: Bilder
+
+# Erzeugt Bilder (Screenshots) aller Ansichten in Hell und Dunkel, ohne Handy.
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "gradle/**", "*.kts", ".github/workflows/bilder.yml"]
+  pull_request:
+    paths: ["app/**", "gradle/**", "*.kts", ".github/workflows/bilder.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: bilder-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bilder:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Bilder erzeugen
+        run: ./gradlew --no-daemon testDebugUnitTest --tests "de.gamingdoodz.familienzeit.AppBilder"
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: Bilder-${{ github.run_number }}
+          path: |
+            app/build/bilder/
+            app/build/reports/tests/
