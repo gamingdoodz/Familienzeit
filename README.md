@@ -1,0 +1,27 @@
+# Bilder der App
+
+Automatisch erzeugt von da1f004926cb5a0df96dcb38fb9cefbabbff4f63.
+
+![0_willkommen_dunkel.png](0_willkommen_dunkel.png)
+![0_willkommen_hell.png](0_willkommen_hell.png)
+![10_neuer_termin_dunkel.png](10_neuer_termin_dunkel.png)
+![10_neuer_termin_hell.png](10_neuer_termin_hell.png)
+![1_woche_dunkel.png](1_woche_dunkel.png)
+![1_woche_hell.png](1_woche_hell.png)
+![2_tag_dunkel.png](2_tag_dunkel.png)
+![2_tag_hell.png](2_tag_hell.png)
+![3_monat_dunkel.png](3_monat_dunkel.png)
+![3_monat_hell.png](3_monat_hell.png)
+![4_liste_dunkel.png](4_liste_dunkel.png)
+![4_liste_hell.png](4_liste_hell.png)
+![5_termin_dunkel.png](5_termin_dunkel.png)
+![5_termin_hell.png](5_termin_hell.png)
+![6_einstellungen_dunkel.png](6_einstellungen_dunkel.png)
+![6_einstellungen_hell.png](6_einstellungen_hell.png)
+![7_familie_dunkel.png](7_familie_dunkel.png)
+![7_familie_hell.png](7_familie_hell.png)
+![8_person_dunkel.png](8_person_dunkel.png)
+![8_person_hell.png](8_person_hell.png)
+![9_grosse_schrift_monat.png](9_grosse_schrift_monat.png)
+![9_grosse_schrift_tag.png](9_grosse_schrift_tag.png)
+![9_grosse_schrift_woche.png](9_grosse_schrift_woche.png)
