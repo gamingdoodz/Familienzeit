@@ -25,8 +25,18 @@ s,_=req("POST","/api/collections/families/records",{"name":"Zweite","owner":aid}
 s,_=req("PATCH",f"/api/collections/users/records/{aid}",{"role":"kind"},A); check("Rolle selbst ändern verboten", s!=200)
 s,inv=req("POST","/api/collections/invites/records",{"family":fid,"role":"erwachsener","code":"AAAAAAAA"},A); check("Einladung", s==200 and len(inv["code"])==8 and inv["code"]!="AAAAAAAA"); print(inv.get("expires"))
 s,_=req("POST","/api/collections/invites/records",{"family":fid,"role":"erwachsener"},C); check("Fremder lädt nicht ein", s!=200)
+def roh(p):
+    try:
+        with urllib.request.urlopen(B+p) as x: return x.status, x.read().decode()
+    except urllib.error.HTTPError as e: return e.code, e.read().decode()
+s,v=req("GET",f"/api/familienzeit/einladung/{inv['code'][:4]}-{inv['code'][4:].lower()}"); check("Vorschau ohne Konto", s==200 and v.get("familie")=="Muster" and v.get("von")=="a" and v.get("mitglieder")==1 and v.get("rolle")=="erwachsener")
+s,h=roh(f"/e/{inv['code']}"); check("Einladungsseite", s==200 and "Muster" in h and inv["code"][:4] in h)
+s,h=roh("/e/ZZZZZZZZ"); check("Seite unbekannter Code 404", s==404 and "gilt nicht mehr" in h)
+s,a=req("GET","/.well-known/assetlinks.json"); check("App-Links-Datei", s==200)
 s,d=req("POST","/api/familienzeit/beitreten",{"code":inv["code"]},Bt); check("B tritt bei", s==200 and me(Bt)["family"]==fid)
 s,d=req("POST","/api/familienzeit/beitreten",{"code":inv["code"]},C); check("Code nur einmal", s!=200)
+s,_=req("GET",f"/api/familienzeit/einladung/{inv['code']}"); check("Vorschau nach Benutzung 404", s==404)
+s,h=roh(f"/e/{inv['code']}"); check("Seite nach Benutzung 404", s==404)
 s,inv2=req("POST","/api/collections/invites/records",{"family":fid,"role":"kind"},A)
 s,_=req("POST","/api/familienzeit/beitreten",{"code":inv2["code"].lower()},K); check("Kind tritt bei", s==200 and me(K)["role"]=="kind")
 s,p=req("POST","/api/collections/persons/records",{"family":fid,"name":"Lena","color":"#FF8800"},Bt); check("Person anlegen", s==200)

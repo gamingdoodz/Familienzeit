@@ -14,7 +14,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -22,6 +27,7 @@ import androidx.compose.ui.Modifier
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
+import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
@@ -43,7 +49,11 @@ fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto) {
         if (erledigt) {
             Hauptteil(einstellungen, konto)
         } else {
-            WillkommenBildschirm(konto, onFertig = {})
+            WillkommenBildschirm(
+                konto,
+                start = if (konto.offeneEinladung != null) Schritt.BEITRETEN else Schritt.START,
+                onFertig = {},
+            )
         }
     }
 }
@@ -55,6 +65,20 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto) {
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)
+    }
+    // Einladungslink geöffnet: ohne Familie gleich zum Beitreten, sonst kurzer Hinweis.
+    var schonInFamilie by remember { mutableStateOf(false) }
+    LaunchedEffect(konto.offeneEinladung) {
+        if (konto.offeneEinladung == null || navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
+        if (konto.hatFamilie) {
+            konto.offeneEinladung = null
+            schonInFamilie = true
+        } else {
+            zeigeWillkommen(Schritt.BEITRETEN)
+        }
+    }
+    if (schonInFamilie) {
+        SchonInFamilie(konto.familienName) { schonInFamilie = false }
     }
     BackHandler(enabled = navigator.kannZurueck && navigator.aktuell != Ziel.WILLKOMMEN) { navigator.zurueck() }
 
@@ -90,7 +114,13 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto) {
                 onEinstellungen = { navigator.geheZu(Ziel.EINSTELLUNGEN) },
             )
             Ziel.NEUER_TERMIN -> NeuerTerminBildschirm(onSchliessen = navigator::zurueck)
-            Ziel.FAMILIE -> FamilieBildschirm(konto, onZurueck = navigator::zurueck, onWillkommen = zeigeWillkommen)
+            Ziel.FAMILIE -> FamilieBildschirm(
+                konto,
+                onZurueck = navigator::zurueck,
+                onWillkommen = zeigeWillkommen,
+                onEinladen = { navigator.geheZu(Ziel.EINLADEN) },
+            )
+            Ziel.EINLADEN -> EinladenBildschirm(konto, onZurueck = navigator::zurueck)
             Ziel.EINSTELLUNGEN -> EinstellungenBildschirm(
                 einstellungen,
                 konto,
@@ -105,4 +135,19 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto) {
             )
         }
     }
+}
+
+@Composable
+private fun SchonInFamilie(familie: String, onOk: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onOk,
+        title = { Text("Du bist schon in einer Familie") },
+        text = {
+            Text(
+                "Du bist in ${familie.ifBlank { "einer Familie" }}. Man kann nur in einer Familie sein. " +
+                    "Wenn du wechseln willst, verlasse sie zuerst unter Familie und öffne den Link dann noch mal.",
+            )
+        },
+        confirmButton = { TextButton(onClick = onOk) { Text("Verstanden") } },
+    )
 }

@@ -2,8 +2,144 @@
 
 const CODE_ZEICHEN = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // ohne 0/O und 1/I, gut vorzulesen
 
+// Android App Links: Paketname und SHA-256 des Signierzertifikats (Upload-Schlüssel, Release „test“).
+// Kommt die App über Play App Signing in den Store, den Fingerabdruck aus der Play Console ergänzen.
+const PAKET = "de.gamingdoodz.familienzeit"
+const FINGERABDRUECKE = [
+  "51:CD:51:32:D1:50:FD:1B:14:CB:5B:ED:98:9C:82:9C:E5:CE:07:20:15:68:F0:92:7B:A3:16:66:8D:43:40:5D",
+]
+// Wo es die App gibt (später der Play Store)
+const HERUNTERLADEN = "https://github.com/gamingdoodz/familienzeit/releases/download/test/FamilienZeit.apk"
+
+const ROLLEN = { erwachsener: "Erwachsener", kind: "Kind" }
+
+function esc(t) {
+  return String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
+}
+
 module.exports = {
   CODE_ZEICHEN,
+  PAKET,
+  FINGERABDRUECKE,
+  HERUNTERLADEN,
+
+  // Groß, nur erlaubte Zeichen (Strich und Leerzeichen fallen weg)
+  sauberCode(code) {
+    return String(code || "").toUpperCase().split("").filter((c) => CODE_ZEICHEN.indexOf(c) >= 0).join("").slice(0, 20)
+  },
+
+  // Offene Einladung als kleine Vorschau oder null (abgelaufen, benutzt, unbekannt)
+  einladung(app, roh) {
+    const code = this.sauberCode(roh)
+    if (code.length !== 8) return null
+    let inv = null
+    try {
+      inv = app.findFirstRecordByFilter("invites", "code = {:c} && used_at = '' && expires > {:j}", { c: code, j: this.zeit() })
+    } catch (_) {}
+    if (!inv) return null
+    let fam = null, von = null
+    try { fam = app.findRecordById("families", inv.getString("family")) } catch (_) {}
+    if (!fam) return null
+    try { von = app.findRecordById("users", inv.getString("created_by")) } catch (_) {}
+    const mitglieder = app.countRecords("users", $dbx.hashExp({ family: fam.id }))
+    return {
+      code,
+      familie: fam.getString("name"),
+      von: von ? von.getString("name") : "",
+      rolle: inv.getString("role"),
+      mitglieder,
+      bis: inv.getString("expires"),
+    }
+  },
+
+  // Schöne, schlanke Einladungsseite (hell und dunkel, ohne fremde Dateien)
+  einladungsSeite(code, v) {
+    const lesbar = code.slice(0, 4) + "-" + code.slice(4)
+    const kaestchen = code.split("").map((c, i) => (i === 4 ? '<span class="luecke"></span>' : "") + `<span class="k" style="--i:${i}">${esc(c)}</span>`).join("")
+    const app = `intent://e/${code}#Intent;scheme=familienzeit;package=${PAKET};S.browser_fallback_url=${encodeURIComponent(HERUNTERLADEN)};end`
+    const titel = v ? `Einladung in ${v.familie}` : "Einladung nicht mehr gültig"
+    const beschreibung = v
+      ? `${v.von || "Jemand"} lädt dich in den Familienkalender ein. Gilt 48 Stunden und nur einmal.`
+      : "Bitte um eine neue Einladung."
+    const inhalt = v ? `
+      <p class="von">${esc(v.von || "Jemand")} lädt dich ein</p>
+      <h1>${esc(v.familie)}</h1>
+      <p class="info"><span class="pille">als ${esc(ROLLEN[v.rolle] || "Mitglied")}</span>${v.mitglieder === 1 ? "1 Mitglied" : v.mitglieder + " Mitglieder"}</p>
+      <a class="knopf" id="oeffnen" href="${esc(app)}">In FamilienZeit öffnen</a>
+      <div class="code-box">
+        <p class="klein">Oder in der App unter „Ich habe einen Einladungscode“ eingeben</p>
+        <div class="code" aria-label="Code ${esc(lesbar)}">${kaestchen}</div>
+        <button class="leise" id="kopieren" type="button">Code kopieren</button>
+      </div>
+      <p class="frist" id="frist" data-bis="${esc(v.bis)}">Gilt 48 Stunden und nur einmal</p>
+      <p class="laden">Noch keine App? <a href="${esc(HERUNTERLADEN)}">FamilienZeit für Android laden</a></p>` : `
+      <p class="von">Schade</p>
+      <h1>Diese Einladung gilt nicht mehr</h1>
+      <p class="text">Einladungen gelten 48 Stunden und nur einmal. Bitte frag nach einer neuen.</p>`
+    return `<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1F6B5E">
+<meta property="og:title" content="${esc(titel)}">
+<meta property="og:description" content="${esc(beschreibung)}">
+<meta property="og:site_name" content="FamilienZeit">
+<title>${esc(titel)} · FamilienZeit</title>
+<style>
+:root{--hg:#F5FAF8;--karte:#FFFFFF;--text:#171D1B;--leise:#3F4946;--prim:#1F6B5E;--aufprim:#fff;--cont:#A6F2E0;--kasten:#E3EAE7;--rand:#BEC9C5;--akzent:#8A5A2B;--akzentc:#FFDCC0;
+--a:#F28B66;--b:#5DA9E9;--c:#F5C04A;--d:#9C7FE0}
+@media (prefers-color-scheme:dark){:root{--hg:#0F1513;--karte:#1B2220;--text:#DEE4E1;--leise:#BEC9C5;--prim:#8AD5C4;--aufprim:#003730;--cont:#005046;--kasten:#2A3230;--rand:#3F4946;--akzent:#F2BC8A;--akzentc:#6B3F14}}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--hg);color:var(--text);display:flex;justify-content:center;align-items:flex-start;padding:24px 18px 40px;min-height:100vh;overflow-x:hidden}
+.hof{position:fixed;inset:-20vh -20vw auto;height:70vh;background:radial-gradient(closest-side,color-mix(in srgb,var(--prim) 22%,transparent),transparent);pointer-events:none}
+.bild{position:relative;height:150px;width:100%;max-width:420px;margin:8px auto 0}
+.bild i{position:absolute;border-radius:50%;animation:schweben 3.2s ease-in-out infinite alternate}
+.bild i:nth-child(1){width:74px;height:74px;left:calc(50% - 98px);top:34px;background:var(--a)}
+.bild i:nth-child(2){width:86px;height:86px;left:calc(50% - 6px);top:22px;background:var(--b);animation-delay:-1.6s}
+.bild i:nth-child(3){width:52px;height:52px;left:calc(50% - 46px);top:88px;background:var(--c);animation-delay:-.8s}
+.bild i:nth-child(4){width:42px;height:42px;left:calc(50% + 60px);top:94px;background:var(--d);animation-delay:-2.4s}
+.bild b{position:absolute;left:calc(50% - 22px);top:74px;width:40px;height:40px;border-radius:50%;background:var(--hg);display:grid;place-items:center;color:var(--a);font-size:20px}
+@keyframes schweben{from{transform:translateY(-6px)}to{transform:translateY(6px)}}
+main{position:relative;width:100%;max-width:440px;text-align:center}
+.karte{background:var(--karte);border-radius:32px;padding:28px 22px 24px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 40px rgba(31,107,94,.12);animation:rein .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rein{from{opacity:0;transform:translateY(16px) scale(.98)}}
+.von{margin:0 0 6px;color:var(--prim);font-weight:600;font-size:17px}
+h1{margin:0 0 12px;font-size:32px;line-height:1.15;letter-spacing:-.5px;overflow-wrap:anywhere}
+.info{margin:0 0 26px;color:var(--leise);font-size:16px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.pille{background:var(--akzentc);color:var(--text);border-radius:99px;padding:4px 12px;font-size:14px;font-weight:600}
+.text{color:var(--leise);font-size:17px;line-height:1.5;margin:0}
+.knopf{display:block;background:var(--prim);color:var(--aufprim);text-decoration:none;font-weight:600;font-size:18px;padding:19px;border-radius:99px;transition:transform .15s}
+.knopf:active{transform:scale(.97)}
+.code-box{margin-top:22px;background:var(--hg);border-radius:24px;padding:18px 14px 8px}
+.klein{margin:0 0 14px;color:var(--leise);font-size:14px}
+.code{display:flex;gap:6px;justify-content:center}
+.k{flex:1;max-width:42px;height:54px;border-radius:14px;background:var(--kasten);display:grid;place-items:center;font:600 24px ui-monospace,"Roboto Mono",monospace;animation:kipp .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--i)*45ms)}
+@keyframes kipp{from{opacity:0;transform:translateY(10px) rotateX(60deg)}}
+.luecke{width:6px}
+.leise{margin-top:10px;background:none;border:0;color:var(--prim);font:600 15px inherit;font-family:inherit;padding:10px 14px;border-radius:99px;cursor:pointer}
+.leise:active{background:color-mix(in srgb,var(--prim) 12%,transparent)}
+.frist{margin:20px 0 0;color:var(--akzent);font-weight:600;font-size:15px}
+.laden{margin:14px 0 0;color:var(--leise);font-size:14px}.laden a{color:var(--prim);font-weight:600}
+footer{margin-top:22px;color:var(--leise);font-size:13px;opacity:.8}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head>
+<body><div class="hof"></div><main>
+<div class="bild" aria-hidden="true"><i></i><i></i><i></i><i></i><b>&#10084;</b></div>
+<div class="karte">${inhalt}
+</div>
+<footer>FamilienZeit · Der Familienkalender</footer>
+</main>
+<script>
+(function(){
+var k=document.getElementById("kopieren");
+if(k)k.onclick=function(){var t=${JSON.stringify(lesbar)};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){k.textContent="Kopiert ✓";setTimeout(function(){k.textContent="Code kopieren"},2000)},function(){k.textContent=t})};
+var f=document.getElementById("frist");
+if(f){var bis=Date.parse(f.dataset.bis.replace(" ","T"));var z=function(){var m=Math.floor((bis-Date.now())/60000);if(m<=0){f.textContent="Diese Einladung ist gerade abgelaufen";return}var s=Math.floor(m/60);f.textContent="Gilt noch "+(s>0?s+" Std. ":"")+(m%60)+" Min. · nur einmal"};z();setInterval(z,30000)}
+if(!/Android/i.test(navigator.userAgent)){var o=document.getElementById("oeffnen");if(o){o.removeAttribute("href");o.textContent="Bitte auf dem Android-Handy öffnen";o.style.opacity=".6"}}
+})();
+</script>
+</body></html>`
+  },
 
   // ISO-Zeit in PocketBase-Form, z. B. "2026-12-13 19:00:00.000Z"
   zeit(msAbJetzt) {
