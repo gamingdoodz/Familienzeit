@@ -183,7 +183,7 @@ fun PersonBildschirm(
     val kameraDatei = remember {
         File(context.cacheDir, "kamera").apply { mkdirs() }.let { File(it, "foto.jpg") }
     }
-    val kameraUri = remember { FileProvider.getUriForFile(context, context.packageName + ".dateien", kameraDatei) }
+    var kameraUri by remember { mutableStateOf<Uri?>(null) }
     val kamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) laden(kameraUri) }
 
     val geaendert = neu && name.isNotBlank() || alt != null && (
@@ -396,9 +396,13 @@ fun PersonBildschirm(
                                     }
                                     FotoKnopf("Kamera", PersonenSymbole.Kamera, darf, Modifier.weight(1f)) {
                                         try {
-                                            kamera.launch(kameraUri)
+                                            val uri = FileProvider.getUriForFile(context, context.packageName + ".dateien", kameraDatei)
+                                            kameraUri = uri
+                                            kamera.launch(uri)
                                         } catch (e: ActivityNotFoundException) {
                                             bildFehler = "Auf diesem Handy gibt es keine Kamera-App."
+                                        } catch (e: IllegalArgumentException) {
+                                            bildFehler = "Die Kamera ließ sich nicht öffnen."
                                         }
                                     }
                                 }
