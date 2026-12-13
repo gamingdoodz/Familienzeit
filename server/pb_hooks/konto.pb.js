@@ -12,6 +12,17 @@ routerAdd("GET", "/konto-loeschen", (e) => {
   return e.html(200, seite(lib))
 })
 
+// ---------- Seite: https://…/datenschutz (Datenschutzerklärung, Link für Google Play) ----------
+routerAdd("GET", "/datenschutz", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const seite = require(`${__hooks}/datenschutz.js`)
+  const h = e.response.header()
+  h.set("Cache-Control", "max-age=3600")
+  h.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+  h.set("Referrer-Policy", "no-referrer")
+  return e.html(200, seite(lib))
+})
+
 // ---------- Löschen mit Wiederherstellungscode ----------
 // {code, pruefen: true} zeigt nur, was gelöscht würde. {code} löscht (Ersteller: ganze Familie, siehe familie.pb.js).
 routerAdd("POST", "/api/familienzeit/konto-loeschen", (e) => {

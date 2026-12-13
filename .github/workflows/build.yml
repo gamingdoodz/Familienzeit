@@ -21,6 +21,7 @@ jobs:
     env:
       VERSION_CODE: ${{ github.run_number }}
       HAS_SIGNING: ${{ secrets.UPLOAD_KEYSTORE_B64 != '' }}
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
     steps:
       - uses: actions/checkout@v5
 
@@ -78,3 +79,38 @@ jobs:
             --prerelease \
             --title "Testversion (Build ${{ github.run_number }})" \
             --notes "Neuester Stand von main. Zum Installieren die APK auf dem Handy öffnen."
+
+      # Paket für Google Play: Release "play" (zum Herunterladen am Handy) und Zweig "play-paket" (immer nur der neueste Stand)
+      - name: Play-Paket bereitstellen
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && env.UPLOAD_KEYSTORE_FILE != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VN=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          gh release delete play --yes --cleanup-tag || true
+          gh release create play ausgabe/FamilienZeit.aab \
+            --prerelease \
+            --title "Google Play: $VN (${{ github.run_number }})" \
+            --notes "App Bundle für die Play Console. Versionscode ${{ github.run_number }}."
+          mkdir -p /tmp/paket && cp ausgabe/FamilienZeit.aab /tmp/paket/
+          cd /tmp/paket
+          git init -q -b play-paket
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf 'FamilienZeit %s, Versionscode %s, von %s\n' "$VN" "${{ github.run_number }}" "${{ github.sha }}" > README.md
+          git add -A && git commit -qm "Play-Paket ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" play-paket
+
+      # Automatisch in den internen Test von Google Play hochladen (wie bei Hitradar).
+      # Nur von Hand (Workflow starten) oder wenn die Änderung "[play]" enthält, damit nicht jeder Merge hochlädt.
+      - name: In Google Play hochladen (interner Test)
+        if: env.PLAY_JSON != '' && env.UPLOAD_KEYSTORE_FILE != '' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[play]'))
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: de.gamingdoodz.familienzeit
+          releaseFiles: ausgabe/FamilienZeit.aab
+          mappingFile: app/build/outputs/mapping/release/mapping.txt
+          tracks: internal
+          status: completed
+          whatsNewDirectory: play/neu

@@ -1,20 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Vorläufiges Symbol: Kalenderblatt. Wird im Design-Chat ersetzt. -->
+<!-- App-Symbol: Kalenderblatt mit Herz (dieselben Formen wie das Store-Symbol). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M36,38h36a4,4 0,0 1,4 4v28a4,4 0,0 1,-4 4h-36a4,4 0,0 1,-4 -4v-28a4,4 0,0 1,4 -4z" />
-    <path
-        android:fillColor="#2E6B5E"
-        android:pathData="M32,46h44v4h-44z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M40,32h4v10h-4zM64,32h4v10h-4z" />
-    <path
-        android:fillColor="#2E6B5E"
-        android:pathData="M48,56h12v10h-12z" />
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="1.15" android:scaleY="1.15" android:translateY="-1.15">
+        <path android:fillColor="#0B3A33" android:fillAlpha="0.28"
+            android:pathData="M38,37h32a8,8 0 0 1 8,8v28a8,8 0 0 1 -8,8h-32a8,8 0 0 1 -8,-8v-28a8,8 0 0 1 8,-8z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M38,35h32a8,8 0 0 1 8,8v27a8,8 0 0 1 -8,8h-32a8,8 0 0 1 -8,-8v-27a8,8 0 0 1 8,-8z" />
+        <path android:fillColor="#F28B3C"
+            android:pathData="M38,35h32a8,8 0 0 1 8,8v4h-48v-4a8,8 0 0 1 8,-8z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M41.5,29h3a2,2 0 0 1 2,2v8a2,2 0 0 1 -2,2h-3a2,2 0 0 1 -2,-2v-8a2,2 0 0 1 2,-2z M63.5,29h3a2,2 0 0 1 2,2v8a2,2 0 0 1 -2,2h-3a2,2 0 0 1 -2,-2v-8a2,2 0 0 1 2,-2z" />
+        <path android:fillColor="#1F6B5E" android:pathData="M54,72.5C50.5,70 43.5,65 43.5,59.2C43.5,55.8 46,53.4 49,53.4C51.1,53.4 52.9,54.5 54,56.3C55.1,54.5 56.9,53.4 59,53.4C62,53.4 64.5,55.8 64.5,59.2C64.5,65 57.5,70 54,72.5Z" />
+    </group>
 </vector>

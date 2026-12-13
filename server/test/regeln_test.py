@@ -122,6 +122,7 @@ req("POST","/api/collections/users/records",{"email":kenn.lower()+"@geraet.inval
 s,d=req("POST","/api/collections/users/auth-with-password",{"identity":kenn.lower()+"@geraet.invalid","password":pw}); O=d["token"]; oid=d["record"]["id"]
 s,fo=req("POST","/api/collections/families/records",{"name":"Opas Familie","owner":oid},O)
 s,h=roh("/konto-loeschen"); check("Löschseite", s==200 and "Konto und Daten löschen" in h and "Wiederherstellungscode" in h)
+s,h=roh("/datenschutz"); check("Datenschutzseite", s==200 and "Datenschutzerklärung" in h and "Frankfurt" in h and "/konto-loeschen" in h)
 lesbar="-".join((kenn+pw)[i:i+4] for i in range(0,24,4)).lower()
 s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":lesbar,"pruefen":True}); check("Löschen prüfen", s==200 and d.get("name")=="Opa" and d.get("familie")=="Opas Familie" and d.get("ersteller") is True and d.get("mitglieder")==1)
 s,_=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn+"A"*16}); check("falscher Code löscht nicht", s==400)
