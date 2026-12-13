@@ -58,6 +58,7 @@ android {
                 it.systemProperty("roborazzi.test.record", "true")
                 it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
                 it.systemProperty("user.timezone", "Europe/Berlin")
+                it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
                 it.maxHeapSize = "2g"
                 it.testLogging {
                     events("failed")
