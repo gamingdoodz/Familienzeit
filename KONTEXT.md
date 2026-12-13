@@ -1,0 +1,151 @@
+# KONTEXT – FamilienZeit
+
+Diese Datei liest jeder Chat zuerst. Am Ende jedes Chats wird sie kurz aktualisiert (nur das Wichtigste).
+
+---
+
+## Projekt FamilienZeit
+
+Ich baue eine eigene Android App: einen sehr übersichtlichen und kostenlosen Familienkalender. Sie soll später im Play Store erscheinen. Es ist ein Kalender und keine Alles-in-einem-App. Lieber wenige Funktionen die richtig gut sind.
+
+## Regeln für alle Chats in diesem Projekt
+
+1. Sparsam arbeiten: nur lesen und ausgeben was für die Aufgabe nötig ist. Keine langen Code-Ausgaben im Chat. Code kommt direkt ins Repo.
+2. Ein Chat hat nur ein Thema zum Beispiel Widget oder Einladungen. Kurz halten. Wenn ein Thema fertig ist kommt ein neuer Chat.
+3. Antworten kurz und knackig. Am Ende nur: was erledigt ist, was ich tun muss, was als Nächstes kommt.
+4. Gemeinsamer Kontext: Im Repo liegt die Datei KONTEXT.md. Jeder Chat liest sie zuerst. Darin stehen was die App können soll, diese Regeln, der aktuelle Stand, offene Aufgaben und wichtige Entscheidungen.
+5. Am Ende jedes Chats wird KONTEXT.md kurz aktualisiert. Nur das Wichtigste, keine langen Berichte.
+6. Nichts von diesem Text ohne meine Zustimmung ändern. Neue Ideen erst vorschlagen und unter Später eintragen.
+7. Der erste Chat legt KONTEXT.md aus diesem Text an und teilt die Arbeit in sinnvolle Chats auf.
+
+---
+
+## App
+
+Name: FamilienZeit
+Paketname: de.gamingdoodz.familienzeit
+Nur Android. Entwickler ist gamingdoodz. In der App und im Projekt soll nicht stehen dass sie von Claude gemacht wurde.
+Sprache Deutsch.
+
+## Oberfläche
+
+Die Oberfläche muss richtig gut sein. Modern, ruhig und sofort verständlich auch für Oma und Kinder.
+Material 3 mit weichen Animationen. Hell und Dunkel Modus. Große klare Schrift.
+Wichtiges mit einem Tipp erreichbar. Neuer Termin immer über einen großen Plus Knopf.
+Wischen zwischen Tagen und Wochen. Heute ist immer klar markiert.
+Rückgängig nach Löschen und ein Papierkorb für 30 Tage.
+
+## Version 1
+
+1. Ansichten Tag, Woche, Monat und Liste. Start ist die Woche.
+2. Jede Person hat eine eigene Farbe und ein Foto oder Symbol.
+3. Ein Termin kann mehreren Personen gehören.
+4. Ganztägige und mehrtägige Termine zum Beispiel Urlaub.
+5. Wiederholungen: täglich, wöchentlich, alle 2 Wochen, monatlich, jährlich.
+6. Geburtstage jährlich mit Alter.
+7. Feld wer bringt und wer holt ab.
+8. Ort mit Tippen öffnet Google Maps. Kurze Notiz zum Termin.
+9. Erinnerungen als Benachrichtigung, pro Termin einstellbar.
+10. Hinweis wenn jemand einen Termin neu anlegt oder ändert.
+11. Warnung wenn eine Person zwei Termine gleichzeitig hat.
+12. Schulferien und Feiertage automatisch, Bundesland wählbar.
+13. Personen ohne Handy anlegen zum Beispiel kleine Kinder.
+14. Kinderansicht mit Bildern statt Text: heute, morgen und wie oft noch schlafen.
+15. Widget für den Startbildschirm: heute und die Woche.
+16. Funktioniert auch offline und gleicht später ab.
+17. Suche nach Terminen.
+18. Termin per WhatsApp teilen.
+19. Vorlagen für häufige Termine zum Beispiel Turnen oder Kita.
+20. Termin schnell per Sprache anlegen zum Beispiel: Morgen 15 Uhr Turnen Lena.
+21. Morgens auf Wunsch eine kurze Übersicht des Tages als Benachrichtigung.
+22. Countdown für besondere Termine zum Beispiel Urlaub oder Geburtstag.
+
+## Import und Export
+
+Wechseln zu und von FamilienZeit soll ganz einfach sein.
+Import aus Google Kalender, Samsung Kalender und allen Kalendern auf dem Handy.
+Import und Export als ICS Datei, die Standard Datei für Kalender. So gehen auch Cozi, TimeTree, FamilyWall und Outlook.
+Export der ganzen Familie oder nur einzelner Personen.
+Automatische Sicherung, Wiederherstellen mit einem Tipp.
+
+## Google, Alexa, Chromecast und Android Auto
+
+Die Familientermine sollen sich auf Wunsch automatisch in einen Google Kalender spiegeln.
+Damit kennen Google Assistant, Gemini, Chromecast mit Google TV, Google Nest und Android Auto die Termine.
+Alexa kann den Google Kalender auch verknüpfen und dann Termine vorlesen.
+Zusätzlich als Abo Link für andere Kalender Apps.
+Prüfen ob Android Auto eine eigene Ansicht für die App zulässt. Wenn ja einbauen, sonst nur Erinnerungen im Auto.
+Später einen eigenen Alexa Skill prüfen.
+
+## Familien und Nutzer
+
+Jeder der die App installiert kann eine Familie gründen und ist dort Ersteller.
+Familien sind geschlossene Gruppen. Beitreten geht nur mit einer Einladung vom Ersteller per Link oder Code.
+Eine Einladung gilt nur einmal und läuft nach 48 Stunden ab.
+Rollen: Ersteller, Erwachsener, Kind. Kinder dürfen nur ansehen.
+Der Ersteller kann Mitglieder entfernen.
+Niemand darf Daten einer fremden Familie sehen.
+Konto und Daten löschen muss in der App gehen.
+
+## Server
+
+Backend ist PocketBase auf meinem Oracle Server (Always Free, Frankfurt).
+Dort laufen schon Hitradar und mein Spiel Valdrakor.
+FamilienZeit meldet sich bei der Serverabsprache an: Valdrakor schreibt /run/serverabsprache/lage.json mit frei, sparsam oder pause je Dienst. Dienste melden sich in /var/lib/serverabsprache an.
+Die App soll sparsam mit dem Server umgehen.
+Kein Firebase. Benachrichtigungen ohne Firebase lösen.
+Es dürfen keine laufenden Kosten entstehen.
+
+## Code und Build
+
+Ich habe keinen PC. Der Code kommt ins öffentliche GitHub Repo gamingdoodz/familienzeit und wird über GitHub Actions gebaut wie bei Hitradar.
+Passwörter, Server Zugänge und der Signierschlüssel kommen nur in die GitHub Secrets und nie in den Code.
+Lege möglichst alles selbst an und programmiere alles komplett.
+
+Für den Play Store brauche ich später eine Datenschutzerklärung und die Angaben zur Datensicherheit.
+
+## Später
+
+Abwesenheiten zum Beispiel wann ein Kind bei der Mama ist.
+Wandmodus für ein altes Tablet als Familienkalender an der Wand.
+Abfahrtserinnerung mit Fahrzeit zum Ort.
+Foto von einem Elternbrief machen und Termine daraus erkennen.
+
+---
+
+## Aktueller Stand
+
+- 13.12.2026: Repo angelegt, KONTEXT.md erstellt, Arbeit in Chats aufgeteilt. Noch kein Code.
+
+## Offene Aufgaben – Aufteilung in Chats
+
+Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
+
+- [ ] 1. **Grundgerüst und Build**: Android Projekt (Kotlin, Jetpack Compose, Material 3), Paketname, GitHub Actions Build wie bei Hitradar, Signierung über GitHub Secrets.
+- [ ] 2. **Design und Navigation**: Farben, Schrift, Hell/Dunkel, Animationen, großer Plus Knopf, Grundnavigation.
+- [ ] 3. **Server einrichten**: PocketBase auf dem Oracle Server, Datenmodell, Zugriffsregeln (keine fremden Familien), Anmeldung bei der Serverabsprache.
+- [ ] 4. **Konto und Familie**: Anmelden, Familie gründen, Rollen, Mitglieder entfernen, Konto und Daten löschen.
+- [ ] 5. **Einladungen**: Link oder Code, nur einmal gültig, 48 Stunden.
+- [ ] 6. **Offline und Abgleich**: lokale Datenbank, sparsamer Abgleich mit dem Server.
+- [ ] 7. **Personen**: Farbe, Foto oder Symbol, Personen ohne Handy, Geburtstage mit Alter.
+- [ ] 8. **Kalenderansichten**: Tag, Woche, Monat, Liste, Wischen, Heute markiert, Start in der Woche.
+- [ ] 9. **Termin anlegen und bearbeiten**: mehrere Personen, ganztägig und mehrtägig, Wiederholungen, bringt/holt ab, Ort mit Google Maps, Notiz, Warnung bei Überschneidung.
+- [ ] 10. **Löschen und Papierkorb**: Rückgängig, Papierkorb 30 Tage.
+- [ ] 11. **Vorlagen und Spracheingabe**: Vorlagen für häufige Termine, Termin per Sprache.
+- [ ] 12. **Benachrichtigungen ohne Firebase**: Erinnerungen pro Termin, Hinweis bei neuen/geänderten Terminen, Morgenübersicht.
+- [ ] 13. **Schulferien und Feiertage**: automatisch, Bundesland wählbar.
+- [ ] 14. **Kinderansicht und Countdown**: Bilder statt Text, heute/morgen/wie oft noch schlafen, Countdown.
+- [ ] 15. **Widget**: heute und die Woche.
+- [ ] 16. **Suche und Teilen**: Suche nach Terminen, Termin per WhatsApp teilen.
+- [ ] 17. **Import und Export**: Kalender auf dem Handy, ICS Datei, ganze Familie oder einzelne Personen.
+- [ ] 18. **Sicherung**: automatische Sicherung, Wiederherstellen mit einem Tipp.
+- [ ] 19. **Google Kalender Spiegelung und Abo Link**.
+- [ ] 20. **Android Auto prüfen**: eigene Ansicht möglich? Sonst nur Erinnerungen im Auto.
+- [ ] 21. **Play Store**: Datenschutzerklärung, Angaben zur Datensicherheit, Store Eintrag.
+
+## Wichtige Entscheidungen
+
+- Nur Android, Sprache Deutsch, Paketname de.gamingdoodz.familienzeit.
+- Backend PocketBase auf eigenem Oracle Server. Kein Firebase. Keine laufenden Kosten.
+- Build nur über GitHub Actions. Geheimnisse nur in GitHub Secrets.
+- Kein Hinweis auf Claude in App, Repo oder Commits.
