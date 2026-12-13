@@ -2,23 +2,34 @@ package de.gamingdoodz.familienzeit.ui.termin
 
 import de.gamingdoodz.familienzeit.daten.Entwurf
 import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.Sprachsatz
 import de.gamingdoodz.familienzeit.daten.Termin
 
 /** Ausgangslage des Formulars: das Original (bei Serien die ganze Serie) und der Entwurf zum Bearbeiten. */
-class Vorlage(val original: Termin?, val entwurf: Termin) {
+class Ausgangslage(val original: Termin?, val entwurf: Termin, val vorlageId: String? = null) {
     val neu: Boolean get() = original == null
     val serie: Boolean get() = original?.wiederholung != null
 }
 
-fun vorlage(kalender: Kalender, auftrag: Auftrag): Vorlage {
+fun ausgangslage(kalender: Kalender, auftrag: Auftrag): Ausgangslage {
+    val daten = kalender.daten
     val original = auftrag.id?.let { kalender.termin(it) }
-        ?: return Vorlage(null, Entwurf.neu(auftrag.tag))
+    if (original == null) {
+        // Gesprochen oder getippt: Satz verstehen (mit Vorlagen und Vorschlägen)
+        auftrag.satz?.let { satz ->
+            val r = Sprachsatz.verstehen(satz, daten.personen, daten.vorlagen + daten.vorschlaege)
+            return Ausgangslage(null, r.termin, r.vorlage?.id)
+        }
+        val neu = Entwurf.neu(auftrag.tag)
+        val v = auftrag.vorlageId?.let { id -> daten.vorlage(id) ?: daten.vorschlaege.firstOrNull { it.id == id } }
+        return Ausgangslage(null, v?.aufTermin(neu) ?: neu, v?.id)
+    }
     val entwurf = if (original.wiederholung != null) original.vorkommenAm(auftrag.tag) ?: original else original
-    return Vorlage(original, entwurf)
+    return Ausgangslage(original, entwurf)
 }
 
 /** Speichert den Entwurf passend zum Auftrag. Gibt die Rückmeldung für den Kalender zurück. */
-suspend fun speichern(kalender: Kalender, auftrag: Auftrag, vorlage: Vorlage, entwurf: Termin): Meldung {
+suspend fun speichern(kalender: Kalender, auftrag: Auftrag, vorlage: Ausgangslage, entwurf: Termin): Meldung {
     val personen = if (kalender.daten.beispiel) emptySet() else kalender.daten.personen.map { it.id }.toSet()
     val sauber = Entwurf.aufraeumen(entwurf, personen)
     val original = vorlage.original
@@ -40,6 +51,13 @@ suspend fun speichern(kalender: Kalender, auftrag: Auftrag, vorlage: Vorlage, en
     }
     val titel = "„${sauber.titel}“"
     return Meldung(if (original == null) "$titel ist eingetragen" else "$titel ist gespeichert")
+}
+
+/** Neuen Termin sofort eintragen (z. B. nach dem Sprechen), mit Rückgängig. */
+suspend fun gleichEintragen(kalender: Kalender, entwurf: Termin): Meldung {
+    val personen = if (kalender.daten.beispiel) emptySet() else kalender.daten.personen.map { it.id }.toSet()
+    val neu = kalender.terminSpeichern(Entwurf.aufraeumen(entwurf, personen).copy(id = ""))
+    return Meldung("„${neu.titel}“ ist eingetragen") { kalender.endgueltigLoeschen(neu.id) }
 }
 
 /** Löscht passend zum Auftrag (Papierkorb bzw. Serie kürzen) und bietet Rückgängig an. */

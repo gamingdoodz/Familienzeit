@@ -53,6 +53,13 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import de.gamingdoodz.familienzeit.daten.Sprachsatz
+import de.gamingdoodz.familienzeit.ui.sprache.SprachInhalt
+import de.gamingdoodz.familienzeit.ui.sprache.SprachZustand
+import de.gamingdoodz.familienzeit.ui.vorlagen.VorlageBearbeitenBildschirm
+import de.gamingdoodz.familienzeit.ui.vorlagen.VorlagenInhalt
 
 /**
  * Erzeugt Bilder aller Bildschirme in Hell und Dunkel, ohne Handy.
@@ -173,6 +180,81 @@ class AppBilder {
                 breite >= mindestens && hoehe >= mindestens,
             )
         }
+    }
+
+    @Test fun vorlagenHell() = vorlagen(dunkel = false)
+
+    @Test fun vorlagenDunkel() = vorlagen(dunkel = true)
+
+    /** Vorlagen wie in einer echten Familie (mit Vorschlag aus häufigen Terminen). */
+    private fun vorlagen(dunkel: Boolean) {
+        val bsp = Beispieldaten.erzeugen(LocalDate.now())
+        val daten = Kalenderdaten(bsp.personen, bsp.termine, vorlagen = Beispieldaten.vorlagen().take(4))
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                VorlagenInhalt(daten, darfSchreiben = true, onZurueck = {}, onBearbeiten = {}, onUebernehmen = {})
+            }
+        }
+        warten(1500)
+        foto("12_vorlagen_${modus(dunkel)}")
+        if (!dunkel) pruefeBedienbar("Vorlagen")
+    }
+
+    @Test fun vorlageBearbeitenHell() = vorlageBearbeiten(dunkel = false)
+
+    @Test fun vorlageBearbeitenDunkel() = vorlageBearbeiten(dunkel = true)
+
+    private fun vorlageBearbeiten(dunkel: Boolean) {
+        val konto = Konto(compose.activity)
+        konto.willkommenFertig()
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        repeat(50) { if (kalender.daten.vorlage("bv1") == null) warten(100) }
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                VorlageBearbeitenBildschirm(kalender, "bv1", onZurueck = {})
+            }
+        }
+        warten(1500)
+        foto("13_vorlage_${modus(dunkel)}")
+    }
+
+    @Test fun spracheHell() = sprache(dunkel = false)
+
+    @Test fun spracheDunkel() = sprache(dunkel = true)
+
+    /** Termin per Sprache: erst beim Zuhören, dann mit verstandenem Satz und Vorschau. */
+    private fun sprache(dunkel: Boolean) {
+        val bsp = Beispieldaten.erzeugen(LocalDate.now())
+        val satz = "Morgen 15 Uhr Turnen Lena, Papa holt ab"
+        val ergebnis = Sprachsatz.verstehen(satz, bsp.personen, bsp.vorlagen + bsp.vorschlaege)
+        var zustand by mutableStateOf(SprachZustand.HOERT)
+        var text by mutableStateOf("")
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    SprachInhalt(
+                        zustand = zustand,
+                        pegel = 0.6f,
+                        teilText = "Morgen 15 Uhr Turnen",
+                        text = text,
+                        onText = {},
+                        fehler = null,
+                        ergebnis = if (text.isBlank()) null else ergebnis,
+                        daten = bsp,
+                        onMikro = {},
+                        onEintragen = {},
+                        onAnpassen = {},
+                    )
+                }
+            }
+        }
+        warten(1500)
+        foto("14_sprache_hoert_${modus(dunkel)}")
+        zustand = SprachZustand.BEREIT
+        text = satz
+        warten(1500)
+        foto("14_sprache_${modus(dunkel)}")
+        if (!dunkel) pruefeBedienbar("Sprache")
     }
 
     @Test fun personHell() = person(dunkel = false)
