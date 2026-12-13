@@ -65,7 +65,7 @@ class AppBilder {
         foto("4_liste_$modus")
 
         // Termin-Details liegen in einem eigenen Fenster, deshalb zuletzt.
-        compose.onAllNodesWithText("Oma kommt zu Besuch").onFirst().performClick(); warten(1500)
+        compose.onAllNodesWithText("Oma kommt", substring = true, useUnmergedTree = true).onFirst().performClick(); warten(1500)
         foto("5_termin_$modus")
     }
 

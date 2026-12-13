@@ -43,11 +43,11 @@ jobs:
       # Bilder in den Zweig "bilder" legen, damit man sie auf GitHub direkt ansehen kann.
       # Der Zweig hat immer nur einen Stand (wird überschrieben).
       - name: Bilder in Zweig bilder ablegen
-        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
         run: |
           ZIEL="bilder"
           if [ "${{ github.event_name }}" = "pull_request" ]; then ZIEL="bilder-pr-${{ github.event.number }}"; fi
-          mkdir -p /tmp/bilder && cp app/build/bilder/*.png /tmp/bilder/
+          mkdir -p /tmp/bilder && cp app/build/bilder/*.png /tmp/bilder/ || true
           cd /tmp/bilder
           git init -q -b "$ZIEL"
           git config user.name "github-actions[bot]"
