@@ -59,6 +59,13 @@ class WidgetBilder {
         bild("w4_woche_flach_${name(d)}", DpSize(330.dp, 130.dp), d) { WocheInhalt(inhalt(), f, scrollen = false) }
     }
 
+    /** Vorschau für die Widget-Auswahl bis Android 14 (durchsichtiger Rand, kommt nach res/drawable-nodpi). */
+    @Test fun vorschau() {
+        val f = WidgetFarben(Darstellung.HELL)
+        bild("vorschau_heute", DpSize(250.dp, 250.dp), null) { HeuteInhalt(inhalt(), f, scrollen = false) }
+        bild("vorschau_woche", DpSize(330.dp, 300.dp), null) { WocheInhalt(inhalt(), f, scrollen = false) }
+    }
+
     private fun name(d: Darstellung) = if (d == Darstellung.DUNKEL) "dunkel" else "hell"
 
     /** Beispielfamilie um 10 Uhr, mit Feiertagen und Schulferien (NRW) wie in der App. */
@@ -69,14 +76,20 @@ class WidgetBilder {
         return WidgetInhalt.erstellen(daten, jetzt, darfSchreiben = true).copy(beispiel = false)
     }
 
-    private fun bild(name: String, groesse: DpSize, d: Darstellung, inhalt: @Composable () -> Unit) {
+    private fun bild(name: String, groesse: DpSize, d: Darstellung?, inhalt: @Composable () -> Unit) {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val ergebnis = runBlocking { GlanceRemoteViews().compose(activity, groesse) { inhalt() } }
         val dichte = activity.resources.displayMetrics.density
-        val rand = (20 * dichte).toInt()
+        val rand = if (d == null) 0 else (20 * dichte).toInt()
         // Hintergrund wie ein ruhiges Startbildschirm-Bild, damit die runden Ecken zu sehen sind
         val buehne = FrameLayout(activity).apply {
-            setBackgroundColor(if (d == Darstellung.DUNKEL) Color.parseColor("#0B1211") else Color.parseColor("#C9DAD5"))
+            setBackgroundColor(
+                when (d) {
+                    null -> Color.TRANSPARENT
+                    Darstellung.DUNKEL -> Color.parseColor("#0B1211")
+                    else -> Color.parseColor("#C9DAD5")
+                },
+            )
             setPadding(rand, rand, rand, rand)
         }
         val widget = ergebnis.remoteViews.apply(activity, buehne)

@@ -100,11 +100,13 @@ internal fun Kopf(
 ) {
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = GlanceModifier.defaultWeight().clickable(klick)) {
-            Text(
-                text = oben.uppercase(),
-                maxLines = 1,
-                style = TextStyle(color = f.primaer, fontSize = 12.sp, fontWeight = FontWeight.Bold),
-            )
+            if (oben.isNotBlank()) {
+                Text(
+                    text = oben.uppercase(),
+                    maxLines = 1,
+                    style = TextStyle(color = f.primaer, fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                )
+            }
             Text(
                 text = titel,
                 maxLines = 1,
@@ -113,7 +115,7 @@ internal fun Kopf(
         }
         if (plus != null) {
             Spacer(GlanceModifier.width(8.dp))
-            PlusKnopf(f, plus, if (kompakt) 40.dp else 46.dp)
+            PlusKnopf(f, plus, if (kompakt) 38.dp else 46.dp)
         }
     }
 }

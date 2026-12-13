@@ -45,7 +45,7 @@ class HeuteEmpfaenger : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = HeuteWidget()
 }
 
-private val KURZ = DateTimeFormatter.ofPattern("EE, d. MMM", Locale.GERMAN)
+private val KURZ = DateTimeFormatter.ofPattern("d. MMM", Locale.GERMAN)
 
 @Composable
 fun HeuteInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
@@ -55,7 +55,7 @@ fun HeuteInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     val plus = if (i.darfSchreiben) Ziele.neu(context, i.heute) else null
     WidgetRahmen(f) {
         Kopf(
-            oben = if (kompakt) "Heute" else WidgetInhalt.WOCHENTAG.format(i.heute),
+            oben = WidgetInhalt.WOCHENTAG.format(i.heute),
             titel = if (kompakt) KURZ.format(i.heute) else WidgetInhalt.DATUM.format(i.heute),
             f = f,
             klick = Ziele.tag(context, i.heute),

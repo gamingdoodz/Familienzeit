@@ -2,6 +2,7 @@ package de.gamingdoodz.familienzeit.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,7 +63,8 @@ fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     val mitListe = groesse.height >= 180.dp
     WidgetRahmen(f) {
         Kopf(
-            oben = if (i.beispiel) "Woche · Beispiel" else "Diese Woche",
+            // Flach: nur eine Zeile, damit die Leiste Platz hat
+            oben = if (!mitListe) "" else if (i.beispiel) "Nächste 7 Tage · Beispiel" else "Nächste 7 Tage",
             titel = i.zeitraum,
             f = f,
             klick = Ziele.kalender(context),
@@ -70,7 +72,7 @@ fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
             kompakt = !mitListe,
         )
         Spacer(GlanceModifier.height(if (mitListe) 10.dp else 6.dp))
-        Wochenleiste(i, f)
+        Wochenleiste(i, f, kreis = if (mitListe) 32.dp else 28.dp)
         if (mitListe) {
             Spacer(GlanceModifier.height(4.dp))
             // Heute nur, was noch kommt
@@ -89,7 +91,7 @@ fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
 
 /** Sieben Tage nebeneinander: Wochentag, Datum (heute als Kreis), Punkte in den Farben der Personen. */
 @Composable
-private fun Wochenleiste(i: WidgetInhalt, f: WidgetFarben) {
+private fun Wochenleiste(i: WidgetInhalt, f: WidgetFarben, kreis: Dp) {
     val context = LocalContext.current
     Row(modifier = GlanceModifier.fillMaxWidth()) {
         i.tage.forEach { tag ->
@@ -128,8 +130,8 @@ private fun Wochenleiste(i: WidgetInhalt, f: WidgetFarben) {
                     ),
                 )
                 Spacer(GlanceModifier.height(2.dp))
-                val kreis = if (istHeute) GlanceModifier.size(32.dp).flaeche(f.primaer, Form.KREIS) else GlanceModifier.size(32.dp)
-                Box(modifier = kreis, contentAlignment = Alignment.Center) {
+                val rund = if (istHeute) GlanceModifier.size(kreis).flaeche(f.primaer, Form.KREIS) else GlanceModifier.size(kreis)
+                Box(modifier = rund, contentAlignment = Alignment.Center) {
                     Text(
                         text = tag.tag.dayOfMonth.toString(),
                         maxLines = 1,
