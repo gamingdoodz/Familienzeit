@@ -145,6 +145,9 @@ object Vorlagen {
         "oma" to "👵", "opa" to "👴", "hund" to "🐶", "tierarzt" to "🐶", "urlaub" to "🏖️", "ferien" to "🏖️",
         "flug" to "✈️", "kirche" to "⛪", "gottesdienst" to "⛪", "putzen" to "🧹", "auto" to "🚗", "werkstatt" to "🚗",
         "arbeit" to "💼", "dienst" to "💼",
+        "reise" to "🧳", "weihnacht" to "🎄", "nikolaus" to "🎅", "ostern" to "🐣", "silvester" to "🎆",
+        "zoo" to "🦁", "zirkus" to "🎪", "kino" to "🎬", "theater" to "🎭", "museum" to "🏛️", "laterne" to "🏮",
+        "zelten" to "⛺", "camping" to "⛺", "übernachtung" to "🛏️", "einschulung" to "🎒", "zeugnis" to "📜",
     )
 
     /** Passendes Emoji zum Titel, sonst ein Stern. */

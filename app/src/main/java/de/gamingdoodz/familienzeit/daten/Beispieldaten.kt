@@ -28,6 +28,7 @@ object Beispieldaten {
             ende: LocalDate = tag,
             ort: String? = null,
             notiz: String? = null,
+            countdown: Boolean = false,
         ) {
             termine += Termin(
                 id = "b${nr++}",
@@ -39,6 +40,7 @@ object Beispieldaten {
                 personen = wer.toList(),
                 ort = ort,
                 notiz = notiz,
+                countdown = countdown,
             )
         }
 
@@ -53,10 +55,10 @@ object Beispieldaten {
         t("Elternabend", heute, "19:00", "20:30", "papa", ort = "Kita Sonnenschein")
         t("Zahnarzt", heute.plusDays(1), "08:00", "08:45", "max")
         t("Oma kommt zu Besuch", heute.plusDays(2), "14:00", "18:00", "mama", "papa", "lena", "max")
-        t("Geburtstag Oma 🎂", heute.plusDays(4), wer = arrayOf("mama", "papa", "lena", "max"))
+        t("Geburtstag Oma 🎂", heute.plusDays(4), wer = arrayOf("mama", "papa", "lena", "max"), countdown = true)
         t("Schwimmkurs", heute.plusDays(6), "11:00", "12:00", "lena", "max", ort = "Hallenbad")
         t("Kita geschlossen", heute.plusDays(8), wer = arrayOf("lena"))
-        t("Urlaub Ostsee 🏖️", heute.plusDays(12), ende = heute.plusDays(18), wer = arrayOf("mama", "papa", "lena", "max"))
+        t("Urlaub Ostsee 🏖️", heute.plusDays(12), ende = heute.plusDays(18), wer = arrayOf("mama", "papa", "lena", "max"), countdown = true)
         t("Dienstreise", heute.minusDays(3), ende = heute.minusDays(2), wer = arrayOf("papa"))
         t("Laternenumzug", heute.minusDays(1), "17:00", "18:30", "lena", "mama")
 
