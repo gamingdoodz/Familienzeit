@@ -12,13 +12,41 @@ data class Person(
     val name: String,
     /** Index in [de.gamingdoodz.familienzeit.ui.theme.PersonFarben]. */
     val farbe: Int,
-    /** Symbol (Emoji) statt Foto, bis Fotos kommen. */
-    val symbol: String,
+    /** Symbol (Emoji). Leer = erster Buchstabe des Namens. */
+    val symbol: String = "",
     val geburtstag: LocalDate? = null,
     /** Verknüpftes Konto, falls die Person die App selbst nutzt. */
     val nutzer: String? = null,
     val sortierung: Int = 0,
-)
+    /** Foto auf dem Handy (abgeglichen über [Fotos]), sonst null. */
+    val foto: File? = null,
+    /** Stand des Fotos, damit ein neues Foto sofort neu geladen wird. */
+    val fotoStand: Long = 0,
+) {
+    /** Was im runden Bild steht, wenn es kein Foto gibt. */
+    val zeichen: String get() = symbol.ifBlank { name.trim().take(1).uppercase().ifBlank { "🙂" } }
+
+    /** Kein Emoji gewählt: der Buchstabe wird kräftig in der Personenfarbe gezeigt. */
+    val istBuchstabe: Boolean get() = symbol.isBlank()
+
+    /** Alter am [tag] in Jahren, oder null ohne Geburtstag. */
+    fun alterAm(tag: LocalDate): Int? = geburtstag?.let { ChronoUnit.YEARS.between(it, tag).toInt() }
+
+    /** Geburtstag im Jahr [jahr] (29. Februar in anderen Jahren am 28.). */
+    fun geburtstagIm(jahr: Int): LocalDate? {
+        val g = geburtstag ?: return null
+        val tag = minOf(g.dayOfMonth, g.month.length(java.time.Year.isLeap(jahr.toLong())))
+        return LocalDate.of(jahr, g.month, tag)
+    }
+
+    /** Nächster Geburtstag ab [heute] (heute eingeschlossen), oder null. */
+    fun naechsterGeburtstag(heute: LocalDate): LocalDate? {
+        val g = geburtstag ?: return null
+        var tag = geburtstagIm(heute.year) ?: return null
+        if (tag.isBefore(heute)) tag = geburtstagIm(heute.year + 1) ?: return null
+        return if (tag.isAfter(g)) tag else null
+    }
+}
 
 enum class Wiederholung(val wert: String, val titel: String) {
     TAEGLICH("daily", "Täglich"),
