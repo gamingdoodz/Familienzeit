@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import org.junit.Rule
@@ -21,7 +22,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Erzeugt Bilder aller Ansichten in Hell und Dunkel, ohne Handy.
+ * Erzeugt Bilder aller Bildschirme in Hell und Dunkel, ohne Handy.
  * Läuft im Workflow "Bilder", die PNGs landen in app/build/bilder.
  * Größe 1200 x 2400 (Seitenverhältnis 1:2), passt auch für den Play Store.
  */
@@ -36,6 +37,14 @@ class AppBilder {
     @Test fun hell() = kalender(dunkel = false)
 
     @Test fun dunkel() = kalender(dunkel = true)
+
+    @Test fun willkommenHell() = willkommen(dunkel = false)
+
+    @Test fun willkommenDunkel() = willkommen(dunkel = true)
+
+    @Test fun familieHell() = familie(dunkel = false)
+
+    @Test fun familieDunkel() = familie(dunkel = true)
 
     @Test fun einstellungenHell() = einstellungen(dunkel = false)
 
@@ -66,14 +75,28 @@ class AppBilder {
         foto("6_einstellungen_${modus(dunkel)}")
     }
 
+    private fun willkommen(dunkel: Boolean) {
+        starten(dunkel, willkommenErledigt = false)
+        foto("0_willkommen_${modus(dunkel)}")
+    }
+
+    private fun familie(dunkel: Boolean) {
+        starten(dunkel)
+        compose.onNodeWithContentDescription("Familie").performClick(); warten()
+        foto("7_familie_${modus(dunkel)}")
+    }
+
     private fun modus(dunkel: Boolean) = if (dunkel) "dunkel" else "hell"
 
-    private fun starten(dunkel: Boolean) {
+    private fun starten(dunkel: Boolean, willkommenErledigt: Boolean = true) {
+        // Kein Netz: das Konto bleibt lokal, start() wird nicht aufgerufen.
+        val konto = Konto(compose.activity)
+        if (willkommenErledigt) konto.willkommenFertig()
         // Uhr anhalten: die Jetzt-Linie läuft sonst endlos weiter.
         compose.mainClock.autoAdvance = false
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                FamilienZeitApp(Einstellungen(compose.activity))
+                FamilienZeitApp(Einstellungen(compose.activity), konto)
             }
         }
         warten()
