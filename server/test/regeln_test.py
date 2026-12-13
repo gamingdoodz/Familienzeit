@@ -88,6 +88,31 @@ check("Abgleich bringt Vorlagen", len(ab["templates"])==1 and ab["templates"][0]
 stand_e=ab["events"][0]["updated"]
 s,ab=req("GET","/api/familienzeit/abgleich",None,C); check("Abgleich Fremder sieht nichts", s==200 and ab["events"]==[] and all(x["family"]!=fid for x in ab["persons"]) and ab["ich"]["family"]!=fid)
 s,_=req("GET","/api/familienzeit/abgleich"); check("Abgleich ohne Konto verboten", s in (401,403))
+# ---------- Abo-Links (ICS-Feed) ----------
+def feed(url, etag=None):
+    r=urllib.request.Request(B+"/abo/"+url.split("/abo/")[1], headers={"If-None-Match":etag} if etag else {})
+    try:
+        with urllib.request.urlopen(r) as x: return x.status, x.read().decode(), x.headers.get("ETag",""), x.headers.get("Content-Type","")
+    except urllib.error.HTTPError as e: return e.code, e.read().decode(), "", ""
+s,ev2=req("POST","/api/collections/events/records",{"family":fid,"title":"Schwimmen","start_at":"2026-12-14 15:00:00.000Z","end_at":"2026-12-14 16:00:00.000Z","time_zone":"Europe/Berlin","repeat":"weekly","skip_dates":["2026-12-21"]},A)
+s,ev3=req("POST","/api/collections/events/records",{"family":fid,"title":"Sommerfest","start_at":"2026-07-01 13:00:00.000Z","end_at":"2026-07-01 15:00:00.000Z","time_zone":"Europe/Berlin"},A)
+s,ab1=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},A); check("Abo-Link Familie", s==200 and "/abo/" in ab1.get("url",""))
+s,ics,etag,typ=feed(ab1["url"]); check("Feed ohne Konto", s==200 and ics.startswith("BEGIN:VCALENDAR") and "SUMMARY:Turnen" in ics and "Muster" in ics and "text/calendar" in typ)
+check("Feed Zeitzone Winter", "DTSTART;TZID=Europe/Berlin:20261214T160000" in ics and "RRULE:FREQ=WEEKLY" in ics and "EXDATE;TZID=Europe/Berlin:20261221T160000" in ics)
+check("Feed Zeitzone Sommer", "DTSTART;TZID=Europe/Berlin:20260701T150000" in ics and "BEGIN:VTIMEZONE" in ics)
+if "20261214T160000" not in ics: print(ics)
+s,_,_,_=feed(ab1["url"], etag); check("Feed unverändert 304", s==304)
+s,ab1b=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},A); check("Abo-Link bleibt gleich", ab1b.get("url")==ab1["url"])
+s,l=req("GET","/api/familienzeit/abo",None,A); check("Abo-Links auflisten", s==200 and len(l.get("abos",[]))==1)
+s,abp=req("POST","/api/familienzeit/abo",{"person":p["id"],"aktion":"holen"},Bt); s2,icp,_,_=feed(abp.get("url","x/abo/x"))
+check("Abo-Link Person", s==200 and s2==200 and "SUMMARY:Turnen" in icp and "Lena" in icp)
+s,_=req("POST","/api/familienzeit/abo",{"person":p["id"],"aktion":"holen"},C); check("Fremder: kein Abo fremder Person", s==400)
+s,_=req("POST","/api/familienzeit/abo",{"person":""}); check("Abo ohne Konto verboten", s in (401,403))
+s,abk=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},K); check("Kind darf Abo-Link holen", s==200)
+s,ab2=req("POST","/api/familienzeit/abo",{"person":"","aktion":"neu"},A); check("Neuer Abo-Link", s==200 and ab2["url"]!=ab1["url"])
+s,_,_,_=feed(ab1["url"]); check("Alter Abo-Link gilt nicht mehr", s==404)
+s,_=req("POST","/api/familienzeit/abo",{"person":"","aktion":"aus"},A); s2,_,_,_=feed(ab2["url"]); check("Abo-Link beenden", s==200 and s2==404)
+s,_,_,_=feed("x/abo/"+"a"*40+".ics"); check("Unbekannter Abo-Link 404", s==404)
 # ---------- Bundesland und Ferien ----------
 s,_=req("PATCH",f"/api/collections/families/records/{fid}",{"state":"NW"},K); check("Kind setzt kein Bundesland", s!=200)
 s,_=req("PATCH",f"/api/collections/families/records/{fid}",{"state":"NW"},A); check("Ersteller setzt Bundesland", s==200)
@@ -120,6 +145,7 @@ s,_=req("DELETE",f"/api/collections/events/records/{e['id']}",None,Bt); check("B
 s,l=req("GET","/api/collections/tombstones/records",None,A); check("Löschliste", l.get("totalItems")==2)
 s,_=req("POST","/api/familienzeit/mitglied",{"user":kid,"aktion":"rolle","role":"erwachsener"},Bt); check("B kein Ersteller", s!=200)
 s,_=req("POST","/api/familienzeit/mitglied",{"user":kid,"aktion":"entfernen"},A); check("Ersteller entfernt Kind", s==200 and me(K)["family"]=="")
+s,_,_,_=feed(abk["url"]); check("Abo-Link des Entfernten gilt nicht mehr", s==404)
 s,pk=req("GET",f"/api/collections/persons/records/{mp[kid]['id']}",None,A); check("Person des Entfernten bleibt ohne Konto", s==200 and pk["user"]=="")
 s,_=req("DELETE",f"/api/collections/users/records/{aid}",None,A); check("Ersteller löscht Konto", s==204)
 check("B ohne Familie", me(Bt)["family"]=="" and me(Bt)["role"]=="")

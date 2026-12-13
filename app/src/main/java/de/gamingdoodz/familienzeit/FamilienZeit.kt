@@ -6,6 +6,7 @@ import de.gamingdoodz.familienzeit.daten.Feriendienst
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Zustandsmelder
 import de.gamingdoodz.familienzeit.daten.Sicherung
+import de.gamingdoodz.familienzeit.daten.Spiegel
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import kotlinx.coroutines.CoroutineScope
@@ -30,8 +31,11 @@ class FamilienZeit : Application() {
         Kalender(this, konto, scope).also {
             benachrichtigungen.start(it)
             feriendienst.start(it)
+            spiegel.start(it)
         }
     }
+    /** Termine in einen Google Kalender auf dem Handy spiegeln. */
+    val spiegel: Spiegel by lazy { Spiegel(this, konto, scope) }
     /** Tägliche Sicherung auf dem Handy und Wiederherstellen. */
     val sicherung: Sicherung by lazy { Sicherung(this, konto, kalender) }
 }
