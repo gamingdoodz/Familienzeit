@@ -115,13 +115,14 @@ Foto von einem Elternbrief machen und Termine daraus erkennen.
 
 ## Aktueller Stand
 
-- 13.12.2026: Repo angelegt, KONTEXT.md erstellt, Arbeit in Chats aufgeteilt. Noch kein Code.
+- 13.12.2026: Repo angelegt, KONTEXT.md erstellt, Arbeit in Chats aufgeteilt.
+- 13.12.2026: Grundgerüst steht (Startbildschirm mit Platzhaltertext). Build über GitHub Actions: bei jedem PR und Push auf main eine Debug APK, auf main zusätzlich Release `test` zum Installieren. Signierte Release APK/AAB sobald die Secrets da sind.
 
 ## Offene Aufgaben – Aufteilung in Chats
 
 Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 
-- [ ] 1. **Grundgerüst und Build**: Android Projekt (Kotlin, Jetpack Compose, Material 3), Paketname, GitHub Actions Build wie bei Hitradar, Signierung über GitHub Secrets.
+- [x] 1. **Grundgerüst und Build**: Android Projekt (Kotlin, Jetpack Compose, Material 3), Paketname, GitHub Actions Build wie bei Hitradar, Signierung über GitHub Secrets.
 - [ ] 2. **Design und Navigation**: Farben, Schrift, Hell/Dunkel, Animationen, großer Plus Knopf, Grundnavigation.
 - [ ] 3. **Server einrichten**: PocketBase auf dem Oracle Server, Datenmodell, Zugriffsregeln (keine fremden Familien), Anmeldung bei der Serverabsprache.
 - [ ] 4. **Konto und Familie**: Anmelden, Familie gründen, Rollen, Mitglieder entfernen, Konto und Daten löschen.
@@ -149,3 +150,5 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - Backend PocketBase auf eigenem Oracle Server. Kein Firebase. Keine laufenden Kosten.
 - Build nur über GitHub Actions. Geheimnisse nur in GitHub Secrets.
 - Kein Hinweis auf Claude in App, Repo oder Commits.
+- Technik: Kotlin, Jetpack Compose, Material 3, minSdk 26, targetSdk 36. Versionen in gradle/libs.versions.toml.
+- Signierung: Secrets SIGNING_KEYSTORE_BASE64, SIGNING_KEYSTORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD. Ohne Secrets nur Debug APK.
