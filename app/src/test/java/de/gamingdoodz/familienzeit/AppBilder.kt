@@ -88,7 +88,7 @@ class AppBilder {
                 val name = (knoten.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
                     knoten.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ")
                 val flaeche = knoten.touchBoundsInRoot
-                assertTrue("$ansicht: Knopf ohne Namen", name.isNotBlank())
+                assertTrue("$ansicht: Knopf ohne Namen bei ${knoten.boundsInRoot}: ${knoten.config}", name.isNotBlank())
                 // Am Rand angeschnittene Elemente: die volle Größe zählt.
                 val breite = maxOf(flaeche.width, knoten.size.width.toFloat())
                 val hoehe = maxOf(flaeche.height, knoten.size.height.toFloat())
