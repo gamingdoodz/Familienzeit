@@ -1,0 +1,49 @@
+name: Server
+
+# Prüft PocketBase-Datenmodell und Zugriffsregeln mit einem frischen PocketBase (kein Zugang zum echten Server nötig).
+# Der echte Server holt sich neue Fassungen selbst (Timer alle 10 Minuten, nur nach Serverabsprache).
+# Einmal am Tag und von Hand: prüfen, ob der echte Server von außen erreichbar ist.
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", ".github/workflows/server.yml"]
+  pull_request:
+    paths: ["server/**", ".github/workflows/server.yml"]
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+
+env:
+  PB_VER: "0.40.6"
+  FZ_HOST: familienzeit.valdrakor.duckdns.org
+
+jobs:
+  regeln:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skripte prüfen
+        run: bash -n server/einrichten.sh server/aktualisieren.sh && python3 -m py_compile server/absprache.py
+      - name: PocketBase starten
+        run: |
+          curl -fsSL -o pb.zip "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VER}/pocketbase_${PB_VER}_linux_amd64.zip"
+          unzip -oq pb.zip pocketbase
+          ./pocketbase serve --http=127.0.0.1:8399 --dir=/tmp/pb_data --hooksDir=server/pb_hooks --migrationsDir=server/pb_migrations > pb.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8399/api/health >/dev/null && break; sleep 1; done
+      - name: Zugriffsregeln testen
+        run: python3 server/test/regeln_test.py
+      - name: Protokoll
+        if: always()
+        run: grep -iE "error|warn" pb.log | tail -30 || true
+
+  erreichbar:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Server von außen
+        run: |
+          curl -s -m 20 -w "\nHTTP %{http_code}\n" "https://$FZ_HOST/api/health"
+          curl -s -m 20 "https://$FZ_HOST/api/familienzeit/lage"; echo

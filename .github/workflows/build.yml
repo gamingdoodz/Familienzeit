@@ -3,7 +3,9 @@ name: Build
 on:
   push:
     branches: [main]
+    paths-ignore: ["server/**", ".github/workflows/server.yml", "KONTEXT.md"]
   pull_request:
+    paths-ignore: ["server/**", ".github/workflows/server.yml", "KONTEXT.md"]
   workflow_dispatch:
 
 permissions:
