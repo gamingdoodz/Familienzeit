@@ -119,7 +119,7 @@ object Umwandlung {
         id = j.getString("id"),
         name = j.optString("name"),
         farbe = farbIndex(j.optString("color"), j.getString("id")),
-        symbol = j.optString("symbol").ifBlank { j.optString("name").take(1).uppercase().ifBlank { "🙂" } },
+        symbol = j.optString("symbol").trim(),
         geburtstag = tag(j.optString("birthday")),
         nutzer = j.optString("user").ifBlank { null },
         sortierung = j.optInt("sort"),

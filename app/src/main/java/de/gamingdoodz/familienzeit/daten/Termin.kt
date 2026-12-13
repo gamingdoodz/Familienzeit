@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.daten
 
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -11,13 +12,41 @@ data class Person(
     val name: String,
     /** Index in [de.gamingdoodz.familienzeit.ui.theme.PersonFarben]. */
     val farbe: Int,
-    /** Symbol (Emoji) statt Foto, bis Fotos kommen. */
-    val symbol: String,
+    /** Symbol (Emoji). Leer = erster Buchstabe des Namens. */
+    val symbol: String = "",
     val geburtstag: LocalDate? = null,
     /** Verknüpftes Konto, falls die Person die App selbst nutzt. */
     val nutzer: String? = null,
     val sortierung: Int = 0,
-)
+    /** Foto auf dem Handy (abgeglichen über [Fotos]), sonst null. */
+    val foto: File? = null,
+    /** Stand des Fotos, damit ein neues Foto sofort neu geladen wird. */
+    val fotoStand: Long = 0,
+) {
+    /** Was im runden Bild steht, wenn es kein Foto gibt. */
+    val zeichen: String get() = symbol.ifBlank { name.trim().take(1).uppercase().ifBlank { "🙂" } }
+
+    /** Kein Emoji gewählt: der Buchstabe wird kräftig in der Personenfarbe gezeigt. */
+    val istBuchstabe: Boolean get() = symbol.isBlank()
+
+    /** Alter am [tag] in Jahren, oder null ohne Geburtstag. */
+    fun alterAm(tag: LocalDate): Int? = geburtstag?.let { ChronoUnit.YEARS.between(it, tag).toInt() }
+
+    /** Geburtstag im Jahr [jahr] (29. Februar in anderen Jahren am 28.). */
+    fun geburtstagIm(jahr: Int): LocalDate? {
+        val g = geburtstag ?: return null
+        val tag = minOf(g.dayOfMonth, g.month.length(java.time.Year.isLeap(jahr.toLong())))
+        return LocalDate.of(jahr, g.month, tag)
+    }
+
+    /** Nächster Geburtstag ab [heute] (heute eingeschlossen), oder null. */
+    fun naechsterGeburtstag(heute: LocalDate): LocalDate? {
+        val g = geburtstag ?: return null
+        var tag = geburtstagIm(heute.year) ?: return null
+        if (tag.isBefore(heute)) tag = geburtstagIm(heute.year + 1) ?: return null
+        return if (tag.isAfter(g)) tag else null
+    }
+}
 
 enum class Wiederholung(val wert: String, val titel: String) {
     TAEGLICH("daily", "Täglich"),
@@ -62,6 +91,10 @@ data class Termin(
     val erstelltAm: Instant? = null,
     val geaendertVon: String? = null,
     val geaendertAm: Instant? = null,
+    /** Automatischer Geburtstag dieser Person (kein echter Termin, nicht bearbeitbar). */
+    val geburtstagVon: String? = null,
+    /** Alter, das an diesem Geburtstag erreicht wird. */
+    val alter: Int? = null,
 ) {
     val ganztaegig: Boolean get() = von == null
     val mehrtaegig: Boolean get() = ende.isAfter(beginn)
@@ -121,10 +154,26 @@ class Kalenderdaten(
 
     fun personenVon(termin: Termin): List<Person> = termin.personen.mapNotNull(::person)
 
-    /** Termine eines Tages (Wiederholungen eingerechnet): erst ganztägige, dann nach Uhrzeit. */
+    /** Termine eines Tages (Wiederholungen eingerechnet), dazu Geburtstage: erst ganztägige, dann nach Uhrzeit. */
     fun am(tag: LocalDate): List<Termin> =
-        termine.mapNotNull { it.vorkommenAm(tag) }
-            .sortedWith(compareBy<Termin>({ !it.ganztaegig }, { it.von }, { it.titel }))
+        (geburtstageAm(tag) + termine.mapNotNull { it.vorkommenAm(tag) })
+            .sortedWith(compareBy<Termin>({ !it.ganztaegig }, { it.geburtstagVon == null }, { it.von }, { it.titel }))
+
+    /** Geburtstage am [tag], jedes Jahr automatisch mit Alter. */
+    fun geburtstageAm(tag: LocalDate): List<Termin> =
+        personen.mapNotNull { p ->
+            val g = p.geburtstag ?: return@mapNotNull null
+            if (p.geburtstagIm(tag.year) != tag || !tag.isAfter(g)) return@mapNotNull null
+            val alter = p.alterAm(tag) ?: return@mapNotNull null
+            Termin(
+                id = "geburtstag-${p.id}-${tag.year}",
+                titel = "${p.name} wird $alter 🎂",
+                beginn = tag,
+                personen = listOf(p.id),
+                geburtstagVon = p.id,
+                alter = alter,
+            )
+        }
 
     /** Tage mit Terminen von [ab] bis [bis] (einschließlich), für die Liste. */
     fun tageMitTerminen(ab: LocalDate, bis: LocalDate): List<Pair<LocalDate, List<Termin>>> {

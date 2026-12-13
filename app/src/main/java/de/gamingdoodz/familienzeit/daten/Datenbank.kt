@@ -67,6 +67,10 @@ class Datenbank(context: Context) : SQLiteOpenHelper(context, "familienzeit.db",
             }
         }
 
+    /** Wartende Aktion für einen Eintrag, oder null. */
+    @Synchronized
+    fun wartet(coll: String, id: String): Aktion? = ausgangIn(readableDatabase, coll, id)?.aktion
+
     @Synchronized
     fun wartend(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM ausgang", null).use { if (it.moveToFirst()) it.getInt(0) else 0 }
 

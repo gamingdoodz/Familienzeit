@@ -7,14 +7,15 @@ import java.time.temporal.TemporalAdjusters
 
 /** Beispielfamilie, damit die Ansichten schon etwas zeigen. Fällt weg, sobald echte Daten kommen. */
 object Beispieldaten {
-    private val personen = listOf(
-        Person("mama", "Mama", farbe = 7, symbol = "👩"),
-        Person("papa", "Papa", farbe = 5, symbol = "👨"),
-        Person("lena", "Lena", farbe = 3, symbol = "👧"),
-        Person("max", "Max", farbe = 1, symbol = "👦"),
+    private fun personen(heute: LocalDate) = listOf(
+        Person("mama", "Mama", farbe = 7, symbol = "👩", geburtstag = heute.minusYears(38).plusDays(40)),
+        Person("papa", "Papa", farbe = 5, symbol = "👨", geburtstag = heute.minusYears(41).minusDays(70)),
+        Person("lena", "Lena", farbe = 3, symbol = "👧", geburtstag = heute.minusYears(6).plusDays(9)),
+        Person("max", "Max", farbe = 1, symbol = "👦", geburtstag = heute.minusYears(9).plusDays(120)),
     )
 
     fun erzeugen(heute: LocalDate): Kalenderdaten {
+        val personen = personen(heute)
         val montag = heute.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
         val termine = mutableListOf<Termin>()
         var nr = 0

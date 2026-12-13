@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,12 +45,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.ui.personen.fotoVon
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
@@ -90,39 +94,61 @@ fun Modifier.erscheinen(index: Int): Modifier {
     }
 }
 
-/** Rundes Personenbild: Symbol auf zarter Personenfarbe. Für den Bildschirmleser nur Zierde. */
+/**
+ * Rundes Personenbild: Foto mit Ring in der Personenfarbe, sonst Symbol oder Buchstabe auf zarter Personenfarbe.
+ * Der helle Rand trennt überlappende Bilder voneinander. Für den Bildschirmleser nur Zierde (der Name steht daneben).
+ */
 @Composable
-fun PersonBild(person: Person, groesse: Dp = 32.dp, modifier: Modifier = Modifier) {
+fun PersonBild(person: Person, groesse: Dp = 32.dp, modifier: Modifier = Modifier, rand: Color = MaterialTheme.colorScheme.surface) {
     val farbe = farbeVon(person)
-    // Das Symbol passt immer in den Kreis, auch bei großer Systemschrift.
-    val symbolGroesse = with(LocalDensity.current) { (groesse * 0.48f).toSp() }
+    val foto = fotoVon(person)
+    val ring = if (groesse >= 64.dp) 3.dp else 1.5.dp
+    // Zeichen passen immer in den Kreis, auch bei großer Systemschrift.
+    val dichte = LocalDensity.current
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .clearAndSetSemantics {}
             .size(groesse)
-            .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+            .border(2.dp, rand, CircleShape)
             .padding(2.dp)
-            .background(farbe.copy(alpha = 0.25f), CircleShape)
-            .border(1.5.dp, farbe, CircleShape),
+            .clip(CircleShape)
+            .background(farbe.copy(alpha = 0.22f).compositeOver(rand)),
     ) {
-        Text(person.symbol, fontSize = symbolGroesse)
+        if (foto != null) {
+            Image(
+                foto,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        } else if (person.istBuchstabe) {
+            Text(
+                person.zeichen,
+                color = farbe,
+                fontWeight = FontWeight.Bold,
+                fontSize = with(dichte) { (groesse * 0.42f).toSp() },
+            )
+        } else {
+            Text(person.zeichen, fontSize = with(dichte) { (groesse * 0.48f).toSp() })
+        }
+        Box(Modifier.matchParentSize().border(ring, farbe, CircleShape))
     }
 }
 
 /** Personenbilder leicht überlappend, wie Karten auf dem Tisch. */
 @Composable
-fun PersonenStapel(personen: List<Person>, groesse: Dp = 32.dp, max: Int = 3) {
+fun PersonenStapel(personen: List<Person>, groesse: Dp = 32.dp, max: Int = 3, rand: Color = MaterialTheme.colorScheme.surface) {
     val zeigen = personen.take(max)
     val rest = personen.size - zeigen.size
     Row(horizontalArrangement = Arrangement.spacedBy(-(groesse / 3)), modifier = Modifier.clearAndSetSemantics {}) {
-        zeigen.forEach { PersonBild(it, groesse) }
+        zeigen.forEach { PersonBild(it, groesse, rand = rand) }
         if (rest > 0) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(groesse)
-                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                    .border(2.dp, rand, CircleShape)
                     .padding(2.dp)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
             ) {
@@ -153,6 +179,7 @@ fun FarbStreifen(farben: List<Color>, modifier: Modifier = Modifier, breite: Dp 
 }
 
 fun zeitText(termin: Termin, tag: LocalDate): String = when {
+    termin.geburtstagVon != null -> "Geburtstag"
     termin.mehrtaegig -> {
         val nr = ChronoUnit.DAYS.between(termin.beginn, tag) + 1
         val alle = ChronoUnit.DAYS.between(termin.beginn, termin.ende) + 1

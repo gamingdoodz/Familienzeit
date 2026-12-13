@@ -33,6 +33,7 @@ import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import java.time.format.DateTimeFormatter
 
 private val datumLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Zeitraum.DEUTSCH)
+private val datumGeburt = DateTimeFormatter.ofPattern("d. MMMM yyyy", Zeitraum.DEUTSCH)
 private val datumKurz = DateTimeFormatter.ofPattern("EE d. MMM", Zeitraum.DEUTSCH)
 
 /** Termin ansehen. Bearbeiten kommt mit "Termin anlegen und bearbeiten". */
@@ -59,6 +60,8 @@ fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit
                 else -> datumLang.format(termin.beginn)
             }
             val uhr = when {
+                termin.geburtstagVon != null -> personen.firstOrNull()?.geburtstag
+                    ?.let { "Geboren am ${datumGeburt.format(it)}" } ?: "Geburtstag"
                 termin.ganztaegig -> "Ganztägig"
                 termin.bis != null -> "${uhrzeit.format(termin.von)} bis ${uhrzeit.format(termin.bis)} Uhr"
                 else -> "${uhrzeit.format(termin.von)} Uhr"

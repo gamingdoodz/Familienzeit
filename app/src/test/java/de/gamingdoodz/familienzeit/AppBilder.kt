@@ -20,6 +20,7 @@ import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
+import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +104,23 @@ class AppBilder {
         // Termine werden als ganzer Satz vorgelesen.
         compose.onAllNodes(hasContentDescription("Oma kommt", substring = true) and hasClickAction()).onFirst()
             .assertExists()
+    @Test fun personHell() = person(dunkel = false)
+
+    @Test fun personDunkel() = person(dunkel = true)
+
+    private fun person(dunkel: Boolean) {
+        val konto = Konto(compose.activity)
+        konto.willkommenFertig()
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        // Beispielfamilie laden lassen, dann Lena bearbeiten
+        repeat(50) { if (kalender.daten.person("lena") == null) warten(100) }
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                PersonBildschirm(kalender, konto, "lena", onZurueck = {})
+            }
+        }
+        warten(1500)
+        foto("8_person_${modus(dunkel)}")
     }
 
     private fun kalender(dunkel: Boolean) {

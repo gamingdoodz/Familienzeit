@@ -147,6 +147,18 @@ class Konto(context: Context) {
         }
     }
 
+    /** Datei mit dem Gerätekonto hochladen (z. B. Foto einer Person). */
+    suspend fun hochladen(pfad: String, feld: String, dateiname: String, mime: String, inhalt: ByteArray): JSONObject {
+        val t = anmelden()
+        return try {
+            Server.hochladen(pfad, feld, dateiname, mime, inhalt, t)
+        } catch (e: ServerFehler) {
+            if (e.status != 401) throw e
+            token = null
+            Server.hochladen(pfad, feld, dateiname, mime, inhalt, anmelden())
+        }
+    }
+
     /** Anfrage mit dem Gerätekonto, z. B. für den Abgleich. */
     suspend fun anfrage(methode: String, pfad: String, inhalt: JSONObject? = null): JSONObject = mitToken(methode, pfad, inhalt)
 
