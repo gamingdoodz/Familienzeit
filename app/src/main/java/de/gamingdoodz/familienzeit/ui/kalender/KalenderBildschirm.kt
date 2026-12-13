@@ -96,6 +96,7 @@ fun KalenderBildschirm(
     onFamilie: () -> Unit,
     onEinstellungen: () -> Unit,
     onMeldung: (Meldung) -> Unit = {},
+    onSuche: () -> Unit = {},
     onKinder: () -> Unit = {},
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
@@ -229,6 +230,9 @@ fun KalenderBildschirm(
                             Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(20.dp))
                             if (!schmal) Text("Heute", modifier = Modifier.padding(start = 8.dp))
                         }
+                    }
+                    IconButton(onClick = onSuche) {
+                        Icon(Symbole.Lupe, contentDescription = "Suchen")
                     }
                     IconButton(onClick = onKinder) {
                         Icon(Symbole.Kinder, contentDescription = "Kinderansicht")
