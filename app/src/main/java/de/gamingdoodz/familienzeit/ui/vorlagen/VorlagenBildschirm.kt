@@ -128,6 +128,12 @@ fun VorlagenInhalt(
             if (aendern) {
                 ExtendedFloatingActionButton(
                     onClick = { onBearbeiten("") },
+                    // Name fest setzen, sonst kommt der Text beim Bildschirmleser nicht sicher an
+                    modifier = Modifier.clearAndSetSemantics {
+                        contentDescription = "Neue Vorlage"
+                        role = Role.Button
+                        onClick { onBearbeiten(""); true }
+                    },
                     icon = { Icon(Symbole.Plus, contentDescription = null) },
                     text = { Text("Neue Vorlage", style = MaterialTheme.typography.titleMedium) },
                     containerColor = schema.primary,
