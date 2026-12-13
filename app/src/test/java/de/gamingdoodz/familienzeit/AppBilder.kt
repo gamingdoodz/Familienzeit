@@ -1,14 +1,16 @@
 package de.gamingdoodz.familienzeit
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
@@ -55,23 +57,23 @@ class AppBilder {
         starten(dunkel)
         foto("1_woche_$modus")
 
-        reiter("Tag").performClick(); warten()
+        reiter("Tag").tippen(); warten()
         foto("2_tag_$modus")
 
-        reiter("Monat").performClick(); warten()
+        reiter("Monat").tippen(); warten()
         foto("3_monat_$modus")
 
-        reiter("Liste").performClick(); warten()
+        reiter("Liste").tippen(); warten()
         foto("4_liste_$modus")
 
         // Termin-Details liegen in einem eigenen Fenster, deshalb zuletzt.
-        compose.onAllNodesWithText("Oma kommt", substring = true, useUnmergedTree = true).onFirst().performClick(); warten(1500)
+        compose.onAllNodes(hasText("Oma kommt", substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
         foto("5_termin_$modus")
     }
 
     private fun einstellungen(dunkel: Boolean) {
         starten(dunkel)
-        compose.onNodeWithContentDescription("Einstellungen").performClick(); warten()
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
         foto("6_einstellungen_${modus(dunkel)}")
     }
 
@@ -82,7 +84,7 @@ class AppBilder {
 
     private fun familie(dunkel: Boolean) {
         starten(dunkel)
-        compose.onNodeWithContentDescription("Familie").performClick(); warten()
+        compose.onNodeWithContentDescription("Familie").tippen(); warten()
         foto("7_familie_${modus(dunkel)}")
     }
 
@@ -104,6 +106,11 @@ class AppBilder {
 
     private fun reiter(name: String): SemanticsNodeInteraction =
         compose.onNode(hasText(name) and isSelectable())
+
+    // Tippen über die Bedienhilfe statt Fingerberührung: klappt auch bei angehaltener Uhr.
+    private fun SemanticsNodeInteraction.tippen() {
+        performSemanticsAction(SemanticsActions.OnClick)
+    }
 
     private fun warten(ms: Long = 1000) {
         compose.mainClock.advanceTimeBy(ms)
