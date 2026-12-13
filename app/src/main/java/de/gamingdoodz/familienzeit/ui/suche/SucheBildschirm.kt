@@ -502,7 +502,7 @@ private fun DatumsBlock(tag: LocalDate, heute: LocalDate) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .widthIn(min = 52.dp)
+                .width(58.dp)
                 .background(if (istHeute) schema.primary else schema.surfaceContainerHighest.copy(alpha = 0.6f), MaterialTheme.shapes.medium)
                 .padding(horizontal = 6.dp, vertical = 6.dp),
         ) {
