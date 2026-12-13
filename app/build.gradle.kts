@@ -9,7 +9,9 @@ val hasSigning = keystoreFile?.exists() == true
 
 android {
     namespace = "de.gamingdoodz.familienzeit"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "de.gamingdoodz.familienzeit"
