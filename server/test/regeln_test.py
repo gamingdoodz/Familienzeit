@@ -76,6 +76,13 @@ s,ab=req("GET","/api/familienzeit/abgleich",None,K); check("Abgleich Kind sieht 
 stand_e=ab["events"][0]["updated"]
 s,ab=req("GET","/api/familienzeit/abgleich",None,C); check("Abgleich Fremder sieht nichts", s==200 and ab["events"]==[] and all(x["family"]!=fid for x in ab["persons"]) and ab["ich"]["family"]!=fid)
 s,_=req("GET","/api/familienzeit/abgleich"); check("Abgleich ohne Konto verboten", s in (401,403))
+# ---------- Bundesland und Ferien ----------
+s,_=req("PATCH",f"/api/collections/families/records/{fid}",{"state":"NW"},K); check("Kind setzt kein Bundesland", s!=200)
+s,_=req("PATCH",f"/api/collections/families/records/{fid}",{"state":"NW"},A); check("Ersteller setzt Bundesland", s==200)
+s,ab=req("GET","/api/familienzeit/abgleich",None,K); check("Abgleich meldet Bundesland", s==200 and ab["ich"].get("state")=="NW")
+s,fe=roh("/api/familienzeit/ferien"); fj=json.loads(fe) if s==200 else {}
+check("Ferien ohne Konto", s==200 and len(fj.get("laender",{}))==16 and fj.get("stand"))
+s,_=roh("/api/familienzeit/ferien?stand="+fj.get("stand","")); check("Ferien gleicher Stand 204", s==204)
 oid="offline0000001a"
 s,b=req("POST","/api/batch",{"requests":[
   {"method":"POST","url":"/api/collections/events/records","body":{"id":oid,"family":fid,"title":"Offline angelegt","start_at":"2026-12-15 00:00:00.000Z","end_at":"2026-12-15 00:00:00.000Z","all_day":True}},

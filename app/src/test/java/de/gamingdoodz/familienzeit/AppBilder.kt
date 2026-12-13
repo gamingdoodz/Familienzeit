@@ -19,6 +19,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.BesondereTage
+import de.gamingdoodz.familienzeit.daten.Bundesland
+import de.gamingdoodz.familienzeit.daten.Ferientabelle
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
@@ -156,7 +159,7 @@ class AppBilder {
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Schwimmkurs")
         compose.onAllNodes(hasText("Lena") and hasClickAction()).onFirst().tippen()
         compose.onAllNodes(hasText("Wöchentlich") and hasClickAction()).onFirst().tippen(); warten()
-        foto("9_neuer_termin_${modus(dunkel)}")
+        foto("10_neuer_termin_${modus(dunkel)}")
     }
 
     private fun einstellungen(dunkel: Boolean) {
@@ -185,6 +188,9 @@ class AppBilder {
         // Ohne Familie zeigt der Kalender die Beispielfamilie; der Hinweis darauf stört auf den Bildern.
         val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
         kalender.beispielHinweis = false
+        // Feiertage und echte Schulferien (NRW) wie in der App
+        val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
+        kalender.besondereSetzen(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
         // Benachrichtigungen erlaubt, sonst zeigen die Einstellungen den Hinweis dazu
         Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         compose.setContent {

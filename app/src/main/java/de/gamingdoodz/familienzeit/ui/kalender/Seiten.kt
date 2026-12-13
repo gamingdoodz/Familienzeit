@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.daten.Besonderes
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
@@ -82,7 +83,7 @@ fun tagName(tag: LocalDate, heute: LocalDate): String = when (tag) {
 }
 
 @Composable
-private fun DatumsKreis(tag: Int, istHeute: Boolean, gedimmt: Boolean = false, groesse: Int = 44) {
+private fun DatumsKreis(tag: Int, istHeute: Boolean, gedimmt: Boolean = false, groesse: Int = 44, feiertag: Boolean = false) {
     val farben = MaterialTheme.colorScheme
     // Die Zahl allein sagt dem Bildschirmleser wenig, das ganze Datum steht jeweils außen dran.
     Box(
@@ -90,14 +91,16 @@ private fun DatumsKreis(tag: Int, istHeute: Boolean, gedimmt: Boolean = false, g
         modifier = Modifier
             .clearAndSetSemantics {}
             .size(groesse.dp)
-            .background(if (istHeute) farben.primary else Color.Transparent, CircleShape),
+            .background(if (istHeute) farben.primary else Color.Transparent, CircleShape)
+            .then(if (feiertag && !istHeute) Modifier.border(1.5.dp, farben.tertiary.copy(alpha = if (gedimmt) 0.45f else 1f), CircleShape) else Modifier),
     ) {
         BegrenzteSchrift { Text(
             text = tag.toString(),
             style = MaterialTheme.typography.titleMedium,
             color = when {
                 istHeute -> farben.onPrimary
-                gedimmt -> farben.onSurfaceVariant.copy(alpha = 0.75f)
+                gedimmt -> (if (feiertag) farben.tertiary else farben.onSurfaceVariant).copy(alpha = 0.75f)
+                feiertag -> farben.tertiary
                 else -> farben.onSurface
             },
         ) }
@@ -134,6 +137,7 @@ fun TagSeite(
     onTermin: (Termin) -> Unit,
 ) {
     val termine = remember(tag, daten) { daten.am(tag) }
+    val besonderes = remember(tag, daten) { daten.besondereAm(tag) }
     val ganztags = termine.filter { it.ganztaegig }
     val mitZeit = termine.filter { !it.ganztaegig }
     // Die Jetzt-Linie steht vor dem ersten Termin, der noch nicht begonnen hat.
@@ -156,10 +160,10 @@ fun TagSeite(
                     .padding(vertical = 8.dp)
                     .clearAndSetSemantics {
                         heading()
-                        contentDescription = "${tagName(tag, heute)}, $anzahl"
+                        contentDescription = listOf(tagName(tag, heute), anzahl, besondereText(besonderes)).filter { it.isNotBlank() }.joinToString(", ")
                     },
             ) {
-                DatumsKreis(tag.dayOfMonth, istHeute = tag == heute, groesse = 52)
+                DatumsKreis(tag.dayOfMonth, istHeute = tag == heute, groesse = 52, feiertag = besonderes?.feiertag != null)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
@@ -171,6 +175,7 @@ fun TagSeite(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    besonderes?.let { BesondereSchilder(it, Modifier.padding(top = 6.dp)) }
                 }
             }
         }
@@ -236,11 +241,12 @@ private fun TagKarte(
     val istHeute = tag == heute
     val wochenende = tag.dayOfWeek == DayOfWeek.SATURDAY || tag.dayOfWeek == DayOfWeek.SUNDAY
     val termine = remember(tag, daten) { daten.am(tag) }
+    val besonderes = remember(tag, daten) { daten.besondereAm(tag) }
     val beschreibung = tagName(tag, heute) + ", " + when (termine.size) {
         0 -> "frei"
         1 -> "1 Termin"
         else -> "${termine.size} Termine"
-    }
+    } + besondereText(besonderes).let { if (it.isBlank()) "" else ", $it" }
     Surface(
         onClick = { onTag(tag) },
         shape = MaterialTheme.shapes.large,
@@ -259,9 +265,13 @@ private fun TagKarte(
                 BegrenzteSchrift { Text(
                     text = wochentagKurz(tag),
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (istHeute) farben.primary else farben.onSurfaceVariant,
+                    color = when {
+                        istHeute -> farben.primary
+                        besonderes?.feiertag != null -> farben.tertiary
+                        else -> farben.onSurfaceVariant
+                    },
                 ) }
-                DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = tag.isBefore(heute))
+                DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = tag.isBefore(heute), feiertag = besonderes?.feiertag != null)
             }
             Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (istHeute) {
@@ -272,13 +282,14 @@ private fun TagKarte(
                         modifier = Modifier.padding(start = 8.dp, bottom = 2.dp).clearAndSetSemantics {},
                     )
                 }
+                besonderes?.let { BesondereSchilder(it, Modifier.padding(start = 8.dp, top = 2.dp, bottom = 4.dp).clearAndSetSemantics {}) }
                 if (termine.isEmpty()) {
                     Text(
                         "Frei",
                         style = MaterialTheme.typography.bodyLarge,
                         color = farben.onSurfaceVariant,
                         modifier = Modifier
-                            .padding(start = 8.dp, top = if (istHeute) 0.dp else 10.dp)
+                            .padding(start = 8.dp, top = if (istHeute || besonderes != null) 0.dp else 10.dp)
                             .clearAndSetSemantics {},
                     )
                 } else {
@@ -350,6 +361,13 @@ fun MonatsSeite(
                 }
             } }
         }
+        item(key = "legende") {
+            val (ferien, feiertag) = remember(monat, daten) {
+                val tage = (1..monat.lengthOfMonth()).map { daten.besondereAm(monat.atDay(it)) }
+                tage.any { it?.ferien != null } to tage.any { it?.feiertag != null }
+            }
+            MonatsLegende(ferien, feiertag)
+        }
         item(key = "trenner") {
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
         }
@@ -360,6 +378,7 @@ fun MonatsSeite(
                 label = "Auswahl",
             ) { tag ->
                 val termine = remember(tag, daten) { daten.am(tag) }
+                val besonderes = remember(tag, daten) { daten.besondereAm(tag) }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
                         Text(
@@ -372,6 +391,7 @@ fun MonatsSeite(
                             Icon(Symbole.Weiter, null, Modifier.size(20.dp))
                         }
                     }
+                    besonderes?.let { BesondereSchilder(it, Modifier.padding(start = 4.dp)) }
                     if (termine.isEmpty()) {
                         Text(
                             "Nichts geplant",
@@ -401,6 +421,18 @@ private fun MonatsZelle(
 ) {
     val schema = MaterialTheme.colorScheme
     val termine = remember(tag, daten) { daten.am(tag) }
+    val besonderes = remember(tag, daten) { daten.besondereAm(tag) }
+    // Ferien als durchgehendes Band hinter den Tagen (ohne Lücke zwischen den Zellen)
+    val ferien = besonderes?.ferien != null
+    val band = ferienFarbe().copy(alpha = if (imMonat) 0.55f else 0.25f)
+    val bandForm = remember(tag, daten) {
+        val links = tag.dayOfWeek == DayOfWeek.MONDAY || daten.besondere.ferienAm(tag.minusDays(1)) == null
+        val rechts = tag.dayOfWeek == DayOfWeek.SUNDAY || daten.besondere.ferienAm(tag.plusDays(1)) == null
+        RoundedCornerShape(
+            topStart = if (links) 12.dp else 0.dp, bottomStart = if (links) 12.dp else 0.dp,
+            topEnd = if (rechts) 12.dp else 0.dp, bottomEnd = if (rechts) 12.dp else 0.dp,
+        )
+    }
     val beschreibung = buildString {
         append(tagLang.format(tag))
         if (istHeute) append(", heute")
@@ -411,6 +443,7 @@ private fun MonatsZelle(
                 else -> ", ${termine.size} Termine"
             },
         )
+        besondereText(besonderes).takeIf { it.isNotBlank() }?.let { append(", $it") }
     }
     val hintergrund by animateColorAsState(
         if (gewaehlt) schema.secondaryContainer else Color.Transparent,
@@ -421,7 +454,8 @@ private fun MonatsZelle(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxSize()
-            .padding(2.dp)
+            .then(if (ferien) Modifier.padding(vertical = 2.dp).background(band, bandForm) else Modifier)
+            .padding(horizontal = 2.dp, vertical = if (ferien) 0.dp else 2.dp)
             .clip(MaterialTheme.shapes.small)
             .background(hintergrund)
             .clearAndSetSemantics {
@@ -433,7 +467,7 @@ private fun MonatsZelle(
             .clickable(onClick = onClick)
             .padding(top = 4.dp),
     ) {
-        DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = !imMonat, groesse = 34)
+        DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = !imMonat, groesse = 34, feiertag = besonderes?.feiertag != null)
         Spacer(Modifier.height(3.dp))
         // Bis zu drei kleine Farbbalken, einer pro Termin.
         Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -465,10 +499,15 @@ fun ListenSeite(
     onTermin: (Termin) -> Unit,
 ) {
     // Kommende Termine. Mehrtägige nur am ersten Tag (oder heute, wenn sie schon laufen).
+    // Dazu Feiertage und der Beginn von Ferien (laufende Ferien heute).
     val tage = remember(heute, daten) {
-        daten.tageMitTerminen(heute, heute.plusDays(180)).mapNotNull { (tag, termine) ->
-            val zeigen = termine.filter { it.beginn == tag || tag == heute }
-            if (zeigen.isEmpty()) null else tag to zeigen
+        (0L..180L).mapNotNull { i ->
+            val tag = heute.plusDays(i)
+            val zeigen = daten.am(tag).filter { it.beginn == tag || tag == heute }
+            val feiertag = daten.besondere.feiertagAm(tag)
+            val ferien = daten.besondere.ferienAm(tag)?.takeIf { it.von == tag || tag == heute }
+            if (zeigen.isEmpty() && feiertag == null && ferien == null) null
+            else ListenTag(tag, zeigen, Besonderes(feiertag, ferien?.name).takeIf { it.schulfrei }, ferien?.bis)
         }
     }
     if (tage.isEmpty()) {
@@ -482,7 +521,7 @@ fun ListenSeite(
     ) {
         var letzterMonat: YearMonth? = null
         var nr = 0
-        tage.forEach { (tag, termine) ->
+        tage.forEach { (tag, termine, besonderes, ferienBis) ->
             val monat = YearMonth.from(tag)
             if (monat != letzterMonat) {
                 letzterMonat = monat
@@ -503,16 +542,20 @@ fun ListenSeite(
                             .padding(vertical = 6.dp)
                             .clearAndSetSemantics {
                                 heading()
-                                contentDescription = tagName(tag, heute)
+                                contentDescription = listOf(tagName(tag, heute), besondereText(besonderes)).filter { it.isNotBlank() }.joinToString(", ")
                             },
                     ) {
-                        DatumsKreis(tag.dayOfMonth, istHeute = tag == heute, groesse = 36)
+                        DatumsKreis(tag.dayOfMonth, istHeute = tag == heute, groesse = 36, feiertag = besonderes?.feiertag != null)
                         Spacer(Modifier.width(10.dp))
                         Text(
                             tagName(tag, heute).substringBefore(','),
                             style = MaterialTheme.typography.titleSmall,
                             color = if (tag == heute) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
+                        if (besonderes != null) {
+                            Spacer(Modifier.width(10.dp))
+                            BesondereSchilder(besonderes, Modifier.weight(1f, fill = false), ferienBis = ferienBis)
+                        }
                     }
                 }
             }
@@ -529,3 +572,9 @@ fun ListenSeite(
         }
     }
 }
+
+private data class ListenTag(val tag: LocalDate, val termine: List<Termin>, val besonderes: Besonderes?, val ferienBis: LocalDate?)
+
+/** Feiertag und Ferien als Text für den Bildschirmleser. */
+private fun besondereText(b: Besonderes?): String =
+    listOfNotNull(b?.feiertag?.let { "Feiertag $it" }, b?.ferien?.let { "Schulferien: $it" }).joinToString(", ")
