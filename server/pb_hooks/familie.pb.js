@@ -1,0 +1,188 @@
+/// <reference path="../pb_data/types.d.ts" />
+// Familie, Rollen, Einladungen und Konto löschen. Alles, was die App nicht selbst setzen darf.
+
+// ---------- Familie gründen: Gründer wird Ersteller ----------
+onRecordCreateRequest((e) => {
+  if (!e.auth || e.auth.collection().name !== "users") throw new ForbiddenError("Nur angemeldete Nutzer.")
+  e.record.set("owner", e.auth.id)
+  e.next()
+  const u = e.app.findRecordById("users", e.auth.id)
+  u.set("family", e.record.id)
+  u.set("role", "ersteller")
+  e.app.save(u)
+}, "families")
+
+// Familie weg (gelöscht oder mit dem Konto des Erstellers): Mitglieder lösen
+onRecordAfterDeleteSuccess((e) => {
+  const reste = e.app.findRecordsByFilter("users", "family = '' && role != ''", "", 0, 0)
+  for (const u of reste) {
+    u.set("role", "")
+    e.app.save(u)
+  }
+  e.next()
+}, "families")
+
+// ---------- Konto löschen: Ersteller nimmt seine Familie mit ----------
+onRecordDelete((e) => {
+  const famId = e.record.getString("family")
+  if (famId) {
+    let fam = null
+    try { fam = e.app.findRecordById("families", famId) } catch (_) {}
+    if (fam && fam.getString("owner") === e.record.id) e.app.delete(fam)
+  }
+  e.next()
+}, "users")
+
+// ---------- Termine und Vorlagen: Personen prüfen, wer hat angelegt/geändert ----------
+onRecordCreateRequest((e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  lib.pruefePersonen(e.app, e.record)
+  if (e.record.collection().name === "events" && e.auth) {
+    e.record.set("created_by", e.auth.id)
+    e.record.set("updated_by", e.auth.id)
+  }
+  e.next()
+}, "events", "templates")
+
+onRecordUpdateRequest((e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  lib.pruefePersonen(e.app, e.record)
+  if (e.record.collection().name === "events" && e.auth) {
+    e.record.set("created_by", e.record.original().getString("created_by"))
+    e.record.set("updated_by", e.auth.id)
+  }
+  e.next()
+}, "events", "templates")
+
+// Personen: verknüpftes Konto muss in derselben Familie sein
+onRecordCreateRequest((e) => {
+  const uid = e.record.getString("user")
+  if (uid) {
+    let u = null
+    try { u = e.app.findRecordById("users", uid) } catch (_) {}
+    if (!u || u.getString("family") !== e.record.getString("family")) throw new BadRequestError("Konto gehört nicht zu dieser Familie.")
+  }
+  e.next()
+}, "persons")
+
+onRecordUpdateRequest((e) => {
+  const uid = e.record.getString("user")
+  if (uid && uid !== e.record.original().getString("user")) {
+    let u = null
+    try { u = e.app.findRecordById("users", uid) } catch (_) {}
+    if (!u || u.getString("family") !== e.record.getString("family")) throw new BadRequestError("Konto gehört nicht zu dieser Familie.")
+  }
+  e.next()
+}, "persons")
+
+// ---------- Löschliste für den Abgleich ----------
+onRecordAfterDeleteSuccess((e) => {
+  try {
+    const fam = e.record.getString("family")
+    if (fam) {
+      e.app.findRecordById("families", fam) // Familie selbst gelöscht? Dann keine Liste nötig
+      const t = new Record(e.app.findCollectionByNameOrId("tombstones"))
+      t.set("family", fam)
+      t.set("coll", e.record.collection().name)
+      t.set("record", e.record.id)
+      e.app.save(t)
+    }
+  } catch (_) {}
+  e.next()
+}, "persons", "events", "templates")
+
+// ---------- Einladungen: Code und 48 Stunden setzt der Server ----------
+onRecordCreateRequest((e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const fam = e.record.getString("family")
+  const offen = e.app.countRecords("invites", $dbx.exp("family = {:f} AND used_at = '' AND expires > {:j}", { f: fam, j: lib.zeit() }))
+  if (offen >= 10) throw new BadRequestError("Zu viele offene Einladungen. Bitte alte löschen.")
+  e.record.set("code", $security.randomStringWithAlphabet(8, lib.CODE_ZEICHEN))
+  e.record.set("expires", lib.zeit(48 * 3600 * 1000))
+  e.record.set("used_at", "")
+  e.record.set("used_by", "")
+  e.record.set("created_by", e.auth.id)
+  e.next()
+}, "invites")
+
+// ---------- Einladung einlösen ----------
+routerAdd("POST", "/api/familienzeit/beitreten", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const body = e.requestInfo().body || {}
+  const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "")
+  if (code.length !== 8) throw new BadRequestError("Code ungültig.")
+  if (e.auth.getString("family")) throw new BadRequestError("Du bist schon in einer Familie.")
+  let famId = ""
+  e.app.runInTransaction((tx) => {
+    let inv = null
+    try {
+      inv = tx.findFirstRecordByFilter("invites", "code = {:c} && used_at = '' && expires > {:j}", { c: code, j: lib.zeit() })
+    } catch (_) {}
+    if (!inv) throw new BadRequestError("Code ungültig oder abgelaufen.")
+    inv.set("used_at", lib.zeit())
+    inv.set("used_by", e.auth.id)
+    tx.save(inv)
+    const u = tx.findRecordById("users", e.auth.id)
+    u.set("family", inv.getString("family"))
+    u.set("role", inv.getString("role"))
+    tx.save(u)
+    famId = inv.getString("family")
+  })
+  return e.json(200, { family: famId })
+}, $apis.requireAuth("users"))
+
+// ---------- Mitglieder verwalten (nur Ersteller) ----------
+// { user, aktion: "entfernen" } oder { user, aktion: "rolle", role: "erwachsener"|"kind" }
+routerAdd("POST", "/api/familienzeit/mitglied", (e) => {
+  const body = e.requestInfo().body || {}
+  const me = e.auth
+  if (me.getString("role") !== "ersteller" || !me.getString("family")) throw new ForbiddenError("Nur der Ersteller.")
+  const uid = String(body.user || "")
+  if (!uid || uid === me.id) throw new BadRequestError("Ungültiges Mitglied.")
+  let u = null
+  try { u = e.app.findRecordById("users", uid) } catch (_) {}
+  if (!u || u.getString("family") !== me.getString("family")) throw new NotFoundError("Mitglied nicht gefunden.")
+  if (body.aktion === "entfernen") {
+    u.set("family", "")
+    u.set("role", "")
+  } else if (body.aktion === "rolle" && (body.role === "erwachsener" || body.role === "kind")) {
+    u.set("role", body.role)
+  } else {
+    throw new BadRequestError("Unbekannte Aktion.")
+  }
+  e.app.save(u)
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+// ---------- Familie selbst verlassen (nicht der Ersteller) ----------
+routerAdd("POST", "/api/familienzeit/verlassen", (e) => {
+  const u = e.app.findRecordById("users", e.auth.id)
+  if (u.getString("role") === "ersteller") throw new BadRequestError("Der Ersteller kann die Familie nur löschen.")
+  u.set("family", "")
+  u.set("role", "")
+  e.app.save(u)
+  return e.json(200, { ok: true })
+}, $apis.requireAuth("users"))
+
+// ---------- Lage für die App: frei, sparsam oder pause (App gleicht dann seltener ab) ----------
+routerAdd("GET", "/api/familienzeit/lage", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  e.response.header().set("Cache-Control", "max-age=60")
+  return e.json(200, { level: lib.lage(e.app) })
+})
+
+// ---------- Nachts aufräumen (03:17 UTC, außerhalb des Broker-Fensters) ----------
+cronAdd("familienzeit_aufraeumen", "17 3 * * *", () => {
+  const lib = require(`${__hooks}/lib.js`)
+  const tag = 24 * 3600 * 1000
+  const loeschen = (coll, filter) => {
+    for (let i = 0; i < 50; i++) { // höchstens 50 × 200 pro Nacht, in kleinen Stücken
+      const recs = $app.findRecordsByFilter(coll, filter, "", 200, 0)
+      if (!recs.length) break
+      for (const r of recs) { try { $app.delete(r) } catch (_) {} }
+    }
+  }
+  loeschen("events", `deleted_at != '' && deleted_at < '${lib.zeit(-30 * tag)}'`)
+  loeschen("invites", `expires < '${lib.zeit(-7 * tag)}'`)
+  loeschen("tombstones", `created < '${lib.zeit(-90 * tag)}'`)
+})
