@@ -75,7 +75,14 @@ class Rundgang {
         felder[0].performTextInput("Kev")
         felder[1].performTextInput("Familie Emulator")
         tippe(knopf("Familie gründen"))
-        tippe(knopf("Zum Kalender"))
+        // Der Knopf erscheint mit einer Animation: notfalls noch einmal tippen
+        warte(knopf("Zum Kalender"), 30_000)
+        repeat(5) {
+            if (compose.onAllNodes(knopf("Zum Kalender")).fetchSemanticsNodes().isEmpty()) return@repeat
+            Thread.sleep(1_000)
+            runCatching { compose.onAllNodes(knopf("Zum Kalender")).onFirst().performClick() }
+            compose.waitForIdle()
+        }
         compose.waitUntil(20_000) { app.konto.familieId != null }
         assertEquals("Familie Emulator", app.konto.familienName)
 
