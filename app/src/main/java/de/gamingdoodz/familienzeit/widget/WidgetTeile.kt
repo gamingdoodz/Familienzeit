@@ -13,7 +13,9 @@ import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.Action
+import androidx.glance.LocalContext
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
@@ -230,6 +232,35 @@ internal fun LeerKarte(text: String, f: WidgetFarben, klick: Action) {
             Text(text = text, style = TextStyle(color = f.textLeise, fontSize = 14.sp))
         }
         Spacer(GlanceModifier.height(6.dp))
+    }
+}
+
+/** Eine Zeile der Terminliste im Widget. */
+internal sealed interface Eintrag {
+    data class Tag(val tag: WidgetTag) : Eintrag
+    data class Termin(val termin: WidgetTermin) : Eintrag
+    data class Leer(val text: String, val tag: LocalDate?) : Eintrag
+}
+
+/**
+ * Terminliste: auf dem Handy zum Scrollen. [scrollen] = false nur für die Bilder im Workflow
+ * (dort lassen sich scrollbare Listen nicht zeichnen).
+ */
+@Composable
+internal fun ColumnScope.Liste(eintraege: List<Eintrag>, f: WidgetFarben, kompakt: Boolean, scrollen: Boolean) {
+    val context = LocalContext.current
+    val zeile: @Composable (Eintrag) -> Unit = { e ->
+        when (e) {
+            is Eintrag.Tag -> Abschnitt(e.tag, f, Ziele.tag(context, e.tag.tag))
+            is Eintrag.Termin -> TerminZeile(e.termin, f, kompakt, Ziele.termin(context, e.termin))
+            is Eintrag.Leer -> LeerKarte(e.text, f, e.tag?.let { Ziele.tag(context, it) } ?: Ziele.kalender(context))
+        }
+    }
+    val m = GlanceModifier.fillMaxWidth().defaultWeight()
+    if (scrollen) {
+        LazyColumn(modifier = m) { eintraege.forEach { e -> item { zeile(e) } } }
+    } else {
+        Column(modifier = m) { eintraege.take(8).forEach { zeile(it) } }
     }
 }
 

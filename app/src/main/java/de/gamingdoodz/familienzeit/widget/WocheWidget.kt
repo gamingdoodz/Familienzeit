@@ -13,7 +13,6 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -57,7 +56,7 @@ class WocheEmpfaenger : GlanceAppWidgetReceiver() {
 }
 
 @Composable
-fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben) {
+fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     val context = LocalContext.current
     val groesse = LocalSize.current
     val mitListe = groesse.height >= 180.dp
@@ -74,17 +73,16 @@ fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben) {
         Wochenleiste(i, f)
         if (mitListe) {
             Spacer(GlanceModifier.height(4.dp))
-            val tage = i.tage.filter { it.termine.isNotEmpty() || it.besonderes != null }
-            LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                if (tage.none { it.termine.isNotEmpty() }) {
-                    item { LeerKarte("Eine ruhige Woche 🌿", f, Ziele.kalender(context)) }
-                }
+            // Heute nur, was noch kommt
+            val tage = i.tage.map { t -> t.copy(termine = t.termine.filter { !it.vorbei }) }.filter { it.termine.isNotEmpty() }
+            val eintraege = buildList {
+                if (tage.isEmpty()) add(Eintrag.Leer("Eine ruhige Woche 🌿", null))
                 tage.forEach { tag ->
-                    if (tag.termine.isEmpty()) return@forEach
-                    item { Abschnitt(tag, f, Ziele.tag(context, tag.tag)) }
-                    tag.termine.forEach { t -> item { TerminZeile(t, f, kompakt = groesse.width < 280.dp, klick = Ziele.termin(context, t)) } }
+                    add(Eintrag.Tag(tag))
+                    tag.termine.forEach { add(Eintrag.Termin(it)) }
                 }
             }
+            Liste(eintraege, f, kompakt = groesse.width < 280.dp, scrollen = scrollen)
         }
     }
 }

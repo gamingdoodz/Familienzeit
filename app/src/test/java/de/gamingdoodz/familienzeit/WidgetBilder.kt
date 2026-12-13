@@ -49,14 +49,14 @@ class WidgetBilder {
 
     private fun heute(d: Darstellung) {
         val f = WidgetFarben(d)
-        bild("w1_heute_${name(d)}", DpSize(330.dp, 300.dp), d) { HeuteInhalt(inhalt(), f) }
-        bild("w2_heute_klein_${name(d)}", DpSize(160.dp, 170.dp), d) { HeuteInhalt(inhalt(), f) }
+        bild("w1_heute_${name(d)}", DpSize(330.dp, 300.dp), d) { HeuteInhalt(inhalt(), f, scrollen = false) }
+        bild("w2_heute_klein_${name(d)}", DpSize(160.dp, 170.dp), d) { HeuteInhalt(inhalt(), f, scrollen = false) }
     }
 
     private fun woche(d: Darstellung) {
         val f = WidgetFarben(d)
-        bild("w3_woche_${name(d)}", DpSize(330.dp, 360.dp), d) { WocheInhalt(inhalt(), f) }
-        bild("w4_woche_flach_${name(d)}", DpSize(330.dp, 130.dp), d) { WocheInhalt(inhalt(), f) }
+        bild("w3_woche_${name(d)}", DpSize(330.dp, 360.dp), d) { WocheInhalt(inhalt(), f, scrollen = false) }
+        bild("w4_woche_flach_${name(d)}", DpSize(330.dp, 130.dp), d) { WocheInhalt(inhalt(), f, scrollen = false) }
     }
 
     private fun name(d: Darstellung) = if (d == Darstellung.DUNKEL) "dunkel" else "hell"

@@ -11,7 +11,6 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
@@ -49,7 +48,7 @@ class HeuteEmpfaenger : GlanceAppWidgetReceiver() {
 private val KURZ = DateTimeFormatter.ofPattern("EE, d. MMM", Locale.GERMAN)
 
 @Composable
-fun HeuteInhalt(i: WidgetInhalt, f: WidgetFarben) {
+fun HeuteInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     val context = LocalContext.current
     val kompakt = LocalSize.current.width < 200.dp
     val heute = i.heuteTag
@@ -76,21 +75,16 @@ fun HeuteInhalt(i: WidgetInhalt, f: WidgetFarben) {
         Spacer(GlanceModifier.height(10.dp))
         val noch = i.nochHeute
         val morgen = i.morgen
-        LazyColumn(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+        val eintraege = buildList {
             if (noch.isEmpty()) {
-                item {
-                    LeerKarte(
-                        text = if (heute.termine.isEmpty()) "Heute ist nichts geplant ☀️" else "Für heute ist alles geschafft 🌙",
-                        f = f,
-                        klick = Ziele.tag(context, i.heute),
-                    )
-                }
+                add(Eintrag.Leer(if (heute.termine.isEmpty()) "Heute ist nichts geplant ☀️" else "Für heute ist alles geschafft 🌙", i.heute))
             }
-            noch.forEach { t -> item { TerminZeile(t, f, kompakt, Ziele.termin(context, t)) } }
+            noch.forEach { add(Eintrag.Termin(it)) }
             if (morgen != null && morgen.termine.isNotEmpty()) {
-                item { Abschnitt(morgen, f, Ziele.tag(context, morgen.tag)) }
-                morgen.termine.forEach { t -> item { TerminZeile(t, f, kompakt, Ziele.termin(context, t)) } }
+                add(Eintrag.Tag(morgen))
+                morgen.termine.forEach { add(Eintrag.Termin(it)) }
             }
         }
+        Liste(eintraege, f, kompakt, scrollen)
     }
 }
