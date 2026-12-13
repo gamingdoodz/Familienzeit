@@ -37,6 +37,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
@@ -180,6 +185,12 @@ fun KalenderBildschirm(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNeuerTermin,
+                // Name fest setzen: der Text im Knopf kommt beim Bildschirmleser sonst nicht sicher an.
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = "Neuer Termin"
+                    role = Role.Button
+                    onClick { onNeuerTermin(); true }
+                },
                 icon = { Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(28.dp)) },
                 text = { Text("Neuer Termin", style = MaterialTheme.typography.titleMedium) },
                 containerColor = MaterialTheme.colorScheme.primary,
