@@ -78,7 +78,10 @@ class AppBilder {
         listOf("Woche", "Tag", "Monat", "Liste").forEach { ansicht ->
             reiter(ansicht).tippen(); warten()
             val mindestens = with(compose.density) { 48.dp.toPx() } - 1f
-            compose.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { knoten ->
+            // Nur was gerade auf dem Bildschirm ist (Nachbarseiten im Blätterer haben keine Fläche).
+            compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+                .filter { it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f }
+                .forEach { knoten ->
                 val name = (knoten.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
                     knoten.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ")
                 val flaeche = knoten.touchBoundsInRoot
