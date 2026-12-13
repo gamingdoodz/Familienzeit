@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">FamilienZeit</string>
+    <string name="willkommen">Willkommen bei FamilienZeit</string>
+    <string name="untertitel">Euer Familienkalender. Bald geht es los.</string>
+</resources>
