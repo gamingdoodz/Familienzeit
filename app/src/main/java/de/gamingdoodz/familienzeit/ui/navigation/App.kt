@@ -27,6 +27,10 @@ import androidx.compose.ui.Modifier
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.ui.daten.DatenBildschirm
+import de.gamingdoodz.familienzeit.ui.daten.ImportBildschirm
+import de.gamingdoodz.familienzeit.ui.daten.ImportQuelle
+import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
 import de.gamingdoodz.familienzeit.ui.einstellungen.ErlaubnisEinmalAnfragen
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
@@ -38,6 +42,8 @@ import de.gamingdoodz.familienzeit.ui.termin.Auftrag
 import de.gamingdoodz.familienzeit.ui.termin.Meldung
 import de.gamingdoodz.familienzeit.ui.termin.TerminBearbeitenBildschirm
 import de.gamingdoodz.familienzeit.ui.papierkorb.PapierkorbBildschirm
+import de.gamingdoodz.familienzeit.ui.vorlagen.VorlageBearbeitenBildschirm
+import de.gamingdoodz.familienzeit.ui.vorlagen.VorlagenBildschirm
 import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 
@@ -83,6 +89,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     var willkommenStart by rememberSaveable { mutableStateOf(Schritt.START) }
     // Person, die gerade bearbeitet wird ("" = neue Person)
     var personId by rememberSaveable { mutableStateOf("") }
+    // Vorlage, die gerade bearbeitet wird ("" = neue Vorlage)
+    var vorlageId by rememberSaveable { mutableStateOf("") }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)
@@ -97,6 +105,18 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         } else {
             zeigeWillkommen(Schritt.BEITRETEN)
         }
+    }
+    // Termine übernehmen: woher (Handy oder Datei). Eine mit FamilienZeit geöffnete .ics-Datei startet gleich.
+    var importQuelle by remember { mutableStateOf<ImportQuelle?>(null) }
+    val oeffneImport = { q: ImportQuelle ->
+        importQuelle = q
+        navigator.geheZu(Ziel.IMPORT)
+    }
+    LaunchedEffect(Uebergabe.datei) {
+        val uri = Uebergabe.datei ?: return@LaunchedEffect
+        Uebergabe.datei = null
+        if (navigator.aktuell == Ziel.IMPORT) navigator.zurueck()
+        oeffneImport(ImportQuelle.Datei(uri))
     }
     if (schonInFamilie) {
         SchonInFamilie(konto.familienName) { schonInFamilie = false }
@@ -114,10 +134,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             val dauer = Bewegung.DAUER
             when {
                 // Neuer Termin fährt von unten herein, wie ein Blatt Papier.
-                targetState == Ziel.TERMIN || targetState == Ziel.PERSON ->
+                targetState == Ziel.TERMIN || targetState == Ziel.PERSON || targetState == Ziel.VORLAGE ->
                     (slideInVertically(Bewegung.weich(dauer)) { it / 3 } + fadeIn(Bewegung.weich(dauer)))
                         .togetherWith(fadeOut(Bewegung.weich(dauer / 2)))
-                initialState == Ziel.TERMIN || initialState == Ziel.PERSON ->
+                initialState == Ziel.TERMIN || initialState == Ziel.PERSON || initialState == Ziel.VORLAGE ->
                     fadeIn(Bewegung.weich(dauer / 2))
                         .togetherWith(slideOutVertically(Bewegung.weich(dauer)) { it / 3 } + fadeOut(Bewegung.weich(dauer)))
                 navigator.vorwaerts ->
@@ -138,6 +158,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onMeldungWeg = { meldung = null },
                 onNeuerTermin = { tag -> oeffneTermin(Auftrag(null, tag)) },
                 onBearbeiten = oeffneTermin,
+                onMeldung = { meldung = it },
                 onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
                 onEinstellungen = { navigator.geheZu(Ziel.EINSTELLUNGEN) },
             )
@@ -172,8 +193,25 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onWillkommen = zeigeWillkommen,
                 papierkorb = kalender.daten.papierkorb.size,
                 onPapierkorb = { navigator.geheZu(Ziel.PAPIERKORB) },
+                vorlagen = kalender.daten.vorlagen.size,
+                onVorlagen = { navigator.geheZu(Ziel.VORLAGEN) },
+                onDaten = { navigator.geheZu(Ziel.DATEN) },
             )
+            Ziel.VORLAGEN -> VorlagenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onBearbeiten = { id ->
+                vorlageId = id
+                navigator.geheZu(Ziel.VORLAGE)
+            })
+            Ziel.VORLAGE -> VorlageBearbeitenBildschirm(kalender, vorlageId, onZurueck = navigator::zurueck)
             Ziel.PAPIERKORB -> PapierkorbBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+            Ziel.DATEN -> DatenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onImport = oeffneImport)
+            Ziel.IMPORT -> {
+                val q = importQuelle
+                if (q == null) {
+                    LaunchedEffect(Unit) { navigator.zurueck() }
+                } else {
+                    ImportBildschirm(kalender, konto.darfSchreiben, q, onFertig = navigator::zurueck)
+                }
+            }
             Ziel.WILLKOMMEN -> WillkommenBildschirm(
                 konto,
                 start = willkommenStart,

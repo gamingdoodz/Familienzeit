@@ -152,6 +152,41 @@ object Umwandlung {
         return PersonFarben.indices.minBy(::abstand)
     }
 
+    // ---------------- Vorlagen ----------------
+
+    fun vorlage(j: JSONObject): Vorlage = Vorlage(
+        id = j.getString("id"),
+        titel = j.optString("title"),
+        symbol = j.optString("symbol").trim(),
+        von = j.optString("start_time").trim().takeIf { it.isNotEmpty() }?.let { runCatching { LocalTime.parse(it) }.getOrNull() },
+        dauerMin = j.optInt("duration_min", 60).takeIf { it > 0 } ?: 60,
+        ganztaegig = j.optBoolean("all_day"),
+        personen = liste(j.optJSONArray("persons")),
+        bringt = j.optString("brings").ifBlank { null },
+        holtAb = j.optString("picks_up").ifBlank { null },
+        ort = j.optString("location").ifBlank { null },
+        notiz = j.optString("note").ifBlank { null },
+        wiederholung = Wiederholung.aus(j.optString("repeat")),
+        erinnerungen = zahlen(j.optJSONArray("reminders")),
+        sortierung = j.optInt("sort"),
+    )
+
+    /** Felder einer Vorlage, wie der Server sie erwartet. Uhrzeit als "HH:mm" (ohne Zeitzone, gilt überall). */
+    fun felder(v: Vorlage): JSONObject = JSONObject()
+        .put("title", v.titel.take(120))
+        .put("symbol", v.symbol.take(40))
+        .put("start_time", v.von?.let { "%02d:%02d".format(it.hour, it.minute) }.orEmpty())
+        .put("duration_min", v.dauerMin.coerceIn(0, 100000))
+        .put("all_day", v.ganztaegig)
+        .put("persons", JSONArray(v.personen))
+        .put("brings", v.bringt.orEmpty())
+        .put("picks_up", v.holtAb.orEmpty())
+        .put("location", v.ort.orEmpty().take(200))
+        .put("note", v.notiz.orEmpty().take(1000))
+        .put("repeat", v.wiederholung?.wert.orEmpty())
+        .put("reminders", JSONArray(v.erinnerungen))
+        .put("sort", v.sortierung)
+
     // ---------------- Hilfen ----------------
 
     private fun liste(a: JSONArray?): List<String> =

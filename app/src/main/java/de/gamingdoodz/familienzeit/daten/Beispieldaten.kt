@@ -60,6 +60,15 @@ object Beispieldaten {
         t("Dienstreise", heute.minusDays(3), ende = heute.minusDays(2), wer = arrayOf("papa"))
         t("Laternenumzug", heute.minusDays(1), "17:00", "18:30", "lena", "mama")
 
-        return Kalenderdaten(personen, termine, beispiel = true)
+        return Kalenderdaten(personen, termine, beispiel = true, vorlagen = vorlagen())
     }
+
+    /** Beispiel-Vorlagen, damit man Vorlagen und Spracheingabe gleich ausprobieren kann. */
+    fun vorlagen(): List<Vorlage> = listOf(
+        Vorlage("bv1", "Turnen", "🤸", von = LocalTime.of(15, 0), dauerMin = 60, personen = listOf("lena"), holtAb = "papa", ort = "Turnhalle Lindenschule", notiz = "Turnbeutel mitnehmen", sortierung = 1),
+        Vorlage("bv2", "Kita abholen", "🧸", von = LocalTime.of(15, 30), dauerMin = 30, personen = listOf("lena"), ort = "Kita Sonnenschein", sortierung = 2),
+        Vorlage("bv3", "Fußball", "⚽", von = LocalTime.of(16, 30), dauerMin = 90, personen = listOf("max"), bringt = "mama", ort = "Sportplatz Am Wald", sortierung = 3),
+        Vorlage("bv4", "Kinderarzt", "🩺", dauerMin = 45, ort = "Praxis Dr. Sommer", erinnerungen = listOf(60), sortierung = 4),
+        Vorlage("bv5", "Schwimmkurs", "🏊", von = LocalTime.of(11, 0), dauerMin = 60, personen = listOf("lena", "max"), ort = "Hallenbad", sortierung = 5),
+    )
 }
