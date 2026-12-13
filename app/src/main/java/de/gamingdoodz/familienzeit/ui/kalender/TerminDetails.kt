@@ -15,6 +15,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import de.gamingdoodz.familienzeit.benachrichtigung.Texte
+import de.gamingdoodz.familienzeit.ui.termin.Auftrag
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -36,10 +49,16 @@ private val datumLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Zeitra
 private val datumGeburt = DateTimeFormatter.ofPattern("d. MMMM yyyy", Zeitraum.DEUTSCH)
 private val datumKurz = DateTimeFormatter.ofPattern("EE d. MMM", Zeitraum.DEUTSCH)
 
-/** Termin ansehen. Bearbeiten kommt mit "Termin anlegen und bearbeiten". */
+/**
+ * Termin ansehen. [termin] ist das angetippte Vorkommen (bei Serien mit dessen Datum).
+ * [onBearbeiten] null: nur ansehen (Kinder, Beispielfamilie).
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit) {
+fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit, onBearbeiten: ((Auftrag) -> Unit)? = null) {
+    val context = LocalContext.current
+    var serieFragen by remember { mutableStateOf(false) }
+    val serienStart = daten.termin(termin.id)?.beginn ?: termin.beginn
     val personen = daten.personenVon(termin)
     val farben = farbenVon(personen)
     ModalBottomSheet(
@@ -67,7 +86,14 @@ fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit
                 else -> "${uhrzeit.format(termin.von)} Uhr"
             }
             Zeile(Symbole.Heute, wann, uhr)
-            termin.ort?.let { Zeile(Symbole.Ort, it) }
+            termin.wiederholung?.let { w ->
+                Zeile(Symbole.Wiederholen, w.titel, termin.wiederholenBis?.let { "bis ${datumKurz.format(it)}" })
+            }
+            // Ort antippen öffnet die Karte
+            termin.ort?.let { ort ->
+                Zeile(Symbole.Ort, ort, "Antippen für die Karte", onClick = { karteOeffnen(context, ort) })
+            }
+            Texte.bringtHolt(termin, daten)?.let { Zeile(Symbole.Auto, it) }
             termin.notiz?.let { Zeile(Symbole.Notiz, it) }
             if (personen.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -88,13 +114,49 @@ fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit
                     }
                 }
             }
+            if (onBearbeiten != null && termin.geburtstagVon == null) {
+                AnimatedContent(targetState = serieFragen, label = "Bearbeiten") { fragen ->
+                    if (!fragen) {
+                        FilledTonalButton(
+                            onClick = {
+                                if (termin.wiederholung == null) onBearbeiten(Auftrag(termin.id, termin.beginn)) else serieFragen = true
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        ) {
+                            Icon(Symbole.Stift, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text("Bearbeiten", style = MaterialTheme.typography.titleMedium)
+                        }
+                    } else {
+                        // Serie: nur dieses Mal oder ab hier alle
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Was möchtest du ändern?", style = MaterialTheme.typography.titleSmall)
+                            OutlinedButton(
+                                onClick = { onBearbeiten(Auftrag(termin.id, termin.beginn, nurDieses = true)) },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            ) { Text("Nur diesen Termin") }
+                            FilledTonalButton(
+                                onClick = { onBearbeiten(Auftrag(termin.id, termin.beginn, nurDieses = false)) },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            ) { Text(if (termin.beginn.isAfter(serienStart)) "Diesen und alle folgenden" else "Alle Termine") }
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun Zeile(symbol: ImageVector, text: String, unten: String? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun Zeile(symbol: ImageVector, text: String, unten: String? = null, onClick: (() -> Unit)? = null) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = 2.dp),
+    ) {
         Icon(symbol, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(16.dp))
         Column {

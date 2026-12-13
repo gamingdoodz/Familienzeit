@@ -47,8 +47,8 @@ jobs:
       - name: Debug APK bauen
         run: ./gradlew --no-daemon assembleDebug
 
-      - name: Tests (Erinnerungen, Feiertage)
-        run: ./gradlew --no-daemon testDebugUnitTest --tests "de.gamingdoodz.familienzeit.ErinnerungsplanTest" --tests "de.gamingdoodz.familienzeit.FeiertageTest"
+      - name: Tests (Erinnerungen, Feiertage, Termin bearbeiten)
+        run: ./gradlew --no-daemon testDebugUnitTest --tests "de.gamingdoodz.familienzeit.ErinnerungsplanTest" --tests "de.gamingdoodz.familienzeit.FeiertageTest" --tests "de.gamingdoodz.familienzeit.TerminBearbeitenTest"
 
       - name: Release APK und AAB bauen (signiert, wenn Schlüssel da)
         run: ./gradlew --no-daemon assembleRelease bundleRelease

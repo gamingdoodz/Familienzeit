@@ -34,8 +34,10 @@ import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.WillkommenBildschirm
+import de.gamingdoodz.familienzeit.ui.termin.Auftrag
+import de.gamingdoodz.familienzeit.ui.termin.Meldung
+import de.gamingdoodz.familienzeit.ui.termin.TerminBearbeitenBildschirm
 import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
-import de.gamingdoodz.familienzeit.ui.termin.NeuerTerminBildschirm
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 
 @Composable
@@ -64,6 +66,13 @@ fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto, kalender: Kalend
 @Composable
 private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
     val navigator = rememberNavigator()
+    // Termin anlegen oder bearbeiten: was genau, und die Rückmeldung danach (mit Rückgängig)
+    var auftrag by rememberSaveable(stateSaver = Auftrag.Saver) { mutableStateOf<Auftrag?>(null) }
+    var meldung by remember { mutableStateOf<Meldung?>(null) }
+    val oeffneTermin = { a: Auftrag ->
+        auftrag = a
+        navigator.geheZu(Ziel.TERMIN)
+    }
     var willkommenStart by rememberSaveable { mutableStateOf(Schritt.START) }
     // Person, die gerade bearbeitet wird ("" = neue Person)
     var personId by rememberSaveable { mutableStateOf("") }
@@ -98,10 +107,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             val dauer = Bewegung.DAUER
             when {
                 // Neuer Termin fährt von unten herein, wie ein Blatt Papier.
-                targetState == Ziel.NEUER_TERMIN || targetState == Ziel.PERSON ->
+                targetState == Ziel.TERMIN || targetState == Ziel.PERSON ->
                     (slideInVertically(Bewegung.weich(dauer)) { it / 3 } + fadeIn(Bewegung.weich(dauer)))
                         .togetherWith(fadeOut(Bewegung.weich(dauer / 2)))
-                initialState == Ziel.NEUER_TERMIN || initialState == Ziel.PERSON ->
+                initialState == Ziel.TERMIN || initialState == Ziel.PERSON ->
                     fadeIn(Bewegung.weich(dauer / 2))
                         .togetherWith(slideOutVertically(Bewegung.weich(dauer)) { it / 3 } + fadeOut(Bewegung.weich(dauer)))
                 navigator.vorwaerts ->
@@ -117,11 +126,25 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         when (ziel) {
             Ziel.KALENDER -> KalenderBildschirm(
                 kalender = kalender,
-                onNeuerTermin = { navigator.geheZu(Ziel.NEUER_TERMIN) },
+                darfSchreiben = konto.darfSchreiben,
+                meldung = meldung,
+                onMeldungWeg = { meldung = null },
+                onNeuerTermin = { tag -> oeffneTermin(Auftrag(null, tag)) },
+                onBearbeiten = oeffneTermin,
                 onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
                 onEinstellungen = { navigator.geheZu(Ziel.EINSTELLUNGEN) },
             )
-            Ziel.NEUER_TERMIN -> NeuerTerminBildschirm(onSchliessen = navigator::zurueck)
+            Ziel.TERMIN -> {
+                val a = auftrag
+                if (a == null) {
+                    LaunchedEffect(Unit) { navigator.zurueck() }
+                } else {
+                    TerminBearbeitenBildschirm(kalender, a, onFertig = { m ->
+                        meldung = m
+                        navigator.zurueck()
+                    })
+                }
+            }
             Ziel.FAMILIE -> FamilieBildschirm(
                 konto,
                 kalender,
