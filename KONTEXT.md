@@ -121,6 +121,7 @@ Foto von einem Elternbrief machen und Termine daraus erkennen.
 - 13.12.2026: Server steht: PocketBase unter https://familienzeit.valdrakor.duckdns.org, Datenmodell und Zugriffsregeln in server/ (Beschreibung in server/README.md), getestet im Workflow „Server“. Updates holt sich der Server selbst, Neustart nur nach Serverabsprache.
 - 13.12.2026: Kalenderansichten zeigen Termine (vorerst Beispielfamilie, lokal): Tag mit Jetzt-Linie, Woche mit Tageskarten, Monat mit Farbbalken und Tagesliste darunter, Liste der kommenden Termine. Tippen auf Tag öffnet die Tagesansicht, Tippen auf Termin zeigt Details. Vergangenes ist blass.
 - 13.12.2026: Konto und Familie stehen: Beim ersten Start Begrüßung (Familie gründen, mit Code beitreten, Konto vom alten Handy holen, erst mal umsehen). Gerätekonto wird still angelegt. Familie-Bildschirm mit Mitgliedern, Rollen ändern, entfernen, verlassen, Familie löschen. Einstellungen: Name, Wiederherstellungscode, Konto und Daten löschen. Optionale E-Mail noch nicht gebaut (braucht einen Mail-Versand auf dem Server). Knopf "Jemanden einladen" ist da und zeigt bis Chat 5 nur einen Hinweis.
+- 13.12.2026: Bilder der App entstehen automatisch (Workflow „Bilder“, ohne Handy): alle Bildschirme hell und dunkel, 1200 x 2400. Ansehen im Zweig `bilder` auf GitHub (README dort zeigt alle Bilder).
 
 ## Offene Aufgaben – Aufteilung in Chats
 
@@ -164,3 +165,4 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - Ein Nutzer ist in höchstens einer Familie. Familie und Rolle setzt nur der Server.
 - Server: PocketBase 0.40.6, eigener Benutzer familienzeit, Port 8300 nur lokal, Caddy macht HTTPS. Kein SSH-Schlüssel und keine Secrets nötig: der Server holt neue Fassungen von server/ alle 10 Minuten selbst aus dem Repo. Eingerichtet einmalig über einen Lauf auf dem Valdrakor-Runner.
 - Konto in der App: package konto (Konto.kt hält Konto und Familie, Server.kt ohne Zusatzbibliothek). Wiederherstellungscode = Kennung (8) + Passwort (16) aus den Code-Zeichen ohne 0/O/1/I, E-Mail `kennung@geraet.invalid`. Zugangsdaten nur auf dem Handy (in der Android-Sicherung enthalten). Kinder dürfen nichts ändern: `konto.darfSchreiben` beim Termin anlegen (Chat 9) beachten.
+- Bilder: Test `AppBilder` (Robolectric + Roborazzi, braucht Java 21). Neue Bildschirme dort ergänzen. Bilder von main im Zweig `bilder`, von PRs in `bilder-pr-<Nr>`. Maven Central über Google-Spiegel (settings.gradle.kts), weil GitHub Actions sonst oft 429 bekommt.
