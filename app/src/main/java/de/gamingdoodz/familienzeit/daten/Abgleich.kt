@@ -4,6 +4,7 @@ import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.Server
 import de.gamingdoodz.familienzeit.konto.ServerFehler
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -34,7 +35,9 @@ class Abgleich(private val konto: Konto, private val db: Datenbank) {
     suspend fun senden(familie: String): Int = withContext(Dispatchers.IO) {
         var abgelehnt = 0
         val liste = db.ausgang().sortedWith(REIHENFOLGE)
-        for (stueck in liste.chunked(50)) {
+        for ((i, stueck) in liste.chunked(50).withIndex()) {
+            // Der Server nimmt höchstens 3 Stapel pro Sekunde an: bei sehr vielen Änderungen kurz verschnaufen
+            if (i > 0) delay(400)
             try {
                 stapel(familie, stueck)
             } catch (e: ServerFehler) {

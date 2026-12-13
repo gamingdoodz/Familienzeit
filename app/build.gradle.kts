@@ -7,6 +7,11 @@ plugins {
 val keystoreFile = System.getenv("UPLOAD_KEYSTORE_FILE")?.let { file(it) }
 val hasSigning = keystoreFile?.exists() == true
 
+// Server der App. Für Tests auf dem Emulator kann ein eigener (lokaler) Server angegeben werden: -PserverAdresse=http://10.0.2.2:8399
+val serverAdresse = (findProperty("serverAdresse") as String?)?.ifBlank { null } ?: "https://familienzeit.valdrakor.duckdns.org"
+// Test-Server für die Unit-Tests (Abgleich gegen ein frisches PocketBase), leer = diese Tests überspringen
+val testServer = System.getenv("FZ_TEST_SERVER").orEmpty()
+
 android {
     namespace = "de.gamingdoodz.familienzeit"
     compileSdk {
@@ -19,6 +24,9 @@ android {
         targetSdk = 36
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
+        buildConfigField("String", "SERVER", "\"$serverAdresse\"")
+        // Klartext (http) nur, wenn ausdrücklich ein lokaler Test-Server gewählt ist
+        manifestPlaceholders["klartext"] = serverAdresse.startsWith("http://").toString()
     }
 
     signingConfigs {
@@ -48,6 +56,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // Bilder der App (Screenshots) entstehen in Tests ohne Handy, siehe app/src/test.
@@ -60,6 +69,9 @@ android {
                 it.systemProperty("user.timezone", "Europe/Berlin")
                 it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
                 it.maxHeapSize = "2g"
+                it.systemProperty("familienzeit.server", testServer)
+                // Bilder nur im Workflow „Bilder“ (dauert lange); sonst alle Tests
+                if (project.hasProperty("ohneBilder")) it.exclude("**/AppBilder*")
                 it.testLogging {
                     events("failed")
                     exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
@@ -93,6 +105,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
     testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.work.testing)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(platform(libs.androidx.compose.bom))

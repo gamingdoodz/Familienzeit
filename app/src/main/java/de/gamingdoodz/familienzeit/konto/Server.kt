@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.konto
 
+import de.gamingdoodz.familienzeit.BuildConfig
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -16,7 +18,12 @@ class ServerFehler(val status: Int, text: String) : Exception(text) {
 
 /** Kleiner Zugang zum FamilienZeit-Server (PocketBase), ohne Zusatzbibliothek. */
 object Server {
-    const val ADRESSE = "https://familienzeit.valdrakor.duckdns.org"
+    /** Adresse des Servers. Tests können einen eigenen Server angeben (Systemeigenschaft familienzeit.server). */
+    private val STANDARD: String = System.getProperty("familienzeit.server")?.trimEnd('/')?.ifBlank { null } ?: BuildConfig.SERVER
+    val ADRESSE: String get() = umleitung ?: STANDARD
+
+    /** Nur für Tests: andere Adresse, z. B. eine unerreichbare, um „offline“ zu prüfen. */
+    @Volatile internal var umleitung: String? = null
 
     suspend fun anfrage(
         methode: String,

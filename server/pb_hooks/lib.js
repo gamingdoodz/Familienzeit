@@ -187,18 +187,22 @@ if(!/Android/i.test(navigator.userAgent)){var o=document.getElementById("oeffnen
   },
 
   // Alle verknüpften Personen müssen zur selben Familie gehören (keine fremden IDs einschleusen)
+  // Personen eines Termins/einer Vorlage müssen zur selben Familie gehören. Inzwischen gelöschte Personen
+  // (z. B. von einem anderen Handy, während dieses offline war) fallen still weg, damit die übrige Änderung ankommt.
   pruefePersonen(app, record) {
     const fam = record.getString("family")
     for (const feld of ["persons", "brings", "picks_up"]) {
       if (!record.collection().fields.getByName(feld)) continue
       const ids = record.getStringSlice(feld)
+      const bleiben = []
       for (const id of ids) {
         let p
         try { p = app.findRecordById("persons", id) } catch (_) { p = null }
-        if (!p || p.getString("family") !== fam) {
-          throw new BadRequestError("Person gehört nicht zu dieser Familie.")
-        }
+        if (!p) continue
+        if (p.getString("family") !== fam) throw new BadRequestError("Person gehört nicht zu dieser Familie.")
+        bleiben.push(id)
       }
+      if (bleiben.length !== ids.length) record.set(feld, feld === "persons" ? bleiben : (bleiben[0] || ""))
     }
   },
 

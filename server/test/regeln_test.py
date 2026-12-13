@@ -69,6 +69,8 @@ s,l=req("GET","/api/collections/users/records",None,Bt); check("B sieht Familie 
 s,f2=req("POST","/api/collections/families/records",{"name":"Fremd","owner":cid},C)
 s,pc=req("POST","/api/collections/persons/records",{"family":f2["id"],"name":"Fremdkind"},C)
 s,_=req("POST","/api/collections/events/records",{"family":fid,"title":"x","start_at":"2026-12-14 15:00:00.000Z","end_at":"2026-12-14 16:00:00.000Z","persons":[pc["id"]]},A); check("fremde Person im Termin verboten", s!=200)
+s,x=req("PATCH",f"/api/collections/events/records/{e['id']}",{"title":"Turnen neu","persons":["geloeschtxxxxxx"],"brings":"geloeschtxxxxxx"},A); check("gelöschte Person fällt still weg", s==200 and x.get("title")=="Turnen neu" and x.get("persons")==[] and x.get("brings")=="")
+s,_=req("PATCH",f"/api/collections/events/records/{e['id']}",{"title":"Turnen"},A)
 s,_=req("PATCH",f"/api/collections/events/records/{e['id']}",{"family":f2["id"]},A); check("Familie wechseln verboten", s!=200)
 s,_=req("PATCH",f"/api/collections/events/records/{e['id']}",{"title":"Kita"},K); check("Kind darf nicht ändern", s!=200)
 # ---------- Abgleich ----------
