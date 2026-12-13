@@ -1,41 +1,448 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.konto.Mitglied
+import de.gamingdoodz.familienzeit.konto.Rolle
+import de.gamingdoodz.familienzeit.ui.konto.Bestaetigen
+import de.gamingdoodz.familienzeit.ui.konto.Bild
+import de.gamingdoodz.familienzeit.ui.konto.BilderStapel
+import de.gamingdoodz.familienzeit.ui.konto.FamilienBild
+import de.gamingdoodz.familienzeit.ui.konto.FehlerText
+import de.gamingdoodz.familienzeit.ui.konto.GrosserKnopf
+import de.gamingdoodz.familienzeit.ui.konto.KontoSymbole
+import de.gamingdoodz.familienzeit.ui.konto.NameAendern
+import de.gamingdoodz.familienzeit.ui.konto.RollenSchild
+import de.gamingdoodz.familienzeit.ui.konto.Schritt
+import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import kotlinx.coroutines.launch
 
-// Platzhalter. Inhalt kommt in den Chats "Konto und Familie" und "Personen".
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FamilieBildschirm(onZurueck: () -> Unit) {
+fun FamilieBildschirm(
+    konto: Konto,
+    onZurueck: () -> Unit,
+    onWillkommen: (Schritt) -> Unit,
+) {
+    val laden = rememberAktion()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { if (konto.nutzerId != null || konto.hatFamilie) laden.starte { konto.mitgliederLaden() } }
+
+    var umbenennen by remember { mutableStateOf(false) }
+    var gewaehlt by remember { mutableStateOf<Mitglied?>(null) }
+    var ende by remember { mutableStateOf(false) }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(
-                title = { Text("Familie") },
-                navigationIcon = {
-                    IconButton(onClick = onZurueck) {
-                        Icon(Symbole.Zurueck, contentDescription = "Zurück")
-                    }
-                },
-            )
+            Column {
+                TopAppBar(
+                    title = { Text("Familie") },
+                    navigationIcon = {
+                        IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
+                    },
+                )
+                // Dezenter Ladebalken statt Kreisel: der letzte Stand ist sofort da.
+                AnimatedVisibility(laden.laeuft, enter = fadeIn(), exit = fadeOut()) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp))
+                }
+            }
         },
     ) { innen ->
-        Column(Modifier.padding(innen).padding(20.dp)) {
-            Text(
-                "Hier siehst du bald alle Personen deiner Familie.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        AnimatedContent(
+            targetState = konto.hatFamilie,
+            transitionSpec = { fadeIn().togetherWith(fadeOut()) },
+            label = "Familie",
+            modifier = Modifier.padding(innen),
+        ) { hatFamilie ->
+            if (!hatFamilie) {
+                KeineFamilie(konto.hinweis, onWillkommen)
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    item {
+                        FamilienKopf(
+                            name = konto.familienName,
+                            mitglieder = konto.mitglieder,
+                            darfBearbeiten = konto.istErsteller,
+                            onBearbeiten = { umbenennen = true },
+                        )
+                    }
+                    if (laden.fehler != null) {
+                        item {
+                            Text(
+                                "${laden.fehler} Du siehst den letzten Stand.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                        }
+                    }
+                    if (konto.istErsteller) {
+                        item {
+                            EinladenKarte {
+                                scope.launch { snackbar.showSnackbar("Einladen kommt mit dem nächsten Update.") }
+                            }
+                        }
+                    }
+                    item { Abschnitt("Mitglieder") }
+                    items(konto.mitglieder, key = { it.id }) { m ->
+                        MitgliedZeile(
+                            mitglied = m,
+                            istIch = m.id == konto.nutzerId,
+                            antippbar = konto.istErsteller && m.id != konto.nutzerId,
+                            onClick = { gewaehlt = m },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                    item {
+                        OutlinedButton(
+                            onClick = { ende = true },
+                            modifier = Modifier.fillMaxWidth().padding(top = 24.dp).height(56.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        ) {
+                            Icon(
+                                if (konto.istErsteller) KontoSymbole.Loeschen else KontoSymbole.Verlassen,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.size(8.dp))
+                            Text(if (konto.istErsteller) "Familie löschen" else "Familie verlassen")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---------- Dialoge ----------
+    if (umbenennen) {
+        val a = rememberAktion()
+        NameAendern(
+            titel = "Familie umbenennen",
+            alt = konto.familienName,
+            aktion = a,
+            onSpeichern = { neu -> a.starte({ umbenennen = false }) { konto.familieUmbenennen(neu) } },
+            onAbbrechen = { umbenennen = false },
+        )
+    }
+
+    gewaehlt?.let { m ->
+        MitgliedBlatt(
+            konto = konto,
+            mitglied = konto.mitglieder.firstOrNull { it.id == m.id } ?: m,
+            onSchliessen = { gewaehlt = null },
+            onEntfernt = {
+                gewaehlt = null
+                scope.launch { snackbar.showSnackbar("${m.name.ifBlank { "Mitglied" }} wurde entfernt.") }
+            },
+        )
+    }
+
+    if (ende) {
+        val a = rememberAktion()
+        if (konto.istErsteller) {
+            Bestaetigen(
+                titel = "Familie löschen?",
+                text = "Alle Termine, Personen und Vorlagen von ${konto.familienName} werden für alle Mitglieder gelöscht. " +
+                    "Das lässt sich nicht rückgängig machen.",
+                knopf = "Endgültig löschen",
+                aktion = a,
+                symbol = KontoSymbole.Loeschen,
+                onJa = { a.starte({ ende = false }) { konto.familieLoeschen() } },
+                onAbbrechen = { ende = false },
+            )
+        } else {
+            Bestaetigen(
+                titel = "Familie verlassen?",
+                text = "Du siehst die Termine von ${konto.familienName} dann nicht mehr. Zurück geht es nur mit einer neuen Einladung.",
+                knopf = "Verlassen",
+                aktion = a,
+                symbol = KontoSymbole.Verlassen,
+                onJa = { a.starte({ ende = false }) { konto.verlassen() } },
+                onAbbrechen = { ende = false },
             )
         }
+    }
+}
+
+// ---------------- Kopf mit Familienname ----------------
+
+@Composable
+private fun FamilienKopf(name: String, mitglieder: List<Mitglied>, darfBearbeiten: Boolean, onBearbeiten: () -> Unit) {
+    val farben = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(
+                Brush.linearGradient(
+                    listOf(farben.primaryContainer, farben.surfaceContainerHigh, farben.tertiaryContainer.copy(alpha = 0.7f)),
+                ),
+            )
+            .padding(24.dp),
+    ) {
+        Column(Modifier.animateContentSize()) {
+            BilderStapel(mitglieder, groesse = 52.dp)
+            Spacer(Modifier.height(20.dp))
+            Text(
+                name.ifBlank { "Deine Familie" },
+                style = MaterialTheme.typography.headlineMedium,
+                color = farben.onPrimaryContainer,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                if (mitglieder.size == 1) "1 Mitglied" else "${mitglieder.size} Mitglieder",
+                style = MaterialTheme.typography.bodyLarge,
+                color = farben.onPrimaryContainer.copy(alpha = 0.75f),
+            )
+        }
+        if (darfBearbeiten) {
+            IconButton(onClick = onBearbeiten, modifier = Modifier.align(Alignment.TopEnd)) {
+                Icon(KontoSymbole.Bearbeiten, contentDescription = "Familie umbenennen", tint = farben.onPrimaryContainer)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EinladenKarte(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
+    ) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(48.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(KontoSymbole.PersonPlus, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary) }
+            Spacer(Modifier.size(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Jemanden einladen", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Per Link oder Code, gilt 48 Stunden",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(KontoSymbole.Weiter, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun Abschnitt(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 2.dp),
+    )
+}
+
+@Composable
+private fun MitgliedZeile(
+    mitglied: Mitglied,
+    istIch: Boolean,
+    antippbar: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier
+                .then(if (antippbar) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Bild(mitglied.name, mitglied.id, 48.dp)
+            Spacer(Modifier.size(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    buildString {
+                        append(mitglied.name.ifBlank { "Ohne Namen" })
+                        if (istIch) append(" (du)")
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                mitglied.rolle?.let {
+                    Text(
+                        it.erklaerung,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                    )
+                }
+            }
+            Spacer(Modifier.size(8.dp))
+            RollenSchild(mitglied.rolle)
+        }
+    }
+}
+
+// ---------------- Ohne Familie ----------------
+
+@Composable
+private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp)
+            .navigationBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        FamilienBild()
+        Text("Noch keine Familie", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(10.dp))
+        Text(
+            hinweis ?: "Gründe eine Familie und lade die anderen ein. Oder tritt mit einem Code bei.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(32.dp))
+        GrosserKnopf("Familie gründen") { onWillkommen(Schritt.GRUENDEN) }
+        Spacer(Modifier.height(12.dp))
+        FilledTonalButton(
+            onClick = { onWillkommen(Schritt.BEITRETEN) },
+            modifier = Modifier.fillMaxWidth().height(60.dp),
+        ) { Text("Ich habe einen Einladungscode", style = MaterialTheme.typography.titleSmall) }
+    }
+}
+
+// ---------------- Mitglied verwalten (nur Ersteller) ----------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MitgliedBlatt(konto: Konto, mitglied: Mitglied, onSchliessen: () -> Unit, onEntfernt: () -> Unit) {
+    val rolleAktion = rememberAktion()
+    var entfernen by remember { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = onSchliessen, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Bild(mitglied.name, mitglied.id, 56.dp)
+                Spacer(Modifier.size(16.dp))
+                Text(mitglied.name.ifBlank { "Ohne Namen" }, style = MaterialTheme.typography.titleLarge)
+            }
+            Spacer(Modifier.height(24.dp))
+            Text("Rolle", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(8.dp))
+            listOf(Rolle.ERWACHSENER, Rolle.KIND).forEach { r ->
+                val aktiv = mitglied.rolle == r
+                Surface(
+                    onClick = { if (!aktiv) rolleAktion.starte { konto.rolleAendern(mitglied, r) } },
+                    enabled = !rolleAktion.laeuft,
+                    shape = MaterialTheme.shapes.large,
+                    color = if (aktiv) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                ) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = aktiv, onClick = null)
+                        Spacer(Modifier.size(12.dp))
+                        Column {
+                            Text(r.titel, style = MaterialTheme.typography.titleMedium)
+                            Text(r.erklaerung, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            FehlerText(rolleAktion.fehler)
+            Spacer(Modifier.height(16.dp))
+            TextButton(
+                onClick = { entfernen = true },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(KontoSymbole.Verlassen, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.size(8.dp))
+                Text("Aus der Familie entfernen")
+            }
+        }
+    }
+    if (entfernen) {
+        val a = rememberAktion()
+        Bestaetigen(
+            titel = "${mitglied.name.ifBlank { "Mitglied" }} entfernen?",
+            text = "Das Handy sieht die Termine der Familie dann nicht mehr. Zurück geht es nur mit einer neuen Einladung.",
+            knopf = "Entfernen",
+            aktion = a,
+            onJa = { a.starte({ entfernen = false; onEntfernt() }) { konto.entfernen(mitglied) } },
+            onAbbrechen = { entfernen = false },
+        )
     }
 }

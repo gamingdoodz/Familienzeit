@@ -1,0 +1,481 @@
+package de.gamingdoodz.familienzeit.ui.konto
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.konto.Wiederherstellungscode
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+
+enum class Schritt { START, GRUENDEN, BEITRETEN, WIEDERHERSTELLEN, FERTIG }
+
+/**
+ * Begrüßung ohne Anmeldung: Familie gründen, mit Code beitreten oder Konto vom alten Handy holen.
+ * [onAbbrechen] null heißt erster Start: dann gibt es „Erst mal umsehen“.
+ */
+@Composable
+fun WillkommenBildschirm(
+    konto: Konto,
+    start: Schritt = Schritt.START,
+    onFertig: () -> Unit,
+    onAbbrechen: (() -> Unit)? = null,
+) {
+    var schritt by rememberSaveable { mutableStateOf(start) }
+    var vorwaerts by remember { mutableStateOf(true) }
+    fun geheZu(neu: Schritt) {
+        vorwaerts = neu.ordinal > schritt.ordinal
+        schritt = neu
+    }
+    val zurueck: (() -> Unit)? = when {
+        schritt == Schritt.FERTIG -> null
+        schritt != start -> ({ geheZu(Schritt.START) })
+        else -> onAbbrechen
+    }
+    val fertig = { konto.willkommenFertig(); onFertig() }
+    // Nach dem Gründen führt Zurück zum Kalender, nicht zurück ins Formular.
+    BackHandler(enabled = zurueck != null || schritt == Schritt.FERTIG) { (zurueck ?: fertig).invoke() }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+            .systemBarsPadding()
+            .imePadding(),
+    ) {
+        AnimatedContent(
+            targetState = schritt,
+            transitionSpec = {
+                val d = Bewegung.DAUER
+                if (vorwaerts) {
+                    (slideInHorizontally(Bewegung.weich(d)) { it / 4 } + fadeIn(Bewegung.weich(d)))
+                        .togetherWith(slideOutHorizontally(Bewegung.weich(d)) { -it / 4 } + fadeOut(Bewegung.weich(d / 2)))
+                } else {
+                    (slideInHorizontally(Bewegung.weich(d)) { -it / 4 } + fadeIn(Bewegung.weich(d)))
+                        .togetherWith(slideOutHorizontally(Bewegung.weich(d)) { it / 4 } + fadeOut(Bewegung.weich(d / 2)))
+                }
+            },
+            label = "Willkommen",
+        ) { s ->
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.fillMaxWidth().height(48.dp)) {
+                    if (zurueck != null) {
+                        IconButton(onClick = zurueck, modifier = Modifier.align(Alignment.CenterStart)) {
+                            Icon(Symbole.Zurueck, contentDescription = "Zurück")
+                        }
+                    }
+                }
+                Column(Modifier.widthIn(max = 480.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    when (s) {
+                        Schritt.START -> Start(
+                            ersterStart = onAbbrechen == null,
+                            onGruenden = { geheZu(Schritt.GRUENDEN) },
+                            onBeitreten = { geheZu(Schritt.BEITRETEN) },
+                            onWiederherstellen = { geheZu(Schritt.WIEDERHERSTELLEN) },
+                            onUmsehen = { konto.willkommenFertig(); onFertig() },
+                        )
+                        Schritt.GRUENDEN -> Gruenden(konto) { geheZu(Schritt.FERTIG) }
+                        Schritt.BEITRETEN -> Beitreten(konto) { geheZu(Schritt.FERTIG) }
+                        Schritt.WIEDERHERSTELLEN -> Wiederherstellen(konto) {
+                            konto.willkommenFertig()
+                            onFertig()
+                        }
+                        Schritt.FERTIG -> Fertig(konto) {
+                            konto.willkommenFertig()
+                            onFertig()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------- Start ----------------
+
+@Composable
+private fun ColumnScope.Start(
+    ersterStart: Boolean,
+    onGruenden: () -> Unit,
+    onBeitreten: () -> Unit,
+    onWiederherstellen: () -> Unit,
+    onUmsehen: () -> Unit,
+) {
+    FamilienBild()
+    Spacer(Modifier.height(8.dp))
+    Text(
+        if (ersterStart) "Willkommen bei\nFamilienZeit" else "Deine Familie",
+        style = MaterialTheme.typography.headlineLarge,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(12.dp))
+    Text(
+        "Ein Kalender für die ganze Familie.\nOhne Anmeldung, ohne Kosten.",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(36.dp))
+    GrosserKnopf("Familie gründen", onClick = onGruenden)
+    Spacer(Modifier.height(12.dp))
+    FilledTonalButton(
+        onClick = onBeitreten,
+        modifier = Modifier.fillMaxWidth().height(60.dp),
+    ) { Text("Ich habe einen Einladungscode", style = MaterialTheme.typography.titleSmall) }
+    Spacer(Modifier.height(20.dp))
+    TextButton(onClick = onWiederherstellen) {
+        Icon(KontoSymbole.Schluessel, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.size(8.dp))
+        Text("Konto vom alten Handy holen")
+    }
+    if (ersterStart) {
+        TextButton(onClick = onUmsehen) {
+            Text("Erst mal umsehen", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+}
+
+// ---------------- Gründen ----------------
+
+@Composable
+private fun ColumnScope.Gruenden(konto: Konto, onErfolg: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(konto.name) }
+    var familie by rememberSaveable { mutableStateOf("") }
+    val aktion = rememberAktion()
+    val fokus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { fokus.requestFocus() }
+    val bereit = name.isNotBlank() && familie.isNotBlank()
+    val los = { if (bereit) aktion.starte(onErfolg) { konto.familieGruenden(familie, name) } }
+
+    Kopf("Familie gründen", "Du bist dann Ersteller und kannst die anderen einladen.")
+    Feld(name, { name = it }, "Wie heißt du?", "z. B. Kev", Modifier.focusRequester(fokus))
+    Spacer(Modifier.height(16.dp))
+    Feld(familie, { familie = it }, "Wie heißt eure Familie?", "z. B. Familie Sonnenschein", fertig = los)
+    AnimatedVisibility(familie.isNotBlank()) {
+        Vorschau(familie.trim(), name.trim())
+    }
+    FehlerText(aktion.fehler)
+    Spacer(Modifier.height(24.dp))
+    GrosserKnopf("Familie gründen", aktiv = bereit, laeuft = aktion.laeuft, onClick = los)
+}
+
+/** Kleine Vorschau, wie die Familie gleich aussieht. */
+@Composable
+private fun Vorschau(familie: String, name: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Bild(name.ifBlank { "?" }, "ich", 44.dp)
+            Spacer(Modifier.size(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(familie, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(
+                    if (name.isBlank()) "Ersteller" else "$name · Ersteller",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+// ---------------- Beitreten ----------------
+
+@Composable
+private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(konto.name) }
+    var code by rememberSaveable { mutableStateOf("") }
+    val aktion = rememberAktion()
+    val bereit = name.isNotBlank() && code.length == 8
+    val los = { if (bereit) aktion.starte(onErfolg) { konto.beitreten(code, name) } }
+
+    Kopf("Familie beitreten", "Gib den Code ein, den du bekommen hast. Er gilt 48 Stunden.")
+    CodeKaestchen(code, { code = it; aktion.fehler = null }, onFertig = los, modifier = Modifier.fillMaxWidth())
+    Spacer(Modifier.height(24.dp))
+    Feld(name, { name = it }, "Wie heißt du?", "So sehen dich die anderen", fertig = los)
+    FehlerText(aktion.fehler)
+    Spacer(Modifier.height(24.dp))
+    GrosserKnopf("Beitreten", aktiv = bereit, laeuft = aktion.laeuft, onClick = los)
+}
+
+// ---------------- Wiederherstellen ----------------
+
+@Composable
+private fun ColumnScope.Wiederherstellen(konto: Konto, onErfolg: () -> Unit) {
+    var code by rememberSaveable { mutableStateOf("") }
+    val aktion = rememberAktion()
+    val bereit = code.length == Wiederherstellungscode.LAENGE
+    val los = { if (bereit) aktion.starte(onErfolg) { konto.wiederherstellen(code) } }
+
+    Kopf(
+        "Konto vom alten Handy",
+        "Gib deinen Wiederherstellungscode ein. Du findest ihn auf dem alten Handy unter Einstellungen.",
+    )
+    OutlinedTextField(
+        value = code,
+        onValueChange = { code = Wiederherstellungscode.bereinigen(it).take(Wiederherstellungscode.LAENGE); aktion.fehler = null },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Wiederherstellungscode") },
+        placeholder = { Text("XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", fontFamily = FontFamily.Monospace) },
+        textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
+        singleLine = true,
+        visualTransformation = Vierergruppen,
+        supportingText = { Text("${code.length} von ${Wiederherstellungscode.LAENGE} Zeichen") },
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Characters,
+            autoCorrectEnabled = false,
+            keyboardType = KeyboardType.Ascii,
+            imeAction = ImeAction.Done,
+        ),
+        keyboardActions = KeyboardActions(onDone = { los() }),
+        shape = MaterialTheme.shapes.medium,
+    )
+    FehlerText(aktion.fehler)
+    Spacer(Modifier.height(24.dp))
+    GrosserKnopf("Konto holen", aktiv = bereit, laeuft = aktion.laeuft, onClick = los)
+}
+
+/** Zeigt den Code in Vierergruppen mit Strich, ohne die Eingabe selbst zu ändern. */
+private val Vierergruppen = VisualTransformation { text ->
+    val roh = text.text
+    val aus = roh.chunked(4).joinToString("-")
+    TransformedText(
+        AnnotatedString(aus),
+        object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = if (offset <= 0) 0 else offset + (offset - 1) / 4
+            override fun transformedToOriginal(offset: Int) = (offset - offset / 5).coerceIn(0, roh.length)
+        },
+    )
+}
+
+// ---------------- Fertig ----------------
+
+@Composable
+private fun ColumnScope.Fertig(konto: Konto, onWeiter: () -> Unit) {
+    val groesse = remember { Animatable(0.4f) }
+    LaunchedEffect(Unit) {
+        groesse.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
+    }
+    val context = LocalContext.current
+    Spacer(Modifier.height(24.dp))
+    Box(
+        Modifier
+            .size(112.dp)
+            .scale(groesse.value)
+            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            KontoSymbole.Haken,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(56.dp),
+        )
+    }
+    Spacer(Modifier.height(24.dp))
+    Text(
+        if (konto.familienName.isNotBlank()) "Willkommen in\n${konto.familienName}!" else "Geschafft!",
+        style = MaterialTheme.typography.headlineMedium,
+        textAlign = TextAlign.Center,
+    )
+    Spacer(Modifier.height(12.dp))
+    Text(
+        if (konto.istErsteller) "Lade jetzt deine Familie ein. Das geht unter Familie." else "Ab jetzt seht ihr alle denselben Kalender.",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+    konto.code?.let { code ->
+        Spacer(Modifier.height(28.dp))
+        CodeKarte(code, onKopieren = { kopieren(context, code, geheim = true) })
+    }
+    Spacer(Modifier.height(28.dp))
+    GrosserKnopf("Zum Kalender", onClick = onWeiter)
+    Spacer(Modifier.height(12.dp))
+}
+
+/** Wiederherstellungscode groß und gut lesbar, mit Kopieren. */
+@Composable
+fun CodeKarte(code: String, onKopieren: () -> Unit) {
+    var kopiert by remember { mutableStateOf(false) }
+    LaunchedEffect(kopiert) { if (kopiert) { kotlinx.coroutines.delay(2000); kopiert = false } }
+    Surface(
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(KontoSymbole.Schluessel, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.size(8.dp))
+                Text("Dein Wiederherstellungscode", style = MaterialTheme.typography.titleSmall)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                code.replace("-", " "),
+                style = MaterialTheme.typography.titleLarge,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Damit holst du dein Konto auf ein neues Handy. Schreib ihn dir auf und gib ihn niemandem.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = { onKopieren(); kopiert = true },
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                AnimatedContent(kopiert, label = "kopiert") { k ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (k) KontoSymbole.Haken else KontoSymbole.Kopieren, null, Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(if (k) "Kopiert" else "Kopieren")
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------- Kleine Teile ----------------
+
+@Composable
+private fun Kopf(titel: String, text: String) {
+    Text(titel, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.fillMaxWidth())
+    Spacer(Modifier.height(8.dp))
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.height(28.dp))
+}
+
+@Composable
+fun Feld(
+    wert: String,
+    onWert: (String) -> Unit,
+    titel: String,
+    hinweis: String,
+    modifier: Modifier = Modifier,
+    fertig: (() -> Unit)? = null,
+) {
+    OutlinedTextField(
+        value = wert,
+        onValueChange = { onWert(it.take(60)) },
+        modifier = modifier.fillMaxWidth(),
+        label = { Text(titel) },
+        placeholder = { Text(hinweis) },
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge,
+        shape = MaterialTheme.shapes.medium,
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Words,
+            imeAction = if (fertig != null) ImeAction.Done else ImeAction.Next,
+        ),
+        keyboardActions = KeyboardActions(onDone = { fertig?.invoke() }),
+    )
+}
+
+@Composable
+fun FehlerText(fehler: String?) {
+    AnimatedVisibility(fehler != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        Surface(
+            color = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+        ) {
+            Text(fehler.orEmpty(), Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+fun GrosserKnopf(text: String, aktiv: Boolean = true, laeuft: Boolean = false, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        enabled = aktiv && !laeuft,
+        modifier = Modifier.fillMaxWidth().height(60.dp),
+    ) {
+        AnimatedContent(laeuft, label = "laeuft") { l ->
+            if (l) KleinerLader(MaterialTheme.colorScheme.onSurface) else Text(text, style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}
