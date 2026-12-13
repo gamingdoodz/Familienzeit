@@ -41,8 +41,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.Countdown
+import de.gamingdoodz.familienzeit.daten.Vorfreude
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 private val datumLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Zeitraum.DEUTSCH)
@@ -86,6 +89,16 @@ fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit
                 else -> "${uhrzeit.format(termin.von)} Uhr"
             }
             Zeile(Symbole.Heute, wann, uhr)
+            // Countdown: wie lange noch (bei Geburtstagen immer)
+            val heute = LocalDate.now()
+            if ((termin.countdown || termin.geburtstagVon != null) && !termin.ende.isBefore(heute)) {
+                val v = Vorfreude(termin, Countdown.schlafen(heute, termin.beginn), laeuft = termin.beginn.isBefore(heute))
+                Zeile(
+                    Symbole.Sanduhr,
+                    Countdown.text(v),
+                    if (v.tage >= 1 && !v.laeuft) "${v.tage} × schlafen" else null,
+                )
+            }
             termin.wiederholung?.let { w ->
                 Zeile(Symbole.Wiederholen, w.titel, termin.wiederholenBis?.let { "bis ${datumKurz.format(it)}" })
             }
