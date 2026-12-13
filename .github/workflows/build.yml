@@ -49,7 +49,7 @@ jobs:
         run: ./gradlew --no-daemon assembleDebug
 
       - name: Tests (Erinnerungen, Feiertage, Termin bearbeiten, Papierkorb)
-        run: ./gradlew --no-daemon testDebugUnitTest --tests "de.gamingdoodz.familienzeit.ErinnerungsplanTest" --tests "de.gamingdoodz.familienzeit.FeiertageTest" --tests "de.gamingdoodz.familienzeit.TerminBearbeitenTest" --tests "de.gamingdoodz.familienzeit.PapierkorbTest"
+        run: ./gradlew --no-daemon testDebugUnitTest --tests "de.gamingdoodz.familienzeit.ErinnerungsplanTest" --tests "de.gamingdoodz.familienzeit.FeiertageTest" --tests "de.gamingdoodz.familienzeit.TerminBearbeitenTest" --tests "de.gamingdoodz.familienzeit.PapierkorbTest" --tests "de.gamingdoodz.familienzeit.ImportExportTest"
 
       - name: Release APK und AAB bauen (signiert, wenn Schlüssel da)
         run: ./gradlew --no-daemon assembleRelease bundleRelease

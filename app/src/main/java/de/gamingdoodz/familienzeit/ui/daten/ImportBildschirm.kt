@@ -1,0 +1,720 @@
+package de.gamingdoodz.familienzeit.ui.daten
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.FamilienZeit
+import de.gamingdoodz.familienzeit.daten.FremderTermin
+import de.gamingdoodz.familienzeit.daten.HandyKalender
+import de.gamingdoodz.familienzeit.daten.Ics
+import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Sicherung
+import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Uebernahme
+import de.gamingdoodz.familienzeit.ui.kalender.Zeitraum
+import de.gamingdoodz.familienzeit.ui.kalender.uhrzeit
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.termin.PersonenWahl
+import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.format.DateTimeFormatter
+
+/** Eine Kalenderdatei, die mit FamilienZeit geöffnet wurde (aus Mail, WhatsApp, Dateien …). */
+object Uebergabe {
+    var datei by mutableStateOf<Uri?>(null)
+}
+
+/** Woher die Termine kommen. */
+sealed interface ImportQuelle {
+    /** Kalender auf dem Handy (Google, Samsung, Outlook …). */
+    data object Handy : ImportQuelle
+
+    /** ICS-Datei (gewählt oder mit FamilienZeit geöffnet). */
+    data class Datei(val uri: Uri) : ImportQuelle
+}
+
+internal enum class ImportSchritt { ERLAUBNIS, KALENDER, LADEN, VORSCHAU, FERTIG, FEHLER }
+
+/** Höchstens so viele Termine auf einmal (mehr ist kein Familienkalender, sondern ein Versehen). */
+private const val HOECHSTENS = 3000
+
+/** Termine übernehmen: Quelle wählen, Vorschau mit Für-wen, übernehmen, bei Bedarf rückgängig. */
+@Composable
+fun ImportBildschirm(kalender: Kalender, darfSchreiben: Boolean, quelle: ImportQuelle, onFertig: () -> Unit) {
+    val context = LocalContext.current
+    val app = context.applicationContext as FamilienZeit
+    val handy = remember { HandyKalender(context) }
+    val scope = rememberCoroutineScope()
+
+    var schritt by remember { mutableStateOf(if (quelle is ImportQuelle.Handy) ImportSchritt.ERLAUBNIS else ImportSchritt.LADEN) }
+    var fehler by remember { mutableStateOf("") }
+    var quellen by remember { mutableStateOf<List<HandyKalender.Quelle>>(emptyList()) }
+    var gewaehlt by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var fremde by remember { mutableStateOf<List<FremderTermin>>(emptyList()) }
+    var name by remember { mutableStateOf("") }
+    var fuer by remember { mutableStateOf<List<String>>(emptyList()) }
+    var nurKommende by remember { mutableStateOf(true) }
+    var ergebnis by remember { mutableStateOf<Uebernahme.Ergebnis?>(null) }
+    var laeuft by remember { mutableStateOf(false) }
+    var uebernommen by remember { mutableStateOf<List<Termin>>(emptyList()) }
+
+    fun kalenderLaden() {
+        schritt = ImportSchritt.LADEN
+        scope.launch {
+            quellen = withContext(Dispatchers.IO) { handy.quellen() }
+            gewaehlt = quellen.filter { it.art == HandyKalender.Art.NORMAL && it.anzahl > 0 }.map { it.id }.toSet()
+            schritt = ImportSchritt.KALENDER
+        }
+    }
+
+    val erlaubnis = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ja ->
+        if (ja) kalenderLaden() else fehler = "verweigert"
+    }
+
+    // Start: Datei lesen bzw. prüfen, ob die Kalender schon gelesen werden dürfen
+    LaunchedEffect(quelle) {
+        when (quelle) {
+            ImportQuelle.Handy -> if (handy.erlaubt) kalenderLaden()
+            is ImportQuelle.Datei -> {
+                val text = Dateien.lesen(context, quelle.uri)
+                val datei = text?.let { t -> withContext(Dispatchers.Default) { runCatching { Ics.lesen(t) }.getOrNull() } }
+                if (datei == null || datei.termine.isEmpty()) {
+                    fehler = if (text == null) "Die Datei ließ sich nicht öffnen." else "In der Datei sind keine Termine. Ist es eine Kalenderdatei (.ics)?"
+                    schritt = ImportSchritt.FEHLER
+                } else {
+                    fremde = datei.termine
+                    name = datei.name ?: "Kalenderdatei"
+                    schritt = ImportSchritt.VORSCHAU
+                }
+            }
+        }
+    }
+
+    // Vorschau neu rechnen, wenn sich Für-wen oder "nur kommende" ändern
+    LaunchedEffect(fremde, fuer, nurKommende, schritt == ImportSchritt.VORSCHAU) {
+        if (schritt != ImportSchritt.VORSCHAU) return@LaunchedEffect
+        val daten = kalender.daten
+        ergebnis = withContext(Dispatchers.Default) { Uebernahme.umwandeln(fremde, daten, fuer, nurKommende) }
+    }
+
+    ImportInhalt(
+        schritt = schritt,
+        quelle = quelle,
+        fehler = fehler,
+        quellen = quellen,
+        gewaehlt = gewaehlt,
+        onWaehlen = { gewaehlt = it },
+        onErlauben = {
+            fehler = ""
+            erlaubnis.launch(Manifest.permission.READ_CALENDAR)
+        },
+        onEinstellungen = {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+            )
+        },
+        onKalenderWeiter = {
+            schritt = ImportSchritt.LADEN
+            scope.launch {
+                fremde = withContext(Dispatchers.IO) { runCatching { handy.termine(gewaehlt) }.getOrDefault(emptyList()) }
+                name = quellen.filter { it.id in gewaehlt }.joinToString(", ") { it.name }
+                schritt = ImportSchritt.VORSCHAU
+            }
+        },
+        name = name,
+        ergebnis = ergebnis,
+        personen = kalender.daten.personen.takeIf { !kalender.daten.beispiel }.orEmpty(),
+        fuer = fuer,
+        onFuer = { fuer = it },
+        nurKommende = nurKommende,
+        onNurKommende = { nurKommende = it },
+        ohneFamilie = app.konto.familieId == null,
+        darfSchreiben = darfSchreiben,
+        laeuft = laeuft,
+        onUebernehmen = {
+            val e = ergebnis ?: return@ImportInhalt
+            laeuft = true
+            scope.launch {
+                runCatching {
+                    // Vorher sichern: so lässt sich auch später alles zurückholen
+                    if (e.termine.size >= 20) app.sicherung.sichern(Sicherung.VOR_IMPORT)
+                    kalender.mehrereSpeichern(emptyList(), e.termine.take(HOECHSTENS))
+                }.onSuccess {
+                    uebernommen = it
+                    schritt = ImportSchritt.FERTIG
+                }.onFailure {
+                    fehler = it.message ?: "Das hat nicht geklappt."
+                    schritt = ImportSchritt.FEHLER
+                }
+                laeuft = false
+            }
+        },
+        anzahl = uebernommen.size,
+        onRueckgaengig = {
+            laeuft = true
+            scope.launch {
+                runCatching { kalender.mehrereLoeschen(uebernommen.map { it.id }) }
+                laeuft = false
+                onFertig()
+            }
+        },
+        onFertig = onFertig,
+    )
+}
+
+/** Der sichtbare Teil, ohne Kalender (so lässt er sich auch für die Bilder zeigen). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ImportInhalt(
+    schritt: ImportSchritt,
+    quelle: ImportQuelle,
+    fehler: String,
+    quellen: List<HandyKalender.Quelle>,
+    gewaehlt: Set<Long>,
+    onWaehlen: (Set<Long>) -> Unit,
+    onErlauben: () -> Unit,
+    onEinstellungen: () -> Unit,
+    onKalenderWeiter: () -> Unit,
+    name: String,
+    ergebnis: Uebernahme.Ergebnis?,
+    personen: List<Person>,
+    fuer: List<String>,
+    onFuer: (List<String>) -> Unit,
+    nurKommende: Boolean,
+    onNurKommende: (Boolean) -> Unit,
+    ohneFamilie: Boolean,
+    darfSchreiben: Boolean,
+    laeuft: Boolean,
+    onUebernehmen: () -> Unit,
+    anzahl: Int,
+    onRueckgaengig: () -> Unit,
+    onFertig: () -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (quelle is ImportQuelle.Handy) "Vom Handy holen" else "Datei übernehmen") },
+                navigationIcon = {
+                    if (schritt != ImportSchritt.FERTIG) {
+                        IconButton(onClick = onFertig) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
+            )
+        },
+    ) { innen ->
+        AnimatedContent(
+            targetState = schritt,
+            transitionSpec = {
+                (fadeIn(Bewegung.weich()) + scaleIn(Bewegung.weich(), initialScale = 0.97f))
+                    .togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2)))
+            },
+            modifier = Modifier.padding(innen).fillMaxSize(),
+            label = "Import",
+        ) { s ->
+            when {
+                !darfSchreiben -> Mitte(Symbole.Warnung, "Nur ansehen", "Kinder können keine Termine übernehmen. Frag einen Erwachsenen aus deiner Familie.") {
+                    Button(onClick = onFertig, modifier = Modifier.heightIn(min = 52.dp)) { Text("Zurück") }
+                }
+                s == ImportSchritt.ERLAUBNIS -> Mitte(
+                    Symbole.Heute,
+                    "Termine vom Handy holen",
+                    "FamilienZeit liest einmal die Kalender, die du gleich auswählst: Google, Samsung, Outlook und alle anderen auf diesem Handy. " +
+                        "Dort wird nichts verändert.",
+                ) {
+                    Button(onClick = onErlauben, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                        Text("Kalender auswählen", style = MaterialTheme.typography.titleMedium)
+                    }
+                    if (fehler.isNotEmpty()) {
+                        Text(
+                            "Ohne Erlaubnis kann FamilienZeit die Kalender nicht lesen. Du kannst sie in den Einstellungen erlauben.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                        )
+                        OutlinedButton(onClick = onEinstellungen, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text("Einstellungen öffnen")
+                        }
+                    }
+                }
+                s == ImportSchritt.LADEN -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator()
+                        Spacer(Modifier.height(16.dp))
+                        Text("Termine werden gelesen …", style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                s == ImportSchritt.KALENDER -> KalenderWahl(quellen, gewaehlt, onWaehlen, onKalenderWeiter)
+                s == ImportSchritt.VORSCHAU -> Vorschau(
+                    name, ergebnis, personen, fuer, onFuer, nurKommende, onNurKommende, ohneFamilie, laeuft, onUebernehmen,
+                )
+                s == ImportSchritt.FERTIG -> Fertig(anzahl, ohneFamilie, laeuft, onRueckgaengig, onFertig)
+                else -> Mitte(Symbole.Warnung, "Das hat nicht geklappt", fehler.ifBlank { "Bitte versuch es noch einmal." }) {
+                    Button(onClick = onFertig, modifier = Modifier.heightIn(min = 52.dp)) { Text("Zurück") }
+                }
+            }
+        }
+    }
+}
+
+// ---------------- Kalender wählen ----------------
+
+@Composable
+private fun KalenderWahl(
+    quellen: List<HandyKalender.Quelle>,
+    gewaehlt: Set<Long>,
+    onWaehlen: (Set<Long>) -> Unit,
+    onWeiter: () -> Unit,
+) {
+    if (quellen.isEmpty()) {
+        Mitte(Symbole.Heute, "Keine Kalender gefunden", "Auf diesem Handy ist kein Kalender eingerichtet. Du kannst stattdessen eine Kalenderdatei (.ics) übernehmen.") {}
+        return
+    }
+    val anzahl = quellen.filter { it.id in gewaehlt }.sumOf { it.anzahl }
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            item {
+                Text(
+                    "Welche Kalender sollen in FamilienZeit?",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).semantics { heading() },
+                )
+            }
+            quellen.groupBy { it.konto }.forEach { (konto, liste) ->
+                item(key = "k_$konto") {
+                    Text(
+                        konto,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 4.dp, top = 10.dp).semantics { heading() },
+                    )
+                }
+                items(liste, key = { it.id }) { q ->
+                    val an = q.id in gewaehlt
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = if (an) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(value = an, role = Role.Checkbox) { onWaehlen(if (it) gewaehlt + q.id else gewaehlt - q.id) },
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = an, onCheckedChange = null)
+                            Spacer(Modifier.width(12.dp))
+                            Box(Modifier.size(14.dp).background(Color(q.farbe or 0xFF000000.toInt()), CircleShape))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(q.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    when (q.art) {
+                                        HandyKalender.Art.FEIERTAGE -> "Feiertage zeigt FamilienZeit schon selbst"
+                                        HandyKalender.Art.GEBURTSTAGE -> "Geburtstage am besten bei den Personen eintragen"
+                                        HandyKalender.Art.NORMAL -> when (q.anzahl) {
+                                            0 -> "Leer"
+                                            1 -> "1 Termin"
+                                            else -> "${q.anzahl} Termine"
+                                        }
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Unterleiste {
+            Button(
+                onClick = onWeiter,
+                enabled = gewaehlt.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                Text(if (gewaehlt.isEmpty()) "Kalender auswählen" else "Weiter mit $anzahl Terminen", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+// ---------------- Vorschau ----------------
+
+private val tagZahl = DateTimeFormatter.ofPattern("d", Zeitraum.DEUTSCH)
+private val monatKurz = DateTimeFormatter.ofPattern("MMM", Zeitraum.DEUTSCH)
+private val wochentag = DateTimeFormatter.ofPattern("EEEE", Zeitraum.DEUTSCH)
+private val mitJahr = DateTimeFormatter.ofPattern("MMMM yyyy", Zeitraum.DEUTSCH)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Vorschau(
+    name: String,
+    ergebnis: Uebernahme.Ergebnis?,
+    personen: List<Person>,
+    fuer: List<String>,
+    onFuer: (List<String>) -> Unit,
+    nurKommende: Boolean,
+    onNurKommende: (Boolean) -> Unit,
+    ohneFamilie: Boolean,
+    laeuft: Boolean,
+    onUebernehmen: () -> Unit,
+) {
+    val zahl = ergebnis?.termine?.size?.coerceAtMost(HOECHSTENS) ?: 0
+    val gezeigt by animateIntAsState(zahl, tween(600), label = "Anzahl")
+    val liste = remember(ergebnis) { ergebnis?.termine.orEmpty().sortedWith(compareBy({ it.beginn }, { it.von })) }
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            item(key = "kopf") {
+                // Große Zahl: so viele Termine kommen dazu
+                val schema = MaterialTheme.colorScheme
+                Surface(shape = MaterialTheme.shapes.extraLarge, color = schema.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+                    Box(Modifier.background(Brush.linearGradient(listOf(schema.primaryContainer, schema.tertiaryContainer.copy(alpha = 0.7f))))) {
+                        Column(
+                            Modifier
+                                .padding(20.dp)
+                                .semantics(mergeDescendants = true) {},
+                        ) {
+                            Text(name, style = MaterialTheme.typography.labelLarge, color = schema.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(
+                                    "$gezeigt",
+                                    style = MaterialTheme.typography.displayMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = schema.onPrimaryContainer,
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    if (zahl == 1) "Termin kommt dazu" else "Termine kommen dazu",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = schema.onPrimaryContainer,
+                                    modifier = Modifier.padding(bottom = 8.dp),
+                                )
+                            }
+                            ergebnis?.let { e ->
+                                val notizen = buildList {
+                                    if (e.serien > 0) add(if (e.serien == 1) "1 Serie" else "${e.serien} Serien")
+                                    if (e.doppelt > 0) add("${e.doppelt} schon da")
+                                    if (e.vergangen > 0) add("${e.vergangen} vergangen")
+                                    if (e.abgesagt > 0) add("${e.abgesagt} abgesagt")
+                                    if (e.geburtstage > 0) add("${e.geburtstage} Geburtstage über Personen")
+                                }
+                                if (notizen.isNotEmpty()) {
+                                    Spacer(Modifier.height(4.dp))
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        notizen.forEach { n ->
+                                            Surface(shape = CircleShape, color = schema.surface.copy(alpha = 0.6f)) {
+                                                Text(n, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                                if (e.aufgeloest > 0) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        "Besondere Wiederholungen (z. B. jeden 2. Dienstag) kommen als einzelne Termine für die nächsten zwei Jahre.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = schema.onPrimaryContainer,
+                                    )
+                                }
+                                if (e.termine.size > HOECHSTENS) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        "Es werden die ersten $HOECHSTENS übernommen.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = schema.onPrimaryContainer,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (personen.isNotEmpty()) {
+                item(key = "fuer") {
+                    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Für wen sind die Termine?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                        PersonenWahl(personen, fuer, onFuer)
+                        Text(
+                            if (fuer.isEmpty()) "Ohne Auswahl gehören sie niemandem bestimmten. Das kannst du später bei jedem Termin ändern." else "Gilt für alle übernommenen Termine.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+            item(key = "kommend") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .toggleable(value = nurKommende, role = Role.Switch, onValueChange = onNurKommende)
+                        .heightIn(min = 56.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Nur kommende Termine", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Vergangenes bleibt weg, der Kalender bleibt übersichtlich.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(checked = nurKommende, onCheckedChange = null)
+                }
+            }
+            if (ohneFamilie) {
+                item(key = "familie") {
+                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Text(
+                            "Die Termine bleiben erst einmal auf diesem Handy. Wenn du eine Familie gründest, kommen sie mit.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
+            }
+            if (liste.isNotEmpty()) {
+                item(key = "u") {
+                    Text(
+                        "Vorschau",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 4.dp, top = 12.dp).semantics { heading() },
+                    )
+                }
+                var monat = ""
+                liste.take(60).forEachIndexed { i, t ->
+                    val m = mitJahr.format(t.beginn).replaceFirstChar { it.uppercase() }
+                    if (m != monat) {
+                        monat = m
+                        item(key = "m_$i") {
+                            Text(m, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+                        }
+                    }
+                    item(key = "t_$i") { VorschauZeile(t) }
+                }
+                if (liste.size > 60) {
+                    item(key = "mehr") {
+                        Text(
+                            "… und ${liste.size - 60} weitere",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Unterleiste {
+            Button(
+                onClick = onUebernehmen,
+                enabled = ergebnis != null && zahl > 0 && !laeuft,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                if (laeuft) {
+                    CircularProgressIndicator(Modifier.size(22.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.5.dp)
+                } else {
+                    Text(
+                        when {
+                            ergebnis == null -> "Einen Moment …"
+                            zahl == 0 -> "Nichts Neues dabei"
+                            zahl == 1 -> "1 Termin übernehmen"
+                            else -> "$zahl Termine übernehmen"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VorschauZeile(t: Termin) {
+    val wann = when {
+        t.mehrtaegig -> "bis " + DateTimeFormatter.ofPattern("EE d. MMM", Zeitraum.DEUTSCH).format(t.ende)
+        t.ganztaegig -> "Ganztägig"
+        t.bis != null -> "${uhrzeit.format(t.von)} – ${uhrzeit.format(t.bis)} Uhr"
+        else -> "${uhrzeit.format(t.von)} Uhr"
+    }
+    val serie = t.wiederholung?.titel
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {
+                contentDescription = "${t.titel}, ${wochentag.format(t.beginn)} ${t.beginn.dayOfMonth}. ${monatKurz.format(t.beginn)}, $wann" +
+                    (serie?.let { ", $it" } ?: "")
+            },
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.width(44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tagZahl.format(t.beginn), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                Text(monatKurz.format(t.beginn), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(t.titel, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    wochentag.format(t.beginn).replaceFirstChar { it.uppercase() } + " · " + wann,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (serie != null) {
+                Spacer(Modifier.width(8.dp))
+                Icon(Symbole.Wiederholen, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
+
+// ---------------- Fertig ----------------
+
+@Composable
+private fun Fertig(anzahl: Int, ohneFamilie: Boolean, laeuft: Boolean, onRueckgaengig: () -> Unit, onFertig: () -> Unit) {
+    val groesse = remember { Animatable(0.4f) }
+    LaunchedEffect(Unit) { groesse.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 300f)) }
+    Mitte(
+        Symbole.Haken,
+        if (anzahl == 1) "1 Termin ist im Kalender" else "$anzahl Termine sind im Kalender",
+        if (ohneFamilie) "Sie kommen mit, sobald du eine Familie gründest." else "Deine Familie sieht sie gleich auch.",
+        symbolGroesse = groesse.value,
+    ) {
+        Button(onClick = onFertig, enabled = !laeuft, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text("Fertig", style = MaterialTheme.typography.titleMedium)
+        }
+        TextButton(onClick = onRueckgaengig, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) {
+            if (laeuft) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Rückgängig machen")
+        }
+    }
+}
+
+// ---------------- Bausteine ----------------
+
+/** Bild im Kreis, Überschrift, Text und Knöpfe in der Mitte. */
+@Composable
+internal fun Mitte(
+    symbol: ImageVector,
+    titel: String,
+    text: String,
+    symbolGroesse: Float = 1f,
+    knoepfe: @Composable () -> Unit,
+) {
+    val schema = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(Modifier.size(160.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(156.dp).background(Brush.radialGradient(listOf(schema.primary.copy(alpha = 0.16f), Color.Transparent)), CircleShape))
+            Box(
+                Modifier.size(96.dp).scale(symbolGroesse).background(schema.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(symbol, contentDescription = null, tint = schema.onPrimaryContainer, modifier = Modifier.size(44.dp))
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(titel, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+        Spacer(Modifier.height(8.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = schema.onSurfaceVariant)
+        Spacer(Modifier.height(24.dp))
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) { knoepfe() }
+    }
+}
+
+/** Fester Bereich unten für den Hauptknopf. */
+@Composable
+internal fun Unterleiste(inhalt: @Composable () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) { inhalt() }
+    }
+}

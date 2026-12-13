@@ -8,6 +8,8 @@
     <!-- Pünktliche Erinnerungen: für Kalender-Apps erlaubt, ab Android 13 ohne Nachfrage -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <!-- Termine aus den Kalendern auf dem Handy übernehmen (nur lesen, nur wenn man es antippt) -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <!-- Einladung direkt per WhatsApp senden, wenn installiert -->
     <queries>
@@ -45,6 +47,24 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="familienzeit" android:host="e" />
+            </intent-filter>
+            <!-- Kalenderdatei (.ics) mit FamilienZeit öffnen oder an FamilienZeit teilen: Termine übernehmen -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="text/calendar" />
+                <data android:mimeType="text/x-vcalendar" />
+                <data android:mimeType="application/ics" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/calendar" />
+                <data android:mimeType="text/x-vcalendar" />
+                <data android:mimeType="application/ics" />
             </intent-filter>
         </activity>
 
