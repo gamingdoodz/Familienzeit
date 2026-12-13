@@ -280,9 +280,9 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text("Bis", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Pille(t.wiederholenBis?.let(::datum) ?: "Ohne Ende") { dialog = Wahl.WIEDERHOLEN_BIS }
+                Pille(t.wiederholenBis?.let(::datum) ?: "Ohne Ende", onClick = { dialog = Wahl.WIEDERHOLEN_BIS })
                 AnimatedVisibility(visible = t.wiederholenBis != null) {
-                    TextButton(onClick = { onAendern(t.copy(wiederholenBis = null)) }) { Text("Ohne Ende") }
+                    TextButton(onClick = { onAendern(t.copy(wiederholenBis = null)) }) { Text("Kein Ende") }
                 }
             }
         }
