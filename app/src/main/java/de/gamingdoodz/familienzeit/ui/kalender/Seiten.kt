@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -184,7 +185,11 @@ fun WochenSeite(
     onTermin: (Termin) -> Unit,
 ) {
     val tage = remember(montag) { (0L..6L).map { montag.plusDays(it) } }
+    // In der aktuellen Woche so weit scrollen, dass heute sicher sichtbar ist (zwei Tage davor bleiben im Blick).
+    val heuteNr = tage.indexOf(heute)
+    val liste = rememberLazyListState(initialFirstVisibleItemIndex = if (heuteNr > 2) heuteNr - 2 else 0)
     LazyColumn(
+        state = liste,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = PlatzFuerKnopf),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
