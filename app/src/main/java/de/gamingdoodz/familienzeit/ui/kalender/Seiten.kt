@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,11 +44,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -73,21 +84,23 @@ fun tagName(tag: LocalDate, heute: LocalDate): String = when (tag) {
 @Composable
 private fun DatumsKreis(tag: Int, istHeute: Boolean, gedimmt: Boolean = false, groesse: Int = 44) {
     val farben = MaterialTheme.colorScheme
+    // Die Zahl allein sagt dem Bildschirmleser wenig, das ganze Datum steht jeweils außen dran.
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
+            .clearAndSetSemantics {}
             .size(groesse.dp)
             .background(if (istHeute) farben.primary else Color.Transparent, CircleShape),
     ) {
-        Text(
+        BegrenzteSchrift { Text(
             text = tag.toString(),
             style = MaterialTheme.typography.titleMedium,
             color = when {
                 istHeute -> farben.onPrimary
-                gedimmt -> farben.onSurfaceVariant.copy(alpha = 0.45f)
+                gedimmt -> farben.onSurfaceVariant.copy(alpha = 0.75f)
                 else -> farben.onSurface
             },
-        )
+        ) }
     }
 }
 
@@ -98,7 +111,7 @@ private fun FreierTag(text: String, modifier: Modifier = Modifier) {
         modifier.fillMaxWidth().padding(vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("☀️", style = MaterialTheme.typography.displaySmall)
+        Text("☀️", style = MaterialTheme.typography.displaySmall, modifier = Modifier.clearAndSetSemantics {})
         Spacer(Modifier.height(12.dp))
         Text(text, style = MaterialTheme.typography.titleMedium)
         Text(
@@ -132,7 +145,20 @@ fun TagSeite(
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "kopf") {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+            val anzahl = when (termine.size) {
+                0 -> "Nichts geplant"
+                1 -> "1 Termin"
+                else -> "${termine.size} Termine"
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(vertical = 8.dp)
+                    .clearAndSetSemantics {
+                        heading()
+                        contentDescription = "${tagName(tag, heute)}, $anzahl"
+                    },
+            ) {
                 DatumsKreis(tag.dayOfMonth, istHeute = tag == heute, groesse = 52)
                 Spacer(Modifier.width(12.dp))
                 Column {
@@ -141,11 +167,7 @@ fun TagSeite(
                         style = MaterialTheme.typography.titleLarge,
                     )
                     Text(
-                        when (termine.size) {
-                            0 -> "Nichts geplant"
-                            1 -> "1 Termin"
-                            else -> "${termine.size} Termine"
-                        },
+                        anzahl,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -214,6 +236,11 @@ private fun TagKarte(
     val istHeute = tag == heute
     val wochenende = tag.dayOfWeek == DayOfWeek.SATURDAY || tag.dayOfWeek == DayOfWeek.SUNDAY
     val termine = remember(tag, daten) { daten.am(tag) }
+    val beschreibung = tagName(tag, heute) + ", " + when (termine.size) {
+        0 -> "frei"
+        1 -> "1 Termin"
+        else -> "${termine.size} Termine"
+    }
     Surface(
         onClick = { onTag(tag) },
         shape = MaterialTheme.shapes.large,
@@ -224,15 +251,16 @@ private fun TagKarte(
         },
         modifier = modifier
             .fillMaxWidth()
+            .semantics { contentDescription = beschreibung }
             .then(if (istHeute) Modifier.border(2.dp, farben.primary, MaterialTheme.shapes.large) else Modifier),
     ) {
         Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)) {
-            Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
+            Column(Modifier.width(60.dp).clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                BegrenzteSchrift { Text(
                     text = wochentagKurz(tag),
                     style = MaterialTheme.typography.labelLarge,
                     color = if (istHeute) farben.primary else farben.onSurfaceVariant,
-                )
+                ) }
                 DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = tag.isBefore(heute))
             }
             Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -241,15 +269,17 @@ private fun TagKarte(
                         "Heute",
                         style = MaterialTheme.typography.labelLarge,
                         color = farben.primary,
-                        modifier = Modifier.padding(start = 8.dp, bottom = 2.dp),
+                        modifier = Modifier.padding(start = 8.dp, bottom = 2.dp).clearAndSetSemantics {},
                     )
                 }
                 if (termine.isEmpty()) {
                     Text(
                         "Frei",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = farben.onSurfaceVariant.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(start = 8.dp, top = if (istHeute) 0.dp else 10.dp),
+                        color = farben.onSurfaceVariant,
+                        modifier = Modifier
+                            .padding(start = 8.dp, top = if (istHeute) 0.dp else 10.dp)
+                            .clearAndSetSemantics {},
                     )
                 } else {
                     termine.forEach { t ->
@@ -284,7 +314,7 @@ fun MonatsSeite(
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "kopf") {
-            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).clearAndSetSemantics {}) {
                 listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So").forEach {
                     Text(
                         it,
@@ -297,9 +327,10 @@ fun MonatsSeite(
             }
         }
         item(key = "raster") {
-            Column {
+            // Im engen Raster wächst die Schrift nur begrenzt mit, die Zeilen dürfen höher werden.
+            BegrenzteSchrift { Column {
                 repeat(wochen) { woche ->
-                    Row(Modifier.fillMaxWidth().height(64.dp)) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).height(IntrinsicSize.Min)) {
                         repeat(7) { spalte ->
                             val tag = start.plusDays((woche * 7 + spalte).toLong())
                             MonatsZelle(
@@ -317,7 +348,7 @@ fun MonatsSeite(
                         }
                     }
                 }
-            }
+            } }
         }
         item(key = "trenner") {
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -331,7 +362,11 @@ fun MonatsSeite(
                 val termine = remember(tag, daten) { daten.am(tag) }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
-                        Text(tagName(tag, heute), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text(
+                            tagName(tag, heute),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f).semantics { heading() },
+                        )
                         TextButton(onClick = { onTag(tag) }) {
                             Text("Tag öffnen")
                             Icon(Symbole.Weiter, null, Modifier.size(20.dp))
@@ -366,6 +401,17 @@ private fun MonatsZelle(
 ) {
     val schema = MaterialTheme.colorScheme
     val termine = remember(tag, daten) { daten.am(tag) }
+    val beschreibung = buildString {
+        append(tagLang.format(tag))
+        if (istHeute) append(", heute")
+        append(
+            when (termine.size) {
+                0 -> ", frei"
+                1 -> ", 1 Termin"
+                else -> ", ${termine.size} Termine"
+            },
+        )
+    }
     val hintergrund by animateColorAsState(
         if (gewaehlt) schema.secondaryContainer else Color.Transparent,
         Bewegung.weich(),
@@ -378,6 +424,12 @@ private fun MonatsZelle(
             .padding(2.dp)
             .clip(MaterialTheme.shapes.small)
             .background(hintergrund)
+            .clearAndSetSemantics {
+                contentDescription = beschreibung
+                selected = gewaehlt
+                role = Role.Button
+                onClick(label = if (gewaehlt) "Tag öffnen" else "Auswählen") { onClick(); true }
+            }
             .clickable(onClick = onClick)
             .padding(top = 4.dp),
     ) {
@@ -439,13 +491,21 @@ fun ListenSeite(
                         monatJahr.format(monat),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp, start = 4.dp),
+                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp, start = 4.dp).semantics { heading() },
                     )
                 }
             }
             stickyHeader(key = "t${tag.toEpochDay()}") {
                 Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .padding(vertical = 6.dp)
+                            .clearAndSetSemantics {
+                                heading()
+                                contentDescription = tagName(tag, heute)
+                            },
+                    ) {
                         DatumsKreis(tag.dayOfMonth, istHeute = tag == heute, groesse = 36)
                         Spacer(Modifier.width(10.dp))
                         Text(

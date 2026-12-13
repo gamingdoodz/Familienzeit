@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -36,10 +37,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
@@ -83,20 +90,23 @@ fun Modifier.erscheinen(index: Int): Modifier {
     }
 }
 
-/** Rundes Personenbild: Symbol auf zarter Personenfarbe. */
+/** Rundes Personenbild: Symbol auf zarter Personenfarbe. Für den Bildschirmleser nur Zierde. */
 @Composable
 fun PersonBild(person: Person, groesse: Dp = 32.dp, modifier: Modifier = Modifier) {
     val farbe = farbeVon(person)
+    // Das Symbol passt immer in den Kreis, auch bei großer Systemschrift.
+    val symbolGroesse = with(LocalDensity.current) { (groesse * 0.48f).toSp() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
+            .clearAndSetSemantics {}
             .size(groesse)
             .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
             .padding(2.dp)
             .background(farbe.copy(alpha = 0.25f), CircleShape)
             .border(1.5.dp, farbe, CircleShape),
     ) {
-        Text(person.symbol, fontSize = (groesse.value * 0.48f).sp)
+        Text(person.symbol, fontSize = symbolGroesse)
     }
 }
 
@@ -105,7 +115,7 @@ fun PersonBild(person: Person, groesse: Dp = 32.dp, modifier: Modifier = Modifie
 fun PersonenStapel(personen: List<Person>, groesse: Dp = 32.dp, max: Int = 3) {
     val zeigen = personen.take(max)
     val rest = personen.size - zeigen.size
-    Row(horizontalArrangement = Arrangement.spacedBy(-(groesse / 3))) {
+    Row(horizontalArrangement = Arrangement.spacedBy(-(groesse / 3)), modifier = Modifier.clearAndSetSemantics {}) {
         zeigen.forEach { PersonBild(it, groesse) }
         if (rest > 0) {
             Box(
@@ -153,6 +163,27 @@ fun zeitText(termin: Termin, tag: LocalDate): String = when {
     else -> uhrzeit.format(termin.von)
 }
 
+/** Ganzer Satz für den Bildschirmleser, zum Beispiel "Turnen, 15:00 bis 16:00 Uhr, Ort Turnhalle, mit Lena". */
+fun terminBeschreibung(termin: Termin, tag: LocalDate, personen: List<Person>, vorbei: Boolean): String = buildList {
+    add(termin.titel)
+    add(
+        when {
+            termin.mehrtaegig || termin.ganztaegig -> zeitText(termin, tag)
+            termin.bis != null -> "${uhrzeit.format(termin.von)} bis ${uhrzeit.format(termin.bis)} Uhr"
+            else -> "${uhrzeit.format(termin.von)} Uhr"
+        },
+    )
+    termin.ort?.let { add("Ort $it") }
+    if (personen.isNotEmpty()) add("mit " + personenText(personen.map { it.name }))
+    if (vorbei) add("vorbei")
+}.joinToString(", ")
+
+private fun personenText(namen: List<String>): String =
+    if (namen.size <= 1) namen.joinToString() else namen.dropLast(1).joinToString(", ") + " und " + namen.last()
+
+/** Vergangenes wird blasser, bleibt aber gut lesbar (Kontrast). */
+const val VORBEI_ALPHA = 0.7f
+
 /** Ist der Termin an diesem Tag schon vorbei? */
 fun istVorbei(termin: Termin, tag: LocalDate, heute: LocalDate, jetzt: LocalTime): Boolean = when {
     tag.isBefore(heute) -> true
@@ -174,16 +205,19 @@ fun TerminKarte(
     val personen = daten.personenVon(termin)
     val farben = farbenVon(personen)
     val schema = MaterialTheme.colorScheme
+    val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
         color = farben.first().copy(alpha = if (termin.ganztaegig) 0.20f else 0.11f).compositeOver(schema.surfaceContainerLow),
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { alpha = if (vorbei) 0.55f else 1f },
+            .semantics { contentDescription = beschreibung }
+            .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f },
     ) {
         Row(
             Modifier
+                .clearAndSetSemantics {}
                 .height(IntrinsicSize.Min)
                 .heightIn(min = 72.dp)
                 .padding(12.dp),
@@ -231,15 +265,23 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
     val personen = daten.personenVon(termin)
     val farben = farbenVon(personen)
     val schema = MaterialTheme.colorScheme
+    val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            // Mindestens 48 dp hoch, damit man auch mit dickem Finger sicher trifft.
+            .heightIn(min = 48.dp)
             .clip(MaterialTheme.shapes.small)
+            .clearAndSetSemantics {
+                contentDescription = beschreibung
+                role = Role.Button
+                onClick(label = "Details öffnen") { onClick(); true }
+            }
             .clickable(onClick = onClick)
             .background(if (termin.ganztaegig) farben.first().copy(alpha = 0.18f) else Color.Transparent)
-            .graphicsLayer { alpha = if (vorbei) 0.5f else 1f }
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
         FarbStreifen(farben, Modifier.height(22.dp), breite = 4.dp)
         Spacer(Modifier.width(10.dp))
@@ -248,7 +290,7 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
                 uhrzeit.format(termin.von),
                 style = MaterialTheme.typography.labelLarge,
                 color = schema.onSurfaceVariant,
-                modifier = Modifier.width(48.dp),
+                modifier = Modifier.widthIn(min = 48.dp).padding(end = 4.dp),
             )
         }
         Text(
@@ -269,7 +311,13 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
 @Composable
 fun JetztLinie(jetzt: LocalTime) {
     val farbe = MaterialTheme.colorScheme.tertiary
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp)
+            .clearAndSetSemantics { contentDescription = "Jetzt, ${uhrzeit.format(jetzt)} Uhr" },
+    ) {
         Text(
             "Jetzt ${uhrzeit.format(jetzt)}",
             style = MaterialTheme.typography.labelMedium,
