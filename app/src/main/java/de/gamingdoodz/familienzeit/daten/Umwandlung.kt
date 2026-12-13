@@ -74,6 +74,7 @@ object Umwandlung {
             countdown = j.optBoolean("countdown"),
             geloeschtAm = zeit(j.optString("deleted_at")),
             erstelltVon = j.optString("created_by").ifBlank { null },
+            erstelltAm = zeit(j.optString("created")),
             geaendertVon = j.optString("updated_by").ifBlank { null },
             geaendertAm = zeit(j.optString("updated")),
         )

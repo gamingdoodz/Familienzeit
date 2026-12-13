@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Benachrichtigungen ohne Firebase: Erinnerungen per Wecker, nach Neustart neu stellen -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Pünktliche Erinnerungen: für Kalender-Apps erlaubt, ab Android 13 ohne Nachfrage -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
     <!-- Einladung direkt per WhatsApp senden, wenn installiert -->
     <queries>
@@ -41,5 +47,17 @@
                 <data android:scheme="familienzeit" android:host="e" />
             </intent-filter>
         </activity>
+
+        <!-- Der eine Wecker für Erinnerungen und Morgenübersicht -->
+        <receiver
+            android:name=".benachrichtigung.Wecker"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

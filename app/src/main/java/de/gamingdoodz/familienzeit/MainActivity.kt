@@ -11,20 +11,23 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.lifecycleScope
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
-import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.EinladungsCode
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val einstellungen = Einstellungen(applicationContext)
+        val einstellungen = (application as FamilienZeit).einstellungen
         val konto = (application as FamilienZeit).konto
         // Gerätekonto still anlegen bzw. anmelden und Familie auffrischen (ohne Netz passiert nichts).
         lifecycleScope.launch { konto.start() }
-        if (savedInstanceState == null) einladungAus(intent)
+        if (savedInstanceState == null) {
+            einladungAus(intent)
+            terminAus(intent)
+        }
         enableEdgeToEdge()
         setContent {
             val dunkel = when (einstellungen.darstellung) {
@@ -48,6 +51,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         (application as FamilienZeit).kalender.vordergrund()
+        (application as FamilienZeit).benachrichtigungen.gesehen()
     }
 
     override fun onStop() {
@@ -59,10 +63,24 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         einladungAus(intent)
+        terminAus(intent)
+    }
+
+    // Tippen auf eine Erinnerung oder einen Hinweis: Termin bzw. Tag zeigen
+    private fun terminAus(intent: Intent?) {
+        val termin = intent?.getStringExtra(TERMIN)
+        val tag = intent?.getStringExtra(TAG)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        if (termin == null && tag == null) return
+        (application as FamilienZeit).kalender.oeffnen = termin.orEmpty() to tag
     }
 
     private fun einladungAus(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         EinladungsCode.ausLink(intent.data)?.let { (application as FamilienZeit).konto.offeneEinladung = it }
+    }
+
+    companion object {
+        const val TERMIN = "termin"
+        const val TAG = "tag"
     }
 }
