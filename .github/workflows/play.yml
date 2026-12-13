@@ -10,6 +10,9 @@ on:
       gruppe:
         description: "Google-Gruppe der Tester (z. B. name@googlegroups.com), nur bei test"
         default: ""
+      versionscode:
+        description: "Versionscode, der schon in Play liegt (dann kein neuer Upload)"
+        default: ""
       kontakt:
         description: "Kontakt-E-Mail im Store (nur bei eintrag)"
         default: ""
@@ -33,7 +36,7 @@ jobs:
           if [ -z "$PLAY_JSON" ]; then echo "::error::Secret PLAY_SERVICE_ACCOUNT_JSON fehlt"; exit 1; fi
 
       - name: App Bundle aus Release play holen
-        if: contains(inputs.aufgaben, 'test') || contains(inputs.aufgaben, 'intern')
+        if: (contains(inputs.aufgaben, 'test') || contains(inputs.aufgaben, 'intern')) && inputs.versionscode == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -46,4 +49,5 @@ jobs:
         env:
           GRUPPE: ${{ inputs.gruppe }}
           KONTAKT: ${{ inputs.kontakt }}
+          VERSIONSCODE: ${{ inputs.versionscode }}
         run: python3 werkzeuge/play.py ${{ inputs.aufgaben }}

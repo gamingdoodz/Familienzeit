@@ -66,6 +66,10 @@ def eintrag(s, e):
 
 
 def bundle(s, e):
+    vorhanden = os.environ.get("VERSIONSCODE", "").strip()
+    if vorhanden:
+        print(f"App Bundle {vorhanden} liegt schon in Play, kein neuer Upload")
+        return int(vorhanden)
     aab = Path(os.environ["AAB"])
     r = pruef(s.post(f"{HOCH}/edits/{e}/bundles?uploadType=media", data=aab.read_bytes(),
                      headers={"Content-Type": "application/octet-stream"}, timeout=600), "App Bundle")
@@ -85,6 +89,13 @@ def release(s, e, track, code, entwurf):
 
 
 def anzeigen(s, e):
+    d = pruef(s.get(f"{API}/edits/{e}/details"), "Details")
+    print(f"Details: Sprache {d.get('defaultLanguage')}, E-Mail {d.get('contactEmail')}, Web {d.get('contactWebsite')}, Telefon {d.get('contactPhone')}")
+    for l in pruef(s.get(f"{API}/edits/{e}/listings"), "Einträge").get("listings", []):
+        print(f"Eintrag {l.get('language')}: Titel „{l.get('title')}“ | Kurz „{l.get('shortDescription')}“ | Lang {len(l.get('fullDescription') or '')} Zeichen")
+        for typ in ("icon", "featureGraphic", "phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots"):
+            r = s.get(f"{API}/edits/{e}/listings/{l['language']}/{typ}")
+            print(f"  {typ}: {len(r.json().get('images', [])) if r.ok else r.status_code}")
     for t in pruef(s.get(f"{API}/edits/{e}/tracks"), "Tracks").get("tracks", []):
         for r in t.get("releases", []):
             print(f"Track {t['track']}: {r.get('name')} {r.get('versionCodes')} {r.get('status')}")
