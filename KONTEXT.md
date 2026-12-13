@@ -116,7 +116,7 @@ Foto von einem Elternbrief machen und Termine daraus erkennen.
 ## Aktueller Stand
 
 - 13.12.2026: Repo angelegt, KONTEXT.md erstellt, Arbeit in Chats aufgeteilt.
-- 13.12.2026: Grundgerüst steht (Startbildschirm mit Platzhaltertext). Build über GitHub Actions: bei jedem PR und Push auf main eine Debug APK, auf main zusätzlich Release `test` zum Installieren. Signierte Release APK/AAB sobald die Secrets da sind.
+- 13.12.2026: Grundgerüst steht (Startbildschirm mit Platzhaltertext). Build über GitHub Actions: bei jedem PR und Push auf main eine Debug APK, auf main zusätzlich Release `test` zum Installieren. Signierschlüssel ist erzeugt und in den Secrets. Signierte FamilienZeit.apk liegt im Release `test`, AAB im Build-Artefakt.
 
 ## Offene Aufgaben – Aufteilung in Chats
 
