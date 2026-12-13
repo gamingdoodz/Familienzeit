@@ -29,6 +29,19 @@ import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import de.gamingdoodz.familienzeit.daten.Beispieldaten
+import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.Wiederholung
+import de.gamingdoodz.familienzeit.ui.papierkorb.PapierkorbInhalt
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -92,27 +105,74 @@ class AppBilder {
         starten(dunkel = false)
         listOf("Woche", "Tag", "Monat", "Liste").forEach { ansicht ->
             reiter(ansicht).tippen(); warten()
-            val mindestens = with(compose.density) { 48.dp.toPx() } - 1f
-            // Nur was gerade auf dem Bildschirm ist (Nachbarseiten im Blätterer haben keine Fläche).
-            compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
-                .filter { it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f }
-                .forEach { knoten ->
-                val name = (knoten.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
-                    knoten.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ")
-                val flaeche = knoten.touchBoundsInRoot
-                assertTrue("$ansicht: Knopf ohne Namen bei ${knoten.boundsInRoot}: ${knoten.config}", name.isNotBlank())
-                // Am Rand angeschnittene Elemente: die volle Größe zählt.
-                val breite = maxOf(flaeche.width, knoten.size.width.toFloat())
-                val hoehe = maxOf(flaeche.height, knoten.size.height.toFloat())
-                assertTrue(
-                    "$ansicht: „$name“ ist zu klein ($breite x $hoehe px)",
-                    breite >= mindestens && hoehe >= mindestens,
-                )
-            }
+            pruefeBedienbar(ansicht)
         }
         // Termine werden als ganzer Satz vorgelesen.
         compose.onAllNodes(hasContentDescription("Oma kommt", substring = true) and hasClickAction()).onFirst()
             .assertExists()
+    }
+
+    @Test fun papierkorbHell() = papierkorb(dunkel = false)
+
+    @Test fun papierkorbDunkel() = papierkorb(dunkel = true)
+
+    /** Papierkorb mit ein paar gelöschten Beispielterminen, dazu leer und mit großer Schrift. */
+    private fun papierkorb(dunkel: Boolean) {
+        val jetzt = Instant.now()
+        val bsp = Beispieldaten.erzeugen(LocalDate.now())
+        fun weg(titel: String, vorStunden: Long) = bsp.termine.first { it.titel == titel }
+            .let { it.copy(id = "p$vorStunden", geloeschtAm = jetzt.minus(Duration.ofHours(vorStunden))) }
+        val geloescht = listOf(
+            weg("Kinderarzt", 1),
+            weg("Schwimmkurs", 3),
+            weg("Elternabend", 26),
+            weg("Fußball", 24 * 4),
+            weg("Turnen", 24 * 27 + 5).copy(wiederholung = Wiederholung.WOECHENTLICH),
+        )
+        var daten by mutableStateOf(Kalenderdaten(bsp.personen, geloescht))
+        var schrift by mutableStateOf(1f)
+        compose.setContent {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, schrift)) {
+                FamilienZeitTheme(dunkel = dunkel) {
+                    PapierkorbInhalt(daten, darfSchreiben = true, onZurueck = {}, onZurueckholen = {}, onLoeschen = {}, onLeeren = {}, jetzt = jetzt)
+                }
+            }
+        }
+        warten(1500)
+        foto("11_papierkorb_${modus(dunkel)}")
+        if (!dunkel) {
+            pruefeBedienbar("Papierkorb")
+            schrift = 2f
+            warten(1500)
+            foto("11_papierkorb_grosse_schrift")
+            schrift = 1f
+        }
+        daten = Kalenderdaten(bsp.personen, emptyList())
+        warten(1500)
+        foto("11_papierkorb_leer_${modus(dunkel)}")
+    }
+
+
+    /** Alles Antippbare hat einen Namen und ist mindestens 48 dp groß. */
+    private fun pruefeBedienbar(ansicht: String) {
+        val mindestens = with(compose.density) { 48.dp.toPx() } - 1f
+        // Nur was gerade auf dem Bildschirm ist (Nachbarseiten im Blätterer haben keine Fläche).
+        compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+            .filter { it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f }
+            .forEach { knoten ->
+            val name = (knoten.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+                knoten.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ")
+            val flaeche = knoten.touchBoundsInRoot
+            assertTrue("$ansicht: Knopf ohne Namen bei ${knoten.boundsInRoot}: ${knoten.config}", name.isNotBlank())
+            // Am Rand angeschnittene Elemente: die volle Größe zählt.
+            val breite = maxOf(flaeche.width, knoten.size.width.toFloat())
+            val hoehe = maxOf(flaeche.height, knoten.size.height.toFloat())
+            assertTrue(
+                "$ansicht: „$name“ ist zu klein ($breite x $hoehe px)",
+                breite >= mindestens && hoehe >= mindestens,
+            )
+        }
     }
 
     @Test fun personHell() = person(dunkel = false)

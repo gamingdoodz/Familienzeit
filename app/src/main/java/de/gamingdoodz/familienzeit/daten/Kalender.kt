@@ -120,6 +120,13 @@ class Kalender(private val context: Context, private val konto: Konto, private v
 
     suspend fun endgueltigLoeschen(id: String) = schreiben { db.lokalLoeschen(Abgleich.TERMINE, id) }
 
+    /** Papierkorb leeren: alle gelöschten Termine endgültig weg (gesammelt in einem Abgleich). */
+    suspend fun papierkorbLeeren(): Int = schreiben {
+        val ids = daten.papierkorb.map { it.id }
+        ids.forEach { db.lokalLoeschen(Abgleich.TERMINE, it) }
+        ids.size
+    }
+
     /**
      * Person anlegen oder ändern (leere id = neu). [neuesFoto] ist ein fertiges JPEG,
      * [fotoEntfernen] nimmt das Foto weg (dann zeigt die Person wieder ihr Symbol).
@@ -273,7 +280,7 @@ class Kalender(private val context: Context, private val konto: Konto, private v
                     val f = fotos.datei(p.id)
                     if (f == null) p else p.copy(foto = f, fotoStand = f.lastModified() * 31 + f.length())
                 }.sortedWith(compareBy({ it.sortierung }, { it.name.lowercase() })),
-                db.alle(Abgleich.TERMINE).mapNotNull { runCatching { Umwandlung.termin(it) }.getOrNull() },
+                papierkorbAufraeumen(db.alle(Abgleich.TERMINE).mapNotNull { runCatching { Umwandlung.termin(it) }.getOrNull() }),
                 db.wartend() + fotos.wartend,
                 db.istLeer(),
             )
@@ -286,6 +293,18 @@ class Kalender(private val context: Context, private val konto: Konto, private v
             Kalenderdaten(personen, termine)
         }.mit(besondere)
         geladen = true
+    }
+
+    /**
+     * Nach 30 Tagen sind Termine im Papierkorb endgültig weg. Der Server löscht sie selbst (und meldet es),
+     * darum hier nur still vom Handy entfernen, ohne etwas zu senden.
+     */
+    private fun papierkorbAufraeumen(termine: List<Termin>): List<Termin> {
+        val jetzt = Instant.now()
+        val alt = termine.filter { Papierkorb.abgelaufen(it, jetzt) }
+        if (alt.isEmpty()) return termine
+        db.entfernt(Abgleich.TERMINE, alt.map { it.id })
+        return termine - alt.toSet()
     }
 
     private data class Viererpack(val personen: List<Person>, val termine: List<Termin>, val wartend: Int, val leer: Boolean)
