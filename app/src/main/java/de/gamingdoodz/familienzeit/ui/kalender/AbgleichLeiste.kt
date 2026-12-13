@@ -42,7 +42,7 @@ fun AbgleichLeiste(kalender: Kalender, onFamilie: () -> Unit) {
     val farben = MaterialTheme.colorScheme
     val warten = kalender.wartend
     val meldung: Meldung? = when {
-        kalender.daten.beispiel -> Meldung(
+        kalender.daten.beispiel && kalender.beispielHinweis -> Meldung(
             "Beispielfamilie zum Umsehen. Tippe hier, um deine Familie zu gründen.",
             farben.primary,
             onFamilie,

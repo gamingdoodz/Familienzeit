@@ -59,6 +59,8 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         private set
     /** Hinweis, wenn der Server eine Änderung abgelehnt hat. */
     var hinweis by mutableStateOf<String?>(null)
+    /** Hinweisleiste "Beispielfamilie" zeigen (für die Bilder im Workflow ausgeschaltet). */
+    var beispielHinweis by mutableStateOf(true)
     var lage by mutableStateOf(Lage.FREI)
         private set
 
