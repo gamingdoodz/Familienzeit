@@ -1,12 +1,11 @@
 package de.gamingdoodz.familienzeit.daten
 
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
-/**
- * Vorläufiges lokales Datenmodell. Wird mit "Personen", "Offline und Abgleich"
- * und "Termin anlegen" erweitert und an den Server angebunden.
- */
+/** Eine Person im Kalender, auch ohne Handy (z. B. kleine Kinder). Entspricht `persons` auf dem Server. */
 data class Person(
     val id: String,
     val name: String,
@@ -14,8 +13,26 @@ data class Person(
     val farbe: Int,
     /** Symbol (Emoji) statt Foto, bis Fotos kommen. */
     val symbol: String,
+    val geburtstag: LocalDate? = null,
+    /** Verknüpftes Konto, falls die Person die App selbst nutzt. */
+    val nutzer: String? = null,
+    val sortierung: Int = 0,
 )
 
+enum class Wiederholung(val wert: String, val titel: String) {
+    TAEGLICH("daily", "Täglich"),
+    WOECHENTLICH("weekly", "Wöchentlich"),
+    ZWEIWOECHENTLICH("biweekly", "Alle 2 Wochen"),
+    MONATLICH("monthly", "Monatlich"),
+    JAEHRLICH("yearly", "Jährlich"),
+    ;
+
+    companion object {
+        fun aus(wert: String?): Wiederholung? = entries.firstOrNull { it.wert == wert }
+    }
+}
+
+/** Ein Termin. Entspricht `events` auf dem Server (Umwandlung in [Umwandlung]). */
 data class Termin(
     val id: String,
     val titel: String,
@@ -28,23 +45,83 @@ data class Termin(
     val personen: List<String> = emptyList(),
     val ort: String? = null,
     val notiz: String? = null,
+    val bringt: String? = null,
+    val holtAb: String? = null,
+    val wiederholung: Wiederholung? = null,
+    /** Letzter Tag, an dem die Wiederholung noch beginnt (einschließlich). */
+    val wiederholenBis: LocalDate? = null,
+    /** Einzelne ausgelassene Wiederholungen (Beginn-Tag). */
+    val ausgelassen: Set<LocalDate> = emptySet(),
+    /** Erinnerungen in Minuten vor Beginn. */
+    val erinnerungen: List<Int> = emptyList(),
+    val countdown: Boolean = false,
+    /** Im Papierkorb seit. */
+    val geloeschtAm: Instant? = null,
+    val erstelltVon: String? = null,
+    val geaendertVon: String? = null,
+    val geaendertAm: Instant? = null,
 ) {
     val ganztaegig: Boolean get() = von == null
     val mehrtaegig: Boolean get() = ende.isAfter(beginn)
+    val imPapierkorb: Boolean get() = geloeschtAm != null
+
+    /** Liegt dieses einzelne Vorkommen am [tag]? (Wiederholungen siehe [vorkommenAm].) */
     fun liegtAm(tag: LocalDate): Boolean = !tag.isBefore(beginn) && !tag.isAfter(ende)
+
+    /**
+     * Das Vorkommen, das am [tag] liegt, mit verschobenem Beginn und Ende, oder null.
+     * Ohne Wiederholung ist das der Termin selbst.
+     */
+    fun vorkommenAm(tag: LocalDate): Termin? {
+        if (wiederholung == null) return if (liegtAm(tag)) this else null
+        if (tag.isBefore(beginn)) return null
+        val dauer = ChronoUnit.DAYS.between(beginn, ende).coerceIn(0, 366)
+        var start = tag.minusDays(dauer)
+        while (!start.isAfter(tag)) {
+            if (beginntAm(start)) return copy(beginn = start, ende = start.plusDays(dauer))
+            start = start.plusDays(1)
+        }
+        return null
+    }
+
+    private fun beginntAm(tag: LocalDate): Boolean {
+        val regel = wiederholung ?: return tag == beginn
+        if (tag.isBefore(beginn)) return false
+        if (wiederholenBis != null && tag.isAfter(wiederholenBis)) return false
+        if (tag in ausgelassen) return false
+        return when (regel) {
+            Wiederholung.TAEGLICH -> true
+            Wiederholung.WOECHENTLICH -> ChronoUnit.DAYS.between(beginn, tag) % 7 == 0L
+            Wiederholung.ZWEIWOECHENTLICH -> ChronoUnit.DAYS.between(beginn, tag) % 14 == 0L
+            Wiederholung.MONATLICH -> beginn.plusMonths(ChronoUnit.MONTHS.between(beginn, tag)) == tag
+            Wiederholung.JAEHRLICH -> beginn.plusYears(ChronoUnit.YEARS.between(beginn, tag)) == tag
+        }
+    }
 }
 
 /** Alle Termine und Personen der Familie, wie sie die Ansichten brauchen. */
-class Kalenderdaten(val personen: List<Person>, val termine: List<Termin>) {
+class Kalenderdaten(
+    val personen: List<Person>,
+    /** Alle Termine, auch die im Papierkorb. */
+    alleTermine: List<Termin>,
+    /** Nur Beispieldaten zum Umsehen (noch keine Familie). */
+    val beispiel: Boolean = false,
+) {
+    val termine: List<Termin> = alleTermine.filter { !it.imPapierkorb }
+    val papierkorb: List<Termin> = alleTermine.filter { it.imPapierkorb }.sortedByDescending { it.geloeschtAm }
+
     private val personNachId = personen.associateBy { it.id }
+    private val terminNachId = alleTermine.associateBy { it.id }
 
     fun person(id: String): Person? = personNachId[id]
 
+    fun termin(id: String): Termin? = terminNachId[id]
+
     fun personenVon(termin: Termin): List<Person> = termin.personen.mapNotNull(::person)
 
-    /** Termine eines Tages: erst ganztägige, dann nach Uhrzeit. */
+    /** Termine eines Tages (Wiederholungen eingerechnet): erst ganztägige, dann nach Uhrzeit. */
     fun am(tag: LocalDate): List<Termin> =
-        termine.filter { it.liegtAm(tag) }
+        termine.mapNotNull { it.vorkommenAm(tag) }
             .sortedWith(compareBy<Termin>({ !it.ganztaegig }, { it.von }, { it.titel }))
 
     /** Tage mit Terminen von [ab] bis [bis] (einschließlich), für die Liste. */
@@ -57,5 +134,9 @@ class Kalenderdaten(val personen: List<Person>, val termine: List<Termin>) {
             tag = tag.plusDays(1)
         }
         return ergebnis
+    }
+
+    companion object {
+        val LEER = Kalenderdaten(emptyList(), emptyList())
     }
 }

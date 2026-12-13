@@ -54,8 +54,25 @@ s,pc=req("POST","/api/collections/persons/records",{"family":f2["id"],"name":"Fr
 s,_=req("POST","/api/collections/events/records",{"family":fid,"title":"x","start_at":"2026-12-14 15:00:00.000Z","end_at":"2026-12-14 16:00:00.000Z","persons":[pc["id"]]},A); check("fremde Person im Termin verboten", s!=200)
 s,_=req("PATCH",f"/api/collections/events/records/{e['id']}",{"family":f2["id"]},A); check("Familie wechseln verboten", s!=200)
 s,_=req("PATCH",f"/api/collections/events/records/{e['id']}",{"title":"Kita"},K); check("Kind darf nicht ändern", s!=200)
+# ---------- Abgleich ----------
+s,ab=req("GET","/api/familienzeit/abgleich",None,K); check("Abgleich Kind sieht alles", s==200 and len(ab["events"])==1 and len(ab["persons"])==1 and ab["ich"]["family"]==fid and ab["lage"] in ("frei","sparsam","pause") and ab["mehr"]==False)
+stand_e=ab["events"][0]["updated"]
+s,ab=req("GET","/api/familienzeit/abgleich",None,C); check("Abgleich Fremder sieht nichts", s==200 and ab["events"]==[] and all(x["family"]!=fid for x in ab["persons"]) and ab["ich"]["family"]!=fid)
+s,_=req("GET","/api/familienzeit/abgleich"); check("Abgleich ohne Konto verboten", s in (401,403))
+oid="offline0000001a"
+s,b=req("POST","/api/batch",{"requests":[
+  {"method":"POST","url":"/api/collections/events/records","body":{"id":oid,"family":fid,"title":"Offline angelegt","start_at":"2026-12-15 00:00:00.000Z","end_at":"2026-12-15 00:00:00.000Z","all_day":True}},
+  {"method":"PATCH","url":f"/api/collections/events/records/{e['id']}","body":{"note":"geändert"}}]},A)
+check("Stapel mit eigener id", s==200 and isinstance(b,list) and b[0]["body"]["id"]==oid)
+s,_=req("POST","/api/batch",{"requests":[{"method":"POST","url":"/api/collections/events/records","body":{"family":fid,"title":"x","start_at":"2026-12-15 00:00:00.000Z","end_at":"2026-12-15 00:00:00.000Z"}}]},K); check("Stapel Kind verboten", s!=200)
+import urllib.parse
+s,ab=req("GET","/api/familienzeit/abgleich?e="+urllib.parse.quote(stand_e)+"&g="+urllib.parse.quote(stand_e),None,A)
+check("Abgleich nur Neues", s==200 and oid in {x["id"] for x in ab["events"]})
+time.sleep(1)
+s,_=req("DELETE",f"/api/collections/events/records/{oid}",None,A)
+s,ab=req("GET","/api/familienzeit/abgleich?e="+urllib.parse.quote(stand_e)+"&g="+urllib.parse.quote(stand_e),None,A); check("Abgleich meldet Gelöschtes", s==200 and oid in {x["record"] for x in ab["tombstones"]})
 s,_=req("DELETE",f"/api/collections/events/records/{e['id']}",None,Bt); check("B löscht Termin", s==204)
-s,l=req("GET","/api/collections/tombstones/records",None,A); check("Löschliste", l.get("totalItems")==1)
+s,l=req("GET","/api/collections/tombstones/records",None,A); check("Löschliste", l.get("totalItems")==2)
 s,_=req("POST","/api/familienzeit/mitglied",{"user":kid,"aktion":"rolle","role":"erwachsener"},Bt); check("B kein Ersteller", s!=200)
 s,_=req("POST","/api/familienzeit/mitglied",{"user":kid,"aktion":"entfernen"},A); check("Ersteller entfernt Kind", s==200 and me(K)["family"]=="")
 s,_=req("DELETE",f"/api/collections/users/records/{aid}",None,A); check("Ersteller löscht Konto", s==204)

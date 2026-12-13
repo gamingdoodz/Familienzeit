@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
@@ -36,7 +37,7 @@ import de.gamingdoodz.familienzeit.ui.termin.NeuerTerminBildschirm
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 
 @Composable
-fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto) {
+fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
     // Erster Start: Begrüßung statt Kalender. Danach nie wieder von selbst.
     AnimatedContent(
         targetState = konto.willkommenErledigt,
@@ -47,7 +48,7 @@ fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto) {
         label = "Start",
     ) { erledigt ->
         if (erledigt) {
-            Hauptteil(einstellungen, konto)
+            Hauptteil(einstellungen, konto, kalender)
         } else {
             WillkommenBildschirm(
                 konto,
@@ -59,7 +60,7 @@ fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto) {
 }
 
 @Composable
-private fun Hauptteil(einstellungen: Einstellungen, konto: Konto) {
+private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
     val navigator = rememberNavigator()
     var willkommenStart by rememberSaveable { mutableStateOf(Schritt.START) }
     val zeigeWillkommen = { s: Schritt ->
@@ -109,6 +110,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto) {
     ) { ziel ->
         when (ziel) {
             Ziel.KALENDER -> KalenderBildschirm(
+                kalender = kalender,
                 onNeuerTermin = { navigator.geheZu(Ziel.NEUER_TERMIN) },
                 onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
                 onEinstellungen = { navigator.geheZu(Ziel.EINSTELLUNGEN) },

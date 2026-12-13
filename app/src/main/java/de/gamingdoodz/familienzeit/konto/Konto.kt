@@ -147,6 +147,9 @@ class Konto(context: Context) {
         }
     }
 
+    /** Anfrage mit dem Gerätekonto, z. B. für den Abgleich. */
+    suspend fun anfrage(methode: String, pfad: String, inhalt: JSONObject? = null): JSONObject = mitToken(methode, pfad, inhalt)
+
     private fun uebernehmen(nutzer: JSONObject) {
         val vorher = familieId
         val fam = nutzer.optString("family").ifBlank { null }
