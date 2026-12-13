@@ -27,6 +27,23 @@ if [ -n "$NEU" ] && [ "$NEU" != "$ALT" ]; then
     if ! g diff --quiet "$ALT" HEAD -- server/einrichten.sh 2>/dev/null; then touch "$D/.einrichten-offen"; fi
   fi
 fi
+# Sicherung für den zweiten Ort: neueste PocketBase-Sicherung (täglich 03:47 UTC) verschlüsselt bereitlegen.
+# Nur der Workflow „Sicherung“ kann sie abholen (/api/familienzeit/sicherung) und nur er kann sie entschlüsseln.
+EMPF=$R/server/aussensicherung/empfaenger.pem
+AUS=$D/aussen/sicherung.p7m
+NEUSTE=$(ls -t "$D"/pb_data/backups/*.zip 2>/dev/null | head -1)
+if [ -s "$EMPF" ] && [ -n "$NEUSTE" ] && [ -z "$(find "$NEUSTE" -mmin -3)" ] \
+   && { [ ! -f "$AUS" ] || [ "$NEUSTE" -nt "$AUS" ] || [ "$EMPF" -nt "$AUS" ]; }; then
+  install -d -o "$U" -g "$U" -m 750 "$D/aussen"
+  if unzip -tq "$NEUSTE" >/dev/null 2>&1 \
+     && sudo -u "$U" nice -n 15 openssl cms -encrypt -binary -aes256 -outform DER \
+          -in "$NEUSTE" -out "$AUS.neu" -recip "$EMPF" -keyopt rsa_padding_mode:oaep 2>/dev/null; then
+    sudo -u "$U" mv -f "$AUS.neu" "$AUS" && echo "Sicherung verschlüsselt: $(basename "$NEUSTE")"
+  else
+    rm -f "$AUS.neu"; echo "Sicherung verschlüsseln fehlgeschlagen: $NEUSTE"
+  fi
+fi
+
 [ -f "$OFFEN" ] || exit 0
 
 $AB melde update 1800
