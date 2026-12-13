@@ -3,8 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Signierung nur über GitHub Secrets (Umgebungsvariablen im Build)
-val keystoreFile = System.getenv("SIGNING_KEYSTORE_FILE")?.let { file(it) }
+// Signierung nur mit dem geheimen Upload-Schlüssel aus den GitHub Secrets (wie bei Hitradar)
+val keystoreFile = System.getenv("UPLOAD_KEYSTORE_FILE")?.let { file(it) }
 val hasSigning = keystoreFile?.exists() == true
 
 android {
@@ -23,11 +23,11 @@ android {
 
     signingConfigs {
         if (hasSigning) {
-            create("release") {
+            create("upload") {
                 storeFile = keystoreFile
-                storePassword = System.getenv("SIGNING_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
-                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+                storePassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = "upload"
+                keyPassword = System.getenv("UPLOAD_KEYSTORE_PASSWORD")
             }
         }
     }
@@ -37,7 +37,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (hasSigning) signingConfig = signingConfigs.getByName("release")
+            if (hasSigning) signingConfig = signingConfigs.getByName("upload")
         }
     }
 
