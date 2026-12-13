@@ -34,6 +34,7 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `GET /.well-known/assetlinks.json` Android App Links für `/e/`
 - `POST /api/familienzeit/mitglied` `{user, aktion: "entfernen"|"rolle", role}` nur Ersteller
 - `POST /api/familienzeit/verlassen`
+- `GET /datenschutz` Datenschutzerklärung (Link für Google Play), Text in `pb_hooks/datenschutz.js`, Kontakt in `lib.js`
 - `GET /konto-loeschen` Webseite zum Löschen von Konto und Daten (Link für Google Play), mit Wiederherstellungscode
 - `POST /api/familienzeit/konto-loeschen` `{code, pruefen}` mit `pruefen` nur Vorschau, sonst löschen (10 Versuche/Minute)
 - `GET /api/familienzeit/sicherung` verschlüsselte Sicherung, nur mit Header `X-Abruf` (Workflow „Sicherung“)

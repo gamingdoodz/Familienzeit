@@ -11,6 +11,10 @@ const FINGERABDRUECKE = [
 // Wo es die App gibt (später der Play Store)
 const HERUNTERLADEN = "https://github.com/gamingdoodz/familienzeit/releases/download/test/FamilienZeit.apk"
 
+// Verantwortlicher und Kontakt für Datenschutzerklärung und Store (eine Stelle zum Ändern)
+const VERANTWORTLICH = "Kevin Gipp (Entwickler „gamingdoodz“)"
+const KONTAKT = "hitradar.app@gmail.com"
+
 // Gemeinsames Aussehen der Webseiten (Einladung, Konto löschen): hell und dunkel, ohne fremde Dateien
 const STIL = `:root{--hg:#F5FAF8;--karte:#FFFFFF;--text:#171D1B;--leise:#3F4946;--prim:#1F6B5E;--aufprim:#fff;--cont:#A6F2E0;--kasten:#E3EAE7;--rand:#BEC9C5;--akzent:#8A5A2B;--akzentc:#FFDCC0;
 --a:#F28B66;--b:#5DA9E9;--c:#F5C04A;--d:#9C7FE0}
@@ -88,6 +92,8 @@ module.exports = {
   PAKET,
   FINGERABDRUECKE,
   HERUNTERLADEN,
+  VERANTWORTLICH,
+  KONTAKT,
 
   // Groß, nur erlaubte Zeichen (Strich und Leerzeichen fallen weg)
   sauberCode(code) {
