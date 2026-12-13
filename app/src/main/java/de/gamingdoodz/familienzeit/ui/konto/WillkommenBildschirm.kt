@@ -64,6 +64,9 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import de.gamingdoodz.familienzeit.konto.EinladungsCode
+import de.gamingdoodz.familienzeit.konto.EinladungsVorschau
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.Wiederherstellungscode
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
@@ -94,6 +97,12 @@ fun WillkommenBildschirm(
         else -> onAbbrechen
     }
     val fertig = { konto.willkommenFertig(); onFertig() }
+    // Einladungslink kommt herein, während die Begrüßung offen ist
+    LaunchedEffect(konto.offeneEinladung) {
+        if (konto.offeneEinladung != null && schritt != Schritt.BEITRETEN && schritt != Schritt.FERTIG && !konto.hatFamilie) {
+            geheZu(Schritt.BEITRETEN)
+        }
+    }
     // Nach dem Gründen führt Zurück zum Kalender, nicht zurück ins Formular.
     BackHandler(enabled = zurueck != null || schritt == Schritt.FERTIG) { (zurueck ?: fertig).invoke() }
 
@@ -255,18 +264,87 @@ private fun Vorschau(familie: String, name: String) {
 @Composable
 private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(konto.name) }
-    var code by rememberSaveable { mutableStateOf("") }
+    var code by rememberSaveable { mutableStateOf(konto.offeneEinladung.orEmpty()) }
     val aktion = rememberAktion()
-    val bereit = name.isNotBlank() && code.length == 8
+    val context = LocalContext.current
+    // Code aus dem Link übernehmen (auch wenn er später hereinkommt)
+    LaunchedEffect(konto.offeneEinladung) {
+        konto.offeneEinladung?.let { code = it; aktion.fehler = null; konto.offeneEinladung = null }
+    }
+    // Vorschau: wer lädt ein, in welche Familie. Ungültige Codes fallen sofort auf.
+    var vorschau by remember { mutableStateOf<EinladungsVorschau?>(null) }
+    var ungueltig by remember { mutableStateOf(false) }
+    LaunchedEffect(code) {
+        vorschau = null
+        ungueltig = false
+        if (code.length != EinladungsCode.LAENGE) return@LaunchedEffect
+        delay(200)
+        runCatching { konto.einladungsVorschau(code) }
+            .onSuccess { vorschau = it; ungueltig = it == null }
+    }
+    val bereit = name.isNotBlank() && code.length == EinladungsCode.LAENGE && !ungueltig
     val los = { if (bereit) aktion.starte(onErfolg) { konto.beitreten(code, name) } }
 
-    Kopf("Familie beitreten", "Gib den Code ein, den du bekommen hast. Er gilt 48 Stunden.")
+    Kopf(
+        vorschau?.let { "${it.familie} beitreten" } ?: "Familie beitreten",
+        "Gib den Code ein, den du bekommen hast. Er gilt 48 Stunden.",
+    )
     CodeKaestchen(code, { code = it; aktion.fehler = null }, onFertig = los, modifier = Modifier.fillMaxWidth())
+    AnimatedVisibility(code.isEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        TextButton(onClick = { einfuegen(context)?.let { code = EinladungsCode.aus(it) } }, modifier = Modifier.padding(top = 8.dp)) {
+            Icon(KontoSymbole.Einfuegen, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(8.dp))
+            Text("Code oder Link einfügen")
+        }
+    }
+    AnimatedVisibility(
+        vorschau != null || ungueltig,
+        enter = expandVertically(Bewegung.weich()) + fadeIn(Bewegung.weich()),
+        exit = shrinkVertically(Bewegung.weich()) + fadeOut(Bewegung.weich()),
+    ) {
+        val v = vorschau
+        if (v != null) EinladungsVorschauKarte(v) else FehlerText("Diese Einladung ist abgelaufen oder wurde schon benutzt. Bitte um eine neue.")
+    }
     Spacer(Modifier.height(24.dp))
     Feld(name, { name = it }, "Wie heißt du?", "So sehen dich die anderen", fertig = los)
     FehlerText(aktion.fehler)
     Spacer(Modifier.height(24.dp))
     GrosserKnopf("Beitreten", aktiv = bereit, laeuft = aktion.laeuft, onClick = los)
+}
+
+/** „Kev lädt dich ein“: Familie, Rolle und wie viele schon dabei sind. */
+@Composable
+private fun EinladungsVorschauKarte(v: EinladungsVorschau) {
+    val farben = MaterialTheme.colorScheme
+    Surface(
+        color = farben.primaryContainer,
+        contentColor = farben.onPrimaryContainer,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+    ) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Bild(v.von.ifBlank { "?" }, "von" + v.von, 52.dp)
+            Spacer(Modifier.size(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "${v.von.ifBlank { "Jemand" }} lädt dich ein",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = farben.onPrimaryContainer.copy(alpha = 0.8f),
+                )
+                Text(v.familie, style = MaterialTheme.typography.titleLarge, maxLines = 2)
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RollenSchild(v.rolle)
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        if (v.mitglieder == 1) "1 Mitglied" else "${v.mitglieder} Mitglieder",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = farben.onPrimaryContainer.copy(alpha = 0.8f),
+                    )
+                }
+            }
+        }
+    }
 }
 
 // ---------------- Wiederherstellen ----------------

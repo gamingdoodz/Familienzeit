@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -11,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.lifecycleScope
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.konto.EinladungsCode
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.launch
@@ -22,6 +24,7 @@ class MainActivity : ComponentActivity() {
         val konto = (application as FamilienZeit).konto
         // Gerätekonto still anlegen bzw. anmelden und Familie auffrischen (ohne Netz passiert nichts).
         lifecycleScope.launch { konto.start() }
+        if (savedInstanceState == null) einladungAus(intent)
         enableEdgeToEdge()
         setContent {
             val dunkel = when (einstellungen.darstellung) {
@@ -39,5 +42,16 @@ class MainActivity : ComponentActivity() {
                 FamilienZeitApp(einstellungen, konto)
             }
         }
+    }
+
+    // App läuft schon und ein Einladungslink wird geöffnet
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        einladungAus(intent)
+    }
+
+    private fun einladungAus(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        EinladungsCode.ausLink(intent.data)?.let { (application as FamilienZeit).konto.offeneEinladung = it }
     }
 }

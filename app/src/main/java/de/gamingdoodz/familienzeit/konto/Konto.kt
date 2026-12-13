@@ -51,6 +51,9 @@ class Konto(context: Context) {
     var willkommenErledigt by mutableStateOf(speicher.getBoolean(WILLKOMMEN, false))
         private set
 
+    /** Code aus einem geöffneten Einladungslink, bis der Beitreten-Bildschirm ihn übernimmt. */
+    var offeneEinladung by mutableStateOf<String?>(null)
+
     /** Hinweis, wenn der Ersteller einen entfernt hat oder die Familie gelöscht wurde. */
     var hinweis by mutableStateOf<String?>(null)
 
@@ -231,6 +234,39 @@ class Konto(context: Context) {
         if (meinName.isNotBlank() && meinName.trim() != name) nameAendern(meinName)
         mitToken("POST", "/api/familienzeit/beitreten", JSONObject().put("code", einladung))
         mitgliederLaden()
+    }
+
+    // ---------------- Einladungen ----------------
+
+    /** Vorschau einer Einladung (geht auch ohne Konto). Null, wenn abgelaufen oder benutzt. */
+    suspend fun einladungsVorschau(code: String): EinladungsVorschau? = try {
+        EinladungsVorschau.aus(Server.anfrage("GET", "/api/familienzeit/einladung/${Server.kodiert(code)}"))
+    } catch (e: ServerFehler) {
+        if (e.status == 404) null else throw e
+    }
+
+    /** Einladungen der Familie (nur Ersteller): offene und kürzlich angenommene, neueste zuerst. */
+    suspend fun einladungenLaden(): List<Einladung> {
+        val fam = familieId ?: return emptyList()
+        val filter = Server.kodiert("family='$fam'")
+        val liste = mitToken("GET", "/api/collections/invites/records?filter=$filter&sort=-created&perPage=50")
+            .getJSONArray("items")
+        return (0 until liste.length()).map { Einladung.aus(liste.getJSONObject(it)) }
+    }
+
+    suspend fun einladen(rolle: Rolle): Einladung {
+        val fam = familieId ?: throw ServerFehler(400, "Du bist in keiner Familie.")
+        return Einladung.aus(
+            mitToken("POST", "/api/collections/invites/records", JSONObject().put("family", fam).put("role", rolle.wert)),
+        )
+    }
+
+    suspend fun einladungZurueckziehen(einladung: Einladung) {
+        try {
+            mitToken("DELETE", "/api/collections/invites/records/${einladung.id}")
+        } catch (e: ServerFehler) {
+            if (e.status != 404) throw e
+        }
     }
 
     suspend fun familieUmbenennen(neu: String) {

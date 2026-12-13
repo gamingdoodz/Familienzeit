@@ -25,6 +25,9 @@ Abgleich: `?filter=updated > "<letzter Stand>"` je Sammlung plus `tombstones`. M
 
 ## Eigene Endpunkte
 - `POST /api/familienzeit/beitreten` `{code}` Einladung einlösen
+- `GET /api/familienzeit/einladung/{code}` Vorschau ohne Konto: Familie, wer einlädt, Rolle, Mitglieder (404 wenn ungültig)
+- `GET /e/{code}` Einladungsseite für den Link (öffnet die App, zeigt sonst Code und Download)
+- `GET /.well-known/assetlinks.json` Android App Links für `/e/`
 - `POST /api/familienzeit/mitglied` `{user, aktion: "entfernen"|"rolle", role}` nur Ersteller
 - `POST /api/familienzeit/verlassen`
 - `GET /api/familienzeit/lage` → `{level: frei|sparsam|pause}`: bei sparsam/pause gleicht die App seltener ab

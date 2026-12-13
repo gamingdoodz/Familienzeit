@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.gamingdoodz.familienzeit.konto.EinladungsCode
 import de.gamingdoodz.familienzeit.konto.Mitglied
 import de.gamingdoodz.familienzeit.konto.Rolle
 import de.gamingdoodz.familienzeit.konto.ServerFehler
@@ -238,7 +239,8 @@ fun CodeKaestchen(
 ) {
     BasicTextField(
         value = wert,
-        onValueChange = { neu -> onWert(Wiederherstellungscode.bereinigen(neu).take(anzahl)) },
+        // Eingefügter Link oder ganze Nachricht: nur den Code übernehmen
+        onValueChange = { neu -> onWert(EinladungsCode.aus(neu).take(anzahl)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Characters,
@@ -297,6 +299,13 @@ fun kopieren(context: Context, text: String, geheim: Boolean = false) {
         clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
     }
     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+}
+
+/** Text aus der Zwischenablage (nur auf Knopfdruck, damit Android nichts meldet). */
+fun einfuegen(context: Context): String? {
+    val clip = (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip ?: return null
+    if (clip.itemCount == 0) return null
+    return clip.getItemAt(0).coerceToText(context)?.toString()
 }
 
 fun teilen(context: Context, text: String) {
