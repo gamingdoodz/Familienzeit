@@ -49,6 +49,8 @@ fun EinstellungenBildschirm(
     konto: Konto,
     onZurueck: () -> Unit,
     onWillkommen: (Schritt) -> Unit,
+    papierkorb: Int = 0,
+    onPapierkorb: () -> Unit = {},
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
@@ -97,6 +99,22 @@ fun EinstellungenBildschirm(
                     },
                 )
             }
+            Ueberschrift("Termine")
+            ListItem(
+                headlineContent = { Text("Papierkorb") },
+                supportingContent = {
+                    Text(
+                        when (papierkorb) {
+                            0 -> "Leer. Gelöschtes bleibt 30 Tage hier."
+                            1 -> "1 gelöschter Termin, 30 Tage zurückholbar"
+                            else -> "$papierkorb gelöschte Termine, 30 Tage zurückholbar"
+                        },
+                    )
+                },
+                leadingContent = { Icon(Symbole.Loeschen, contentDescription = null) },
+                trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onPapierkorb),
+            )
             FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) }
             BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) }
             Ueberschrift("Konto")

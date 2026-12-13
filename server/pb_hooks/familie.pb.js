@@ -41,6 +41,8 @@ onRecordCreateRequest((e) => {
     e.record.set("created_by", e.auth.id)
     e.record.set("updated_by", e.auth.id)
   }
+  // Papierkorb: die 30 Tage zählen ab Serverzeit (falsch gestellte Handyuhren löschen nichts zu früh)
+  if (e.record.collection().name === "events" && e.record.getString("deleted_at")) e.record.set("deleted_at", lib.zeit())
   e.next()
 }, "events", "templates")
 
@@ -50,6 +52,12 @@ onRecordUpdateRequest((e) => {
   if (e.record.collection().name === "events" && e.auth) {
     e.record.set("created_by", e.record.original().getString("created_by"))
     e.record.set("updated_by", e.auth.id)
+  }
+  if (e.record.collection().name === "events") {
+    const vorher = e.record.original().getString("deleted_at")
+    const jetzt = e.record.getString("deleted_at")
+    if (jetzt && !vorher) e.record.set("deleted_at", lib.zeit()) // gerade in den Papierkorb gelegt
+    else if (jetzt && vorher) e.record.set("deleted_at", vorher) // liegt schon drin: Frist nicht verschieben
   }
   e.next()
 }, "events", "templates")
@@ -172,6 +180,7 @@ routerAdd("GET", "/api/familienzeit/lage", (e) => {
 })
 
 // ---------- Nachts aufräumen (03:17 UTC, außerhalb des Broker-Fensters) ----------
+// Papierkorb: nach 30 Tagen endgültig weg (die Löschliste sagt es den Handys beim nächsten Abgleich).
 cronAdd("familienzeit_aufraeumen", "17 3 * * *", () => {
   const lib = require(`${__hooks}/lib.js`)
   const tag = 24 * 3600 * 1000

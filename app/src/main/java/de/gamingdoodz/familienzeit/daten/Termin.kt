@@ -154,6 +154,7 @@ class Kalenderdaten(
     fun besondereAm(tag: LocalDate): Besonderes? = besondere.am(tag)
 
     val termine: List<Termin> = alleTermine.filter { !it.imPapierkorb }
+    /** Gelöschte Termine, neueste zuerst (abgelaufene räumt der [Kalender] beim Laden weg). */
     val papierkorb: List<Termin> = alleTermine.filter { it.imPapierkorb }.sortedByDescending { it.geloeschtAm }
 
     private val personNachId = personen.associateBy { it.id }

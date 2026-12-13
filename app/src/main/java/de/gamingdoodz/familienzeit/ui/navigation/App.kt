@@ -37,6 +37,7 @@ import de.gamingdoodz.familienzeit.ui.konto.WillkommenBildschirm
 import de.gamingdoodz.familienzeit.ui.termin.Auftrag
 import de.gamingdoodz.familienzeit.ui.termin.Meldung
 import de.gamingdoodz.familienzeit.ui.termin.TerminBearbeitenBildschirm
+import de.gamingdoodz.familienzeit.ui.papierkorb.PapierkorbBildschirm
 import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 
@@ -163,7 +164,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 konto,
                 onZurueck = navigator::zurueck,
                 onWillkommen = zeigeWillkommen,
+                papierkorb = kalender.daten.papierkorb.size,
+                onPapierkorb = { navigator.geheZu(Ziel.PAPIERKORB) },
             )
+            Ziel.PAPIERKORB -> PapierkorbBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
             Ziel.WILLKOMMEN -> WillkommenBildschirm(
                 konto,
                 start = willkommenStart,
