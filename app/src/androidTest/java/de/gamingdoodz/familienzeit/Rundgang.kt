@@ -1,0 +1,104 @@
+package de.gamingdoodz.familienzeit
+
+import android.Manifest
+import android.os.Build
+import android.view.KeyEvent
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Rundgang auf einem echten Android (Emulator im Workflow „Emulator“) gegen einen frischen Test-Server:
+ * Familie gründen, alle Ansichten, Termin anlegen und abgleichen, Familie, Einladen, Einstellungen, Papierkorb.
+ */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class Rundgang {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val app get() = compose.activity.application as FamilienZeit
+
+    @Before fun erlaubnis() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation
+                .grantRuntimePermission(BuildConfig.APPLICATION_ID, Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun warte(matcher: SemanticsMatcher, ms: Long = 20_000) = compose.waitUntilAtLeastOneExists(matcher, ms)
+
+    private fun tippe(matcher: SemanticsMatcher) {
+        warte(matcher)
+        compose.onAllNodes(matcher).onFirst().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun knopf(text: String) = hasText(text) and hasClickAction()
+
+    private fun symbol(name: String) = hasContentDescription(name) and hasClickAction()
+
+    @Test fun rundgang() {
+        // ---------- Begrüßung: Familie gründen ----------
+        tippe(knopf("Familie gründen"))
+        warte(hasSetTextAction())
+        val felder = compose.onAllNodes(hasSetTextAction())
+        felder[0].performTextInput("Kev")
+        felder[1].performTextInput("Familie Emulator")
+        tippe(knopf("Familie gründen"))
+        tippe(knopf("Zum Kalender"))
+        compose.waitUntil(20_000) { app.konto.familieId != null }
+        assertEquals("Familie Emulator", app.konto.familienName)
+
+        // ---------- Ansichten ----------
+        for (ansicht in listOf("Tag", "Monat", "Liste", "Woche")) tippe(hasText(ansicht) and isSelectable())
+
+        // ---------- Termin anlegen ----------
+        tippe(symbol("Neuer Termin"))
+        warte(hasSetTextAction())
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Emulator-Termin")
+        tippe(knopf("Speichern"))
+        warte(hasContentDescription("Emulator-Termin", substring = true))
+        compose.waitUntil(30_000) { app.kalender.wartend == 0 && app.kalender.daten.termine.any { it.titel == "Emulator-Termin" } }
+
+        // Details öffnen und wieder schließen
+        tippe(hasContentDescription("Emulator-Termin", substring = true) and hasClickAction())
+        warte(knopf("Bearbeiten"))
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.waitForIdle()
+        Thread.sleep(800)
+
+        // ---------- Familie und Einladen ----------
+        tippe(symbol("Familie"))
+        tippe(knopf("Jemanden einladen"))
+        warte(hasContentDescription("QR-Code der Einladung"), 30_000)
+        tippe(symbol("Zurück"))
+        warte(knopf("Person ohne Handy hinzufügen"))
+        tippe(symbol("Zurück"))
+
+        // ---------- Einstellungen und Papierkorb ----------
+        tippe(symbol("Einstellungen"))
+        tippe(knopf("Papierkorb"))
+        tippe(symbol("Zurück"))
+        warte(hasText("Wiederherstellungscode"))
+        tippe(symbol("Zurück"))
+        assertNotNull(compose.onAllNodesWithContentDescription("Neuer Termin").fetchSemanticsNodes().firstOrNull())
+    }
+}
