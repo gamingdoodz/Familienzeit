@@ -60,6 +60,73 @@ object Server {
         }
     }
 
+    /** Eine Datei als Formular hochladen (PATCH, z. B. Foto einer Person). Antwort ist der neue Eintrag. */
+    suspend fun hochladen(
+        pfad: String,
+        feld: String,
+        dateiname: String,
+        mime: String,
+        inhalt: ByteArray,
+        token: String,
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val grenze = "----FamilienZeit" + System.nanoTime()
+        val verbindung = try {
+            (URL(ADRESSE + pfad).openConnection() as HttpURLConnection).apply {
+                requestMethod = "PATCH"
+                connectTimeout = 10_000
+                readTimeout = 30_000
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Authorization", token)
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$grenze")
+                outputStream.use { o ->
+                    o.write("--$grenze\r\nContent-Disposition: form-data; name=\"$feld\"; filename=\"$dateiname\"\r\nContent-Type: $mime\r\n\r\n".toByteArray())
+                    o.write(inhalt)
+                    o.write("\r\n--$grenze--\r\n".toByteArray())
+                }
+            }
+        } catch (e: IOException) {
+            throw ServerFehler(0, KEINE_VERBINDUNG)
+        }
+        try {
+            val status = verbindung.responseCode
+            val text = (if (status in 200..299) verbindung.inputStream else verbindung.errorStream)
+                ?.bufferedReader()?.use { it.readText() }
+                .orEmpty()
+            val json = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
+            if (status !in 200..299) throw ServerFehler(status, fehlerText(status, json))
+            json
+        } catch (e: IOException) {
+            throw ServerFehler(0, KEINE_VERBINDUNG)
+        } finally {
+            verbindung.disconnect()
+        }
+    }
+
+    /** Datei holen (z. B. Foto). Null, wenn es sie nicht mehr gibt. */
+    suspend fun datei(pfad: String): ByteArray? = withContext(Dispatchers.IO) {
+        val verbindung = try {
+            (URL(ADRESSE + pfad).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10_000
+                readTimeout = 30_000
+            }
+        } catch (e: IOException) {
+            throw ServerFehler(0, KEINE_VERBINDUNG)
+        }
+        try {
+            val status = verbindung.responseCode
+            when {
+                status in 200..299 -> verbindung.inputStream.use { it.readBytes() }
+                status == 404 || status == 403 || status == 400 -> null
+                else -> throw ServerFehler(status, fehlerText(status, JSONObject()))
+            }
+        } catch (e: IOException) {
+            throw ServerFehler(0, KEINE_VERBINDUNG)
+        } finally {
+            verbindung.disconnect()
+        }
+    }
+
     fun kodiert(wert: String): String = URLEncoder.encode(wert, "UTF-8")
 
     private fun fehlerText(status: Int, json: JSONObject): String {

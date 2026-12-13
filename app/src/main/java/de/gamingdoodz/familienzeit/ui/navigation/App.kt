@@ -34,6 +34,7 @@ import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.WillkommenBildschirm
+import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.termin.NeuerTerminBildschirm
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 
@@ -64,6 +65,8 @@ fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto, kalender: Kalend
 private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
     val navigator = rememberNavigator()
     var willkommenStart by rememberSaveable { mutableStateOf(Schritt.START) }
+    // Person, die gerade bearbeitet wird ("" = neue Person)
+    var personId by rememberSaveable { mutableStateOf("") }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)
@@ -95,10 +98,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             val dauer = Bewegung.DAUER
             when {
                 // Neuer Termin fährt von unten herein, wie ein Blatt Papier.
-                targetState == Ziel.NEUER_TERMIN ->
+                targetState == Ziel.NEUER_TERMIN || targetState == Ziel.PERSON ->
                     (slideInVertically(Bewegung.weich(dauer)) { it / 3 } + fadeIn(Bewegung.weich(dauer)))
                         .togetherWith(fadeOut(Bewegung.weich(dauer / 2)))
-                initialState == Ziel.NEUER_TERMIN ->
+                initialState == Ziel.NEUER_TERMIN || initialState == Ziel.PERSON ->
                     fadeIn(Bewegung.weich(dauer / 2))
                         .togetherWith(slideOutVertically(Bewegung.weich(dauer)) { it / 3 } + fadeOut(Bewegung.weich(dauer)))
                 navigator.vorwaerts ->
@@ -121,10 +124,16 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Ziel.NEUER_TERMIN -> NeuerTerminBildschirm(onSchliessen = navigator::zurueck)
             Ziel.FAMILIE -> FamilieBildschirm(
                 konto,
+                kalender,
                 onZurueck = navigator::zurueck,
                 onWillkommen = zeigeWillkommen,
                 onEinladen = { navigator.geheZu(Ziel.EINLADEN) },
+                onPerson = { id ->
+                    personId = id
+                    navigator.geheZu(Ziel.PERSON)
+                },
             )
+            Ziel.PERSON -> PersonBildschirm(kalender, konto, personId, onZurueck = navigator::zurueck)
             Ziel.EINLADEN -> EinladenBildschirm(konto, onZurueck = navigator::zurueck)
             Ziel.EINSTELLUNGEN -> EinstellungenBildschirm(
                 einstellungen,
