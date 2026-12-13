@@ -151,4 +151,4 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - Build nur über GitHub Actions. Geheimnisse nur in GitHub Secrets.
 - Kein Hinweis auf Claude in App, Repo oder Commits.
 - Technik: Kotlin, Jetpack Compose, Material 3, minSdk 26, targetSdk 36, compileSdk 37.2 (neue Compose Versionen brauchen das). Versionen in gradle/libs.versions.toml.
-- Signierung: Secrets SIGNING_KEYSTORE_BASE64, SIGNING_KEYSTORE_PASSWORD, SIGNING_KEY_ALIAS, SIGNING_KEY_PASSWORD. Ohne Secrets nur Debug APK. Erzeugt werden sie einmalig vom Workflow "Signierschlüssel erzeugen" (braucht Secret SECRETS_TOKEN). Kein Backup des Schlüssels: bei Verlust Upload-Schlüssel über Play App Signing zurücksetzen.
+- Signierung wie bei Hitradar: Secrets UPLOAD_KEYSTORE_B64 und UPLOAD_KEYSTORE_PASSWORD, Alias "upload". Ohne Secrets nur Debug APK. Erzeugen geht einmalig mit dem Workflow "Signierschlüssel erzeugen" (braucht Secret SECRETS_TOKEN). Bei Verlust Upload-Schlüssel über Play App Signing zurücksetzen.

@@ -17,7 +17,7 @@ jobs:
     steps:
       - name: Prüfen
         env:
-          VORHANDEN: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
+          VORHANDEN: ${{ secrets.UPLOAD_KEYSTORE_B64 != '' }}
           HAT_TOKEN: ${{ secrets.SECRETS_TOKEN != '' }}
         run: |
           if [ "$VORHANDEN" = "true" ]; then
@@ -44,13 +44,11 @@ jobs:
           echo "::add-mask::$PW"
           DATEI="$RUNNER_TEMP/release.jks"
           keytool -genkeypair -keystore "$DATEI" -storetype PKCS12 \
-            -alias familienzeit -keyalg RSA -keysize 4096 -validity 10000 \
+            -alias upload -keyalg RSA -keysize 4096 -validity 10000 \
             -storepass "$PW" -keypass "$PW" \
             -dname "CN=gamingdoodz, O=FamilienZeit, C=DE" >/dev/null 2>&1
-          base64 -w0 "$DATEI" | gh secret set SIGNING_KEYSTORE_BASE64 -R "$REPO"
-          gh secret set SIGNING_KEYSTORE_PASSWORD -R "$REPO" --body "$PW"
-          gh secret set SIGNING_KEY_PASSWORD -R "$REPO" --body "$PW"
-          gh secret set SIGNING_KEY_ALIAS -R "$REPO" --body "familienzeit"
+          base64 -w0 "$DATEI" | gh secret set UPLOAD_KEYSTORE_B64 -R "$REPO"
+          gh secret set UPLOAD_KEYSTORE_PASSWORD -R "$REPO" --body "$PW"
           rm -f "$DATEI"
           echo "Signierschlüssel gespeichert."
 

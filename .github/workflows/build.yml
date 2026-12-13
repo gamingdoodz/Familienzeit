@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       VERSION_CODE: ${{ github.run_number }}
-      HAS_SIGNING: ${{ secrets.SIGNING_KEYSTORE_BASE64 != '' }}
+      HAS_SIGNING: ${{ secrets.UPLOAD_KEYSTORE_B64 != '' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -29,29 +29,30 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - name: Signierschlüssel aus Secrets holen
+      - name: Upload-Schlüssel aus Secrets holen
         if: env.HAS_SIGNING == 'true' && github.event_name != 'pull_request'
         env:
-          KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KS: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          PW: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
         run: |
-          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          echo "SIGNING_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          # Kopierfehler abfangen: Leerzeichen und Umbrüche
+          printf '%s' "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/upload.jks"
+          CLEAN=$(printf '%s' "$PW" | tr -d ' \r\n')
+          echo "::add-mask::$CLEAN"
+          echo "UPLOAD_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          echo "UPLOAD_KEYSTORE_PASSWORD=$CLEAN" >> "$GITHUB_ENV"
 
       - name: Debug APK bauen
         run: ./gradlew --no-daemon assembleDebug
 
       - name: Release APK und AAB bauen (signiert, wenn Schlüssel da)
-        env:
-          SIGNING_KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease bundleRelease
 
       - name: Dateien sammeln
         run: |
           mkdir -p ausgabe
           cp app/build/outputs/apk/debug/app-debug.apk ausgabe/FamilienZeit-debug.apk
-          if [ -n "${SIGNING_KEYSTORE_FILE:-}" ]; then
+          if [ -n "${UPLOAD_KEYSTORE_FILE:-}" ]; then
             cp app/build/outputs/apk/release/app-release.apk ausgabe/FamilienZeit.apk
             cp app/build/outputs/bundle/release/app-release.aab ausgabe/FamilienZeit.aab
           fi
