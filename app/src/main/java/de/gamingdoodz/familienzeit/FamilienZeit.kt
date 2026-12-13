@@ -2,6 +2,7 @@ package de.gamingdoodz.familienzeit
 
 import android.app.Application
 import de.gamingdoodz.familienzeit.benachrichtigung.Benachrichtigungen
+import de.gamingdoodz.familienzeit.daten.Feriendienst
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
@@ -15,5 +16,12 @@ class FamilienZeit : Application() {
     val konto: Konto by lazy { Konto(this) }
     val einstellungen: Einstellungen by lazy { Einstellungen(this) }
     val benachrichtigungen: Benachrichtigungen by lazy { Benachrichtigungen(this, konto, einstellungen, scope) }
-    val kalender: Kalender by lazy { Kalender(this, konto, scope).also { benachrichtigungen.start(it) } }
+    /** Feiertage und Ferien. */
+    val feriendienst: Feriendienst by lazy { Feriendienst(this, konto, einstellungen, scope) }
+    val kalender: Kalender by lazy {
+        Kalender(this, konto, scope).also {
+            benachrichtigungen.start(it)
+            feriendienst.start(it)
+        }
+    }
 }

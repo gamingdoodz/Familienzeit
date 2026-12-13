@@ -1,0 +1,32 @@
+name: Ferien
+
+# Holt einmal im Monat die Schulferien aller Bundesländer (OpenHolidays API, github.com/openpotato/openholidaysapi.data, ODbL 1.0)
+# und schreibt sie nach server/daten/ferien.json. Gibt es Neues, wird die Datei auf main gespeichert:
+# der Server liefert sie dann von selbst an die Apps aus (die fragen höchstens einmal im Monat),
+# und die nächste App-Version hat sie gleich dabei. Feiertage rechnet die App selbst aus.
+on:
+  schedule:
+    - cron: "17 4 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ferien:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Daten holen
+        run: git clone -q --depth 1 https://github.com/openpotato/openholidaysapi.data /tmp/oh
+      - name: Umwandeln
+        run: python3 werkzeuge/ferien.py /tmp/oh server/daten/ferien.json
+      - name: Speichern, wenn neu
+        run: |
+          if git diff --quiet -- server/daten/ferien.json; then echo "Nichts Neues."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add server/daten/ferien.json
+          git commit -m "Schulferien aktualisiert"
+          git push

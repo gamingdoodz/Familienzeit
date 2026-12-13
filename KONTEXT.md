@@ -140,6 +140,8 @@ Wichtige Infos an einem Ort, zum Beispiel Kinderarzt und Kita-Telefon.
 
 - 13.12.2026: Personen stehen: Familie-Bildschirm zeigt alle Personen im Kalender (Farbe, Bild, Rolle, nächster Geburtstag), Person ohne Handy hinzufügen. Bearbeiten: Name, Farbe, Symbol, Buchstabe oder Foto (Galerie oder Kamera, runder Zuschnitt), Geburtstag. Geburtstage stehen jedes Jahr automatisch mit Alter im Kalender. Jedes Mitglied mit App bekommt automatisch eine eigene Person.
 
+- 13.12.2026: Feiertage und Schulferien stehen: Bundesland in den Einstellungen (gilt für die ganze Familie, legt der Ersteller fest; ohne Familie nur fürs Handy). Feiertage als Schild am Tag und Ring ums Datum, Ferien als Schild und im Monat als farbiges Band mit Erklärung darunter, in der Liste Feiertage und Ferienbeginn. Beides einzeln abschaltbar.
+
 ## Offene Aufgaben – Aufteilung in Chats
 
 Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
@@ -156,7 +158,7 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - [ ] 10. **Löschen und Papierkorb**: Rückgängig, Papierkorb 30 Tage.
 - [ ] 11. **Vorlagen und Spracheingabe**: Vorlagen für häufige Termine, Termin per Sprache.
 - [x] 12. **Benachrichtigungen ohne Firebase**: Erinnerungen pro Termin, Hinweis bei neuen/geänderten Terminen, Morgenübersicht.
-- [ ] 13. **Schulferien und Feiertage**: automatisch, Bundesland wählbar.
+- [x] 13. **Schulferien und Feiertage**: automatisch, Bundesland wählbar.
 - [ ] 14. **Kinderansicht und Countdown**: Bilder statt Text, heute/morgen/wie oft noch schlafen, Countdown.
 - [ ] 15. **Widget**: heute und die Woche.
 - [ ] 16. **Suche und Teilen**: Suche nach Terminen, Termin per WhatsApp teilen.
@@ -188,4 +190,5 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - Barrierefreiheit: Termine/Tage bekommen eine `contentDescription` als ganzen Satz (`terminBeschreibung` in TerminTeile.kt), Innenleben per `clearAndSetSemantics` ausblenden. Personenbilder sind für TalkBack nur Zierde. Enge Stellen mit `BegrenzteSchrift` (ui/theme) statt fester Schriftgröße. Neue antippbare Elemente: Name + mind. 48 dp, prüft der Test `bedienbar`.
 - Sicherung: Server verschlüsselt die nächtliche PocketBase-Sicherung (öffentlicher Schlüssel in server/aussensicherung), Workflow „Sicherung“ holt sie ab und hebt sie 30 Tage auf. Privater Schlüssel nur im Secret SICHERUNG_SCHLUESSEL. Zurückspielen mit server/zurueckspielen.sh. Löschseite für Play: /konto-loeschen (in Chat 21 in der Play Console eintragen).
 - Bilder: Test `AppBilder` (Robolectric + Roborazzi, braucht Java 21). Neue Bildschirme dort ergänzen. Bilder von main im Zweig `bilder`, von PRs in `bilder-pr-<Nr>`. Maven Central über Google-Spiegel (settings.gradle.kts), weil GitHub Actions sonst oft 429 bekommt.
+- Feiertage und Ferien: Feiertage rechnet die App selbst (daten/Feiertage.kt, getestet in FeiertageTest), keine Daten nötig. Schulferien aus der OpenHolidays API (ODbL 1.0, Quelle steht in den Einstellungen): `werkzeuge/ferien.py` macht daraus `server/daten/ferien.json`, die liegt der App bei (assets) und der Server liefert sie unter `/api/familienzeit/ferien` (App fragt höchstens monatlich, 204 wenn nichts neu). Workflow „Ferien“ aktualisiert die Datei am 3. jedes Monats direkt auf main. Bundesland in `families.state`, kommt per Abgleich (`ich.state`). In den Ansichten über `daten.besondereAm(tag)` (Kalenderdaten), gesetzt vom `Feriendienst`.
 - Personen: Mitglieder bekommen ihre Person vom Server (Hook auf users, erste freie Farbe aus lib.js FARBEN, Name zieht mit, beim Verlassen bleibt die Person ohne Konto). Personen mit Konto lassen sich in der App nicht löschen. Symbol leer = Buchstabe. Fotos: 512 x 512 JPEG in `fotos/<id>.jpg` (daten/Fotos.kt), auf dem Server geschützt (Abruf mit `/api/files/token`), hochgeladen erst wenn die Person beim Server ist, geholt nur bei neuem Dateinamen. Geburtstage sind keine Termine, sondern entstehen in `Kalenderdaten.am` (Termin.geburtstagVon).

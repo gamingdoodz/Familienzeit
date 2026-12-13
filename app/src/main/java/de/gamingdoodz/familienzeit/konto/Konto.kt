@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import de.gamingdoodz.familienzeit.daten.Bundesland
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
@@ -41,6 +42,9 @@ class Konto(context: Context) {
     var familieId by mutableStateOf(speicher.getString(FAMILIE, null))
         private set
     var familienName by mutableStateOf(speicher.getString(FAMILIEN_NAME, "").orEmpty())
+        private set
+    /** Bundesland der Familie (für Feiertage und Ferien), legt der Ersteller fest. */
+    var bundesland by mutableStateOf(Bundesland.aus(speicher.getString(BUNDESLAND, null)))
         private set
     var rolle by mutableStateOf(Rolle.aus(speicher.getString(ROLLE, null)))
         private set
@@ -171,6 +175,7 @@ class Konto(context: Context) {
         rolle = Rolle.aus(nutzer.optString("role"))
         if (fam == null) {
             familienName = ""
+            bundesland = null
             mitglieder = emptyList()
             if (vorher != null) hinweis = "Du bist nicht mehr in der Familie."
         }
@@ -183,6 +188,7 @@ class Konto(context: Context) {
             .putString(NAME, name)
             .putString(FAMILIE, familieId)
             .putString(FAMILIEN_NAME, familienName)
+            .putString(BUNDESLAND, bundesland?.name)
             .putString(ROLLE, rolle?.wert)
             .putString(MITGLIEDER, JSONArray(mitglieder.map {
                 JSONObject().put("id", it.id).put("name", it.name).put("role", it.rolle?.wert ?: "")
@@ -204,6 +210,7 @@ class Konto(context: Context) {
         nutzerId = null
         familieId = null
         familienName = ""
+        bundesland = null
         rolle = null
         mitglieder = emptyList()
     }
@@ -217,6 +224,7 @@ class Konto(context: Context) {
         val fam = familieId ?: return
         val familie = mitToken("GET", "/api/collections/families/records/$fam")
         familienName = familie.optString("name")
+        bundesland = Bundesland.aus(familie.optString("state"))
         val filter = Server.kodiert("family='$fam'")
         val liste = mitToken("GET", "/api/collections/users/records?filter=$filter&perPage=200&fields=id,name,role")
             .getJSONArray("items")
@@ -291,6 +299,23 @@ class Konto(context: Context) {
         speichern()
     }
 
+    /** Bundesland der Familie ändern (nur Ersteller). null = keins. */
+    suspend fun bundeslandAendern(neu: Bundesland?) {
+        val fam = familieId ?: return
+        val f = mitToken("PATCH", "/api/collections/families/records/$fam", JSONObject().put("state", neu?.name ?: ""))
+        bundesland = Bundesland.aus(f.optString("state"))
+        speichern()
+    }
+
+    /** Bundesland, wie es der Abgleich gerade gemeldet hat (ändert ein anderes Mitglied es, zieht es hier mit). */
+    fun bundeslandVomServer(kurz: String) {
+        val neu = Bundesland.aus(kurz)
+        if (neu != bundesland) {
+            bundesland = neu
+            speichern()
+        }
+    }
+
     suspend fun rolleAendern(mitglied: Mitglied, neu: Rolle) {
         mitToken("POST", "/api/familienzeit/mitglied", JSONObject().put("user", mitglied.id).put("aktion", "rolle").put("role", neu.wert))
         mitglieder = mitglieder.map { if (it.id == mitglied.id) it.copy(rolle = neu) else it }
@@ -317,6 +342,7 @@ class Konto(context: Context) {
     private fun familieVerlassenLokal() {
         familieId = null
         familienName = ""
+        bundesland = null
         rolle = null
         mitglieder = emptyList()
         speichern()
@@ -373,6 +399,7 @@ class Konto(context: Context) {
         const val NAME = "name"
         const val FAMILIE = "familie"
         const val FAMILIEN_NAME = "familien_name"
+        const val BUNDESLAND = "bundesland"
         const val ROLLE = "rolle"
         const val MITGLIEDER = "mitglieder"
         const val WILLKOMMEN = "willkommen"
