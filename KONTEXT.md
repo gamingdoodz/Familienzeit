@@ -118,6 +118,7 @@ Foto von einem Elternbrief machen und Termine daraus erkennen.
 - 13.12.2026: Repo angelegt, KONTEXT.md erstellt, Arbeit in Chats aufgeteilt.
 - 13.12.2026: Grundgerüst steht (Startbildschirm mit Platzhaltertext). Build über GitHub Actions: bei jedem PR und Push auf main eine Debug APK, auf main zusätzlich Release `test` zum Installieren. Signierschlüssel ist erzeugt und in den Secrets. Signierte FamilienZeit.apk liegt im Release `test`, AAB im Build-Artefakt.
 - 13.12.2026: Design und Navigation stehen: eigene Farben (Petrol, Akzent Orange), große Schrift, runde Formen, Hell/Dunkel/Wie Handy in den Einstellungen. Unten Leiste Tag/Woche/Monat/Liste (Start Woche), Wischen zwischen Zeiträumen, Heute markiert, Knopf "Heute", großer Knopf "Neuer Termin". Bildschirme Familie, Einstellungen, Neuer Termin als Platzhalter.
+- 13.12.2026: Kalenderansichten zeigen Termine (vorerst Beispielfamilie, lokal): Tag mit Jetzt-Linie, Woche mit Tageskarten, Monat mit Farbbalken und Tagesliste darunter, Liste der kommenden Termine. Tippen auf Tag öffnet die Tagesansicht, Tippen auf Termin zeigt Details. Vergangenes ist blass.
 
 ## Offene Aufgaben – Aufteilung in Chats
 
@@ -130,7 +131,7 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - [ ] 5. **Einladungen**: Link oder Code, nur einmal gültig, 48 Stunden.
 - [ ] 6. **Offline und Abgleich**: lokale Datenbank, sparsamer Abgleich mit dem Server.
 - [ ] 7. **Personen**: Farbe, Foto oder Symbol, Personen ohne Handy, Geburtstage mit Alter.
-- [ ] 8. **Kalenderansichten**: Tag, Woche, Monat, Liste, Wischen, Heute markiert, Start in der Woche.
+- [x] 8. **Kalenderansichten**: Tag, Woche, Monat, Liste, Wischen, Heute markiert, Start in der Woche.
 - [ ] 9. **Termin anlegen und bearbeiten**: mehrere Personen, ganztägig und mehrtägig, Wiederholungen, bringt/holt ab, Ort mit Google Maps, Notiz, Warnung bei Überschneidung.
 - [ ] 10. **Löschen und Papierkorb**: Rückgängig, Papierkorb 30 Tage.
 - [ ] 11. **Vorlagen und Spracheingabe**: Vorlagen für häufige Termine, Termin per Sprache.
@@ -153,6 +154,7 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - Kein Hinweis auf Claude in App, Repo oder Commits.
 - Design: feste Farben in ui/theme (Farben vom Hintergrundbild nur als Schalter), Personenfarben-Liste `PersonFarben`, Animationen über `Bewegung`. Symbole selbst gezeichnet in ui/symbole (keine Icon-Bibliothek).
 - Navigation ohne Zusatzbibliothek: `Navigator` mit Verlauf in ui/navigation, neue Bildschirme dort im enum `Ziel` eintragen.
+- Lokales Datenmodell vorerst in `daten/` (Person, Termin, Kalenderdaten). Beispieldaten in `Beispieldaten.kt` kommen weg, sobald Personen und Abgleich stehen. Gemeinsame Termin-Bausteine (Karte, Zeile, Personenbild, Farbstreifen) in ui/kalender/TerminTeile.kt.
 - Technik: Kotlin, Jetpack Compose, Material 3, minSdk 26, targetSdk 36, compileSdk 37.2 (neue Compose Versionen brauchen das). Versionen in gradle/libs.versions.toml.
 - Signierung wie bei Hitradar: Secrets UPLOAD_KEYSTORE_B64 und UPLOAD_KEYSTORE_PASSWORD, Alias "upload". Ohne Secrets nur Debug APK. Erzeugen geht einmalig mit dem Workflow "Signierschlüssel erzeugen" (braucht Secret SECRETS_TOKEN). Bei Verlust Upload-Schlüssel über Play App Signing zurücksetzen.
 - Vorschlag Android Auto (Recherche 13.12.2026): Eine eigene Ansicht ist nicht erlaubt. Google lässt in Android Auto nur bestimmte Kategorien zu (Medien, Nachrichten, Navigation, Orte wie Parken/Laden, Smart Home, Wetter, im Stand Spiele). Kalender gehört nicht dazu, so eine App würde im Play Store abgelehnt. Normale Erinnerungen fremder Apps zeigt Android Auto auch nicht an, nur echte Messenger (das als Trick zu nutzen verstößt gegen die Regeln). Empfehlung: Punkt 20 nur über die Google Kalender Spiegelung (Punkt 19) lösen. Dann zeigt die Kalender-Ansicht von Android Auto die Termine, mit Navigation zum Ort, und Google Assistant/Gemini liest sie vor. Kein eigener Code fürs Auto. Quellen: developer.android.com/training/cars (Kategorien), developer.android.com/training/cars/messaging.
