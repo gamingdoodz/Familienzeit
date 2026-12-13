@@ -1,0 +1,47 @@
+package de.gamingdoodz.familienzeit.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+
+/** Alle Bildschirme der App. */
+enum class Ziel { KALENDER, NEUER_TERMIN, FAMILIE, EINSTELLUNGEN }
+
+/** Einfacher Verlauf: vor mit [geheZu], zurück mit [zurueck]. */
+class Navigator(start: List<Ziel>) {
+    private val stapel = mutableStateListOf<Ziel>().apply { addAll(start) }
+
+    /** Für die Animation: true beim Öffnen, false beim Zurückgehen. */
+    var vorwaerts by mutableStateOf(true)
+        private set
+
+    val aktuell: Ziel get() = stapel.last()
+    val kannZurueck: Boolean get() = stapel.size > 1
+
+    fun geheZu(ziel: Ziel) {
+        if (ziel == aktuell) return
+        vorwaerts = true
+        stapel.add(ziel)
+    }
+
+    fun zurueck() {
+        if (!kannZurueck) return
+        vorwaerts = false
+        stapel.removeAt(stapel.lastIndex)
+    }
+
+    companion object {
+        val Saver = listSaver<Navigator, String>(
+            save = { n -> n.stapel.map { it.name } },
+            restore = { namen -> Navigator(namen.map { Ziel.valueOf(it) }) },
+        )
+    }
+}
+
+@Composable
+fun rememberNavigator(): Navigator =
+    rememberSaveable(saver = Navigator.Saver) { Navigator(listOf(Ziel.KALENDER)) }
