@@ -74,6 +74,9 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     /** Termin, den die Ansicht öffnen soll (z. B. nach Tippen auf eine Erinnerung): id und Tag. */
     var oeffnen by mutableStateOf<Pair<String, LocalDate?>?>(null)
 
+    /** Neuen Termin an diesem Tag anlegen (Plus-Knopf im Widget). */
+    var neuAnlegen by mutableStateOf<LocalDate?>(null)
+
     /** App ist gerade sichtbar (dann keine Hinweise über Änderungen). */
     val sichtbar: Boolean get() = vordergrund != null
 

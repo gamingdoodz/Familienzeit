@@ -7,6 +7,7 @@ activityCompose = "1.10.1"
 lifecycle = "2.9.0"
 zxing = "3.5.4"
 work = "2.10.1"
+glance = "1.2.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
 orgjson = "20260814"
@@ -30,6 +31,7 @@ org-json = { module = "org.json:json", version.ref = "orgjson" } # echtes org.js
 roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 
+androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 

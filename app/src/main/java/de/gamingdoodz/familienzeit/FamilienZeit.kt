@@ -6,6 +6,7 @@ import de.gamingdoodz.familienzeit.daten.Feriendienst
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,10 +19,13 @@ class FamilienZeit : Application() {
     val benachrichtigungen: Benachrichtigungen by lazy { Benachrichtigungen(this, konto, einstellungen, scope) }
     /** Feiertage und Ferien. */
     val feriendienst: Feriendienst by lazy { Feriendienst(this, konto, einstellungen, scope) }
+    /** Widgets auf dem Startbildschirm. */
+    val widgets: Widgets by lazy { Widgets(this, scope) }
     val kalender: Kalender by lazy {
         Kalender(this, konto, scope).also {
             benachrichtigungen.start(it)
             feriendienst.start(it)
+            widgets.start(it)
         }
     }
 }
