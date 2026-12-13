@@ -272,7 +272,7 @@ class AppBilder {
             FamilienZeitTheme(dunkel = dunkel) {
                 SucheInhalt(
                     bsp, frage, onFrage = { frage = it }, verlauf = listOf("Turnen", "Kita", "Zahnarzt"),
-                    onVerlaufLeeren = {}, onZurueck = {}, onSuchen = {}, onTreffer = {}, heute = heute, tastaturZeigen = false,
+                    onVerlaufLeeren = {}, onZurueck = {}, onSuchen = {}, onTreffer = {}, heute = heute, tastaturZeigen = false, imHintergrund = false,
                 )
             }
         }

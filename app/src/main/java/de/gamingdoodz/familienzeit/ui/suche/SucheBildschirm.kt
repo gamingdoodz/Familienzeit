@@ -177,6 +177,8 @@ fun SucheInhalt(
     onTreffer: (Termin) -> Unit,
     heute: LocalDate = remember { LocalDate.now() },
     tastaturZeigen: Boolean = true,
+    /** Für die Bilder: sofort rechnen statt im Hintergrund. */
+    imHintergrund: Boolean = true,
 ) {
     val fokus = remember { FocusRequester() }
     val tastatur = LocalSoftwareKeyboardController.current
@@ -187,6 +189,10 @@ fun SucheInhalt(
     val ergebnis by produceState<Suchergebnis?>(null, daten, frage, heute) {
         if (frage.leer) {
             value = null
+            return@produceState
+        }
+        if (!imHintergrund) {
+            value = Suche.suchen(daten, frage.text, frage.personen, heute)
             return@produceState
         }
         if (value != null) delay(120)
@@ -333,7 +339,7 @@ private fun Anfang(verlauf: List<String>, onVerlauf: (String) -> Unit, onVerlauf
         Hinweis(
             bild = "🔎",
             titel = "Was suchst du?",
-            text = "Titel, Ort, Notiz oder ein Name. Auch ohne Internet.\nZum Beispiel „Turnen“, „Kita“ oder „Oma“.",
+            text = "Titel, Ort, Notiz oder Name – auch ohne Internet.\nZum Beispiel „Turnen“, „Kita“ oder „Oma“.",
         )
         Spacer(Modifier.weight(1.4f))
     }
