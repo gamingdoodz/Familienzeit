@@ -63,6 +63,14 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     var beispielHinweis by mutableStateOf(true)
     var lage by mutableStateOf(Lage.FREI)
         private set
+    /** Lokale Daten sind einmal geladen (vorher ist [daten] noch leer). */
+    var geladen by mutableStateOf(false)
+        private set
+    /** Termin, den die Ansicht öffnen soll (z. B. nach Tippen auf eine Erinnerung): id und Tag. */
+    var oeffnen by mutableStateOf<Pair<String, LocalDate?>?>(null)
+
+    /** App ist gerade sichtbar (dann keine Hinweise über Änderungen). */
+    val sichtbar: Boolean get() = vordergrund != null
 
     private var vordergrund: Job? = null
     private var gleich: Job? = null
@@ -245,6 +253,7 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         } else {
             Kalenderdaten(personen, termine)
         }
+        geladen = true
     }
 
     private data class Viererpack(val personen: List<Person>, val termine: List<Termin>, val wartend: Int, val leer: Boolean)

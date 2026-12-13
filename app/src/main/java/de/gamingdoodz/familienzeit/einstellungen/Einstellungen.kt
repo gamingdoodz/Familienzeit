@@ -24,6 +24,41 @@ class Einstellungen(context: Context) {
     var hintergrundFarben by mutableStateOf(speicher.getBoolean(HINTERGRUND_FARBEN, false))
         private set
 
+    // ---------------- Benachrichtigungen ----------------
+
+    /** Erinnerungen an Termine (Zeitpunkte stehen am Termin). */
+    var erinnerungen by mutableStateOf(speicher.getBoolean(ERINNERUNGEN, true))
+        private set
+
+    /** Erinnerungen nur für Termine, bei denen ich dabei bin (bringe, abhole) oder die allen gehören. */
+    var nurMeine by mutableStateOf(speicher.getBoolean(NUR_MEINE, false))
+        private set
+
+    /** Hinweis, wenn jemand aus der Familie einen Termin einträgt, ändert oder löscht. */
+    var aenderungen by mutableStateOf(speicher.getBoolean(AENDERUNGEN, true))
+        private set
+
+    /** Morgens eine kurze Übersicht des Tages. */
+    var morgen by mutableStateOf(speicher.getBoolean(MORGEN, false))
+        private set
+
+    /** Uhrzeit der Morgenübersicht in Minuten nach Mitternacht. */
+    var morgenZeit by mutableStateOf(speicher.getInt(MORGEN_ZEIT, 7 * 60))
+        private set
+
+    fun setzeErinnerungen(wert: Boolean) { erinnerungen = wert; speicher.edit().putBoolean(ERINNERUNGEN, wert).apply() }
+
+    fun setzeNurMeine(wert: Boolean) { nurMeine = wert; speicher.edit().putBoolean(NUR_MEINE, wert).apply() }
+
+    fun setzeAenderungen(wert: Boolean) { aenderungen = wert; speicher.edit().putBoolean(AENDERUNGEN, wert).apply() }
+
+    fun setzeMorgen(wert: Boolean) { morgen = wert; speicher.edit().putBoolean(MORGEN, wert).apply() }
+
+    fun setzeMorgenZeit(minuten: Int) {
+        morgenZeit = minuten.coerceIn(0, 24 * 60 - 1)
+        speicher.edit().putInt(MORGEN_ZEIT, morgenZeit).apply()
+    }
+
     fun setzeDarstellung(wert: Darstellung) {
         darstellung = wert
         speicher.edit().putString(DARSTELLUNG, wert.name).apply()
@@ -37,5 +72,10 @@ class Einstellungen(context: Context) {
     private companion object {
         const val DARSTELLUNG = "darstellung"
         const val HINTERGRUND_FARBEN = "hintergrund_farben"
+        const val ERINNERUNGEN = "erinnerungen"
+        const val NUR_MEINE = "nur_meine"
+        const val AENDERUNGEN = "aenderungen"
+        const val MORGEN = "morgen"
+        const val MORGEN_ZEIT = "morgen_zeit"
     }
 }
