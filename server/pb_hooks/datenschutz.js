@@ -1,0 +1,88 @@
+// Datenschutzerklärung als Webseite (Link für Google Play und aus der App).
+// Wird mit require geladen, ist selbst kein Hook. Bei neuen Funktionen hier ergänzen und "Stand" anpassen.
+
+module.exports = function datenschutzSeite(lib) {
+  const mail = lib.esc ? lib.esc(lib.KONTAKT) : lib.KONTAKT
+  return `<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F6B5E">
+<meta name="description" content="Datenschutzerklärung der App FamilienZeit: welche Daten wofür gespeichert werden und wie du sie löschst.">
+<title>Datenschutzerklärung · FamilienZeit</title>
+<style>
+${lib.STIL}
+.karte{text-align:left}
+h1{font-size:28px;text-align:center}
+h2{font-size:19px;margin:26px 0 8px}
+p,li{font-size:16px;line-height:1.55;color:var(--leise)}
+p{margin:8px 0}
+ul{margin:0;padding-left:22px}
+li{margin:4px 0}
+b{color:var(--text)}
+a{color:var(--prim)}
+.kurz{background:var(--hg);border-radius:18px;padding:14px 16px;margin:14px 0}
+.kurz p{margin:0;color:var(--text)}
+.stand{text-align:center;font-size:14px}
+</style></head>
+<body><div class="hof"></div><main>
+<div class="karte">
+<h1>Datenschutzerklärung</h1>
+<p class="stand">FamilienZeit · Stand: Dezember 2026</p>
+
+<div class="kurz"><p><b>Kurz gesagt:</b> FamilienZeit speichert nur, was du für euren Familienkalender einträgst, und zeigt es nur deiner Familie. Keine Anmeldung, keine Werbung, kein Tracking, keine Weitergabe an Dritte.</p></div>
+
+<h2>Verantwortlich</h2>
+<p>${lib.VERANTWORTLICH}<br>E-Mail: <a href="mailto:${mail}">${mail}</a></p>
+
+<h2>Konto ohne Anmeldung</h2>
+<p>Beim ersten Start legt die App ein Konto für dein Handy an: eine zufällige Kennung und ein zufälliges Passwort. Beides zusammen ist dein <b>Wiederherstellungscode</b>. Du gibst keine E-Mail-Adresse und keine Telefonnummer an. Gespeichert wird außerdem der Name, den du in der App eingibst.</p>
+
+<h2>Was auf dem Server gespeichert wird</h2>
+<p>Damit alle in der Familie denselben Kalender sehen, liegen diese Angaben auf dem FamilienZeit-Server:</p>
+<ul>
+<li><b>Familie:</b> Name der Familie, Mitglieder und ihre Rolle (Ersteller, Erwachsener, Kind), gewähltes Bundesland.</li>
+<li><b>Personen im Kalender:</b> Name, Farbe, Symbol oder Foto, auf Wunsch Geburtstag. Das gilt auch für Personen ohne Handy, zum Beispiel kleine Kinder. Diese legt ein Elternteil an.</li>
+<li><b>Termine:</b> Titel, Zeit, Wiederholung, beteiligte Personen, wer bringt und abholt, Ort, Notiz, Erinnerungen, wer ihn zuletzt geändert hat.</li>
+<li><b>Vorlagen und Einladungen:</b> Einladungscodes gelten einmal und höchstens 48 Stunden.</li>
+</ul>
+<p>Zweck ist allein die Funktion des Kalenders (Art. 6 Abs. 1 lit. b DSGVO). Nur Mitglieder deiner Familie können diese Daten sehen. Kinder können sie nur ansehen, nicht ändern.</p>
+
+<h2>Wo der Server steht</h2>
+<p>Der Server ist ein eigener Server bei Oracle Cloud im Rechenzentrum <b>Frankfurt am Main</b>. Oracle stellt nur die Technik bereit und verarbeitet die Daten in unserem Auftrag. Alle Verbindungen sind verschlüsselt (HTTPS). Der Server speichert <b>keine Zugriffsprotokolle mit IP-Adressen</b>, nur technische Fehlermeldungen für höchstens 3 Tage.</p>
+
+<h2>Auf deinem Handy</h2>
+<p>Die App speichert eine Kopie eures Kalenders auf dem Handy, damit sie auch offline funktioniert. Deine Zugangsdaten bleiben auf dem Handy. Hast du die Android-Sicherung eingeschaltet, sind sie darin enthalten, damit du nach einem Handywechsel weitermachen kannst (dafür gelten die Bedingungen deines Sicherungsanbieters, meist Google).</p>
+
+<h2>Benachrichtigungen</h2>
+<p>Erinnerungen und die Morgenübersicht berechnet das Handy selbst. Hinweise auf neue oder geänderte Termine holt sich die App ab und zu direkt von unserem Server. Es wird kein fremder Benachrichtigungsdienst verwendet.</p>
+
+<h2>Fotos</h2>
+<p>Wählst du für eine Person ein Foto aus der Galerie oder machst eins mit der Kamera, wird es auf dem Handy zugeschnitten und verkleinert und dann auf den Server geladen. Es ist nur für deine Familie abrufbar. Die App hat keinen eigenen Zugriff auf Kamera oder Galerie, sie nutzt die Auswahl von Android.</p>
+
+<h2>Schulferien und Feiertage</h2>
+<p>Feiertage berechnet die App selbst. Die Schulferien liefert unser Server (Daten von OpenHolidays, Lizenz ODbL). Dabei wird nichts über dich übertragen.</p>
+
+<h2>Andere Apps</h2>
+<p>Tippst du auf einen Ort, öffnet sich Google Maps. Teilst du einen Termin oder eine Einladung, zum Beispiel per WhatsApp, geht der Text an die App, die du auswählst. Für diese Apps gelten deren Datenschutzerklärungen. FamilienZeit selbst enthält keine Werbung, keine Analyse- oder Tracking-Werkzeuge und keine Bausteine von Drittanbietern.</p>
+
+<h2>Sicherungen</h2>
+<p>Damit nichts verloren geht, sichert der Server einmal täglich alle Daten. Die Sicherungen bleiben 7 Tage auf dem Server. Eine zusätzlich <b>verschlüsselte</b> Kopie wird 30 Tage bei GitHub (Microsoft) aufbewahrt. Sie lässt sich nur mit unserem Schlüssel öffnen. Danach werden die Sicherungen automatisch gelöscht.</p>
+
+<h2>Wie lange Daten bleiben</h2>
+<ul>
+<li>Termine und Personen, bis ihr sie löscht. Gelöschte Termine liegen 30 Tage im Papierkorb, dann werden sie endgültig gelöscht.</li>
+<li>Dein Konto, bis du es löschst. Löscht der Ersteller sein Konto, wird die ganze Familie mit allen Terminen gelöscht.</li>
+</ul>
+
+<h2>Konto und Daten löschen</h2>
+<p>In der App unter <b>Einstellungen → Konto und Daten löschen</b>, oder ohne App auf der Seite <a href="/konto-loeschen">Konto und Daten löschen</a> mit deinem Wiederherstellungscode.</p>
+
+<h2>Deine Rechte</h2>
+<p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Schreib dazu einfach an <a href="mailto:${mail}">${mail}</a>. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>
+
+<h2>Änderungen</h2>
+<p>Kommen neue Funktionen dazu, passen wir diese Erklärung an. Es gilt immer die Fassung auf dieser Seite.</p>
+</div>
+<footer>FamilienZeit · Der Familienkalender</footer>
+</main></body></html>`
+}
