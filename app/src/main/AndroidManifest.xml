@@ -3,6 +3,12 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Einladung direkt per WhatsApp senden, wenn installiert -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+    </queries>
+
     <application
         android:name=".FamilienZeit"
         android:allowBackup="true"
@@ -12,10 +18,27 @@
         android:theme="@style/Theme.FamilienZeit">
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Einladungslink https://…/e/CODE öffnet direkt die App (App Links, siehe server/pb_hooks) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="familienzeit.valdrakor.duckdns.org" />
+                <data android:pathPrefix="/e/" />
+            </intent-filter>
+            <!-- Knopf „In FamilienZeit öffnen“ auf der Einladungsseite: familienzeit://e/CODE -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="familienzeit" android:host="e" />
             </intent-filter>
         </activity>
     </application>

@@ -81,6 +81,7 @@ fun FamilieBildschirm(
     konto: Konto,
     onZurueck: () -> Unit,
     onWillkommen: (Schritt) -> Unit,
+    onEinladen: () -> Unit,
 ) {
     val laden = rememberAktion()
     val snackbar = remember { SnackbarHostState() }
@@ -142,9 +143,7 @@ fun FamilieBildschirm(
                     }
                     if (konto.istErsteller) {
                         item {
-                            EinladenKarte {
-                                scope.launch { snackbar.showSnackbar("Einladen kommt mit dem nächsten Update.") }
-                            }
+                            EinladenKarte(onClick = onEinladen)
                         }
                     }
                     item { Abschnitt("Mitglieder") }
