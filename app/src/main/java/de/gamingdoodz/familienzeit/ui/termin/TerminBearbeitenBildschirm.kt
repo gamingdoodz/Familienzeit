@@ -55,7 +55,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
+import de.gamingdoodz.familienzeit.daten.Entwurf
 import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.Vorlage
+import de.gamingdoodz.familienzeit.daten.Vorlagen
+import de.gamingdoodz.familienzeit.ui.vorlagen.AlsVorlageDialog
+import de.gamingdoodz.familienzeit.ui.vorlagen.VorlagenLeiste
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Ueberschneidungen
 import de.gamingdoodz.familienzeit.daten.Umwandlung
@@ -74,17 +79,20 @@ fun TerminBearbeitenBildschirm(
     auftrag: Auftrag,
     onFertig: (Meldung?) -> Unit,
 ) {
-    val vorlage = remember(auftrag) { vorlage(kalender, auftrag) }
-    var entwurf by rememberSaveable(auftrag, stateSaver = TerminSaver) { mutableStateOf(vorlage.entwurf) }
+    val lage = remember(auftrag) { ausgangslage(kalender, auftrag) }
+    var entwurf by rememberSaveable(auftrag, stateSaver = TerminSaver) { mutableStateOf(lage.entwurf) }
     var fragen by remember { mutableStateOf<Frage?>(null) }
     var speichert by remember { mutableStateOf(false) }
     var fehler by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val daten = kalender.daten
-    val geaendert = entwurf != vorlage.entwurf
+    // Gesprochenes gilt als Eingabe: nicht ohne Nachfrage verwerfen
+    val geaendert = entwurf != lage.entwurf || auftrag.satz != null
+    var gewaehlt by rememberSaveable(auftrag) { mutableStateOf(lage.vorlageId) }
+    var alsVorlage by remember { mutableStateOf(false) }
     val kannSpeichern = entwurf.titel.isNotBlank() && !speichert
-    val ausser = setOfNotNull(vorlage.original?.id)
+    val ausser = setOfNotNull(lage.original?.id)
     val ueberschneidungen = remember(entwurf, daten) { Ueberschneidungen.finden(entwurf, daten, ausser) }
 
     val abbrechen = { if (geaendert) fragen = Frage.VERWERFEN else onFertig(null) }
@@ -95,7 +103,7 @@ fun TerminBearbeitenBildschirm(
             speichert = true
             scope.launch {
                 try {
-                    onFertig(speichern(kalender, auftrag, vorlage, entwurf))
+                    onFertig(speichern(kalender, auftrag, lage, entwurf))
                 } catch (e: Exception) {
                     fehler = e.message ?: "Speichern hat nicht geklappt."
                     speichert = false
@@ -117,9 +125,9 @@ fun TerminBearbeitenBildschirm(
                 title = {
                     Text(
                         when {
-                            vorlage.neu -> "Neuer Termin"
-                            vorlage.serie && auftrag.nurDieses -> "Nur diesen Termin ändern"
-                            vorlage.serie -> "Termin und folgende ändern"
+                            lage.neu -> "Neuer Termin"
+                            lage.serie && auftrag.nurDieses -> "Nur diesen Termin ändern"
+                            lage.serie -> "Termin und folgende ändern"
                             else -> "Termin bearbeiten"
                         },
                         style = MaterialTheme.typography.titleLarge,
@@ -162,7 +170,24 @@ fun TerminBearbeitenBildschirm(
                     .padding(bottom = 48.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                TitelFeld(entwurf.titel, farben, fokus = vorlage.neu, onAendern = { entwurf = entwurf.copy(titel = it) }, onFertig = {})
+                TitelFeld(entwurf.titel, farben, fokus = lage.neu && auftrag.satz == null && lage.vorlageId == null, onAendern = { entwurf = entwurf.copy(titel = it) }, onFertig = {})
+
+                if (lage.neu) {
+                    // Vorlagen und häufige Termine: ein Tipp füllt alles aus, der Tag bleibt
+                    val angebot = remember(daten) { daten.vorlagen + daten.vorschlaege }
+                    val gibtEs = daten.vorlagen.any { Vorlagen.schluessel(it.titel) == Vorlagen.schluessel(entwurf.titel) }
+                    VorlagenLeiste(
+                        vorlagen = angebot,
+                        personen = daten.personen,
+                        gewaehlt = gewaehlt,
+                        alsVorlageMoeglich = entwurf.titel.isNotBlank() && !gibtEs && !daten.beispiel,
+                        onWahl = { v ->
+                            entwurf = v.aufTermin(entwurf)
+                            gewaehlt = v.id
+                        },
+                        onAlsVorlage = { alsVorlage = true },
+                    )
+                }
 
                 if (daten.beispiel) {
                     HinweisKarte(
@@ -180,7 +205,7 @@ fun TerminBearbeitenBildschirm(
                 }
 
                 Abschnitt(Symbole.Uhr, "Wann?") {
-                    WannTeil(entwurf, ohneWiederholung = vorlage.serie && auftrag.nurDieses) { entwurf = it }
+                    WannTeil(entwurf, ohneWiederholung = lage.serie && auftrag.nurDieses) { entwurf = it }
                 }
 
                 AnimatedVisibility(
@@ -228,7 +253,7 @@ fun TerminBearbeitenBildschirm(
                     ErinnerungsWahl(entwurf) { entwurf = entwurf.copy(erinnerungen = it) }
                 }
 
-                if (!vorlage.neu) {
+                if (!lage.neu) {
                     Spacer(Modifier.height(4.dp))
                     TextButton(
                         onClick = { fragen = Frage.LOESCHEN },
@@ -238,8 +263,8 @@ fun TerminBearbeitenBildschirm(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             when {
-                                vorlage.serie && auftrag.nurDieses -> "Nur diesen Termin löschen"
-                                vorlage.serie && auftrag.tag.isAfter(vorlage.original!!.beginn) -> "Diesen und alle folgenden löschen"
+                                lage.serie && auftrag.nurDieses -> "Nur diesen Termin löschen"
+                                lage.serie && auftrag.tag.isAfter(lage.original!!.beginn) -> "Diesen und alle folgenden löschen"
                                 else -> "Termin löschen"
                             },
                             color = schema.error,
@@ -254,7 +279,7 @@ fun TerminBearbeitenBildschirm(
     when (fragen) {
         Frage.VERWERFEN -> AlertDialog(
             onDismissRequest = { fragen = null },
-            title = { Text(if (vorlage.neu) "Termin verwerfen?" else "Änderungen verwerfen?") },
+            title = { Text(if (lage.neu) "Termin verwerfen?" else "Änderungen verwerfen?") },
             text = { Text("Was du eingegeben hast, geht verloren.") },
             confirmButton = { TextButton(onClick = { fragen = null; onFertig(null) }) { Text("Verwerfen") } },
             dismissButton = { TextButton(onClick = { fragen = null }) { Text("Weiter bearbeiten") } },
@@ -262,12 +287,12 @@ fun TerminBearbeitenBildschirm(
         Frage.LOESCHEN -> AlertDialog(
             onDismissRequest = { fragen = null },
             icon = { Icon(Symbole.Loeschen, contentDescription = null) },
-            title = { Text("„${vorlage.original?.titel}“ löschen?") },
+            title = { Text("„${lage.original?.titel}“ löschen?") },
             text = { Text("Du kannst es gleich danach rückgängig machen. Gelöschte Termine bleiben 30 Tage im Papierkorb.") },
             confirmButton = {
                 TextButton(onClick = {
                     fragen = null
-                    val original = vorlage.original ?: return@TextButton
+                    val original = lage.original ?: return@TextButton
                     scope.launch {
                         try {
                             onFertig(loeschen(kalender, auftrag, original))
@@ -280,6 +305,20 @@ fun TerminBearbeitenBildschirm(
             dismissButton = { TextButton(onClick = { fragen = null }) { Text("Abbrechen") } },
         )
         null -> {}
+    }
+    if (alsVorlage) {
+        AlsVorlageDialog(entwurf, onWeg = { alsVorlage = false }) { symbol, mitUhrzeit ->
+            alsVorlage = false
+            val ids = daten.personen.map { it.id }.toSet()
+            scope.launch {
+                try {
+                    val v = kalender.vorlageSpeichern(Vorlage.aus(Entwurf.aufraeumen(entwurf, ids), symbol = symbol, mitUhrzeit = mitUhrzeit))
+                    gewaehlt = v.id
+                } catch (e: Exception) {
+                    fehler = e.message ?: "Die Vorlage ließ sich nicht speichern."
+                }
+            }
+        }
     }
     fehler?.let {
         AlertDialog(

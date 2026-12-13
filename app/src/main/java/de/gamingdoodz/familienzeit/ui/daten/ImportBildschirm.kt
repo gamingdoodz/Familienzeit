@@ -457,14 +457,14 @@ private fun Vorschau(
                                 .semantics(mergeDescendants = true) {},
                         ) {
                             Text(name, style = MaterialTheme.typography.labelLarge, color = schema.onPrimaryContainer, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Row(verticalAlignment = Alignment.Bottom) {
+                            // Bei großer Schrift rutscht der Text unter die Zahl statt sie zu quetschen
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.Bottom) {
                                 Text(
                                     "$gezeigt",
                                     style = MaterialTheme.typography.displayMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = schema.onPrimaryContainer,
                                 )
-                                Spacer(Modifier.width(10.dp))
                                 Text(
                                     if (zahl == 1) "Termin kommt dazu" else "Termine kommen dazu",
                                     style = MaterialTheme.typography.titleMedium,

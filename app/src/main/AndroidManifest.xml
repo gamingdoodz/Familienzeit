@@ -11,8 +11,15 @@
     <!-- Termine aus den Kalendern auf dem Handy übernehmen (nur lesen, nur wenn man es antippt) -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
+    <!-- Termin per Sprache: Mikrofon nur, solange man auf den Knopf getippt hat -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <!-- Einladung direkt per WhatsApp senden, wenn installiert -->
     <queries>
+        <!-- Spracherkennung des Handys finden (ab Android 11 nötig) -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
     </queries>

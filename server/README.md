@@ -22,7 +22,7 @@ PocketBase 0.40.6 auf dem Oracle-Server, nur lokal auf `127.0.0.1:8300`, nach au
 - `persons`: Personen im Kalender, auch ohne Handy (Farbe, Symbol, Foto, Geburtstag, optional Konto).
 - `events`: Termine (start_at, end_at, all_day, persons, brings, picks_up, location, note, repeat,
   repeat_until, skip_dates, reminders, countdown, deleted_at für den Papierkorb).
-- `templates`: Vorlagen. `invites`: Einladungscodes. `tombstones`: endgültig Gelöschtes für den Abgleich.
+- `templates`: Vorlagen (Titel, Symbol, feste Uhrzeit `start_time` als "HH:mm", Länge, Personen, Bringen/Abholen, Ort, Notiz, Wiederholung, Erinnerungen, `sort`). `invites`: Einladungscodes. `tombstones`: endgültig Gelöschtes für den Abgleich.
 
 Abgleich: ein Aufruf `GET /api/familienzeit/abgleich?p=&e=&t=&g=` (Stände je Sammlung) liefert alle Änderungen seit dem letzten Stand,
 dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehen gesammelt über `/api/batch`, neue Einträge mit id vom Handy.
