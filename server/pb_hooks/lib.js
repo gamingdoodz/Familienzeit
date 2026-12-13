@@ -56,10 +56,35 @@ function esc(t) {
   return String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
 }
 
+// Personenfarben wie in der App (PersonFarben, helle Fassung), in dieser Reihenfolge vergeben
+const FARBEN = ["#D32F2F", "#E65100", "#B28704", "#2E7D32", "#00838F", "#1565C0", "#6A1B9A", "#C2185B", "#6D4C41", "#546E7A"]
+
 module.exports = {
   CODE_ZEICHEN,
   STIL,
   esc,
+  FARBEN,
+
+  // Jedes Mitglied mit App hat eine Person im Kalender (mit erster freier Farbe). Gibt die Person zurück.
+  personFuerMitglied(app, u) {
+    const fam = u.getString("family")
+    if (!fam) return null
+    try {
+      return app.findFirstRecordByFilter("persons", "family = {:f} && user = {:u}", { f: fam, u: u.id })
+    } catch (_) {}
+    const vorhanden = app.findRecordsByFilter("persons", "family = {:f}", "", 0, 0, { f: fam })
+    const belegt = vorhanden.map((p) => p.getString("color").toUpperCase())
+    const farbe = FARBEN.find((f) => belegt.indexOf(f) < 0) || FARBEN[vorhanden.length % FARBEN.length]
+    const p = new Record(app.findCollectionByNameOrId("persons"))
+    p.set("family", fam)
+    p.set("name", (u.getString("name") || "Ich").slice(0, 40))
+    p.set("color", farbe)
+    p.set("user", u.id)
+    p.set("sort", vorhanden.length)
+    app.save(p)
+    return p
+  },
+
   PAKET,
   FINGERABDRUECKE,
   HERUNTERLADEN,

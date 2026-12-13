@@ -41,6 +41,23 @@ s,inv2=req("POST","/api/collections/invites/records",{"family":fid,"role":"kind"
 s,_=req("POST","/api/familienzeit/beitreten",{"code":inv2["code"].lower()},K); check("Kind tritt bei", s==200 and me(K)["role"]=="kind")
 s,p=req("POST","/api/collections/persons/records",{"family":fid,"name":"Lena","color":"#FF8800"},Bt); check("Person anlegen", s==200)
 s,_=req("POST","/api/collections/persons/records",{"family":fid,"name":"X"},K); check("Kind darf nicht anlegen", s!=200)
+# ---------- Personen der Mitglieder und Fotos ----------
+s,l=req("GET","/api/collections/persons/records?perPage=50",None,Bt)
+mp={x["user"]:x for x in l.get("items",[]) if x["user"]}
+check("Mitglieder haben eigene Person", set(mp)=={aid,bid,kid} and len({x["color"] for x in mp.values()})==3)
+s,_=req("PATCH",f"/api/collections/users/records/{bid}",{"name":"Bea"},Bt)
+s,pb=req("GET",f"/api/collections/persons/records/{mp[bid]['id']}",None,Bt); check("Name zieht in Person mit", pb.get("name")=="Bea")
+import subprocess, base64
+png=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC")
+open("/tmp/f.png","wb").write(png)
+def hoch(pid,tok): return subprocess.run(["curl","-s","-X","PATCH","-H","Authorization: "+tok,"-F","photo=@/tmp/f.png;type=image/png",B+f"/api/collections/persons/records/{pid}"],capture_output=True,text=True).stdout
+fo=json.loads(hoch(p["id"],Bt) or "{}"); check("Foto hochladen", bool(fo.get("photo")))
+def code(url): return subprocess.run(["curl","-s","-o","/dev/null","-w","%{http_code}",url],capture_output=True,text=True).stdout
+check("Foto ohne Token nicht abrufbar", code(B+f"/api/files/persons/{p['id']}/{fo.get('photo')}")!="200")
+s,ft=req("POST","/api/files/token",None,K)
+check("Foto mit Token abrufbar", code(B+f"/api/files/persons/{p['id']}/{fo.get('photo')}?token={ft.get('token')}")=="200")
+check("Kind lädt kein Foto hoch", "photo" not in json.loads(hoch(p["id"],K) or "{}"))
+s,_=req("PATCH",f"/api/collections/persons/records/{p['id']}",{"photo":""},Bt); check("Foto entfernen", s==200 and _.get("photo")=="")
 s,_=req("POST","/api/collections/persons/records",{"family":fid,"name":"X"},C); check("Fremder darf nicht anlegen", s!=200)
 s,e=req("POST","/api/collections/events/records",{"family":fid,"title":"Turnen","start_at":"2026-12-14 15:00:00.000Z","end_at":"2026-12-14 16:00:00.000Z","persons":[p["id"]],"brings":p["id"],"created_by":cid},A); check("Termin anlegen", s==200 and e["created_by"]==aid); 
 if s!=200: print(e)
@@ -55,7 +72,7 @@ s,_=req("POST","/api/collections/events/records",{"family":fid,"title":"x","star
 s,_=req("PATCH",f"/api/collections/events/records/{e['id']}",{"family":f2["id"]},A); check("Familie wechseln verboten", s!=200)
 s,_=req("PATCH",f"/api/collections/events/records/{e['id']}",{"title":"Kita"},K); check("Kind darf nicht ändern", s!=200)
 # ---------- Abgleich ----------
-s,ab=req("GET","/api/familienzeit/abgleich",None,K); check("Abgleich Kind sieht alles", s==200 and len(ab["events"])==1 and len(ab["persons"])==1 and ab["ich"]["family"]==fid and ab["lage"] in ("frei","sparsam","pause") and ab["mehr"]==False)
+s,ab=req("GET","/api/familienzeit/abgleich",None,K); check("Abgleich Kind sieht alles", s==200 and len(ab["events"])==1 and len(ab["persons"])==4 and ab["ich"]["family"]==fid and ab["lage"] in ("frei","sparsam","pause") and ab["mehr"]==False)
 stand_e=ab["events"][0]["updated"]
 s,ab=req("GET","/api/familienzeit/abgleich",None,C); check("Abgleich Fremder sieht nichts", s==200 and ab["events"]==[] and all(x["family"]!=fid for x in ab["persons"]) and ab["ich"]["family"]!=fid)
 s,_=req("GET","/api/familienzeit/abgleich"); check("Abgleich ohne Konto verboten", s in (401,403))
@@ -75,9 +92,10 @@ s,_=req("DELETE",f"/api/collections/events/records/{e['id']}",None,Bt); check("B
 s,l=req("GET","/api/collections/tombstones/records",None,A); check("Löschliste", l.get("totalItems")==2)
 s,_=req("POST","/api/familienzeit/mitglied",{"user":kid,"aktion":"rolle","role":"erwachsener"},Bt); check("B kein Ersteller", s!=200)
 s,_=req("POST","/api/familienzeit/mitglied",{"user":kid,"aktion":"entfernen"},A); check("Ersteller entfernt Kind", s==200 and me(K)["family"]=="")
+s,pk=req("GET",f"/api/collections/persons/records/{mp[kid]['id']}",None,A); check("Person des Entfernten bleibt ohne Konto", s==200 and pk["user"]=="")
 s,_=req("DELETE",f"/api/collections/users/records/{aid}",None,A); check("Ersteller löscht Konto", s==204)
 check("B ohne Familie", me(Bt)["family"]=="" and me(Bt)["role"]=="")
-s,l=req("GET","/api/collections/persons/records",None,C); check("Fremdfamilie unberührt", l.get("totalItems")==1)
+s,l=req("GET","/api/collections/persons/records",None,C); check("Fremdfamilie unberührt", l.get("totalItems")==2)
 import secrets
 time.sleep(3.2)
 ge=secrets.token_hex(8)+"@geraet.invalid"; gp=secrets.token_urlsafe(18)

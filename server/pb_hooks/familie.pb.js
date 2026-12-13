@@ -186,3 +186,39 @@ cronAdd("familienzeit_aufraeumen", "17 3 * * *", () => {
   loeschen("invites", `expires < '${lib.zeit(-7 * tag)}'`)
   loeschen("tombstones", `created < '${lib.zeit(-90 * tag)}'`)
 })
+
+// ---------- Mitglieder und ihre Personen im Kalender ----------
+// Familie gegründet oder beigetreten: eigene Person anlegen. Verlassen oder entfernt: Person bleibt
+// (alte Termine behalten ihre Farbe), ist aber nicht mehr mit dem Konto verknüpft.
+// Name geändert: Personenname zieht mit, solange er nicht von Hand anders gesetzt wurde.
+onRecordAfterUpdateSuccess((e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const u = e.record
+  const alt = u.original()
+  const famAlt = alt.getString("family")
+  const famNeu = u.getString("family")
+  try {
+    if (famAlt && famAlt !== famNeu) {
+      const meine = e.app.findRecordsByFilter("persons", "family = {:f} && user = {:u}", "", 0, 0, { f: famAlt, u: u.id })
+      for (const p of meine) {
+        p.set("user", "")
+        e.app.save(p)
+      }
+    }
+    if (famNeu && famAlt !== famNeu) lib.personFuerMitglied(e.app, u)
+    const nameAlt = alt.getString("name")
+    const nameNeu = u.getString("name")
+    if (famNeu && famAlt === famNeu && nameNeu && nameAlt !== nameNeu) {
+      const meine = e.app.findRecordsByFilter("persons", "family = {:f} && user = {:u}", "", 0, 0, { f: famNeu, u: u.id })
+      for (const p of meine) {
+        if (p.getString("name") === (nameAlt || "Ich").slice(0, 40)) {
+          p.set("name", nameNeu.slice(0, 40))
+          e.app.save(p)
+        }
+      }
+    }
+  } catch (err) {
+    console.log("Person zum Mitglied:", err)
+  }
+  e.next()
+}, "users")
