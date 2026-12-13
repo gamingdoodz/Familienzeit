@@ -1,10 +1,12 @@
 package de.gamingdoodz.familienzeit.ui.theme
 
 import android.os.Build
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 
 /** Farben vom Hintergrundbild gibt es erst ab Android 12. */
@@ -29,6 +31,8 @@ fun FamilienZeitTheme(
         colorScheme = farben,
         typography = FamilienSchrift,
         shapes = FamilienFormen,
-        content = content,
-    )
+    ) {
+        // Text ohne eigene Farbe soll auch außerhalb von Flächen (z. B. Willkommen) lesbar sein, gerade im Dunkeln.
+        CompositionLocalProvider(LocalContentColor provides farben.onSurface, content = content)
+    }
 }

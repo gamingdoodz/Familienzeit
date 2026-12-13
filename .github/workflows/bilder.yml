@@ -1,0 +1,59 @@
+name: Bilder
+
+# Erzeugt Bilder (Screenshots) aller Ansichten in Hell und Dunkel, ohne Handy.
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "gradle/**", "*.kts", ".github/workflows/bilder.yml"]
+  pull_request:
+    paths: ["app/**", "gradle/**", "*.kts", ".github/workflows/bilder.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bilder-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bilder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21  # Robolectric braucht für Android 15+ Java 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Bilder erzeugen
+        run: ./gradlew --no-daemon testDebugUnitTest --tests "de.gamingdoodz.familienzeit.AppBilder"
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: Bilder-${{ github.run_number }}
+          path: |
+            app/build/bilder/
+            app/build/reports/tests/
+
+      # Bilder in den Zweig "bilder" legen, damit man sie auf GitHub direkt ansehen kann.
+      # Der Zweig hat immer nur einen Stand (wird überschrieben).
+      - name: Bilder in Zweig bilder ablegen
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+        run: |
+          ZIEL="bilder"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then ZIEL="bilder-pr-${{ github.event.number }}"; fi
+          mkdir -p /tmp/bilder && cp app/build/bilder/*.png /tmp/bilder/ || true
+          cd /tmp/bilder
+          git init -q -b "$ZIEL"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          printf '# Bilder der App\n\nAutomatisch erzeugt von %s.\n\n' "${{ github.sha }}" > README.md
+          for f in *.png; do printf '![%s](%s)\n' "$f" "$f" >> README.md; done
+          git add -A && git commit -qm "Bilder von ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$ZIEL"
