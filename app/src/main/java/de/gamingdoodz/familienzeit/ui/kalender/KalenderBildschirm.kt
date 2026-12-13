@@ -63,6 +63,7 @@ import androidx.compose.material3.SnackbarResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
@@ -87,14 +88,16 @@ fun KalenderBildschirm(
 ) {
     // Start ist immer die Woche.
     var ansicht by rememberSaveable { mutableStateOf(Ansicht.WOCHE) }
-    val heute = remember { LocalDate.now() }
-    // Uhrzeit für die Jetzt-Linie und vergangene Termine, jede halbe Minute neu.
-    val jetzt by produceState(LocalTime.now().withSecond(0).withNano(0)) {
+    // Datum und Uhrzeit (Jetzt-Linie, Vergangenes), jede halbe Minute neu. Bleibt die App über Mitternacht offen,
+    // springt „Heute“ mit (sonst zeigte sie am nächsten Morgen noch den Vortag als heute).
+    val uhr by produceState(LocalDateTime.now().withSecond(0).withNano(0)) {
         while (true) {
             delay(30_000)
-            value = LocalTime.now().withSecond(0).withNano(0)
+            value = LocalDateTime.now().withSecond(0).withNano(0)
         }
     }
+    val heute = uhr.toLocalDate()
+    val jetzt = uhr.toLocalTime()
     val daten = kalender.daten
     var zieht by remember { mutableStateOf(false) }
     var offenerTermin by remember { mutableStateOf<Termin?>(null) }

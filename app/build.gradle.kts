@@ -24,6 +24,7 @@ android {
         targetSdk = 36
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SERVER", "\"$serverAdresse\"")
         // Klartext (http) nur, wenn ausdrücklich ein lokaler Test-Server gewählt ist
         manifestPlaceholders["klartext"] = serverAdresse.startsWith("http://").toString()
@@ -41,6 +42,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Debug-Apps dürfen auch einen lokalen Test-Server ohne https erreichen (Tests, Emulator)
+            manifestPlaceholders["klartext"] = "true"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -110,4 +115,10 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
+
+    // Rundgang auf dem Emulator (Workflow „Emulator“)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }

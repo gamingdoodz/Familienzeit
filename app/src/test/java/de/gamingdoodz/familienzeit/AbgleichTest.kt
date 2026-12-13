@@ -54,6 +54,14 @@ class AbgleichTest {
         val app = ApplicationProvider.getApplicationContext<Application>()
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         Zustandsmelder.starten(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        // Server erreichbar? Sonst gleich mit der echten Ursache abbrechen
+        try {
+            val v = java.net.URL(Server.ADRESSE + "/api/health").openConnection() as java.net.HttpURLConnection
+            assertEquals(200, v.responseCode)
+            v.disconnect()
+        } catch (e: Exception) {
+            throw AssertionError("Test-Server nicht erreichbar: $e", e)
+        }
     }
 
     @After fun aufraeumen() {
