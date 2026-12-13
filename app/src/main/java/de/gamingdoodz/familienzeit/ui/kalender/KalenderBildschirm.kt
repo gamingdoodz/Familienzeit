@@ -2,7 +2,10 @@ package de.gamingdoodz.familienzeit.ui.kalender
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkVertically
+import de.gamingdoodz.familienzeit.daten.Countdown
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -36,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
@@ -92,6 +96,9 @@ fun KalenderBildschirm(
     onEinstellungen: () -> Unit,
     onMeldung: (Meldung) -> Unit = {},
     onSuche: () -> Unit = {},
+    onKinder: () -> Unit = {},
+    countdown: Boolean = true,
+    geburtstagCountdown: Boolean = true,
 ) {
     // Start ist immer die Woche.
     var ansicht by rememberSaveable { mutableStateOf(Ansicht.WOCHE) }
@@ -209,16 +216,23 @@ fun KalenderBildschirm(
                         enter = fadeIn(Bewegung.weich()) + scaleIn(Bewegung.weich()),
                         exit = fadeOut(Bewegung.weich()) + scaleOut(Bewegung.weich()),
                     ) {
+                        // Auf schmalen Handys reicht das Symbol, damit der Titel Platz hat
+                        val schmal = LocalConfiguration.current.screenWidthDp < 380
                         FilledTonalButton(
                             onClick = { scope.launch { seiten?.animateScrollToPage(Zeitraum.START) } },
-                            modifier = Modifier.padding(end = 4.dp),
+                            modifier = Modifier.padding(end = 4.dp).then(
+                                if (schmal) Modifier.semantics { contentDescription = "Heute" } else Modifier,
+                            ),
                         ) {
                             Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Text("Heute", modifier = Modifier.padding(start = 8.dp))
+                            if (!schmal) Text("Heute", modifier = Modifier.padding(start = 8.dp))
                         }
                     }
                     IconButton(onClick = onSuche) {
                         Icon(Symbole.Lupe, contentDescription = "Suchen")
+                    }
+                    IconButton(onClick = onKinder) {
+                        Icon(Symbole.Kinder, contentDescription = "Kinderansicht")
                     }
                     IconButton(onClick = onFamilie) {
                         Icon(Symbole.Familie, contentDescription = "Familie")
@@ -279,6 +293,17 @@ fun KalenderBildschirm(
     ) { innen ->
         Column(Modifier.padding(innen)) {
             AbgleichLeiste(kalender, onFamilie)
+            // Countdowns (Urlaub, Geburtstage …) oben in Woche und Liste
+            val vorfreude = remember(daten, heute, geburtstagCountdown) {
+                Countdown.kommende(daten, heute, geburtstage = geburtstagCountdown).take(10)
+            }
+            AnimatedVisibility(
+                visible = countdown && vorfreude.isNotEmpty() && (ansicht == Ansicht.WOCHE || ansicht == Ansicht.LISTE),
+                enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),
+                exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
+            ) {
+                VorfreudeLeiste(vorfreude, daten, onTermin = zeigeTermin)
+            }
             // Nach unten ziehen: sofort abgleichen
             PullToRefreshBox(
                 isRefreshing = zieht,

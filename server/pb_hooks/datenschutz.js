@@ -66,6 +66,10 @@ a{color:var(--prim)}
 <h2>Schulferien und Feiertage</h2>
 <p>Feiertage berechnet die App selbst. Die Schulferien liefert unser Server (Daten von OpenHolidays, Lizenz ODbL). Dabei wird nichts über dich übertragen.</p>
 
+<h2>Google Kalender und Abo-Link</h2>
+<p>Nur wenn du es in den Einstellungen einschaltest: Die App trägt eure Termine in einen Kalender auf deinem Handy ein, den du auswählst, meist einen Google Kalender. Dafür fragt Android nach der Erlaubnis für deine Kalender. Android gleicht diesen Kalender dann mit deinem Google-Konto ab, dafür gilt die Datenschutzerklärung von Google. Unser Server ist daran nicht beteiligt. Ausschalten nimmt die Einträge wieder heraus.</p>
+<p>Einen <b>Abo-Link</b> erstellst du nur auf Knopfdruck. Er enthält ein langes, zufälliges Geheimnis. Jede Kalender-App, der du den Link gibst, kann damit die Termine der ganzen Familie oder einer Person lesen (Titel, Zeit, Ort, Notiz, beteiligte Personen, Geburtstage). Du kannst den Link jederzeit abschalten oder einen neuen machen, dann gilt der alte nicht mehr. Verlässt du die Familie, wird er gelöscht. Gespeichert wird nur, wann der Link zuletzt abgerufen wurde, keine IP-Adressen.</p>
+
 <h2>Andere Apps</h2>
 <p>Tippst du auf einen Ort, öffnet sich Google Maps. Teilst du einen Termin oder eine Einladung, zum Beispiel per WhatsApp, geht der Text an die App, die du auswählst. Für diese Apps gelten deren Datenschutzerklärungen. FamilienZeit selbst enthält keine Werbung, keine Analyse- oder Tracking-Werkzeuge und keine Bausteine von Drittanbietern.</p>
 

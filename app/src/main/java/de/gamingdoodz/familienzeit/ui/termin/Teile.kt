@@ -63,7 +63,9 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.daten.Countdown
 import de.gamingdoodz.familienzeit.daten.Entwurf
+import androidx.compose.foundation.selection.toggleable
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Ueberschneidung
@@ -504,6 +506,59 @@ fun ErinnerungsWahl(t: Termin, onAendern: (List<Int>) -> Unit) {
                 },
                 shape = MaterialTheme.shapes.extraLarge,
             )
+        }
+    }
+}
+
+// ---------------- Countdown ----------------
+
+private val vorfreudeWoerter = listOf(
+    "urlaub", "ferien", "geburtstag", "reise", "party", "feier", "fest", "weihnacht", "ausflug", "zoo", "zirkus",
+    "kino", "konzert", "hochzeit", "freizeitpark", "camping", "zelten", "oma", "opa", "besuch", "einschulung", "silvester",
+)
+
+/** Schalter "Tage bis dahin zählen" mit Vorschau. Bei Urlaub, Geburtstag und Co. ein kleiner Tipp. */
+@Composable
+fun CountdownWahl(t: Termin, heute: LocalDate, onAendern: (Boolean) -> Unit) {
+    val passt = remember(t.titel) { t.titel.lowercase().let { titel -> vorfreudeWoerter.any { it in titel } } }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(value = t.countdown, role = Role.Switch, onValueChange = onAendern),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Tage bis dahin zählen", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Oben im Kalender und für Kinder als „wie oft noch schlafen“",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(checked = t.countdown, onCheckedChange = null)
+        }
+        val tage = Countdown.schlafen(heute, t.beginn)
+        AnimatedVisibility(
+            visible = t.countdown || (passt && t.beginn.isAfter(heute)),
+            enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),
+            exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
+        ) {
+            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.tertiaryContainer) {
+                Text(
+                    when {
+                        !t.countdown -> "Tipp: Darauf freut ihr euch sicher. Mit Countdown seht ihr, wie lange es noch dauert."
+                        tage == 0 -> "Es ist schon heute!"
+                        tage == 1 -> "Nur noch 1 × schlafen"
+                        else -> "Noch $tage Tage, also $tage × schlafen"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
         }
     }
 }

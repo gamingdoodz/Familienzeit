@@ -66,12 +66,13 @@ class Benachrichtigungen(
                     k.daten, k.geladen, k.zuletzt, konto.nutzerId, konto.familieId,
                     einstellungen.erinnerungen, einstellungen.nurMeine, einstellungen.aenderungen,
                     einstellungen.morgen, einstellungen.morgenZeit,
+                    (context.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit)?.spiegel?.an == true,
                 )
             }.collect { s ->
                 if (!s.geladen) return@collect
                 runCatching { aenderungenPruefen() }
                 runCatching { planen() }
-                runCatching { NachsehenArbeit.einrichten(context, s.familie != null && (s.erinnerungen || s.aenderungen || s.morgen)) }
+                runCatching { NachsehenArbeit.einrichten(context, s.familie != null && (s.erinnerungen || s.aenderungen || s.morgen || s.spiegel)) }
             }
         }
     }
@@ -79,6 +80,8 @@ class Benachrichtigungen(
     private data class Stand(
         val daten: Kalenderdaten, val geladen: Boolean, val zuletzt: Instant?, val nutzer: String?, val familie: String?,
         val erinnerungen: Boolean, val nurMeine: Boolean, val aenderungen: Boolean, val morgen: Boolean, val morgenZeit: Int,
+        /** Spiegelung in den Google Kalender: braucht das Nachsehen im Hintergrund auch. */
+        val spiegel: Boolean = false,
     )
 
     /** Darf die App überhaupt Benachrichtigungen zeigen? */

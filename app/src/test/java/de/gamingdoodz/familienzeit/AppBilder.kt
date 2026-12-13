@@ -36,6 +36,8 @@ import de.gamingdoodz.familienzeit.daten.Beispieldaten
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Wiederholung
 import de.gamingdoodz.familienzeit.ui.papierkorb.PapierkorbInhalt
+import de.gamingdoodz.familienzeit.ui.kinder.KinderInhalt
+import java.time.LocalTime
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -277,18 +279,53 @@ class AppBilder {
             }
         }
         warten(1500)
-        foto("15_suche_leer_${modus(dunkel)}")
+        foto("16_suche_leer_${modus(dunkel)}")
         if (!dunkel) pruefeBedienbar("Suche leer")
         frage = Suchfrage("oma")
         warten(1500)
-        foto("15_suche_${modus(dunkel)}")
+        foto("16_suche_${modus(dunkel)}")
         if (!dunkel) pruefeBedienbar("Suche")
         frage = Suchfrage("turn", setOf("lena"))
         warten(1500)
-        foto("15_suche_person_${modus(dunkel)}")
+        foto("16_suche_person_${modus(dunkel)}")
         frage = Suchfrage("xylophon")
         warten(1500)
-        foto("15_suche_nichts_${modus(dunkel)}")
+        foto("16_suche_nichts_${modus(dunkel)}")
+    }
+
+    @Test fun kinderHell() = kinder(dunkel = false)
+
+    @Test fun kinderDunkel() = kinder(dunkel = true)
+
+    /** Kinderansicht der Beispielfamilie um 10 Uhr (Kinderarzt läuft gerade), erst für alle, dann für Lena. */
+    private fun kinder(dunkel: Boolean) {
+        val bsp = Beispieldaten.erzeugen(LocalDate.now())
+        val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
+        val daten = bsp.mit(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
+        var person by mutableStateOf("")
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                KinderInhalt(
+                    daten = daten,
+                    heute = LocalDate.now(),
+                    jetzt = LocalTime.of(10, 0),
+                    personId = person,
+                    onPerson = { person = it },
+                    geburtstage = true,
+                    onZurueck = {},
+                )
+            }
+        }
+        warten(1500)
+        foto("15_kinder_${modus(dunkel)}")
+        if (!dunkel) pruefeBedienbar("Kinderansicht")
+        compose.onAllNodes(hasContentDescription("Für Lena") and hasClickAction()).onFirst().tippen()
+        warten(1500)
+        foto("15_kinder_lena_${modus(dunkel)}")
+        if (!dunkel) {
+            // Wie oft noch schlafen wird als Satz vorgelesen
+            compose.onAllNodes(hasContentDescription("Mal schlafen", substring = true)).onFirst().assertExists()
+        }
     }
 
     @Test fun personHell() = person(dunkel = false)
