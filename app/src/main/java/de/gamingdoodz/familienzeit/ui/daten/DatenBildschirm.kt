@@ -151,6 +151,7 @@ fun DatenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
                 if (v.zurueck > 0) add(if (v.zurueck == 1) "1 Termin kommt zurück" else "${v.zurueck} Termine kommen zurück")
                 if (v.geaendert > 0) add(if (v.geaendert == 1) "1 geänderter Termin bekommt den alten Stand" else "${v.geaendert} geänderte Termine bekommen den alten Stand")
                 if (v.personen > 0) add(if (v.personen == 1) "1 Person kommt zurück" else "${v.personen} Personen kommen zurück")
+                if (v.vorlagen > 0) add(if (v.vorlagen == 1) "1 Vorlage kommt zurück" else "${v.vorlagen} Vorlagen kommen zurück")
             }.joinToString(".\n", postfix = ".") + "\n\nWas seitdem neu dazukam, bleibt. Der jetzige Stand wird vorher gesichert."
         }
         AlertDialog(

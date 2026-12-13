@@ -41,11 +41,12 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
         val familienName: String,
         val personen: List<Person>,
         val termine: List<Termin>,
+        val vorlagen: List<Vorlage> = emptyList(),
     )
 
     /** Was Wiederherstellen tun würde. */
-    data class Vorschau(val zurueck: Int, val geaendert: Int, val personen: Int) {
-        val nichts: Boolean get() = zurueck + geaendert + personen == 0
+    data class Vorschau(val zurueck: Int, val geaendert: Int, val personen: Int, val vorlagen: Int = 0) {
+        val nichts: Boolean get() = zurueck + geaendert + personen + vorlagen == 0
     }
 
     /** Liste der Sicherungen (neueste zuerst), für die Anzeige. */
@@ -103,6 +104,7 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
             .put("familienName", konto.familienName)
             .put("personen", JSONArray(d.personen.map { Umwandlung.felder(it).put("id", it.id) }))
             .put("termine", JSONArray((d.termine + d.papierkorb).map { Umwandlung.felder(it).put("id", it.id) }))
+            .put("vorlagen", JSONArray(d.vorlagen.filter { !it.vorschlag }.map { Umwandlung.felder(it).put("id", it.id) }))
         return j.toString()
     }
 
@@ -118,6 +120,7 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
             familienName = j.optString("familienName"),
             personen = objekte(j.optJSONArray("personen")).map(Umwandlung::person),
             termine = objekte(j.optJSONArray("termine")).mapNotNull { runCatching { Umwandlung.termin(it) }.getOrNull() },
+            vorlagen = objekte(j.optJSONArray("vorlagen")).mapNotNull { runCatching { Umwandlung.vorlage(it) }.getOrNull() },
         )
     }.getOrNull()
 
@@ -138,10 +141,10 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
                     else -> geaendert++
                 }
             }
-            Vorschau(zurueck, geaendert, i.personen.count { d.person(it.id) == null })
+            Vorschau(zurueck, geaendert, i.personen.count { d.person(it.id) == null }, fehlendeVorlagen(i).size)
         } else {
             val (personen, termine) = fremdeUebernehmen(i)
-            Vorschau(termine.size, 0, personen.count { p -> d.personen.none { it.id == p.id } })
+            Vorschau(termine.size, 0, personen.count { p -> d.personen.none { it.id == p.id } }, fehlendeVorlagen(i).size)
         }
     }
 
@@ -162,6 +165,10 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
         } else {
             val (personen, termine) = fremdeUebernehmen(i)
             kalender.mehrereSpeichern(personen.filter { p -> d.personen.none { it.id == p.id } }, termine)
+        }
+        // Fehlende Vorlagen (wenige, darum einzeln). In einer anderen Familie als neue, ohne Personen.
+        for (vl in fehlendeVorlagen(i)) {
+            runCatching { kalender.vorlageSpeichern(if (gleicheFamilie(i)) vl else vl.copy(id = "", personen = emptyList(), bringt = null, holtAb = null)) }
         }
         return v
     }
@@ -194,6 +201,16 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
             )
         }
         return personen to termine
+    }
+
+    /** Vorlagen aus der Sicherung, die es jetzt nicht mehr gibt (gleiche id bzw. gleicher Titel). */
+    private fun fehlendeVorlagen(i: Inhalt): List<Vorlage> {
+        val jetzt = kalender.daten.vorlagen.filter { !it.vorschlag }
+        return if (gleicheFamilie(i)) {
+            i.vorlagen.filter { b -> jetzt.none { it.id == b.id } }
+        } else {
+            i.vorlagen.filter { b -> jetzt.none { it.titel.trim().equals(b.titel.trim(), ignoreCase = true) } }
+        }
     }
 
     private fun gleich(a: Termin, b: Termin) = Umwandlung.felder(a).toString() == Umwandlung.felder(b).toString()
