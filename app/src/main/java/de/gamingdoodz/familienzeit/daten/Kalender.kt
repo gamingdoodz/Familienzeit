@@ -44,6 +44,7 @@ enum class AbgleichZustand {
 class Kalender(private val context: Context, private val konto: Konto, private val scope: CoroutineScope) {
     private val db = Datenbank(context)
     private val abgleich = Abgleich(konto, db)
+    private val fotos = Fotos(context, konto, db)
     private val speicher = context.getSharedPreferences("kalender", Context.MODE_PRIVATE)
     private val sperre = Mutex()
 
@@ -109,13 +110,26 @@ class Kalender(private val context: Context, private val konto: Konto, private v
 
     suspend fun endgueltigLoeschen(id: String) = schreiben { db.lokalLoeschen(Abgleich.TERMINE, id) }
 
-    suspend fun personSpeichern(p: Person): Person = schreiben {
+    /**
+     * Person anlegen oder ändern (leere id = neu). [neuesFoto] ist ein fertiges JPEG,
+     * [fotoEntfernen] nimmt das Foto weg (dann zeigt die Person wieder ihr Symbol).
+     */
+    suspend fun personSpeichern(p: Person, neuesFoto: ByteArray? = null, fotoEntfernen: Boolean = false): Person = schreiben {
         val neu = if (p.id.isBlank()) p.copy(id = neueId()) else p
-        speichern(Abgleich.PERSONEN, neu.id, Umwandlung.felder(neu))
+        val felder = Umwandlung.felder(neu)
+        if (fotoEntfernen && neuesFoto == null) felder.put("photo", "")
+        speichern(Abgleich.PERSONEN, neu.id, felder)
+        when {
+            neuesFoto != null -> fotos.setzen(neu.id, neuesFoto)
+            fotoEntfernen -> fotos.entfernen(neu.id)
+        }
         neu
     }
 
-    suspend fun personLoeschen(id: String) = schreiben { db.lokalLoeschen(Abgleich.PERSONEN, id) }
+    suspend fun personLoeschen(id: String) = schreiben {
+        db.lokalLoeschen(Abgleich.PERSONEN, id)
+        fotos.entfernen(id)
+    }
 
     /** Nur geänderte Felder vormerken, damit gleichzeitige Änderungen an anderen Feldern erhalten bleiben. */
     private fun speichern(coll: String, id: String, felder: JSONObject) {
@@ -193,6 +207,7 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         zustand = AbgleichZustand.LAEUFT
         try {
             val abgelehnt = abgleich.senden(fam)
+            fotos.senden()
             if (abgelehnt > 0) {
                 hinweis = if (abgelehnt == 1) "Eine Änderung hat der Server nicht angenommen." else "$abgelehnt Änderungen hat der Server nicht angenommen."
             }
@@ -200,6 +215,7 @@ class Kalender(private val context: Context, private val konto: Konto, private v
             if (!nurSenden && (lage != Lage.PAUSE || vonHand || zuletzt == null)) {
                 val e = abgleich.holen(fam)
                 lage = e.lage
+                if (!e.familieGeaendert) fotos.holen(withContext(Dispatchers.IO) { db.alle(Abgleich.PERSONEN) })
                 letzterAbruf = System.currentTimeMillis()
             }
             zuletzt = Instant.now()
@@ -225,7 +241,10 @@ class Kalender(private val context: Context, private val konto: Konto, private v
                 withContext(Dispatchers.IO) {
                     // Neue Familie gegründet oder beigetreten: was vorher ohne Familie angelegt wurde, darf mit.
                     // Familie verlassen, entfernt oder gewechselt: alles der alten Familie vom Handy löschen.
-                    if (vorher != null) db.leeren()
+                    if (vorher != null) {
+                        db.leeren()
+                        fotos.leeren()
+                    }
                     speicher.edit().putString(DATEN_FAMILIE, fam).apply()
                 }
                 letzterAbruf = 0
@@ -240,9 +259,12 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     private suspend fun neuLaden() {
         val (personen, termine, anzahl, leer) = withContext(Dispatchers.IO) {
             Viererpack(
-                db.alle(Abgleich.PERSONEN).map(Umwandlung::person).sortedWith(compareBy({ it.sortierung }, { it.name.lowercase() })),
+                db.alle(Abgleich.PERSONEN).map(Umwandlung::person).map { p ->
+                    val f = fotos.datei(p.id)
+                    if (f == null) p else p.copy(foto = f, fotoStand = f.lastModified() * 31 + f.length())
+                }.sortedWith(compareBy({ it.sortierung }, { it.name.lowercase() })),
                 db.alle(Abgleich.TERMINE).mapNotNull { runCatching { Umwandlung.termin(it) }.getOrNull() },
-                db.wartend(),
+                db.wartend() + fotos.wartend,
                 db.istLeer(),
             )
         }

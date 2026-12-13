@@ -36,6 +36,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
@@ -44,6 +46,7 @@ import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import java.time.format.DateTimeFormatter
 
 private val datumLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Zeitraum.DEUTSCH)
+private val datumGeburt = DateTimeFormatter.ofPattern("d. MMMM yyyy", Zeitraum.DEUTSCH)
 private val datumKurz = DateTimeFormatter.ofPattern("EE d. MMM", Zeitraum.DEUTSCH)
 
 /**
@@ -69,13 +72,15 @@ fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit
             Row(Modifier.height(IntrinsicSize.Min)) {
                 FarbStreifen(farben, Modifier.fillMaxHeight(), breite = 8.dp)
                 Spacer(Modifier.width(16.dp))
-                Text(termin.titel, style = MaterialTheme.typography.headlineSmall)
+                Text(termin.titel, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             }
             val wann = when {
                 termin.mehrtaegig -> "${datumKurz.format(termin.beginn)} bis ${datumKurz.format(termin.ende)}"
                 else -> datumLang.format(termin.beginn)
             }
             val uhr = when {
+                termin.geburtstagVon != null -> personen.firstOrNull()?.geburtstag
+                    ?.let { "Geboren am ${datumGeburt.format(it)}" } ?: "Geburtstag"
                 termin.ganztaegig -> "Ganztägig"
                 termin.bis != null -> "${uhrzeit.format(termin.von)} bis ${uhrzeit.format(termin.bis)} Uhr"
                 else -> "${uhrzeit.format(termin.von)} Uhr"
@@ -109,7 +114,7 @@ fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit
                     }
                 }
             }
-            if (onBearbeiten != null) {
+            if (onBearbeiten != null && termin.geburtstagVon == null) {
                 AnimatedContent(targetState = serieFragen, label = "Bearbeiten") { fragen ->
                     if (!fragen) {
                         FilledTonalButton(

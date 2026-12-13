@@ -58,7 +58,20 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.drawBehind
+import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.ui.kalender.PersonBild
+import de.gamingdoodz.familienzeit.ui.kalender.PersonenStapel
+import de.gamingdoodz.familienzeit.ui.kalender.farbeVon
+import de.gamingdoodz.familienzeit.ui.personen.geburtstagText
+import java.time.LocalDate
 import de.gamingdoodz.familienzeit.konto.Mitglied
 import de.gamingdoodz.familienzeit.konto.Rolle
 import de.gamingdoodz.familienzeit.ui.konto.Bestaetigen
@@ -79,9 +92,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun FamilieBildschirm(
     konto: Konto,
+    kalender: Kalender,
     onZurueck: () -> Unit,
     onWillkommen: (Schritt) -> Unit,
     onEinladen: () -> Unit,
+    onPerson: (String) -> Unit,
 ) {
     val laden = rememberAktion()
     val snackbar = remember { SnackbarHostState() }
@@ -123,9 +138,12 @@ fun FamilieBildschirm(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
+                    val personen = kalender.daten.personen
+                    val ohnePerson = konto.mitglieder.filter { m -> personen.none { it.nutzer == m.id } }
                     item {
                         FamilienKopf(
                             name = konto.familienName,
+                            personen = personen,
                             mitglieder = konto.mitglieder,
                             darfBearbeiten = konto.istErsteller,
                             onBearbeiten = { umbenennen = true },
@@ -146,8 +164,21 @@ fun FamilieBildschirm(
                             EinladenKarte(onClick = onEinladen)
                         }
                     }
-                    item { Abschnitt("Mitglieder") }
-                    items(konto.mitglieder, key = { it.id }) { m ->
+                    item { Abschnitt("Personen im Kalender") }
+                    items(personen, key = { "p" + it.id }) { p ->
+                        PersonZeile(
+                            person = p,
+                            mitglied = p.nutzer?.let { id -> konto.mitglieder.firstOrNull { it.id == id } },
+                            istIch = p.nutzer != null && p.nutzer == konto.nutzerId,
+                            onClick = { onPerson(p.id) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                    if (konto.darfSchreiben) {
+                        item(key = "neu") { PersonHinzufuegen(onClick = { onPerson("") }, modifier = Modifier.animateItem()) }
+                    }
+                    if (ohnePerson.isNotEmpty()) item { Abschnitt("Mitglieder") }
+                    items(ohnePerson, key = { it.id }) { m ->
                         MitgliedZeile(
                             mitglied = m,
                             istIch = m.id == konto.nutzerId,
@@ -230,7 +261,13 @@ fun FamilieBildschirm(
 // ---------------- Kopf mit Familienname ----------------
 
 @Composable
-private fun FamilienKopf(name: String, mitglieder: List<Mitglied>, darfBearbeiten: Boolean, onBearbeiten: () -> Unit) {
+private fun FamilienKopf(
+    name: String,
+    personen: List<Person>,
+    mitglieder: List<Mitglied>,
+    darfBearbeiten: Boolean,
+    onBearbeiten: () -> Unit,
+) {
     val farben = MaterialTheme.colorScheme
     Box(
         Modifier
@@ -244,7 +281,11 @@ private fun FamilienKopf(name: String, mitglieder: List<Mitglied>, darfBearbeite
             .padding(24.dp),
     ) {
         Column(Modifier.animateContentSize()) {
-            BilderStapel(mitglieder, groesse = 52.dp)
+            if (personen.isNotEmpty()) {
+                PersonenStapel(personen, groesse = 56.dp, max = 6, rand = farben.surfaceContainerHigh)
+            } else {
+                BilderStapel(mitglieder, groesse = 52.dp)
+            }
             Spacer(Modifier.height(20.dp))
             Text(
                 name.ifBlank { "Deine Familie" },
@@ -255,7 +296,11 @@ private fun FamilienKopf(name: String, mitglieder: List<Mitglied>, darfBearbeite
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                if (mitglieder.size == 1) "1 Mitglied" else "${mitglieder.size} Mitglieder",
+                buildString {
+                    append(if (mitglieder.size == 1) "1 Mitglied" else "${mitglieder.size} Mitglieder")
+                    val ohneHandy = personen.count { it.nutzer == null }
+                    if (ohneHandy > 0) append(" · $ohneHandy ohne Handy")
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = farben.onPrimaryContainer.copy(alpha = 0.75f),
             )
@@ -353,6 +398,96 @@ private fun MitgliedZeile(
     }
 }
 
+@Composable
+private fun PersonZeile(
+    person: Person,
+    mitglied: Mitglied?,
+    istIch: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val farbe = farbeVon(person)
+    val heute = LocalDate.now()
+    val geburtstag = geburtstagText(person, heute, kurz = true)
+    val feiern = person.naechsterGeburtstag(heute) == heute
+    Surface(
+        onClick = onClick,
+        color = if (feiern) farbe.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceContainerLow) else MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Farbstreifen links: die Farbe der Person auf einen Blick
+            Box(Modifier.size(width = 5.dp, height = 44.dp).background(farbe, CircleShape))
+            Spacer(Modifier.size(12.dp))
+            PersonBild(person, 56.dp, rand = MaterialTheme.colorScheme.surfaceContainerLow)
+            Spacer(Modifier.size(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    person.name + if (istIch) " (du)" else "",
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    listOfNotNull(
+                        if (person.nutzer == null) "Ohne Handy" else null,
+                        geburtstag,
+                    ).joinToString(" · ").ifBlank { mitglied?.rolle?.erklaerung ?: "Mitglied" },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (feiern) farbe else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                )
+            }
+            Spacer(Modifier.size(8.dp))
+            if (mitglied != null) {
+                RollenSchild(mitglied.rolle)
+            } else {
+                Icon(KontoSymbole.Weiter, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Gestrichelte Karte: neue Person ohne Handy, z. B. ein kleines Kind. */
+@Composable
+private fun PersonHinzufuegen(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val linie = MaterialTheme.colorScheme.outline
+    Surface(
+        onClick = onClick,
+        color = Color.Transparent,
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind {
+                drawRoundRect(
+                    color = linie,
+                    cornerRadius = CornerRadius(24.dp.toPx()),
+                    style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f))),
+                )
+            },
+    ) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(52.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Symbole.Plus, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer) }
+            Spacer(Modifier.size(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Person ohne Handy hinzufügen", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Zum Beispiel kleine Kinder oder Oma",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
 // ---------------- Ohne Familie ----------------
 
 @Composable
@@ -388,7 +523,7 @@ private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MitgliedBlatt(konto: Konto, mitglied: Mitglied, onSchliessen: () -> Unit, onEntfernt: () -> Unit) {
+internal fun MitgliedBlatt(konto: Konto, mitglied: Mitglied, onSchliessen: () -> Unit, onEntfernt: () -> Unit) {
     val rolleAktion = rememberAktion()
     var entfernen by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onSchliessen, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {

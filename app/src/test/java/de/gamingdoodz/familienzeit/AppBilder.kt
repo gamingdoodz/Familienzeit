@@ -5,27 +5,34 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isSelectable
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
+import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.Assert.assertTrue
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -43,6 +50,8 @@ class AppBilder {
 
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @After fun schriftZuruecksetzen() = RuntimeEnvironment.setFontScale(1f)
 
     @Test fun hell() = kalender(dunkel = false)
 
@@ -64,6 +73,64 @@ class AppBilder {
 
     @Test fun einstellungenDunkel() = einstellungen(dunkel = true)
 
+    /** Systemschrift auf 200 %: nichts darf abgeschnitten oder überdeckt sein. */
+    @Test fun grosseSchrift() {
+        RuntimeEnvironment.setFontScale(2f)
+        starten(dunkel = false)
+        foto("9_grosse_schrift_woche")
+        reiter("Tag").tippen(); warten()
+        foto("9_grosse_schrift_tag")
+        reiter("Monat").tippen(); warten()
+        foto("9_grosse_schrift_monat")
+    }
+
+    /** Alles Antippbare hat einen Namen für den Bildschirmleser und ist mindestens 48 dp groß. */
+    @Test fun bedienbar() {
+        starten(dunkel = false)
+        listOf("Woche", "Tag", "Monat", "Liste").forEach { ansicht ->
+            reiter(ansicht).tippen(); warten()
+            val mindestens = with(compose.density) { 48.dp.toPx() } - 1f
+            // Nur was gerade auf dem Bildschirm ist (Nachbarseiten im Blätterer haben keine Fläche).
+            compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
+                .filter { it.boundsInRoot.width > 0f && it.boundsInRoot.height > 0f }
+                .forEach { knoten ->
+                val name = (knoten.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+                    knoten.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ")
+                val flaeche = knoten.touchBoundsInRoot
+                assertTrue("$ansicht: Knopf ohne Namen bei ${knoten.boundsInRoot}: ${knoten.config}", name.isNotBlank())
+                // Am Rand angeschnittene Elemente: die volle Größe zählt.
+                val breite = maxOf(flaeche.width, knoten.size.width.toFloat())
+                val hoehe = maxOf(flaeche.height, knoten.size.height.toFloat())
+                assertTrue(
+                    "$ansicht: „$name“ ist zu klein ($breite x $hoehe px)",
+                    breite >= mindestens && hoehe >= mindestens,
+                )
+            }
+        }
+        // Termine werden als ganzer Satz vorgelesen.
+        compose.onAllNodes(hasContentDescription("Oma kommt", substring = true) and hasClickAction()).onFirst()
+            .assertExists()
+    }
+
+    @Test fun personHell() = person(dunkel = false)
+
+    @Test fun personDunkel() = person(dunkel = true)
+
+    private fun person(dunkel: Boolean) {
+        val konto = Konto(compose.activity)
+        konto.willkommenFertig()
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        // Beispielfamilie laden lassen, dann Lena bearbeiten
+        repeat(50) { if (kalender.daten.person("lena") == null) warten(100) }
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                PersonBildschirm(kalender, konto, "lena", onZurueck = {})
+            }
+        }
+        warten(1500)
+        foto("8_person_${modus(dunkel)}")
+    }
+
     private fun kalender(dunkel: Boolean) {
         val modus = modus(dunkel)
         starten(dunkel)
@@ -79,17 +146,17 @@ class AppBilder {
         foto("4_liste_$modus")
 
         // Termin-Details liegen in einem eigenen Fenster, deshalb zuletzt.
-        compose.onAllNodes(hasText("Oma kommt", substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
+        compose.onAllNodes(hasContentDescription("Oma kommt", substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
         foto("5_termin_$modus")
     }
 
     private fun neuerTermin(dunkel: Boolean) {
         starten(dunkel)
-        compose.onNodeWithTag("neuer_termin").tippen(); warten()
+        compose.onNodeWithContentDescription("Neuer Termin").tippen(); warten()
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Schwimmkurs")
         compose.onAllNodes(hasText("Lena") and hasClickAction()).onFirst().tippen()
         compose.onAllNodes(hasText("Wöchentlich") and hasClickAction()).onFirst().tippen(); warten()
-        foto("8_neuer_termin_${modus(dunkel)}")
+        foto("9_neuer_termin_${modus(dunkel)}")
     }
 
     private fun einstellungen(dunkel: Boolean) {

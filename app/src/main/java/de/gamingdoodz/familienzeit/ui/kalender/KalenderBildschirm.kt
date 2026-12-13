@@ -36,8 +36,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
@@ -151,10 +161,36 @@ fun KalenderBildschirm(
         topBar = {
             TopAppBar(
                 title = {
+                    // Bildschirmleser: Titel ist Überschrift, wird beim Blättern angesagt,
+                    // und Blättern geht auch ohne Wischen über die Aktionen.
+                    val blaettern = seiten?.let { s ->
+                        val wort = when (ansicht) {
+                            Ansicht.TAG -> "Tag"
+                            Ansicht.WOCHE -> "Woche"
+                            else -> "Monat"
+                        }
+                        val vorher = if (ansicht == Ansicht.WOCHE) "Vorherige" else "Vorheriger"
+                        val nachher = if (ansicht == Ansicht.WOCHE) "Nächste" else "Nächster"
+                        listOf(
+                            CustomAccessibilityAction("$vorher $wort") {
+                                scope.launch { s.animateScrollToPage(s.currentPage - 1) }
+                                true
+                            },
+                            CustomAccessibilityAction("$nachher $wort") {
+                                scope.launch { s.animateScrollToPage(s.currentPage + 1) }
+                                true
+                            },
+                        )
+                    }.orEmpty()
                     Text(
                         text = Zeitraum.titel(ansicht, heute, versatz),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics {
+                            heading()
+                            liveRegion = LiveRegionMode.Polite
+                            customActions = blaettern
+                        },
                     )
                 },
                 actions = {
@@ -199,11 +235,16 @@ fun KalenderBildschirm(
             // Kinder dürfen nur ansehen
             if (darfSchreiben) ExtendedFloatingActionButton(
                 onClick = { onNeuerTermin(neuerTerminTag()) },
+                // Name fest setzen: der Text im Knopf kommt beim Bildschirmleser sonst nicht sicher an.
+                modifier = Modifier.clearAndSetSemantics {
+                    contentDescription = "Neuer Termin"
+                    role = Role.Button
+                    onClick { onNeuerTermin(neuerTerminTag()); true }
+                },
                 icon = { Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(28.dp)) },
                 text = { Text("Neuer Termin", style = MaterialTheme.typography.titleMedium) },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.testTag("neuer_termin"),
             )
         },
     ) { innen ->
