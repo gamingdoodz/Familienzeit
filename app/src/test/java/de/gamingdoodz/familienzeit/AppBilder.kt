@@ -89,9 +89,12 @@ class AppBilder {
                     knoten.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ")
                 val flaeche = knoten.touchBoundsInRoot
                 assertTrue("$ansicht: Knopf ohne Namen", name.isNotBlank())
+                // Am Rand angeschnittene Elemente: die volle Größe zählt.
+                val breite = maxOf(flaeche.width, knoten.size.width.toFloat())
+                val hoehe = maxOf(flaeche.height, knoten.size.height.toFloat())
                 assertTrue(
-                    "$ansicht: „$name“ ist zu klein (${flaeche.width} x ${flaeche.height} px)",
-                    flaeche.width >= mindestens && flaeche.height >= mindestens,
+                    "$ansicht: „$name“ ist zu klein ($breite x $hoehe px)",
+                    breite >= mindestens && hoehe >= mindestens,
                 )
             }
         }
