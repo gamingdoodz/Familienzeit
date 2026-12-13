@@ -42,7 +42,7 @@ class ErinnerungsplanTest {
             Termin("d", "Kita", montag, von = LocalTime.of(8, 0), wiederholung = Wiederholung.WOECHENTLICH, erinnerungen = listOf(30)),
         )
         val liste = Erinnerungsplan.zwischen(d, zeit(montag, 8), zeit(montag.plusDays(21), 0), zone)
-        assertEquals(listOf(7, 14), liste.map { it.termin.beginn.toEpochDay() - montag.toEpochDay() })
+        assertEquals(listOf(7L, 14L), liste.map { it.termin.beginn.toEpochDay() - montag.toEpochDay() })
         assertEquals(zeit(montag.plusDays(7), 7, 30), Erinnerungsplan.naechste(d, zeit(montag, 8), zone = zone))
     }
 
