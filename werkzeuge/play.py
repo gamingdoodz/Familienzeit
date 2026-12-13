@@ -80,7 +80,7 @@ def bundle(s, e):
 def release(s, e, track, code, entwurf):
     neu = (ORDNER / "neu" / f"whatsnew-{SPRACHE}").read_text(encoding="utf-8").strip()
     body = {"track": track, "releases": [{
-        "name": f"{code}",
+        "name": f"{os.environ.get('VERSIONSNAME', '').strip() or code}",
         "versionCodes": [str(code)],
         "status": "draft" if entwurf else "completed",
         "releaseNotes": [{"language": SPRACHE, "text": neu}],
@@ -105,7 +105,7 @@ def anzeigen(s, e):
             print(f"Tester {track}: {r.json().get('googleGroups', [])}")
 
 
-def main(aufgaben):
+def main(aufgaben, entwurf=False):
     s = sitzung()
     e = pruef(s.post(f"{API}/edits"), "Bearbeitung öffnen")["id"]
     if "pruefen" in aufgaben:
@@ -113,7 +113,6 @@ def main(aufgaben):
     if "eintrag" in aufgaben:
         eintrag(s, e)
     tracks = [t for t, a in (("alpha", "test"), ("internal", "intern")) if a in aufgaben]
-    entwurf = False
     if tracks:
         code = bundle(s, e)
         for track in tracks:
@@ -132,6 +131,10 @@ def main(aufgaben):
         s.delete(f"{API}/edits/{e}")
         return
     r = s.post(f"{API}/edits/{e}:commit")
+    if r.status_code >= 300 and "draft" in r.text.lower() and not entwurf and tracks:
+        print("App ist noch ein Entwurf: Release wird als Entwurf angelegt.")
+        s.delete(f"{API}/edits/{e}")
+        return main([a for a in aufgaben if a != "pruefen"], entwurf=True)
     if r.status_code >= 300 and "changesNotSentForReview" in r.text:
         r = s.post(f"{API}/edits/{e}:commit?changesNotSentForReview=true")
     pruef(r, "Speichern")
