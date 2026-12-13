@@ -118,6 +118,7 @@ Foto von einem Elternbrief machen und Termine daraus erkennen.
 - 13.12.2026: Repo angelegt, KONTEXT.md erstellt, Arbeit in Chats aufgeteilt.
 - 13.12.2026: Grundgerüst steht (Startbildschirm mit Platzhaltertext). Build über GitHub Actions: bei jedem PR und Push auf main eine Debug APK, auf main zusätzlich Release `test` zum Installieren. Signierschlüssel ist erzeugt und in den Secrets. Signierte FamilienZeit.apk liegt im Release `test`, AAB im Build-Artefakt.
 - 13.12.2026: Design und Navigation stehen: eigene Farben (Petrol, Akzent Orange), große Schrift, runde Formen, Hell/Dunkel/Wie Handy in den Einstellungen. Unten Leiste Tag/Woche/Monat/Liste (Start Woche), Wischen zwischen Zeiträumen, Heute markiert, Knopf "Heute", großer Knopf "Neuer Termin". Bildschirme Familie, Einstellungen, Neuer Termin als Platzhalter.
+- 13.12.2026: Server steht: PocketBase unter https://familienzeit.valdrakor.duckdns.org, Datenmodell und Zugriffsregeln in server/ (Beschreibung in server/README.md), getestet im Workflow „Server“. Updates holt sich der Server selbst, Neustart nur nach Serverabsprache.
 
 ## Offene Aufgaben – Aufteilung in Chats
 
@@ -125,7 +126,7 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 
 - [x] 1. **Grundgerüst und Build**: Android Projekt (Kotlin, Jetpack Compose, Material 3), Paketname, GitHub Actions Build wie bei Hitradar, Signierung über GitHub Secrets.
 - [x] 2. **Design und Navigation**: Farben, Schrift, Hell/Dunkel, Animationen, großer Plus Knopf, Grundnavigation.
-- [ ] 3. **Server einrichten**: PocketBase auf dem Oracle Server, Datenmodell, Zugriffsregeln (keine fremden Familien), Anmeldung bei der Serverabsprache.
+- [x] 3. **Server einrichten**: PocketBase auf dem Oracle Server, Datenmodell, Zugriffsregeln (keine fremden Familien), Anmeldung bei der Serverabsprache.
 - [ ] 4. **Konto und Familie**: Anmelden, Familie gründen, Rollen, Mitglieder entfernen, Konto und Daten löschen.
 - [ ] 5. **Einladungen**: Link oder Code, nur einmal gültig, 48 Stunden.
 - [ ] 6. **Offline und Abgleich**: lokale Datenbank, sparsamer Abgleich mit dem Server.
@@ -156,3 +157,6 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - Technik: Kotlin, Jetpack Compose, Material 3, minSdk 26, targetSdk 36, compileSdk 37.2 (neue Compose Versionen brauchen das). Versionen in gradle/libs.versions.toml.
 - Signierung wie bei Hitradar: Secrets UPLOAD_KEYSTORE_B64 und UPLOAD_KEYSTORE_PASSWORD, Alias "upload". Ohne Secrets nur Debug APK. Erzeugen geht einmalig mit dem Workflow "Signierschlüssel erzeugen" (braucht Secret SECRETS_TOKEN). Bei Verlust Upload-Schlüssel über Play App Signing zurücksetzen.
 - Vorschlag Android Auto (Recherche 13.12.2026): Eine eigene Ansicht ist nicht erlaubt. Google lässt in Android Auto nur bestimmte Kategorien zu (Medien, Nachrichten, Navigation, Orte wie Parken/Laden, Smart Home, Wetter, im Stand Spiele). Kalender gehört nicht dazu, so eine App würde im Play Store abgelehnt. Normale Erinnerungen fremder Apps zeigt Android Auto auch nicht an, nur echte Messenger (das als Trick zu nutzen verstößt gegen die Regeln). Empfehlung: Punkt 20 nur über die Google Kalender Spiegelung (Punkt 19) lösen. Dann zeigt die Kalender-Ansicht von Android Auto die Termine, mit Navigation zum Ort, und Google Assistant/Gemini liest sie vor. Kein eigener Code fürs Auto. Quellen: developer.android.com/training/cars (Kategorien), developer.android.com/training/cars/messaging.
+- Keine Anmeldung nötig: Die App legt beim ersten Start unsichtbar ein Gerätekonto an. Wiederherstellungscode zum Umziehen aufs neue Handy, E-Mail optional. Familie gründen und einladen wie oben.
+- Ein Nutzer ist in höchstens einer Familie. Familie und Rolle setzt nur der Server.
+- Server: PocketBase 0.40.6, eigener Benutzer familienzeit, Port 8300 nur lokal, Caddy macht HTTPS. Kein SSH-Schlüssel und keine Secrets nötig: der Server holt neue Fassungen von server/ alle 10 Minuten selbst aus dem Repo. Eingerichtet einmalig über einen Lauf auf dem Valdrakor-Runner.
