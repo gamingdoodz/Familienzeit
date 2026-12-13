@@ -137,6 +137,8 @@ Wichtige Infos an einem Ort, zum Beispiel Kinderarzt und Kita-Telefon.
 - 13.12.2026: Offline und Abgleich stehen: Alles wird zuerst auf dem Handy gespeichert (SQLite) und sofort angezeigt, dann sparsam abgeglichen. Ein Aufruf holt alle Änderungen der Familie, eigene Änderungen gehen gesammelt in einem Aufruf. Abgleich beim Öffnen, alle 5 Minuten solange offen (sparsam 15, pause 30), nach eigenen Änderungen und durch Herunterziehen. Offline angelegte Änderungen schickt Android später im Hintergrund. Kleine Leiste zeigt Offline, Serverstörung oder Beispielfamilie. Der Kalender zeigt jetzt echte Termine der Familie; ohne Familie die Beispielfamilie zum Umsehen.
 - 13.12.2026: Benachrichtigungen ohne Firebase stehen: Erinnerungen pro Termin (pünktlich, mit „In 10 Min. erinnern“ und „Karte“), Hinweis wenn jemand aus der Familie einen Termin einträgt, ändert oder löscht (gesammelt in einer Benachrichtigung), Morgenübersicht mit Uhrzeit nach Wahl (aus ab Werk). Einstellungen: alles einzeln schaltbar, „Nur meine Termine“. Tippen öffnet den Termin. Die App fragt einmal nach der Erlaubnis, sobald es eine Familie gibt.
 
+- 13.12.2026: Personen stehen: Familie-Bildschirm zeigt alle Personen im Kalender (Farbe, Bild, Rolle, nächster Geburtstag), Person ohne Handy hinzufügen. Bearbeiten: Name, Farbe, Symbol, Buchstabe oder Foto (Galerie oder Kamera, runder Zuschnitt), Geburtstag. Geburtstage stehen jedes Jahr automatisch mit Alter im Kalender. Jedes Mitglied mit App bekommt automatisch eine eigene Person.
+
 ## Offene Aufgaben – Aufteilung in Chats
 
 Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
@@ -147,7 +149,7 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - [x] 4. **Konto und Familie**: Anmelden, Familie gründen, Rollen, Mitglieder entfernen, Konto und Daten löschen.
 - [x] 5. **Einladungen**: Link oder Code, nur einmal gültig, 48 Stunden.
 - [x] 6. **Offline und Abgleich**: lokale Datenbank, sparsamer Abgleich mit dem Server.
-- [ ] 7. **Personen**: Farbe, Foto oder Symbol, Personen ohne Handy, Geburtstage mit Alter.
+- [x] 7. **Personen**: Farbe, Foto oder Symbol, Personen ohne Handy, Geburtstage mit Alter.
 - [x] 8. **Kalenderansichten**: Tag, Woche, Monat, Liste, Wischen, Heute markiert, Start in der Woche.
 - [ ] 9. **Termin anlegen und bearbeiten**: mehrere Personen, ganztägig und mehrtägig, Wiederholungen, bringt/holt ab, Ort mit Google Maps, Notiz, Warnung bei Überschneidung.
 - [ ] 10. **Löschen und Papierkorb**: Rückgängig, Papierkorb 30 Tage.
@@ -184,3 +186,4 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - Einladungen: Link https://familienzeit.valdrakor.duckdns.org/e/CODE (Seite und Vorschau in server/pb_hooks/einladung.pb.js). App Links über /.well-known/assetlinks.json mit dem Fingerabdruck des Upload-Schlüssels (lib.js). Für den Play Store (Chat 21) den Fingerabdruck von Play App Signing dort ergänzen und den Download-Link (HERUNTERLADEN) auf den Store umstellen. Debug-APKs öffnen den Link über den Knopf auf der Seite.
 - Sicherung: Server verschlüsselt die nächtliche PocketBase-Sicherung (öffentlicher Schlüssel in server/aussensicherung), Workflow „Sicherung“ holt sie ab und hebt sie 30 Tage auf. Privater Schlüssel nur im Secret SICHERUNG_SCHLUESSEL. Zurückspielen mit server/zurueckspielen.sh. Löschseite für Play: /konto-loeschen (in Chat 21 in der Play Console eintragen).
 - Bilder: Test `AppBilder` (Robolectric + Roborazzi, braucht Java 21). Neue Bildschirme dort ergänzen. Bilder von main im Zweig `bilder`, von PRs in `bilder-pr-<Nr>`. Maven Central über Google-Spiegel (settings.gradle.kts), weil GitHub Actions sonst oft 429 bekommt.
+- Personen: Mitglieder bekommen ihre Person vom Server (Hook auf users, erste freie Farbe aus lib.js FARBEN, Name zieht mit, beim Verlassen bleibt die Person ohne Konto). Personen mit Konto lassen sich in der App nicht löschen. Symbol leer = Buchstabe. Fotos: 512 x 512 JPEG in `fotos/<id>.jpg` (daten/Fotos.kt), auf dem Server geschützt (Abruf mit `/api/files/token`), hochgeladen erst wenn die Person beim Server ist, geholt nur bei neuem Dateinamen. Geburtstage sind keine Termine, sondern entstehen in `Kalenderdaten.am` (Termin.geburtstagVon).
