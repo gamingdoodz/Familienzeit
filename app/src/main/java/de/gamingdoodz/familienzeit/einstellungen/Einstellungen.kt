@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import de.gamingdoodz.familienzeit.daten.Bundesland
 
 enum class Darstellung(val titel: String) {
     SYSTEM("Wie Handy"),
@@ -46,6 +47,24 @@ class Einstellungen(context: Context) {
     var morgenZeit by mutableStateOf(speicher.getInt(MORGEN_ZEIT, 7 * 60))
         private set
 
+    // ---------------- Feiertage und Ferien ----------------
+
+    /** Bundesland, solange es keine Familie gibt (mit Familie gilt das der Familie). */
+    var bundesland by mutableStateOf(Bundesland.aus(speicher.getString(BUNDESLAND, null)))
+        private set
+
+    var feiertageZeigen by mutableStateOf(speicher.getBoolean(FEIERTAGE, true))
+        private set
+
+    var ferienZeigen by mutableStateOf(speicher.getBoolean(FERIEN, true))
+        private set
+
+    fun setzeBundesland(wert: Bundesland?) { bundesland = wert; speicher.edit().putString(BUNDESLAND, wert?.name).apply() }
+
+    fun setzeFeiertageZeigen(wert: Boolean) { feiertageZeigen = wert; speicher.edit().putBoolean(FEIERTAGE, wert).apply() }
+
+    fun setzeFerienZeigen(wert: Boolean) { ferienZeigen = wert; speicher.edit().putBoolean(FERIEN, wert).apply() }
+
     fun setzeErinnerungen(wert: Boolean) { erinnerungen = wert; speicher.edit().putBoolean(ERINNERUNGEN, wert).apply() }
 
     fun setzeNurMeine(wert: Boolean) { nurMeine = wert; speicher.edit().putBoolean(NUR_MEINE, wert).apply() }
@@ -77,5 +96,8 @@ class Einstellungen(context: Context) {
         const val AENDERUNGEN = "aenderungen"
         const val MORGEN = "morgen"
         const val MORGEN_ZEIT = "morgen_zeit"
+        const val BUNDESLAND = "bundesland"
+        const val FEIERTAGE = "feiertage"
+        const val FERIEN = "ferien"
     }
 }

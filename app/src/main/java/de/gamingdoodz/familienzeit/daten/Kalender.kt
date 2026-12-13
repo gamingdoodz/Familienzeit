@@ -67,6 +67,10 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     /** Lokale Daten sind einmal geladen (vorher ist [daten] noch leer). */
     var geladen by mutableStateOf(false)
         private set
+    /** Feiertage und Ferien (setzt der [Feriendienst]). */
+    var besondere: BesondereTage = BesondereTage.KEINE
+        private set
+
     /** Termin, den die Ansicht öffnen soll (z. B. nach Tippen auf eine Erinnerung): id und Tag. */
     var oeffnen by mutableStateOf<Pair<String, LocalDate?>?>(null)
 
@@ -86,6 +90,12 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     }
 
     // ---------------- Lesen ----------------
+
+    /** Neue Feiertage/Ferien (anderes Bundesland, Einstellung geändert, neue Ferientermine): Ansichten neu zeichnen. */
+    fun besondereSetzen(neu: BesondereTage) {
+        besondere = neu
+        daten = daten.mit(neu)
+    }
 
     /** Termin mit allen Feldern (auch im Papierkorb). */
     fun termin(id: String): Termin? = daten.termin(id)
@@ -274,7 +284,7 @@ class Kalender(private val context: Context, private val konto: Konto, private v
             Beispieldaten.erzeugen(LocalDate.now())
         } else {
             Kalenderdaten(personen, termine)
-        }
+        }.mit(besondere)
         geladen = true
     }
 

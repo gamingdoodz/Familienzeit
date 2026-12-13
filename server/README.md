@@ -5,6 +5,7 @@ PocketBase 0.40.6 auf dem Oracle-Server, nur lokal auf `127.0.0.1:8300`, nach au
 
 ## Ordner
 - `pb_migrations/` Datenmodell und Zugriffsregeln (wird beim Start angewendet)
+- `daten/ferien.json` Schulferien (OpenHolidays API, ODbL 1.0), erzeugt von `werkzeuge/ferien.py`, monatlich aktualisiert vom Workflow „Ferien“; liegt auch der App bei
 - `pb_hooks/` Server-Logik: Familie gründen, Einladungen, Mitglieder, Konto löschen, nächtliches Aufräumen
 - `einrichten.sh` einmalige Einrichtung (Benutzer `familienzeit`, Dienst, Caddy, Timer), darf erneut laufen
 - `aktualisieren.sh` holt neue Fassungen alle 10 Minuten aus GitHub, Neustart nur nach Serverabsprache
@@ -17,7 +18,7 @@ PocketBase 0.40.6 auf dem Oracle-Server, nur lokal auf `127.0.0.1:8300`, nach au
 - `users`: Konto. Ohne Anmeldung: die App legt beim ersten Start ein Gerätekonto an
   (zufällige E-Mail `…@geraet.invalid`, zufälliges Passwort). Beides zusammen ist der Wiederherstellungscode.
   E-Mail optional später. `family` und `role` (ersteller, erwachsener, kind) setzt nur der Server.
-- `families`: name, owner, state (Bundesland). Ein Nutzer ist in höchstens einer Familie.
+- `families`: name, owner, state (Bundesland, setzt der Ersteller; der Abgleich meldet es unter `ich.state`). Ein Nutzer ist in höchstens einer Familie.
 - `persons`: Personen im Kalender, auch ohne Handy (Farbe, Symbol, Foto, Geburtstag, optional Konto).
 - `events`: Termine (start_at, end_at, all_day, persons, brings, picks_up, location, note, repeat,
   repeat_until, skip_dates, reminders, countdown, deleted_at für den Papierkorb).
@@ -36,6 +37,7 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `GET /konto-loeschen` Webseite zum Löschen von Konto und Daten (Link für Google Play), mit Wiederherstellungscode
 - `POST /api/familienzeit/konto-loeschen` `{code, pruefen}` mit `pruefen` nur Vorschau, sonst löschen (10 Versuche/Minute)
 - `GET /api/familienzeit/sicherung` verschlüsselte Sicherung, nur mit Header `X-Abruf` (Workflow „Sicherung“)
+- `GET /api/familienzeit/ferien?stand=` Schulferien aller Bundesländer (`daten/ferien.json`, ohne Konto), 204 wenn die App den Stand schon hat
 - `GET /api/familienzeit/lage` → `{level: frei|sparsam|pause}`: bei sparsam/pause gleicht die App seltener ab
 
 ## Regeln

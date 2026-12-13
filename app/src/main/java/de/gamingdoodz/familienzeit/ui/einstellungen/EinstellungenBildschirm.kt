@@ -97,6 +97,7 @@ fun EinstellungenBildschirm(
                     },
                 )
             }
+            FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) }
             BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) }
             Ueberschrift("Konto")
             ListItem(

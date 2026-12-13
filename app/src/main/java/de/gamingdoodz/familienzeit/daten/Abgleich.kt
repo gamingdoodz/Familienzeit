@@ -57,6 +57,8 @@ class Abgleich(private val konto: Konto, private val db: Datenbank) {
 
             val ich = antwort.optJSONObject("ich")
             val fam = ich?.optString("family").orEmpty().ifBlank { null }
+            // Bundesland der Familie zieht mit (ältere Server schicken es noch nicht)
+            if (ich?.has("state") == true && ich.optString("family") == familie) konto.bundeslandVomServer(ich.optString("state"))
             if (fam != familie || ich?.optString("role").orEmpty() != konto.rolle?.wert.orEmpty()) {
                 // Rolle geändert, entfernt oder Familie gelöscht: Konto auffrischen, der Kalender reagiert darauf
                 runCatching { konto.mitgliederLaden() }

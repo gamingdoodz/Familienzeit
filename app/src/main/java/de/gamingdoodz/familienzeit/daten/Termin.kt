@@ -141,7 +141,18 @@ class Kalenderdaten(
     alleTermine: List<Termin>,
     /** Nur Beispieldaten zum Umsehen (noch keine Familie). */
     val beispiel: Boolean = false,
+    /** Feiertage und Schulferien. */
+    val besondere: BesondereTage = BesondereTage.KEINE,
 ) {
+    private val alle = alleTermine
+
+    /** Gleiche Daten mit anderen Feiertagen/Ferien. */
+    fun mit(neu: BesondereTage): Kalenderdaten =
+        if (neu === besondere) this else Kalenderdaten(personen, alle, beispiel, neu)
+
+    /** Feiertag und/oder Ferien am [tag], oder null. */
+    fun besondereAm(tag: LocalDate): Besonderes? = besondere.am(tag)
+
     val termine: List<Termin> = alleTermine.filter { !it.imPapierkorb }
     val papierkorb: List<Termin> = alleTermine.filter { it.imPapierkorb }.sortedByDescending { it.geloeschtAm }
 
