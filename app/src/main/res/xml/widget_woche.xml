@@ -12,5 +12,6 @@
     android:maxResizeWidth="800dp"
     android:maxResizeHeight="800dp"
     android:resizeMode="horizontal|vertical"
+    android:previewImage="@drawable/widget_vorschau_woche"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen|keyguard" />
