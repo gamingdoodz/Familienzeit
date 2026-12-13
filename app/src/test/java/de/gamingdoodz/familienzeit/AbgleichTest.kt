@@ -229,13 +229,13 @@ class AbgleichTest {
 
     @Test fun entferntesMitgliedVerliertDieDaten() {
         val (a, b) = familie()
-        speichern(a, Termin("", "Elternabend", tag))
+        speichern(a, Termin("", "Geheimtreffen", tag))
         a.abgleichen(); b.abgleichen()
-        assertNotNull(b.termin("Elternabend"))
+        assertNotNull(b.termin("Geheimtreffen"))
         runBlocking { a.konto.mitgliederLaden() }
         runBlocking { a.konto.entfernen(a.konto.mitglieder.first { it.id == b.konto.nutzerId }) }
         b.abgleichen()
-        warte("B ohne Familie und ohne Daten") { b.konto.familieId == null && b.kalender.daten.termine.none { it.titel == "Elternabend" } }
+        warte("B ohne Familie und ohne Daten") { b.konto.familieId == null && b.kalender.daten.termine.none { it.titel == "Geheimtreffen" } }
         assertEquals("Du bist nicht mehr in der Familie.", b.konto.hinweis)
     }
 

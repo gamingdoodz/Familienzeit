@@ -90,6 +90,9 @@ s,b=req("POST","/api/batch",{"requests":[
   {"method":"POST","url":"/api/collections/events/records","body":{"id":oid,"family":fid,"title":"Offline angelegt","start_at":"2026-12-15 00:00:00.000Z","end_at":"2026-12-15 00:00:00.000Z","all_day":True}},
   {"method":"PATCH","url":f"/api/collections/events/records/{e['id']}","body":{"note":"geändert"}}]},A)
 check("Stapel mit eigener id", s==200 and isinstance(b,list) and b[0]["body"]["id"]==oid)
+# Handy war lange offline: 50 neue Termine in einem Stapel (früher griff die Bremse ab 20)
+viele=[{"method":"POST","url":"/api/collections/events/records","body":{"family":fid,"title":f"v{i}","start_at":"2026-12-20 00:00:00.000Z","end_at":"2026-12-20 00:00:00.000Z","all_day":True}} for i in range(50)]
+s,b=req("POST","/api/batch",{"requests":viele},A); check("Stapel mit 50 neuen Terminen", s==200 and len(b)==50)
 s,_=req("POST","/api/batch",{"requests":[{"method":"POST","url":"/api/collections/events/records","body":{"family":fid,"title":"x","start_at":"2026-12-15 00:00:00.000Z","end_at":"2026-12-15 00:00:00.000Z"}}]},K); check("Stapel Kind verboten", s!=200)
 import urllib.parse
 s,ab=req("GET","/api/familienzeit/abgleich?e="+urllib.parse.quote(stand_e)+"&g="+urllib.parse.quote(stand_e),None,A)
