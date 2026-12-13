@@ -123,6 +123,7 @@ Foto von einem Elternbrief machen und Termine daraus erkennen.
 - 13.12.2026: Konto und Familie stehen: Beim ersten Start Begrüßung (Familie gründen, mit Code beitreten, Konto vom alten Handy holen, erst mal umsehen). Gerätekonto wird still angelegt. Familie-Bildschirm mit Mitgliedern, Rollen ändern, entfernen, verlassen, Familie löschen. Einstellungen: Name, Wiederherstellungscode, Konto und Daten löschen. Optionale E-Mail noch nicht gebaut (braucht einen Mail-Versand auf dem Server). Knopf "Jemanden einladen" ist da und zeigt bis Chat 5 nur einen Hinweis.
 - 13.12.2026: Einladungen stehen: Ersteller wählt Erwachsener oder Kind und bekommt Code, Link und QR-Code (48 Stunden, einmal). Senden per Teilen, WhatsApp oder Link kopieren, Code zurückziehen oder neu machen. Tritt jemand bei, solange der Bildschirm offen ist, gibt es eine kleine Feier. Der Link öffnet die App direkt und füllt den Code aus; ohne App zeigt er eine schöne Einladungsseite mit Code und Download. Beim Beitreten sieht man vorher „Kev lädt dich ein“ mit Familie und Rolle.
 - 13.12.2026: Bilder der App entstehen automatisch (Workflow „Bilder“, ohne Handy): alle Bildschirme hell und dunkel, 1200 x 2400. Ansehen im Zweig `bilder` auf GitHub (README dort zeigt alle Bilder).
+- 13.12.2026: Wochenansicht scrollt beim Öffnen so, dass heute sichtbar ist.
 
 ## Offene Aufgaben – Aufteilung in Chats
 
