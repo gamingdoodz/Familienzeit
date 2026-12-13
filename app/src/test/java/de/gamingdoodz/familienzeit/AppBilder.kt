@@ -33,20 +33,17 @@ class AppBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @Test fun hell() = alleAnsichten(dunkel = false)
+    @Test fun hell() = kalender(dunkel = false)
 
-    @Test fun dunkel() = alleAnsichten(dunkel = true)
+    @Test fun dunkel() = kalender(dunkel = true)
 
-    private fun alleAnsichten(dunkel: Boolean) {
-        val modus = if (dunkel) "dunkel" else "hell"
-        // Uhr anhalten: die Jetzt-Linie läuft sonst endlos weiter.
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            FamilienZeitTheme(dunkel = dunkel) {
-                FamilienZeitApp(Einstellungen(compose.activity))
-            }
-        }
-        warten()
+    @Test fun einstellungenHell() = einstellungen(dunkel = false)
+
+    @Test fun einstellungenDunkel() = einstellungen(dunkel = true)
+
+    private fun kalender(dunkel: Boolean) {
+        val modus = modus(dunkel)
+        starten(dunkel)
         foto("1_woche_$modus")
 
         reiter("Tag").performClick(); warten()
@@ -58,14 +55,28 @@ class AppBilder {
         reiter("Liste").performClick(); warten()
         foto("4_liste_$modus")
 
-        compose.onNodeWithContentDescription("Einstellungen").performClick(); warten()
-        foto("6_einstellungen_$modus")
-        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        warten()
-
-        // Termin-Details zuletzt, sie liegen in einem eigenen Fenster.
-        compose.onAllNodesWithText("Kinderarzt").onFirst().performClick(); warten(1500)
+        // Termin-Details liegen in einem eigenen Fenster, deshalb zuletzt.
+        compose.onAllNodesWithText("Oma kommt zu Besuch").onFirst().performClick(); warten(1500)
         foto("5_termin_$modus")
+    }
+
+    private fun einstellungen(dunkel: Boolean) {
+        starten(dunkel)
+        compose.onNodeWithContentDescription("Einstellungen").performClick(); warten()
+        foto("6_einstellungen_${modus(dunkel)}")
+    }
+
+    private fun modus(dunkel: Boolean) = if (dunkel) "dunkel" else "hell"
+
+    private fun starten(dunkel: Boolean) {
+        // Uhr anhalten: die Jetzt-Linie läuft sonst endlos weiter.
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                FamilienZeitApp(Einstellungen(compose.activity))
+            }
+        }
+        warten()
     }
 
     private fun reiter(name: String): SemanticsNodeInteraction =
