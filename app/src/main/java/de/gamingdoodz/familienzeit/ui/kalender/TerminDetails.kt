@@ -114,6 +114,8 @@ fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit
                     }
                 }
             }
+            // Weitergeben per WhatsApp, Teilen oder als Kalendereintrag
+            TerminTeilenKnoepfe(termin, daten)
             if (onBearbeiten != null && termin.geburtstagVon == null) {
                 AnimatedContent(targetState = serieFragen, label = "Bearbeiten") { fragen ->
                     if (!fragen) {

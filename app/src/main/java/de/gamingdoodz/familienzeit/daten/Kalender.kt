@@ -172,6 +172,25 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         fotos.entfernen(id)
     }
 
+    /**
+     * Viele Personen und Termine auf einmal (Import, Wiederherstellen): einmal neu laden, ein Abgleich.
+     * Leere ids werden neu vergeben. Gibt die gespeicherten Termine (mit id) zurück.
+     */
+    suspend fun mehrereSpeichern(personen: List<Person>, termine: List<Termin>): List<Termin> = schreiben {
+        personen.forEach { p ->
+            val neu = if (p.id.isBlank()) p.copy(id = neueId()) else p
+            speichern(Abgleich.PERSONEN, neu.id, Umwandlung.felder(neu))
+        }
+        termine.map { t ->
+            val neu = if (t.id.isBlank()) t.copy(id = neueId()) else t
+            speichern(Abgleich.TERMINE, neu.id, Umwandlung.felder(neu))
+            neu
+        }
+    }
+
+    /** Mehrere Termine endgültig weg (z. B. Import rückgängig machen). */
+    suspend fun mehrereLoeschen(ids: Collection<String>) = schreiben { ids.forEach { db.lokalLoeschen(Abgleich.TERMINE, it) } }
+
     /** Nur geänderte Felder vormerken, damit gleichzeitige Änderungen an anderen Feldern erhalten bleiben. */
     private fun speichern(coll: String, id: String, felder: JSONObject) {
         val alt = db.eintrag(coll, id)
