@@ -55,7 +55,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -289,7 +288,7 @@ private fun ColumnScope.Wiederherstellen(konto: Konto, onErfolg: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         label = { Text("Wiederherstellungscode") },
         placeholder = { Text("XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", fontFamily = FontFamily.Monospace) },
-        textStyle = TextStyle(fontFamily = FontFamily.Monospace).merge(MaterialTheme.typography.titleMedium),
+        textStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
         singleLine = true,
         visualTransformation = Vierergruppen,
         supportingText = { Text("${code.length} von ${Wiederherstellungscode.LAENGE} Zeichen") },

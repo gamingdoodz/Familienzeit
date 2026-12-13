@@ -28,7 +28,7 @@ fun Bestaetigen(
 ) {
     AlertDialog(
         onDismissRequest = { if (!aktion.laeuft) onAbbrechen() },
-        icon = symbol?.let { { Icon(it, contentDescription = null) } },
+        icon = if (symbol != null) { { Icon(symbol, contentDescription = null) } } else null,
         title = { Text(titel) },
         text = {
             Column {
