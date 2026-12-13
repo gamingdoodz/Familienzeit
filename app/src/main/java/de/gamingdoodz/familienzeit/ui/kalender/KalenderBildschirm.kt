@@ -28,6 +28,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,8 +39,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.daten.Beispieldaten
+import de.gamingdoodz.familienzeit.daten.Termin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 enum class Ansicht(val titel: String, val symbol: ImageVector) {
     TAG("Tag", Symbole.Tag),
@@ -58,6 +64,15 @@ fun KalenderBildschirm(
     // Start ist immer die Woche.
     var ansicht by rememberSaveable { mutableStateOf(Ansicht.WOCHE) }
     val heute = remember { LocalDate.now() }
+    // Uhrzeit für die Jetzt-Linie und vergangene Termine, jede halbe Minute neu.
+    val jetzt by produceState(LocalTime.now().withSecond(0).withNano(0)) {
+        while (true) {
+            delay(30_000)
+            value = LocalTime.now().withSecond(0).withNano(0)
+        }
+    }
+    val daten = remember { Beispieldaten.erzeugen(heute) }
+    var offenerTermin by remember { mutableStateOf<Termin?>(null) }
     val scope = rememberCoroutineScope()
 
     val tagSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
@@ -71,6 +86,13 @@ fun KalenderBildschirm(
     }
     val versatz = (seiten?.currentPage ?: Zeitraum.START) - Zeitraum.START
     val zeigtHeute = versatz == 0
+
+    // Tippen auf einen Tag in Woche oder Monat öffnet die Tagesansicht.
+    val oeffneTag: (LocalDate) -> Unit = { tag ->
+        tagSeiten.requestScrollToPage(Zeitraum.START + ChronoUnit.DAYS.between(heute, tag).toInt())
+        ansicht = Ansicht.TAG
+    }
+    val zeigeTermin: (Termin) -> Unit = { offenerTermin = it }
 
     Scaffold(
         topBar = {
@@ -139,18 +161,42 @@ fun KalenderBildschirm(
                 label = "Ansicht",
             ) { aktuelleAnsicht ->
                 when (aktuelleAnsicht) {
-                    Ansicht.TAG -> HorizontalPager(state = tagSeiten) { seite ->
-                        TagSeite(tag = heute.plusDays((seite - Zeitraum.START).toLong()), heute = heute)
+                    Ansicht.TAG -> HorizontalPager(state = tagSeiten, beyondViewportPageCount = 1) { seite ->
+                        TagSeite(
+                            tag = heute.plusDays((seite - Zeitraum.START).toLong()),
+                            heute = heute,
+                            jetzt = jetzt,
+                            daten = daten,
+                            onTermin = zeigeTermin,
+                        )
                     }
-                    Ansicht.WOCHE -> HorizontalPager(state = wochenSeiten) { seite ->
-                        WochenSeite(montag = Zeitraum.montag(heute).plusWeeks((seite - Zeitraum.START).toLong()), heute = heute)
+                    Ansicht.WOCHE -> HorizontalPager(state = wochenSeiten, beyondViewportPageCount = 1) { seite ->
+                        WochenSeite(
+                            montag = Zeitraum.montag(heute).plusWeeks((seite - Zeitraum.START).toLong()),
+                            heute = heute,
+                            jetzt = jetzt,
+                            daten = daten,
+                            onTag = oeffneTag,
+                            onTermin = zeigeTermin,
+                        )
                     }
                     Ansicht.MONAT -> HorizontalPager(state = monatsSeiten) { seite ->
-                        MonatsSeite(monat = Zeitraum.monat(heute).plusMonths((seite - Zeitraum.START).toLong()), heute = heute)
+                        MonatsSeite(
+                            monat = Zeitraum.monat(heute).plusMonths((seite - Zeitraum.START).toLong()),
+                            heute = heute,
+                            jetzt = jetzt,
+                            daten = daten,
+                            onTag = oeffneTag,
+                            onTermin = zeigeTermin,
+                        )
                     }
-                    Ansicht.LISTE -> ListenSeite()
+                    Ansicht.LISTE -> ListenSeite(heute = heute, jetzt = jetzt, daten = daten, onTermin = zeigeTermin)
                 }
             }
         }
+    }
+
+    offenerTermin?.let { termin ->
+        TerminDetails(termin, daten, onSchliessen = { offenerTermin = null })
     }
 }

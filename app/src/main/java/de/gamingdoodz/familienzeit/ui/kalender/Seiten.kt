@@ -1,6 +1,14 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,28 +22,52 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
-// Vorläufige Ansichten. Termine und Details kommen im Chat "Kalenderansichten".
+val PlatzFuerKnopf = 112.dp
+private val tagLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Zeitraum.DEUTSCH)
+private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
 
-private val PlatzFuerKnopf = 112.dp
-private val tagLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Zeitraum.DEUTSCH)
+private fun wochentagKurz(tag: LocalDate) =
+    tag.dayOfWeek.getDisplayName(TextStyle.SHORT, Zeitraum.DEUTSCH).removeSuffix(".")
+
+/** "Heute", "Morgen", "Gestern" oder der Wochentag mit Datum. */
+fun tagName(tag: LocalDate, heute: LocalDate): String = when (tag) {
+    heute -> "Heute · " + tagLang.format(tag)
+    heute.plusDays(1) -> "Morgen · " + tagLang.format(tag)
+    heute.minusDays(1) -> "Gestern · " + tagLang.format(tag)
+    else -> tagLang.format(tag)
+}
 
 @Composable
 private fun DatumsKreis(tag: Int, istHeute: Boolean, gedimmt: Boolean = false, groesse: Int = 44) {
@@ -51,108 +83,265 @@ private fun DatumsKreis(tag: Int, istHeute: Boolean, gedimmt: Boolean = false, g
             style = MaterialTheme.typography.titleMedium,
             color = when {
                 istHeute -> farben.onPrimary
-                gedimmt -> farben.onSurfaceVariant.copy(alpha = 0.5f)
+                gedimmt -> farben.onSurfaceVariant.copy(alpha = 0.45f)
                 else -> farben.onSurface
             },
         )
     }
 }
 
+/** Freundlicher Hinweis, wenn nichts ansteht. */
 @Composable
-private fun LeerHinweis(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier,
-    )
-}
-
-@Composable
-fun TagSeite(tag: LocalDate, heute: LocalDate) {
+private fun FreierTag(text: String, modifier: Modifier = Modifier) {
     Column(
-        Modifier
-            .fillMaxSize()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().padding(vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(tagLang.format(tag), style = MaterialTheme.typography.titleLarge)
-        if (tag == heute) {
-            Text("Heute", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        }
-        Spacer(Modifier.height(24.dp))
-        LeerHinweis("Keine Termine an diesem Tag.")
+        Text("☀️", style = MaterialTheme.typography.displaySmall)
+        Spacer(Modifier.height(12.dp))
+        Text(text, style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Tippe auf „Neuer Termin“, um etwas einzutragen.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
+// ---------- Tag ----------
+
 @Composable
-fun WochenSeite(montag: LocalDate, heute: LocalDate) {
+fun TagSeite(
+    tag: LocalDate,
+    heute: LocalDate,
+    jetzt: LocalTime,
+    daten: Kalenderdaten,
+    onTermin: (Termin) -> Unit,
+) {
+    val termine = remember(tag, daten) { daten.am(tag) }
+    val ganztags = termine.filter { it.ganztaegig }
+    val mitZeit = termine.filter { !it.ganztaegig }
+    // Die Jetzt-Linie steht vor dem ersten Termin, der noch nicht begonnen hat.
+    val jetztVor = if (tag == heute) mitZeit.indexOfFirst { !it.von!!.isBefore(jetzt) }.let { if (it < 0) mitZeit.size else it } else -1
+
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = PlatzFuerKnopf),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = PlatzFuerKnopf),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items((0L..6L).map { montag.plusDays(it) }, key = { it.toEpochDay() }) { tag ->
-            TagKarte(tag = tag, istHeute = tag == heute)
+        item(key = "kopf") {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+                DatumsKreis(tag.dayOfMonth, istHeute = tag == heute, groesse = 52)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        tag.dayOfWeek.getDisplayName(TextStyle.FULL, Zeitraum.DEUTSCH),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        when (termine.size) {
+                            0 -> "Nichts geplant"
+                            1 -> "1 Termin"
+                            else -> "${termine.size} Termine"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        if (termine.isEmpty()) {
+            item(key = "frei") { FreierTag(if (tag == heute) "Heute ist nichts geplant" else "Ein freier Tag", Modifier.erscheinen(0)) }
+        }
+        itemsIndexed(ganztags, key = { _, t -> "g" + t.id }) { i, t ->
+            TerminKarte(t, tag, daten, vorbei = tag.isBefore(heute), onClick = { onTermin(t) }, modifier = Modifier.erscheinen(i))
+        }
+        mitZeit.forEachIndexed { i, t ->
+            if (i == jetztVor) item(key = "jetzt") { JetztLinie(jetzt) }
+            item(key = "z" + t.id) {
+                TerminKarte(
+                    t, tag, daten,
+                    vorbei = istVorbei(t, tag, heute, jetzt),
+                    onClick = { onTermin(t) },
+                    modifier = Modifier.erscheinen(ganztags.size + i),
+                )
+            }
+        }
+        if (jetztVor == mitZeit.size && mitZeit.isNotEmpty()) item(key = "jetzt") { JetztLinie(jetzt) }
+    }
+}
+
+// ---------- Woche ----------
+
+@Composable
+fun WochenSeite(
+    montag: LocalDate,
+    heute: LocalDate,
+    jetzt: LocalTime,
+    daten: Kalenderdaten,
+    onTag: (LocalDate) -> Unit,
+    onTermin: (Termin) -> Unit,
+) {
+    val tage = remember(montag) { (0L..6L).map { montag.plusDays(it) } }
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = PlatzFuerKnopf),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        itemsIndexed(tage, key = { _, t -> t.toEpochDay() }) { i, tag ->
+            TagKarte(tag, heute, jetzt, daten, onTag, onTermin, Modifier.erscheinen(i))
         }
     }
 }
 
 @Composable
-private fun TagKarte(tag: LocalDate, istHeute: Boolean) {
+private fun TagKarte(
+    tag: LocalDate,
+    heute: LocalDate,
+    jetzt: LocalTime,
+    daten: Kalenderdaten,
+    onTag: (LocalDate) -> Unit,
+    onTermin: (Termin) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val farben = MaterialTheme.colorScheme
+    val istHeute = tag == heute
+    val wochenende = tag.dayOfWeek == DayOfWeek.SATURDAY || tag.dayOfWeek == DayOfWeek.SUNDAY
+    val termine = remember(tag, daten) { daten.am(tag) }
     Surface(
+        onClick = { onTag(tag) },
         shape = MaterialTheme.shapes.large,
-        color = if (istHeute) farben.primaryContainer else farben.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
+        color = when {
+            istHeute -> farben.primaryContainer.copy(alpha = 0.55f)
+            wochenende -> farben.surfaceContainer
+            else -> farben.surfaceContainerLow
+        },
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (istHeute) Modifier.border(2.dp, farben.primary, MaterialTheme.shapes.large) else Modifier),
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)) {
+            Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = tag.dayOfWeek.getDisplayName(TextStyle.SHORT, Zeitraum.DEUTSCH).removeSuffix("."),
+                    text = wochentagKurz(tag),
                     style = MaterialTheme.typography.labelLarge,
                     color = if (istHeute) farben.primary else farben.onSurfaceVariant,
                 )
-                DatumsKreis(tag.dayOfMonth, istHeute)
+                DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = tag.isBefore(heute))
             }
-            Spacer(Modifier.width(16.dp))
-            Column {
+            Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (istHeute) {
-                    Text("Heute", style = MaterialTheme.typography.labelLarge, color = farben.primary)
+                    Text(
+                        "Heute",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = farben.primary,
+                        modifier = Modifier.padding(start = 8.dp, bottom = 2.dp),
+                    )
                 }
-                LeerHinweis("Keine Termine")
+                if (termine.isEmpty()) {
+                    Text(
+                        "Frei",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = farben.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(start = 8.dp, top = if (istHeute) 0.dp else 10.dp),
+                    )
+                } else {
+                    termine.forEach { t ->
+                        TerminZeile(t, tag, daten, vorbei = istVorbei(t, tag, heute, jetzt), onClick = { onTermin(t) })
+                    }
+                }
             }
         }
     }
 }
 
+// ---------- Monat ----------
+
 @Composable
-fun MonatsSeite(monat: YearMonth, heute: LocalDate) {
-    val erster = monat.atDay(1)
-    val start = Zeitraum.montag(erster)
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth()) {
-            listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So").forEach {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
-                )
+fun MonatsSeite(
+    monat: YearMonth,
+    heute: LocalDate,
+    jetzt: LocalTime,
+    daten: Kalenderdaten,
+    onTag: (LocalDate) -> Unit,
+    onTermin: (Termin) -> Unit,
+) {
+    val start = Zeitraum.montag(monat.atDay(1))
+    val wochen = ((monat.atEndOfMonth().toEpochDay() - start.toEpochDay()) / 7 + 1).toInt()
+    var gewaehlt by rememberSaveable(monat) {
+        mutableStateOf(if (YearMonth.from(heute) == monat) heute.toEpochDay() else monat.atDay(1).toEpochDay())
+    }
+    val gewaehlterTag = LocalDate.ofEpochDay(gewaehlt)
+
+    LazyColumn(
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = PlatzFuerKnopf),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item(key = "kopf") {
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So").forEach {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        repeat(6) { woche ->
-            Row(Modifier.fillMaxWidth().height(56.dp)) {
-                repeat(7) { spalte ->
-                    val tag = start.plusDays((woche * 7 + spalte).toLong())
-                    Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
-                        DatumsKreis(
-                            tag = tag.dayOfMonth,
-                            istHeute = tag == heute,
-                            gedimmt = tag.month != monat.month,
-                            groesse = 40,
+        item(key = "raster") {
+            Column {
+                repeat(wochen) { woche ->
+                    Row(Modifier.fillMaxWidth().height(64.dp)) {
+                        repeat(7) { spalte ->
+                            val tag = start.plusDays((woche * 7 + spalte).toLong())
+                            MonatsZelle(
+                                tag = tag,
+                                imMonat = tag.month == monat.month,
+                                istHeute = tag == heute,
+                                gewaehlt = tag == gewaehlterTag,
+                                daten = daten,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    // Zweites Tippen öffnet den Tag.
+                                    if (tag == gewaehlterTag) onTag(tag) else gewaehlt = tag.toEpochDay()
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        item(key = "trenner") {
+            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        item(key = "auswahl") {
+            AnimatedContent(
+                targetState = gewaehlterTag,
+                transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
+                label = "Auswahl",
+            ) { tag ->
+                val termine = remember(tag, daten) { daten.am(tag) }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
+                        Text(tagName(tag, heute), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { onTag(tag) }) {
+                            Text("Tag öffnen")
+                            Icon(Symbole.Weiter, null, Modifier.size(20.dp))
+                        }
+                    }
+                    if (termine.isEmpty()) {
+                        Text(
+                            "Nichts geplant",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp),
                         )
+                    }
+                    termine.forEach { t ->
+                        TerminKarte(t, tag, daten, vorbei = istVorbei(t, tag, heute, jetzt), onClick = { onTermin(t) })
                     }
                 }
             }
@@ -161,21 +350,117 @@ fun MonatsSeite(monat: YearMonth, heute: LocalDate) {
 }
 
 @Composable
-fun ListenSeite() {
+private fun MonatsZelle(
+    tag: LocalDate,
+    imMonat: Boolean,
+    istHeute: Boolean,
+    gewaehlt: Boolean,
+    daten: Kalenderdaten,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val schema = MaterialTheme.colorScheme
+    val termine = remember(tag, daten) { daten.am(tag) }
+    val hintergrund by animateColorAsState(
+        if (gewaehlt) schema.secondaryContainer else Color.Transparent,
+        Bewegung.weich(),
+        label = "Zelle",
+    )
     Column(
-        Modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxSize()
+            .padding(2.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(hintergrund)
+            .clickable(onClick = onClick)
+            .padding(top = 4.dp),
     ) {
-        Icon(
-            Symbole.Liste,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(64.dp),
-        )
-        Spacer(Modifier.height(16.dp))
-        Text("Noch keine Termine", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(8.dp))
-        LeerHinweis("Tippe auf „Neuer Termin“, um loszulegen.", Modifier)
+        DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = !imMonat, groesse = 34)
+        Spacer(Modifier.height(3.dp))
+        // Bis zu drei kleine Farbbalken, einer pro Termin.
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            termine.take(3).forEach { t ->
+                val farbe = farbeVon(daten.personenVon(t).firstOrNull())
+                Box(
+                    Modifier
+                        .width(if (t.ganztaegig) 30.dp else 20.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(if (imMonat) farbe else farbe.copy(alpha = 0.4f)),
+                )
+            }
+            if (termine.size > 3) {
+                Box(Modifier.size(4.dp).background(schema.onSurfaceVariant, CircleShape))
+            }
+        }
+    }
+}
+
+// ---------- Liste ----------
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ListenSeite(
+    heute: LocalDate,
+    jetzt: LocalTime,
+    daten: Kalenderdaten,
+    onTermin: (Termin) -> Unit,
+) {
+    // Kommende Termine. Mehrtägige nur am ersten Tag (oder heute, wenn sie schon laufen).
+    val tage = remember(heute, daten) {
+        daten.tageMitTerminen(heute, heute.plusDays(180)).mapNotNull { (tag, termine) ->
+            val zeigen = termine.filter { it.beginn == tag || tag == heute }
+            if (zeigen.isEmpty()) null else tag to zeigen
+        }
+    }
+    if (tage.isEmpty()) {
+        FreierTag("Noch keine Termine")
+        return
+    }
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = PlatzFuerKnopf),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        var letzterMonat: YearMonth? = null
+        var nr = 0
+        tage.forEach { (tag, termine) ->
+            val monat = YearMonth.from(tag)
+            if (monat != letzterMonat) {
+                letzterMonat = monat
+                item(key = "m$monat") {
+                    Text(
+                        monatJahr.format(monat),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 16.dp, bottom = 4.dp, start = 4.dp),
+                    )
+                }
+            }
+            stickyHeader(key = "t${tag.toEpochDay()}") {
+                Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+                        DatumsKreis(tag.dayOfMonth, istHeute = tag == heute, groesse = 36)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            tagName(tag, heute).substringBefore(','),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (tag == heute) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+            val erster = nr
+            nr += termine.size
+            itemsIndexed(termine, key = { _, t -> "l${tag.toEpochDay()}-${t.id}" }) { i, t ->
+                TerminKarte(
+                    t, tag, daten,
+                    vorbei = istVorbei(t, tag, heute, jetzt),
+                    onClick = { onTermin(t) },
+                    modifier = Modifier.erscheinen(erster + i),
+                )
+            }
+        }
     }
 }

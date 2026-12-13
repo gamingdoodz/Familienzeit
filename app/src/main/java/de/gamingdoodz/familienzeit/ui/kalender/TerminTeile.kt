@@ -1,0 +1,282 @@
+package de.gamingdoodz.familienzeit.ui.kalender
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+
+val uhrzeit: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm", Zeitraum.DEUTSCH)
+
+/** Personenfarbe passend zu Hell oder Dunkel. */
+@Composable
+@ReadOnlyComposable
+fun farbeVon(person: Person?): Color {
+    val dunkel = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val farbe = PersonFarben[(person?.farbe ?: PersonFarben.lastIndex).mod(PersonFarben.size)]
+    return if (dunkel) farbe.dunkel else farbe.hell
+}
+
+@Composable
+@ReadOnlyComposable
+fun farbenVon(personen: List<Person>): List<Color> =
+    if (personen.isEmpty()) listOf(MaterialTheme.colorScheme.primary) else personen.map { farbeVon(it) }
+
+/** Leicht versetztes Einblenden, damit Listen sanft aufgebaut werden. */
+@Composable
+fun Modifier.erscheinen(index: Int): Modifier {
+    val sichtbar = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        if (index < 8) delay(index * 35L)
+        launch { sichtbar.animateTo(1f, Bewegung.weich(Bewegung.DAUER + 100)) }
+    }
+    return graphicsLayer {
+        alpha = sichtbar.value
+        translationY = (1f - sichtbar.value) * 24.dp.toPx()
+    }
+}
+
+/** Rundes Personenbild: Symbol auf zarter Personenfarbe. */
+@Composable
+fun PersonBild(person: Person, groesse: Dp = 32.dp, modifier: Modifier = Modifier) {
+    val farbe = farbeVon(person)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(groesse)
+            .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+            .padding(2.dp)
+            .background(farbe.copy(alpha = 0.25f), CircleShape)
+            .border(1.5.dp, farbe, CircleShape),
+    ) {
+        Text(person.symbol, fontSize = (groesse.value * 0.48f).sp)
+    }
+}
+
+/** Personenbilder leicht überlappend, wie Karten auf dem Tisch. */
+@Composable
+fun PersonenStapel(personen: List<Person>, groesse: Dp = 32.dp, max: Int = 3) {
+    val zeigen = personen.take(max)
+    val rest = personen.size - zeigen.size
+    Row(horizontalArrangement = Arrangement.spacedBy(-(groesse / 3))) {
+        zeigen.forEach { PersonBild(it, groesse) }
+        if (rest > 0) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(groesse)
+                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                    .padding(2.dp)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+            ) {
+                Text("+$rest", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+/** Senkrechter Streifen, bei mehreren Personen in deren Farben geteilt. */
+@Composable
+fun FarbStreifen(farben: List<Color>, modifier: Modifier = Modifier, breite: Dp = 6.dp) {
+    val pinsel = if (farben.size == 1) {
+        Brush.verticalGradient(listOf(farben[0], farben[0]))
+    } else {
+        // Harte Übergänge: jede Person bekommt ein gleich großes Stück.
+        val stops = farben.flatMapIndexed { i, f ->
+            listOf(i.toFloat() / farben.size to f, (i + 1).toFloat() / farben.size to f)
+        }
+        Brush.verticalGradient(colorStops = stops.toTypedArray())
+    }
+    Box(
+        modifier
+            .width(breite)
+            .clip(RoundedCornerShape(breite / 2))
+            .background(pinsel),
+    )
+}
+
+fun zeitText(termin: Termin, tag: LocalDate): String = when {
+    termin.mehrtaegig -> {
+        val nr = ChronoUnit.DAYS.between(termin.beginn, tag) + 1
+        val alle = ChronoUnit.DAYS.between(termin.beginn, termin.ende) + 1
+        "Tag $nr von $alle"
+    }
+    termin.ganztaegig -> "Ganztägig"
+    termin.bis != null -> "${uhrzeit.format(termin.von)} – ${uhrzeit.format(termin.bis)}"
+    else -> uhrzeit.format(termin.von)
+}
+
+/** Ist der Termin an diesem Tag schon vorbei? */
+fun istVorbei(termin: Termin, tag: LocalDate, heute: LocalDate, jetzt: LocalTime): Boolean = when {
+    tag.isBefore(heute) -> true
+    tag.isAfter(heute) -> false
+    termin.ganztaegig -> false
+    else -> (termin.bis ?: termin.von!!).isBefore(jetzt)
+}
+
+/** Große Terminkarte für Tag, Monat und Liste. */
+@Composable
+fun TerminKarte(
+    termin: Termin,
+    tag: LocalDate,
+    daten: Kalenderdaten,
+    vorbei: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val personen = daten.personenVon(termin)
+    val farben = farbenVon(personen)
+    val schema = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = farben.first().copy(alpha = if (termin.ganztaegig) 0.20f else 0.11f).compositeOver(schema.surfaceContainerLow),
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer { alpha = if (vorbei) 0.55f else 1f },
+    ) {
+        Row(
+            Modifier
+                .height(IntrinsicSize.Min)
+                .heightIn(min = 72.dp)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FarbStreifen(farben, Modifier.fillMaxHeight())
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    zeitText(termin, tag),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = schema.onSurfaceVariant,
+                )
+                Text(
+                    termin.titel,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                termin.ort?.let { ort ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Symbole.Ort, null, Modifier.size(16.dp), tint = schema.onSurfaceVariant)
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            ort,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = schema.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            if (personen.isNotEmpty()) {
+                Spacer(Modifier.width(8.dp))
+                PersonenStapel(personen, groesse = 36.dp)
+            }
+        }
+    }
+}
+
+/** Einzeilige Terminzeile für die Wochenansicht. */
+@Composable
+fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Boolean, onClick: () -> Unit) {
+    val personen = daten.personenVon(termin)
+    val farben = farbenVon(personen)
+    val schema = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = onClick)
+            .background(if (termin.ganztaegig) farben.first().copy(alpha = 0.18f) else Color.Transparent)
+            .graphicsLayer { alpha = if (vorbei) 0.5f else 1f }
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+    ) {
+        FarbStreifen(farben, Modifier.height(22.dp), breite = 4.dp)
+        Spacer(Modifier.width(10.dp))
+        if (!termin.ganztaegig) {
+            Text(
+                uhrzeit.format(termin.von),
+                style = MaterialTheme.typography.labelLarge,
+                color = schema.onSurfaceVariant,
+                modifier = Modifier.width(48.dp),
+            )
+        }
+        Text(
+            termin.titel,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (personen.isNotEmpty()) {
+            Spacer(Modifier.width(6.dp))
+            PersonenStapel(personen, groesse = 24.dp, max = 2)
+        }
+    }
+}
+
+/** Linie "Jetzt" in der Tagesansicht. */
+@Composable
+fun JetztLinie(jetzt: LocalTime) {
+    val farbe = MaterialTheme.colorScheme.tertiary
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text(
+            "Jetzt ${uhrzeit.format(jetzt)}",
+            style = MaterialTheme.typography.labelMedium,
+            color = farbe,
+        )
+        Spacer(Modifier.width(8.dp))
+        Box(Modifier.size(10.dp).background(farbe, CircleShape))
+        Box(Modifier.weight(1f).height(2.dp).offset(x = (-1).dp).background(farbe))
+    }
+}
