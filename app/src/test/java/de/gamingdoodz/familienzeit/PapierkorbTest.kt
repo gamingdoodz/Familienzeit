@@ -48,6 +48,6 @@ class PapierkorbTest {
         val t = Termin("a", "Turnen", LocalDate.of(2026, 12, 15), von = LocalTime.of(15, 0), bis = LocalTime.of(16, 0))
         assertEquals("Di. 15. Dez. · 15:00 – 16:00", wannText(t, heute))
         assertEquals("Wöchentlich ab Di. 15. Dez. · 15:00 – 16:00", wannText(t.copy(wiederholung = Wiederholung.WOECHENTLICH), heute))
-        assertEquals("Fr. 2. Jan. 2027 · ganztägig", wannText(Termin("b", "Kita zu", LocalDate.of(2027, 1, 2)), heute))
+        assertEquals("Sa. 2. Jan. 2027 · ganztägig", wannText(Termin("b", "Kita zu", LocalDate.of(2027, 1, 2)), heute))
     }
 }
