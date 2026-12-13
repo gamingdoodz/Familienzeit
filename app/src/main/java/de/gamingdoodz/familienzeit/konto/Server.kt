@@ -33,7 +33,7 @@ object Server {
     ): JSONObject = withContext(Dispatchers.IO) {
         val verbindung = try {
             (URL(ADRESSE + pfad).openConnection() as HttpURLConnection).apply {
-                requestMethod = methode
+                methodeSetzen(this, methode)
                 connectTimeout = 10_000
                 readTimeout = 15_000
                 setRequestProperty("Accept", "application/json")
@@ -79,7 +79,7 @@ object Server {
         val grenze = "----FamilienZeit" + System.nanoTime()
         val verbindung = try {
             (URL(ADRESSE + pfad).openConnection() as HttpURLConnection).apply {
-                requestMethod = "PATCH"
+                methodeSetzen(this, "PATCH")
                 connectTimeout = 10_000
                 readTimeout = 30_000
                 doOutput = true
@@ -131,6 +131,19 @@ object Server {
             throw ServerFehler(0, KEINE_VERBINDUNG)
         } finally {
             verbindung.disconnect()
+        }
+    }
+
+    /**
+     * Android kann PATCH. Die Java-Fassung auf dem PC (Tests) kennt es nicht: dort wird die Methode direkt gesetzt.
+     */
+    private fun methodeSetzen(v: HttpURLConnection, methode: String) {
+        try {
+            v.requestMethod = methode
+        } catch (e: java.net.ProtocolException) {
+            val feld = HttpURLConnection::class.java.getDeclaredField("method")
+            feld.isAccessible = true
+            feld.set(v, methode)
         }
     }
 

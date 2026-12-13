@@ -74,6 +74,7 @@ android {
                 it.systemProperty("user.timezone", "Europe/Berlin")
                 it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
                 it.maxHeapSize = "2g"
+                it.jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED") // PATCH in Tests (siehe Server.methodeSetzen)
                 it.systemProperty("familienzeit.server", testServer)
                 // Bilder nur im Workflow „Bilder“ (dauert lange); sonst alle Tests
                 if (project.hasProperty("ohneBilder")) it.exclude("**/AppBilder*")
