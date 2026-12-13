@@ -59,6 +59,32 @@ class Einstellungen(context: Context) {
     var ferienZeigen by mutableStateOf(speicher.getBoolean(FERIEN, true))
         private set
 
+    // ---------------- Kinderansicht und Countdown ----------------
+
+    /** Countdowns oben im Kalender (Woche und Liste). */
+    var countdownZeigen by mutableStateOf(speicher.getBoolean(COUNTDOWN, true))
+        private set
+
+    /** Nahe Geburtstage zählen von selbst mit. */
+    var geburtstagCountdown by mutableStateOf(speicher.getBoolean(GEBURTSTAG_COUNTDOWN, true))
+        private set
+
+    /** Für wen die Kinderansicht ist (Person-id), leer = alle. */
+    var kinderPerson by mutableStateOf(speicher.getString(KINDER_PERSON, "").orEmpty())
+        private set
+
+    /** Beim Öffnen gleich die Kinderansicht zeigen (zum Beispiel auf dem Tablet der Kinder). */
+    var kinderStart by mutableStateOf(speicher.getBoolean(KINDER_START, false))
+        private set
+
+    fun setzeCountdownZeigen(wert: Boolean) { countdownZeigen = wert; speicher.edit().putBoolean(COUNTDOWN, wert).apply() }
+
+    fun setzeGeburtstagCountdown(wert: Boolean) { geburtstagCountdown = wert; speicher.edit().putBoolean(GEBURTSTAG_COUNTDOWN, wert).apply() }
+
+    fun setzeKinderPerson(id: String) { kinderPerson = id; speicher.edit().putString(KINDER_PERSON, id).apply() }
+
+    fun setzeKinderStart(wert: Boolean) { kinderStart = wert; speicher.edit().putBoolean(KINDER_START, wert).apply() }
+
     fun setzeBundesland(wert: Bundesland?) { bundesland = wert; speicher.edit().putString(BUNDESLAND, wert?.name).apply() }
 
     fun setzeFeiertageZeigen(wert: Boolean) { feiertageZeigen = wert; speicher.edit().putBoolean(FEIERTAGE, wert).apply() }
@@ -99,5 +125,9 @@ class Einstellungen(context: Context) {
         const val BUNDESLAND = "bundesland"
         const val FEIERTAGE = "feiertage"
         const val FERIEN = "ferien"
+        const val COUNTDOWN = "countdown"
+        const val GEBURTSTAG_COUNTDOWN = "geburtstag_countdown"
+        const val KINDER_PERSON = "kinder_person"
+        const val KINDER_START = "kinder_start"
     }
 }

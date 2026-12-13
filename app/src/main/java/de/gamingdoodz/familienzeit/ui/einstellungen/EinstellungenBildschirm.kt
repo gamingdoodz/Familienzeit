@@ -53,6 +53,7 @@ fun EinstellungenBildschirm(
     onPapierkorb: () -> Unit = {},
     vorlagen: Int = 0,
     onVorlagen: () -> Unit = {},
+    onKinder: () -> Unit = {},
     onDaten: () -> Unit = {},
     onGoogle: () -> Unit = {},
 ) {
@@ -148,6 +149,7 @@ fun EinstellungenBildschirm(
                 trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onGoogle),
             )
+            KinderEinstellungen(einstellungen, onKinder) { Ueberschrift(it) }
             FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) }
             BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) }
             Ueberschrift("Konto")
