@@ -216,7 +216,9 @@ fun istVorbei(termin: Termin, tag: LocalDate, heute: LocalDate, jetzt: LocalTime
     tag.isBefore(heute) -> true
     tag.isAfter(heute) -> false
     termin.ganztaegig -> false
-    else -> (termin.bis ?: termin.von!!).isBefore(jetzt)
+    // über Nacht (z. B. 22–6 Uhr): am ersten Tag noch nicht vorbei
+    termin.ende.isAfter(tag) -> false
+    else -> (termin.bis ?: termin.von ?: return false).isBefore(jetzt)
 }
 
 /** Große Terminkarte für Tag, Monat und Liste. */

@@ -29,8 +29,12 @@ data class Person(
     /** Kein Emoji gewählt: der Buchstabe wird kräftig in der Personenfarbe gezeigt. */
     val istBuchstabe: Boolean get() = symbol.isBlank()
 
-    /** Alter am [tag] in Jahren, oder null ohne Geburtstag. */
-    fun alterAm(tag: LocalDate): Int? = geburtstag?.let { ChronoUnit.YEARS.between(it, tag).toInt() }
+    /** Alter am [tag] in Jahren, oder null ohne Geburtstag. Am 29. Februar Geborene feiern sonst am 28. */
+    fun alterAm(tag: LocalDate): Int? {
+        val g = geburtstag ?: return null
+        val jahre = tag.year - g.year
+        return if (geburtstagIm(tag.year)!!.isAfter(tag)) jahre - 1 else jahre
+    }
 
     /** Geburtstag im Jahr [jahr] (29. Februar in anderen Jahren am 28.). */
     fun geburtstagIm(jahr: Int): LocalDate? {
