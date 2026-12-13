@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.Density
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import de.gamingdoodz.familienzeit.ui.suche.SucheInhalt
+import de.gamingdoodz.familienzeit.ui.suche.Suchfrage
 import org.junit.runner.RunWith
 import org.junit.Assert.assertTrue
 import org.robolectric.RobolectricTestRunner
@@ -257,6 +259,38 @@ class AppBilder {
         warten(1500)
         foto("14_sprache_${modus(dunkel)}")
         if (!dunkel) pruefeBedienbar("Sprache")
+    }
+
+    @Test fun sucheHell() = suche(dunkel = false)
+
+    @Test fun sucheDunkel() = suche(dunkel = true)
+
+    /** Suche: erst leer mit letzten Suchen, dann mit Treffern. */
+    private fun suche(dunkel: Boolean) {
+        val heute = LocalDate.now()
+        val bsp = Beispieldaten.erzeugen(heute)
+        var frage by mutableStateOf(Suchfrage())
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                SucheInhalt(
+                    bsp, frage, onFrage = { frage = it }, verlauf = listOf("Turnen", "Kita", "Zahnarzt"),
+                    onVerlaufLeeren = {}, onZurueck = {}, onSuchen = {}, onTreffer = {}, heute = heute, tastaturZeigen = false, imHintergrund = false,
+                )
+            }
+        }
+        warten(1500)
+        foto("16_suche_leer_${modus(dunkel)}")
+        if (!dunkel) pruefeBedienbar("Suche leer")
+        frage = Suchfrage("oma")
+        warten(1500)
+        foto("16_suche_${modus(dunkel)}")
+        if (!dunkel) pruefeBedienbar("Suche")
+        frage = Suchfrage("turn", setOf("lena"))
+        warten(1500)
+        foto("16_suche_person_${modus(dunkel)}")
+        frage = Suchfrage("xylophon")
+        warten(1500)
+        foto("16_suche_nichts_${modus(dunkel)}")
     }
 
     @Test fun kinderHell() = kinder(dunkel = false)
