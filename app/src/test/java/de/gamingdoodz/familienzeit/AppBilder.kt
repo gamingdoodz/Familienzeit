@@ -71,11 +71,11 @@ class AppBilder {
     @Test fun grosseSchrift() {
         RuntimeEnvironment.setFontScale(2f)
         starten(dunkel = false)
-        foto("8_grosse_schrift_woche")
+        foto("9_grosse_schrift_woche")
         reiter("Tag").tippen(); warten()
-        foto("8_grosse_schrift_tag")
+        foto("9_grosse_schrift_tag")
         reiter("Monat").tippen(); warten()
-        foto("8_grosse_schrift_monat")
+        foto("9_grosse_schrift_monat")
     }
 
     /** Alles Antippbare hat einen Namen für den Bildschirmleser und ist mindestens 48 dp groß. */
@@ -104,6 +104,8 @@ class AppBilder {
         // Termine werden als ganzer Satz vorgelesen.
         compose.onAllNodes(hasContentDescription("Oma kommt", substring = true) and hasClickAction()).onFirst()
             .assertExists()
+    }
+
     @Test fun personHell() = person(dunkel = false)
 
     @Test fun personDunkel() = person(dunkel = true)
