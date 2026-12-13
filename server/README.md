@@ -8,6 +8,8 @@ PocketBase 0.40.6 auf dem Oracle-Server, nur lokal auf `127.0.0.1:8300`, nach au
 - `pb_hooks/` Server-Logik: Familie gründen, Einladungen, Mitglieder, Konto löschen, nächtliches Aufräumen
 - `einrichten.sh` einmalige Einrichtung (Benutzer `familienzeit`, Dienst, Caddy, Timer), darf erneut laufen
 - `aktualisieren.sh` holt neue Fassungen alle 10 Minuten aus GitHub, Neustart nur nach Serverabsprache
+- `zurueckspielen.sh` Sicherung zurückspielen (siehe unten)
+- `aussensicherung/` öffentlicher Schlüssel und Abruf-Prüfwert für die Sicherung am zweiten Ort
 - `absprache.py` Anmeldung bei der Serverabsprache (Gruppe `neu`)
 - `test/regeln_test.py` prüft die Zugriffsregeln (läuft im Workflow „Server“)
 
@@ -31,10 +33,26 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `GET /.well-known/assetlinks.json` Android App Links für `/e/`
 - `POST /api/familienzeit/mitglied` `{user, aktion: "entfernen"|"rolle", role}` nur Ersteller
 - `POST /api/familienzeit/verlassen`
+- `GET /konto-loeschen` Webseite zum Löschen von Konto und Daten (Link für Google Play), mit Wiederherstellungscode
+- `POST /api/familienzeit/konto-loeschen` `{code, pruefen}` mit `pruefen` nur Vorschau, sonst löschen (10 Versuche/Minute)
+- `GET /api/familienzeit/sicherung` verschlüsselte Sicherung, nur mit Header `X-Abruf` (Workflow „Sicherung“)
 - `GET /api/familienzeit/lage` → `{level: frei|sparsam|pause}`: bei sparsam/pause gleicht die App seltener ab
 
 ## Regeln
 Nur eigene Familie sichtbar, Kinder nur lesen, Einladungen nur vom Ersteller (8 Zeichen, einmal, 48 h).
 Konto löschen löscht beim Ersteller die ganze Familie. Papierkorb nach 30 Tagen endgültig (03:17 UTC).
-Sicherung täglich 03:47 UTC, 7 Stück. Speicherdeckel 300 MB, niedrige Priorität.
+Speicherdeckel 300 MB, niedrige Priorität.
 Verwalter-Zugang liegt nur auf dem Server in `/opt/familienzeit/verwalter.txt`.
+
+## Sicherung
+1. PocketBase sichert täglich um 03:47 UTC nach `pb_data/backups` (7 Stück).
+2. `aktualisieren.sh` verschlüsselt die neueste Sicherung mit `aussensicherung/empfaenger.pem` nach `/opt/familienzeit/aussen/sicherung.p7m`.
+3. Workflow „Sicherung“ holt sie um 05:37 UTC ab, prüft, ob sie sich entschlüsseln lässt und die Datenbank heil ist,
+   und hebt sie 30 Tage als Artefakt auf. Schlägt er fehl, schickt GitHub eine E-Mail.
+Schlüssel: Workflow „Sicherungsschlüssel erzeugen“ (einmalig). Privater Schlüssel nur im Secret `SICHERUNG_SCHLUESSEL`,
+Abruf-Schlüssel im Secret `SICHERUNG_ABRUF` (im Repo steht nur sein SHA-256).
+
+Zurückspielen (mit root auf dem Server, z. B. über den Valdrakor-Runner):
+`sudo bash server/zurueckspielen.sh /opt/familienzeit/pb_data/backups/<datei>.zip` oder
+`sudo bash server/zurueckspielen.sh sicherung.p7m schluessel.pem` (Artefakt vom zweiten Ort).
+Der vorherige Stand bleibt als `pb_data.vorher-<Zeit>` liegen.

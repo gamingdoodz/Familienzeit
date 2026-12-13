@@ -1,0 +1,68 @@
+name: Sicherung
+
+# Holt jeden Morgen die verschlüsselte Server-Sicherung vom Vortag und hebt sie 30 Tage hier auf (zweiter Ort).
+# Prüft dabei, ob sie sich entschlüsseln lässt und vollständig ist. Schlägt der Lauf fehl, kommt eine E-Mail von GitHub.
+# Die Datei ist verschlüsselt: ohne das Secret SICHERUNG_SCHLUESSEL kann niemand sie lesen.
+# Zurückspielen: siehe server/README.md.
+on:
+  schedule:
+    - cron: "37 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FZ_HOST: familienzeit.valdrakor.duckdns.org
+
+jobs:
+  holen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Holen
+        id: holen
+        env:
+          ABRUF: ${{ secrets.SICHERUNG_ABRUF }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ABRUF" ]; then echo "::error::Secret SICHERUNG_ABRUF fehlt: Workflow „Sicherungsschlüssel erzeugen“ einmal starten."; exit 1; fi
+          code=$(curl -sS -m 120 --retry 3 --retry-all-errors -D kopf.txt -o sicherung.p7m -w '%{http_code}' \
+            -H "X-Abruf: $ABRUF" "https://$FZ_HOST/api/familienzeit/sicherung")
+          if [ "$code" != 200 ]; then echo "::error::Server antwortet HTTP $code"; head -c 300 sicherung.p7m; exit 1; fi
+          stand=$(grep -i '^x-sicherung-stand:' kopf.txt | tr -dc '0-9')
+          alter=$(( ($(date +%s) - stand) / 3600 ))
+          echo "Stand: $(date -u -d "@$stand" '+%d.%m.%Y %H:%M UTC'), $alter Stunden alt, $(stat -c %s sicherung.p7m) Bytes"
+          echo "tag=$(date -u -d "@$stand" +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+          if [ "$alter" -gt 30 ]; then echo "::error::Die Sicherung ist $alter Stunden alt. Läuft die nächtliche Sicherung auf dem Server?"; exit 1; fi
+
+      - name: Prüfen
+        env:
+          SCHLUESSEL: ${{ secrets.SICHERUNG_SCHLUESSEL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$SCHLUESSEL" > "$RUNNER_TEMP/s.pem"
+          openssl cms -decrypt -binary -inform DER -inkey "$RUNNER_TEMP/s.pem" -in sicherung.p7m -out "$RUNNER_TEMP/s.zip"
+          rm -f "$RUNNER_TEMP/s.pem"
+          unzip -tq "$RUNNER_TEMP/s.zip"
+          unzip -l "$RUNNER_TEMP/s.zip" | grep -q ' data.db$' || { echo "::error::data.db fehlt in der Sicherung"; exit 1; }
+          unzip -p "$RUNNER_TEMP/s.zip" data.db > "$RUNNER_TEMP/d.db"
+          python3 - "$RUNNER_TEMP/d.db" <<'PY'
+          import sqlite3, sys
+          db = sqlite3.connect(sys.argv[1])
+          assert db.execute("pragma integrity_check").fetchone()[0] == "ok", "Datenbank beschädigt"
+          for t in ["users", "families", "persons", "events"]:
+              db.execute(f"select count(*) from {t}").fetchone()  # Tabelle da? (keine Zahlen ins öffentliche Protokoll)
+          PY
+          rm -f "$RUNNER_TEMP/s.zip" "$RUNNER_TEMP/d.db"
+          echo "Sicherung ist lesbar und vollständig."
+
+      - name: Aufheben (30 Tage)
+        uses: actions/upload-artifact@v4
+        with:
+          name: sicherung-${{ steps.holen.outputs.tag }}
+          path: sicherung.p7m
+          retention-days: 30
+          compression-level: 0
+          overwrite: true
