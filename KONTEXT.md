@@ -141,7 +141,7 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - [ ] 17. **Import und Export**: Kalender auf dem Handy, ICS Datei, ganze Familie oder einzelne Personen.
 - [ ] 18. **Sicherung**: automatische Sicherung, Wiederherstellen mit einem Tipp.
 - [ ] 19. **Google Kalender Spiegelung und Abo Link**.
-- [ ] 20. **Android Auto prüfen**: eigene Ansicht möglich? Sonst nur Erinnerungen im Auto.
+- [x] 20. **Android Auto prüfen**: eigene Ansicht möglich? Sonst nur Erinnerungen im Auto.
 - [ ] 21. **Play Store**: Datenschutzerklärung, Angaben zur Datensicherheit, Store Eintrag.
 
 ## Wichtige Entscheidungen
@@ -152,3 +152,4 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - Kein Hinweis auf Claude in App, Repo oder Commits.
 - Technik: Kotlin, Jetpack Compose, Material 3, minSdk 26, targetSdk 36, compileSdk 37.2 (neue Compose Versionen brauchen das). Versionen in gradle/libs.versions.toml.
 - Signierung wie bei Hitradar: Secrets UPLOAD_KEYSTORE_B64 und UPLOAD_KEYSTORE_PASSWORD, Alias "upload". Ohne Secrets nur Debug APK. Erzeugen geht einmalig mit dem Workflow "Signierschlüssel erzeugen" (braucht Secret SECRETS_TOKEN). Bei Verlust Upload-Schlüssel über Play App Signing zurücksetzen.
+- Vorschlag Android Auto (Recherche 13.12.2026): Eine eigene Ansicht ist nicht erlaubt. Google lässt in Android Auto nur bestimmte Kategorien zu (Medien, Nachrichten, Navigation, Orte wie Parken/Laden, Smart Home, Wetter, im Stand Spiele). Kalender gehört nicht dazu, so eine App würde im Play Store abgelehnt. Normale Erinnerungen fremder Apps zeigt Android Auto auch nicht an, nur echte Messenger (das als Trick zu nutzen verstößt gegen die Regeln). Empfehlung: Punkt 20 nur über die Google Kalender Spiegelung (Punkt 19) lösen. Dann zeigt die Kalender-Ansicht von Android Auto die Termine, mit Navigation zum Ort, und Google Assistant/Gemini liest sie vor. Kein eigener Code fürs Auto. Quellen: developer.android.com/training/cars (Kategorien), developer.android.com/training/cars/messaging.
