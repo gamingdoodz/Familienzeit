@@ -51,6 +51,8 @@ fun EinstellungenBildschirm(
     onWillkommen: (Schritt) -> Unit,
     papierkorb: Int = 0,
     onPapierkorb: () -> Unit = {},
+    vorlagen: Int = 0,
+    onVorlagen: () -> Unit = {},
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
@@ -100,6 +102,21 @@ fun EinstellungenBildschirm(
                 )
             }
             Ueberschrift("Termine")
+            ListItem(
+                headlineContent = { Text("Vorlagen") },
+                supportingContent = {
+                    Text(
+                        when (vorlagen) {
+                            0 -> "Häufige Termine mit einem Tipp eintragen"
+                            1 -> "1 Vorlage für häufige Termine"
+                            else -> "$vorlagen Vorlagen für häufige Termine"
+                        },
+                    )
+                },
+                leadingContent = { Icon(Symbole.Vorlage, contentDescription = null) },
+                trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onVorlagen),
+            )
             ListItem(
                 headlineContent = { Text("Papierkorb") },
                 supportingContent = {

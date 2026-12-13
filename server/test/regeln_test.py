@@ -73,8 +73,18 @@ s,x=req("PATCH",f"/api/collections/events/records/{e['id']}",{"title":"Turnen ne
 s,_=req("PATCH",f"/api/collections/events/records/{e['id']}",{"title":"Turnen"},A)
 s,_=req("PATCH",f"/api/collections/events/records/{e['id']}",{"family":f2["id"]},A); check("Familie wechseln verboten", s!=200)
 s,_=req("PATCH",f"/api/collections/events/records/{e['id']}",{"title":"Kita"},K); check("Kind darf nicht ändern", s!=200)
+# ---------- Vorlagen ----------
+s,v=req("POST","/api/collections/templates/records",{"family":fid,"title":"Turnen","symbol":"🤸","start_time":"15:30","duration_min":90,"persons":[p["id"]],"picks_up":p["id"],"repeat":"weekly","reminders":[30],"sort":1},Bt)
+check("Vorlage anlegen", s==200 and v.get("start_time")=="15:30" and v.get("picks_up")==p["id"] and v.get("repeat")=="weekly")
+if s!=200: print(v)
+s,_=req("POST","/api/collections/templates/records",{"family":fid,"title":"x","start_time":"25:00"},Bt); check("Vorlage falsche Uhrzeit abgelehnt", s!=200)
+s,_=req("POST","/api/collections/templates/records",{"family":fid,"title":"x","brings":pc["id"]},Bt); check("fremde Person in Vorlage verboten", s!=200)
+s,_=req("POST","/api/collections/templates/records",{"family":fid,"title":"x"},K); check("Kind legt keine Vorlage an", s!=200)
+s,l=req("GET","/api/collections/templates/records",None,K); check("Kind sieht Vorlagen", l.get("totalItems")==1)
+s,l=req("GET","/api/collections/templates/records",None,C); check("Fremder sieht keine Vorlagen", l.get("totalItems")==0)
 # ---------- Abgleich ----------
 s,ab=req("GET","/api/familienzeit/abgleich",None,K); check("Abgleich Kind sieht alles", s==200 and len(ab["events"])==1 and len(ab["persons"])==4 and ab["ich"]["family"]==fid and ab["lage"] in ("frei","sparsam","pause") and ab["mehr"]==False)
+check("Abgleich bringt Vorlagen", len(ab["templates"])==1 and ab["templates"][0]["title"]=="Turnen")
 stand_e=ab["events"][0]["updated"]
 s,ab=req("GET","/api/familienzeit/abgleich",None,C); check("Abgleich Fremder sieht nichts", s==200 and ab["events"]==[] and all(x["family"]!=fid for x in ab["persons"]) and ab["ich"]["family"]!=fid)
 s,_=req("GET","/api/familienzeit/abgleich"); check("Abgleich ohne Konto verboten", s in (401,403))

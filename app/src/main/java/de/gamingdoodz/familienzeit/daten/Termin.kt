@@ -147,12 +147,14 @@ class Kalenderdaten(
     val beispiel: Boolean = false,
     /** Feiertage und Schulferien. */
     val besondere: BesondereTage = BesondereTage.KEINE,
+    /** Vorlagen der Familie, in ihrer Reihenfolge. */
+    val vorlagen: List<Vorlage> = emptyList(),
 ) {
     private val alle = alleTermine
 
     /** Gleiche Daten mit anderen Feiertagen/Ferien. */
     fun mit(neu: BesondereTage): Kalenderdaten =
-        if (neu === besondere) this else Kalenderdaten(personen, alle, beispiel, neu)
+        if (neu === besondere) this else Kalenderdaten(personen, alle, beispiel, neu, vorlagen)
 
     /** Feiertag und/oder Ferien am [tag], oder null. */
     fun besondereAm(tag: LocalDate): Besonderes? = besondere.am(tag)
@@ -165,6 +167,11 @@ class Kalenderdaten(
     private val terminNachId = alleTermine.associateBy { it.id }
 
     fun person(id: String): Person? = personNachId[id]
+
+    fun vorlage(id: String): Vorlage? = vorlagen.firstOrNull { it.id == id }
+
+    /** Vorschläge für neue Vorlagen aus häufigen Terminen (erst bei Bedarf berechnet). */
+    val vorschlaege: List<Vorlage> by lazy { Vorlagen.vorschlaege(termine, vorlagen) }
 
     fun termin(id: String): Termin? = terminNachId[id]
 

@@ -36,6 +36,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FloatingActionButton
+import de.gamingdoodz.familienzeit.ui.sprache.SprachBlatt
+import de.gamingdoodz.familienzeit.ui.termin.gleichEintragen
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -85,6 +91,7 @@ fun KalenderBildschirm(
     onBearbeiten: (Auftrag) -> Unit,
     onFamilie: () -> Unit,
     onEinstellungen: () -> Unit,
+    onMeldung: (Meldung) -> Unit = {},
 ) {
     // Start ist immer die Woche.
     var ansicht by rememberSaveable { mutableStateOf(Ansicht.WOCHE) }
@@ -101,6 +108,8 @@ fun KalenderBildschirm(
     val daten = kalender.daten
     var zieht by remember { mutableStateOf(false) }
     var offenerTermin by remember { mutableStateOf<Termin?>(null) }
+    // Termin per Sprache: Blatt offen
+    var sprechen by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     val tagSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
@@ -236,19 +245,35 @@ fun KalenderBildschirm(
         },
         floatingActionButton = {
             // Kinder dürfen nur ansehen
-            if (darfSchreiben) ExtendedFloatingActionButton(
-                onClick = { onNeuerTermin(neuerTerminTag()) },
-                // Name fest setzen: der Text im Knopf kommt beim Bildschirmleser sonst nicht sicher an.
-                modifier = Modifier.clearAndSetSemantics {
-                    contentDescription = "Neuer Termin"
-                    role = Role.Button
-                    onClick { onNeuerTermin(neuerTerminTag()); true }
-                },
-                icon = { Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(28.dp)) },
-                text = { Text("Neuer Termin", style = MaterialTheme.typography.titleMedium) },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            )
+            if (darfSchreiben) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                // Termin per Sprache: kleiner runder Knopf über dem großen Plus
+                FloatingActionButton(
+                    onClick = { sprechen = true },
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    shape = CircleShape,
+                    modifier = Modifier.padding(end = 4.dp).clearAndSetSemantics {
+                        contentDescription = "Termin per Sprache"
+                        role = Role.Button
+                        onClick { sprechen = true; true }
+                    },
+                ) {
+                    Icon(Symbole.Mikrofon, contentDescription = null, modifier = Modifier.size(26.dp))
+                }
+                ExtendedFloatingActionButton(
+                    onClick = { onNeuerTermin(neuerTerminTag()) },
+                    // Name fest setzen: der Text im Knopf kommt beim Bildschirmleser sonst nicht sicher an.
+                    modifier = Modifier.clearAndSetSemantics {
+                        contentDescription = "Neuer Termin"
+                        role = Role.Button
+                        onClick { onNeuerTermin(neuerTerminTag()); true }
+                    },
+                    icon = { Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(28.dp)) },
+                    text = { Text("Neuer Termin", style = MaterialTheme.typography.titleMedium) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
         },
     ) { innen ->
         Column(Modifier.padding(innen)) {
@@ -320,6 +345,27 @@ fun KalenderBildschirm(
                 }
             } else {
                 null
+            },
+        )
+    }
+
+    if (sprechen) {
+        SprachBlatt(
+            daten = daten,
+            onWeg = { sprechen = false },
+            onEintragen = { t ->
+                sprechen = false
+                scope.launch {
+                    try {
+                        onMeldung(gleichEintragen(kalender, t))
+                    } catch (e: Exception) {
+                        onMeldung(Meldung(e.message ?: "Eintragen hat nicht geklappt."))
+                    }
+                }
+            },
+            onAnpassen = { satz ->
+                sprechen = false
+                onBearbeiten(Auftrag(null, heute, satz = satz))
             },
         )
     }

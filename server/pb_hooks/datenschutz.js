@@ -43,7 +43,8 @@ a{color:var(--prim)}
 <li><b>Familie:</b> Name der Familie, Mitglieder und ihre Rolle (Ersteller, Erwachsener, Kind), gewähltes Bundesland.</li>
 <li><b>Personen im Kalender:</b> Name, Farbe, Symbol oder Foto, auf Wunsch Geburtstag. Das gilt auch für Personen ohne Handy, zum Beispiel kleine Kinder. Diese legt ein Elternteil an.</li>
 <li><b>Termine:</b> Titel, Zeit, Wiederholung, beteiligte Personen, wer bringt und abholt, Ort, Notiz, Erinnerungen, wer ihn zuletzt geändert hat.</li>
-<li><b>Vorlagen und Einladungen:</b> Einladungscodes gelten einmal und höchstens 48 Stunden.</li>
+<li><b>Vorlagen:</b> dieselben Angaben wie bei Terminen, nur ohne Datum, dazu ein Symbol.</li>
+<li><b>Einladungen:</b> Einladungscodes gelten einmal und höchstens 48 Stunden.</li>
 </ul>
 <p>Zweck ist allein die Funktion des Kalenders (Art. 6 Abs. 1 lit. b DSGVO). Nur Mitglieder deiner Familie können diese Daten sehen. Kinder können sie nur ansehen, nicht ändern.</p>
 
@@ -58,6 +59,9 @@ a{color:var(--prim)}
 
 <h2>Fotos</h2>
 <p>Wählst du für eine Person ein Foto aus der Galerie oder machst eins mit der Kamera, wird es auf dem Handy zugeschnitten und verkleinert und dann auf den Server geladen. Es ist nur für deine Familie abrufbar. Die App hat keinen eigenen Zugriff auf Kamera oder Galerie, sie nutzt die Auswahl von Android.</p>
+
+<h2>Termin per Sprache</h2>
+<p>Tippst du auf das Mikrofon, hört die App erst dann zu, und nur bis du fertig gesprochen hast. Dafür fragt Android einmal nach der Erlaubnis für das Mikrofon. Die Sprache wandelt die Spracherkennung deines Handys in Text um, wenn möglich direkt auf dem Gerät. Je nach Handy kann das ein Dienst des Herstellers sein (meist Google), dafür gilt dessen Datenschutzerklärung. FamilienZeit speichert keine Aufnahmen und schickt keine Sprache an unseren Server. Den erkannten Satz versteht die App selbst auf dem Handy, erst den fertigen Termin speicherst du wie jeden anderen.</p>
 
 <h2>Schulferien und Feiertage</h2>
 <p>Feiertage berechnet die App selbst. Die Schulferien liefert unser Server (Daten von OpenHolidays, Lizenz ODbL). Dabei wird nichts über dich übertragen.</p>
