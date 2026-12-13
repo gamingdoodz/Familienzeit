@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Google Play über die Android Publisher API pflegen (läuft im Workflow „Play“).
+
+Aufgaben (Argumente, beliebig kombinierbar):
+  eintrag   Store-Eintrag aus play/eintrag/ (Texte, Symbol, Feature-Grafik, Handy-Bilder, Kontakt)
+  test      App Bundle in den geschlossenen Test (Track „alpha“) und Tester-Gruppe setzen
+  intern    App Bundle in den internen Test
+  pruefen   nur anzeigen, was in Play steht (ändert nichts)
+
+Umgebung: PLAY_JSON (Dienstkonto), AAB (Pfad), GRUPPE (Google-Gruppe, optional), KONTAKT (E-Mail, optional).
+Solange die App noch nie veröffentlicht war, nimmt Google Releases nur als Entwurf an: dann wird „draft“ gesetzt
+und in der Play Console muss der Release einmal von Hand überprüft und gestartet werden.
+"""
+import json
+import os
+import sys
+from pathlib import Path
+
+from google.auth.transport.requests import AuthorizedSession
+from google.oauth2 import service_account
+
+PAKET = "de.gamingdoodz.familienzeit"
+SPRACHE = "de-DE"
+API = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PAKET}"
+HOCH = f"https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/{PAKET}"
+ORDNER = Path(__file__).resolve().parent.parent / "play"
+
+
+def sitzung():
+    info = json.loads(os.environ["PLAY_JSON"])
+    cred = service_account.Credentials.from_service_account_info(
+        info, scopes=["https://www.googleapis.com/auth/androidpublisher"])
+    print(f"Dienstkonto: {info.get('client_email')}")
+    return AuthorizedSession(cred)
+
+
+def pruef(r, was):
+    if r.status_code >= 300:
+        print(f"::error::{was}: HTTP {r.status_code} {r.text[:800]}")
+        raise SystemExit(1)
+    return r.json() if r.content else {}
+
+
+def text(name):
+    return (ORDNER / "eintrag" / SPRACHE / f"{name}.txt").read_text(encoding="utf-8").strip()
+
+
+def eintrag(s, e):
+    t = {"language": SPRACHE, "title": text("titel"), "shortDescription": text("kurz"), "fullDescription": text("lang")}
+    assert len(t["title"]) <= 30 and len(t["shortDescription"]) <= 80 and len(t["fullDescription"]) <= 4000
+    pruef(s.put(f"{API}/edits/{e}/listings/{SPRACHE}", json=t), "Texte")
+    print("Texte gesetzt")
+    kontakt = os.environ.get("KONTAKT", "").strip()
+    if kontakt:
+        pruef(s.patch(f"{API}/edits/{e}/details", json={"defaultLanguage": SPRACHE, "contactEmail": kontakt}), "Kontakt")
+        print(f"Kontakt-E-Mail: {kontakt}")
+    bilder = ORDNER / "eintrag" / "bilder"
+    for typ, dateien in (("icon", [bilder / "symbol.png"]),
+                         ("featureGraphic", [bilder / "feature.png"]),
+                         ("phoneScreenshots", sorted((bilder / "handy").glob("*.png")))):
+        pruef(s.delete(f"{API}/edits/{e}/listings/{SPRACHE}/{typ}"), f"{typ} leeren")
+        for d in dateien:
+            pruef(s.post(f"{HOCH}/edits/{e}/listings/{SPRACHE}/{typ}?uploadType=media",
+                         data=d.read_bytes(), headers={"Content-Type": "image/png"}), f"{typ} {d.name}")
+        print(f"{typ}: {len(dateien)} Bild(er)")
+
+
+def bundle(s, e):
+    aab = Path(os.environ["AAB"])
+    r = pruef(s.post(f"{HOCH}/edits/{e}/bundles?uploadType=media", data=aab.read_bytes(),
+                     headers={"Content-Type": "application/octet-stream"}, timeout=600), "App Bundle")
+    print(f"App Bundle hochgeladen, Versionscode {r['versionCode']}")
+    return r["versionCode"]
+
+
+def release(s, e, track, code, entwurf):
+    neu = (ORDNER / "neu" / f"whatsnew-{SPRACHE}").read_text(encoding="utf-8").strip()
+    body = {"track": track, "releases": [{
+        "name": f"{code}",
+        "versionCodes": [str(code)],
+        "status": "draft" if entwurf else "completed",
+        "releaseNotes": [{"language": SPRACHE, "text": neu}],
+    }]}
+    return s.put(f"{API}/edits/{e}/tracks/{track}", json=body)
+
+
+def anzeigen(s, e):
+    for t in pruef(s.get(f"{API}/edits/{e}/tracks"), "Tracks").get("tracks", []):
+        for r in t.get("releases", []):
+            print(f"Track {t['track']}: {r.get('name')} {r.get('versionCodes')} {r.get('status')}")
+    for track in ("internal", "alpha"):
+        r = s.get(f"{API}/edits/{e}/testers/{track}")
+        if r.ok:
+            print(f"Tester {track}: {r.json().get('googleGroups', [])}")
+
+
+def main(aufgaben):
+    s = sitzung()
+    e = pruef(s.post(f"{API}/edits"), "Bearbeitung öffnen")["id"]
+    if "pruefen" in aufgaben:
+        anzeigen(s, e)
+    if "eintrag" in aufgaben:
+        eintrag(s, e)
+    tracks = [t for t, a in (("alpha", "test"), ("internal", "intern")) if a in aufgaben]
+    entwurf = False
+    if tracks:
+        code = bundle(s, e)
+        for track in tracks:
+            r = release(s, e, track, code, entwurf)
+            if r.status_code >= 300 and "draft" in r.text.lower():
+                print("App ist noch ein Entwurf: Release wird als Entwurf angelegt.")
+                entwurf = True
+                r = release(s, e, track, code, entwurf)
+            pruef(r, f"Release {track}")
+            print(f"Release {code} in {track} ({'Entwurf' if entwurf else 'gestartet'})")
+    gruppe = os.environ.get("GRUPPE", "").strip()
+    if "test" in aufgaben and gruppe:
+        pruef(s.put(f"{API}/edits/{e}/testers/alpha", json={"googleGroups": [gruppe]}), "Tester")
+        print(f"Tester-Gruppe: {gruppe}")
+    if aufgaben == ["pruefen"]:
+        s.delete(f"{API}/edits/{e}")
+        return
+    r = s.post(f"{API}/edits/{e}:commit")
+    if r.status_code >= 300 and "changesNotSentForReview" in r.text:
+        r = s.post(f"{API}/edits/{e}:commit?changesNotSentForReview=true")
+    pruef(r, "Speichern")
+    print("Gespeichert.")
+    if entwurf:
+        print("::notice::Release liegt als Entwurf in der Play Console: dort einmal öffnen, „Überprüfen“ und „Einführung starten“.")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:] or ["pruefen"])

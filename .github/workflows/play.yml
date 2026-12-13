@@ -1,0 +1,49 @@
+name: Play
+
+# Google Play über die API pflegen (werkzeuge/play.py). Nur von Hand starten.
+on:
+  workflow_dispatch:
+    inputs:
+      aufgaben:
+        description: "pruefen, test (geschlossener Test), intern, eintrag (Store-Texte und Bilder aus play/eintrag) – mit Leerzeichen getrennt"
+        default: "pruefen"
+      gruppe:
+        description: "Google-Gruppe der Tester (z. B. name@googlegroups.com), nur bei test"
+        default: ""
+      kontakt:
+        description: "Kontakt-E-Mail im Store (nur bei eintrag)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    env:
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Zugang vorhanden?
+        run: |
+          if [ -z "$PLAY_JSON" ]; then echo "::error::Secret PLAY_SERVICE_ACCOUNT_JSON fehlt"; exit 1; fi
+
+      - name: App Bundle aus Release play holen
+        if: contains(inputs.aufgaben, 'test') || contains(inputs.aufgaben, 'intern')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download play -p FamilienZeit.aab -D "$RUNNER_TEMP"
+          echo "AAB=$RUNNER_TEMP/FamilienZeit.aab" >> "$GITHUB_ENV"
+
+      - run: pip install --quiet google-auth requests
+
+      - name: Google Play
+        env:
+          GRUPPE: ${{ inputs.gruppe }}
+          KONTAKT: ${{ inputs.kontakt }}
+        run: python3 werkzeuge/play.py ${{ inputs.aufgaben }}

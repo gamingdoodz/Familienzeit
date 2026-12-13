@@ -1,0 +1,46 @@
+name: Play-Zugang übernehmen
+
+# Übernimmt das Secret PLAY_SERVICE_ACCOUNT_JSON von Hitradar, ohne dass es jemand im Klartext sieht.
+# 1. Ohne Eingabe: legt den öffentlichen Secret-Schlüssel dieses Repos in den Zweig "play-zugang".
+# 2. Hitradar verschlüsselt damit sein Secret (nur GitHub kann es wieder öffnen).
+# 3. Mit Eingabe: speichert den verschlüsselten Wert hier als Secret.
+# Braucht das Secret SECRETS_TOKEN (Secrets: Read and write).
+on:
+  workflow_dispatch:
+    inputs:
+      wert:
+        description: "verschlüsselter Wert (leer = Schlüssel bereitstellen)"
+        default: ""
+      key_id:
+        description: "key_id des Schlüssels"
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  zugang:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.SECRETS_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Öffentlichen Schlüssel bereitstellen
+        if: inputs.wert == ''
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/z && cd /tmp/z
+          gh api "repos/$REPO/actions/secrets/public-key" > schluessel.json
+          cat schluessel.json
+          git init -q -b play-zugang
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Öffentlicher Secret-Schlüssel"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/$REPO.git" play-zugang
+
+      - name: Verschlüsselten Wert speichern
+        if: inputs.wert != ''
+        run: |
+          gh api -X PUT "repos/$REPO/actions/secrets/PLAY_SERVICE_ACCOUNT_JSON" \
+            -f encrypted_value="${{ inputs.wert }}" -f key_id="${{ inputs.key_id }}"
+          echo "Secret PLAY_SERVICE_ACCOUNT_JSON gespeichert."
