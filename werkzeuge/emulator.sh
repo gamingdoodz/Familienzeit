@@ -29,7 +29,11 @@ zufall() { # $1 = Name
 
 # ---------- 1. Rundgang (Debug-App) ----------
 adb logcat -c
-./gradlew --no-daemon -PserverAdresse="$SERVER" connectedDebugAndroidTest || { echo "::error::Rundgang fehlgeschlagen"; fehler=1; }
+if ! ./gradlew --no-daemon -PserverAdresse="$SERVER" connectedDebugAndroidTest; then
+  echo "::error::Rundgang fehlgeschlagen"
+  fehler=1
+  find app/build/outputs/androidTest-results -name "*.xml" -exec grep -h -A80 "<failure" {} \; | head -150
+fi
 absturz rundgang
 
 # ---------- 2. Zufallstest mit der Debug-App (mit Familie aus dem Rundgang? nein: frisch) ----------

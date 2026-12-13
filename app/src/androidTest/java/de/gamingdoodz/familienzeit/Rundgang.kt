@@ -9,7 +9,9 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
@@ -55,7 +57,17 @@ class Rundgang {
 
     private fun symbol(name: String) = hasContentDescription(name) and hasClickAction()
 
+    /** Bei einem Fehler zeigen, was gerade auf dem Bildschirm ist. */
     @Test fun rundgang() {
+        try {
+            ablauf()
+        } catch (e: Throwable) {
+            val baum = runCatching { compose.onAllNodes(isRoot()).printToString(maxDepth = 30) }.getOrDefault("")
+            throw AssertionError("${e.message}\n--- Bildschirm ---\n$baum", e)
+        }
+    }
+
+    private fun ablauf() {
         // ---------- Begrüßung: Familie gründen ----------
         tippe(knopf("Familie gründen"))
         warte(hasSetTextAction())
