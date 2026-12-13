@@ -120,6 +120,7 @@ Foto von einem Elternbrief machen und Termine daraus erkennen.
 - 13.12.2026: Design und Navigation stehen: eigene Farben (Petrol, Akzent Orange), große Schrift, runde Formen, Hell/Dunkel/Wie Handy in den Einstellungen. Unten Leiste Tag/Woche/Monat/Liste (Start Woche), Wischen zwischen Zeiträumen, Heute markiert, Knopf "Heute", großer Knopf "Neuer Termin". Bildschirme Familie, Einstellungen, Neuer Termin als Platzhalter.
 - 13.12.2026: Server steht: PocketBase unter https://familienzeit.valdrakor.duckdns.org, Datenmodell und Zugriffsregeln in server/ (Beschreibung in server/README.md), getestet im Workflow „Server“. Updates holt sich der Server selbst, Neustart nur nach Serverabsprache.
 - 13.12.2026: Kalenderansichten zeigen Termine (vorerst Beispielfamilie, lokal): Tag mit Jetzt-Linie, Woche mit Tageskarten, Monat mit Farbbalken und Tagesliste darunter, Liste der kommenden Termine. Tippen auf Tag öffnet die Tagesansicht, Tippen auf Termin zeigt Details. Vergangenes ist blass.
+- 13.12.2026: Konto und Familie stehen: Beim ersten Start Begrüßung (Familie gründen, mit Code beitreten, Konto vom alten Handy holen, erst mal umsehen). Gerätekonto wird still angelegt. Familie-Bildschirm mit Mitgliedern, Rollen ändern, entfernen, verlassen, Familie löschen. Einstellungen: Name, Wiederherstellungscode, Konto und Daten löschen. Optionale E-Mail noch nicht gebaut (braucht einen Mail-Versand auf dem Server). Knopf "Jemanden einladen" ist da und zeigt bis Chat 5 nur einen Hinweis.
 
 ## Offene Aufgaben – Aufteilung in Chats
 
@@ -128,7 +129,7 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - [x] 1. **Grundgerüst und Build**: Android Projekt (Kotlin, Jetpack Compose, Material 3), Paketname, GitHub Actions Build wie bei Hitradar, Signierung über GitHub Secrets.
 - [x] 2. **Design und Navigation**: Farben, Schrift, Hell/Dunkel, Animationen, großer Plus Knopf, Grundnavigation.
 - [x] 3. **Server einrichten**: PocketBase auf dem Oracle Server, Datenmodell, Zugriffsregeln (keine fremden Familien), Anmeldung bei der Serverabsprache.
-- [ ] 4. **Konto und Familie**: Anmelden, Familie gründen, Rollen, Mitglieder entfernen, Konto und Daten löschen.
+- [x] 4. **Konto und Familie**: Anmelden, Familie gründen, Rollen, Mitglieder entfernen, Konto und Daten löschen.
 - [ ] 5. **Einladungen**: Link oder Code, nur einmal gültig, 48 Stunden.
 - [ ] 6. **Offline und Abgleich**: lokale Datenbank, sparsamer Abgleich mit dem Server.
 - [ ] 7. **Personen**: Farbe, Foto oder Symbol, Personen ohne Handy, Geburtstage mit Alter.
@@ -162,3 +163,4 @@ Reihenfolge ist ein Vorschlag. Ein Chat pro Punkt. Erledigte Punkte abhaken.
 - Keine Anmeldung nötig: Die App legt beim ersten Start unsichtbar ein Gerätekonto an. Wiederherstellungscode zum Umziehen aufs neue Handy, E-Mail optional. Familie gründen und einladen wie oben.
 - Ein Nutzer ist in höchstens einer Familie. Familie und Rolle setzt nur der Server.
 - Server: PocketBase 0.40.6, eigener Benutzer familienzeit, Port 8300 nur lokal, Caddy macht HTTPS. Kein SSH-Schlüssel und keine Secrets nötig: der Server holt neue Fassungen von server/ alle 10 Minuten selbst aus dem Repo. Eingerichtet einmalig über einen Lauf auf dem Valdrakor-Runner.
+- Konto in der App: package konto (Konto.kt hält Konto und Familie, Server.kt ohne Zusatzbibliothek). Wiederherstellungscode = Kennung (8) + Passwort (16) aus den Code-Zeichen ohne 0/O/1/I, E-Mail `kennung@geraet.invalid`. Zugangsdaten nur auf dem Handy (in der Android-Sicherung enthalten). Kinder dürfen nichts ändern: `konto.darfSchreiben` beim Termin anlegen (Chat 9) beachten.
