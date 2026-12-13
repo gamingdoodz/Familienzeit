@@ -1,0 +1,62 @@
+name: Sicherungsschlüssel erzeugen
+
+# Einmalig ausführen. Erzeugt den Schlüssel für die verschlüsselte Server-Sicherung:
+#  - privater Schlüssel und Abruf-Schlüssel nur als GitHub Secrets (SICHERUNG_SCHLUESSEL, SICHERUNG_ABRUF)
+#  - öffentlicher Teil (empfaenger.pem) und SHA-256 des Abruf-Schlüssels kommen ins Repo, der Server holt sie sich selbst
+# Braucht das Secret SECRETS_TOKEN (Fine-grained Token nur für dieses Repo, "Secrets: Read and write").
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  erzeugen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prüfen
+        env:
+          VORHANDEN: ${{ secrets.SICHERUNG_SCHLUESSEL != '' }}
+          HAT_TOKEN: ${{ secrets.SECRETS_TOKEN != '' }}
+        run: |
+          if [ "$VORHANDEN" = "true" ]; then
+            echo "::error::Es gibt schon einen Sicherungsschlüssel. Er wird nicht überschrieben (sonst wären alte Sicherungen unlesbar)."
+            exit 1
+          fi
+          if [ "$HAT_TOKEN" != "true" ]; then
+            echo "::error::Secret SECRETS_TOKEN fehlt."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Schlüssel erzeugen und speichern
+        env:
+          GH_TOKEN: ${{ secrets.SECRETS_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          T=$(mktemp -d)
+          openssl req -x509 -newkey rsa:4096 -nodes -days 36500 -subj "/CN=FamilienZeit Sicherung" \
+            -keyout "$T/schluessel.pem" -out "$T/empfaenger.pem" 2>/dev/null
+          ABRUF=$(openssl rand -hex 32)
+          echo "::add-mask::$ABRUF"
+          # Probe: verschlüsseln und wieder entschlüsseln
+          echo probe > "$T/p"
+          openssl cms -encrypt -binary -aes256 -outform DER -in "$T/p" -out "$T/p.p7m" -recip "$T/empfaenger.pem" -keyopt rsa_padding_mode:oaep
+          openssl cms -decrypt -binary -inform DER -inkey "$T/schluessel.pem" -in "$T/p.p7m" | grep -q probe
+          gh secret set SICHERUNG_SCHLUESSEL -R "$REPO" < "$T/schluessel.pem"
+          gh secret set SICHERUNG_ABRUF -R "$REPO" --body "$ABRUF"
+          mkdir -p server/aussensicherung
+          cp "$T/empfaenger.pem" server/aussensicherung/empfaenger.pem
+          printf '%s' "$ABRUF" | sha256sum | cut -d' ' -f1 > server/aussensicherung/abruf.sha256
+          rm -rf "$T"; unset ABRUF
+          git config user.name gamingdoodz
+          git config user.email 46969890+gamingdoodz@users.noreply.github.com
+          git add server/aussensicherung
+          git commit -qm "Sicherung: öffentlicher Schlüssel für den Server"
+          git push -q origin HEAD:main
+          echo "Sicherungsschlüssel gespeichert. Der Server übernimmt ihn beim nächsten Update."

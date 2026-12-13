@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Spielt eine Sicherung zurück. Mit sudo auf dem Server starten:
+#   sudo bash zurueckspielen.sh /opt/familienzeit/pb_data/backups/<datei>.zip     (Sicherung auf dem Server)
+#   sudo bash zurueckspielen.sh sicherung.p7m schluessel.pem                       (vom zweiten Ort, verschlüsselt)
+# Der bisherige Stand bleibt als /opt/familienzeit/pb_data.vorher-<Zeit> liegen.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "Bitte mit sudo starten."; exit 1; }
+U=familienzeit
+D=/opt/familienzeit
+QUELLE=${1:?Sicherung fehlt}
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+if [ "${QUELLE##*.}" = p7m ]; then
+  openssl cms -decrypt -binary -inform DER -inkey "${2:?Schlüssel fehlt}" -in "$QUELLE" -out "$T/s.zip"
+  QUELLE=$T/s.zip
+fi
+unzip -tq "$QUELLE"
+unzip -l "$QUELLE" | grep -q ' data.db$' || { echo "data.db fehlt"; exit 1; }
+mkdir "$T/neu"; unzip -q "$QUELLE" -d "$T/neu"
+systemctl stop familienzeit.service
+ALT=$D/pb_data.vorher-$(date -u +%Y%m%d%H%M%S)
+if [ -d "$D/pb_data" ]; then
+  mv "$D/pb_data" "$ALT"
+  [ -d "$ALT/backups" ] && mv "$ALT/backups" "$T/neu/backups"   # Sicherungen auf dem Server behalten
+fi
+mv "$T/neu" "$D/pb_data"
+chown -R "$U:$U" "$D/pb_data"; chmod 750 "$D/pb_data"
+systemctl start familienzeit.service
+sleep 3
+echo "Zurückgespielt. Vorheriger Stand: ${ALT}"
+curl -s -m 5 http://127.0.0.1:8300/api/health; echo

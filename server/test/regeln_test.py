@@ -66,4 +66,32 @@ time.sleep(3.2)
 ge=secrets.token_hex(8)+"@geraet.invalid"; gp=secrets.token_urlsafe(18)
 s,_=req("POST","/api/collections/users/records",{"email":ge,"password":gp,"passwordConfirm":gp,"name":"Oma"}); check("Gerätekonto ohne Anmeldung anlegen", s==200)
 s,_=req("POST","/api/collections/users/auth-with-password",{"identity":ge,"password":gp}); check("Gerätekonto mit Wiederherstellungscode zurückholen", s==200)
+# ---------- Konto löschen im Web (mit Wiederherstellungscode) ----------
+Z="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+kenn="".join(secrets.choice(Z) for _ in range(8)); pw="".join(secrets.choice(Z) for _ in range(16))
+time.sleep(3.2)
+req("POST","/api/collections/users/records",{"email":kenn.lower()+"@geraet.invalid","password":pw,"passwordConfirm":pw,"name":"Opa"})
+s,d=req("POST","/api/collections/users/auth-with-password",{"identity":kenn.lower()+"@geraet.invalid","password":pw}); O=d["token"]; oid=d["record"]["id"]
+s,fo=req("POST","/api/collections/families/records",{"name":"Opas Familie","owner":oid},O)
+s,h=roh("/konto-loeschen"); check("Löschseite", s==200 and "Konto und Daten löschen" in h and "Wiederherstellungscode" in h)
+lesbar="-".join((kenn+pw)[i:i+4] for i in range(0,24,4)).lower()
+s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":lesbar,"pruefen":True}); check("Löschen prüfen", s==200 and d.get("name")=="Opa" and d.get("familie")=="Opas Familie" and d.get("ersteller") is True and d.get("mitglieder")==1)
+s,_=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn+"A"*16}); check("falscher Code löscht nicht", s==400)
+s,_=req("POST","/api/familienzeit/konto-loeschen",{"code":"ABC"}); check("kurzer Code abgelehnt", s==400)
+s,_=req("POST","/api/collections/users/auth-refresh",None,O); check("Konto noch da", s==200)
+s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn+pw}); check("Löschen im Web", s==200 and d.get("geloescht") is True)
+time.sleep(3.2)
+s,_=req("POST","/api/collections/users/auth-with-password",{"identity":kenn.lower()+"@geraet.invalid","password":pw}); check("Konto weg", s==400)
+s,_=req("GET",f"/api/collections/families/records/{fo['id']}",None,C); check("Familie weg", s==404)
+
+# ---------- Abruf der verschlüsselten Sicherung (Workflow legt Test-Schlüssel und Testdatei an) ----------
+def abruf(k):
+    r=urllib.request.Request(B+"/api/familienzeit/sicherung", headers={"X-Abruf":k} if k else {})
+    try:
+        with urllib.request.urlopen(r) as x: return x.status, x.read(), x.headers.get("X-Sicherung-Stand","")
+    except urllib.error.HTTPError as e: return e.code, b"", ""
+s,_,_=abruf(None); check("Sicherung ohne Schlüssel verboten", s==403)
+s,_,_=abruf("falsch"); check("Sicherung mit falschem Schlüssel verboten", s==403)
+if os.environ.get("ABRUF_TEST"):
+    s,b,st=abruf(os.environ["ABRUF_TEST"]); check("Sicherung abholen", s==200 and b==b"verschluesselt\n" and st.isdigit())
 print("ALLES OK" if ok else "FEHLER"); sys.exit(0 if ok else 1)
