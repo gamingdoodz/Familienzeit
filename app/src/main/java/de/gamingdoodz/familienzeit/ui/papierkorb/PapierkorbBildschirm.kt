@@ -18,6 +18,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -298,6 +300,7 @@ private fun Hinweis(darfSchreiben: Boolean, modifier: Modifier = Modifier) {
 }
 
 /** Ein gelöschter Termin: wann er war, wie lange er noch bleibt, Zurückholen und Löschen. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GeloeschterTermin(
     termin: Termin,
@@ -362,30 +365,38 @@ private fun GeloeschterTermin(
                     Box(Modifier.graphicsLayer { alpha = 0.85f }) { PersonenStapel(personen, groesse = 32.dp) }
                 }
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            // Bei großer Schrift rutschen die Knöpfe in die nächste Zeile, statt die Frist zu quetschen.
+            FlowRow(
+                horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
-                    .padding(start = 20.dp, top = 6.dp)
-                    .heightIn(min = if (darfSchreiben) 48.dp else 0.dp),
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, top = 6.dp),
             ) {
-                FristRing(Papierkorb.verbraucht(termin, jetzt), bald, Modifier.clearAndSetSemantics {})
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    rest,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (bald) schema.error else schema.onSurfaceVariant,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .weight(1f)
+                        .heightIn(min = if (darfSchreiben) 48.dp else 0.dp)
+                        .padding(end = 8.dp)
                         .clearAndSetSemantics {},
-                )
+                ) {
+                    FristRing(Papierkorb.verbraucht(termin, jetzt), bald)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        rest,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (bald) schema.error else schema.onSurfaceVariant,
+                    )
+                }
                 if (darfSchreiben) {
-                    IconButton(onClick = onLoeschen) {
-                        Icon(Symbole.Loeschen, contentDescription = "„${termin.titel}“ endgültig löschen", tint = schema.onSurfaceVariant)
-                    }
-                    FilledTonalButton(onClick = onZurueckholen, contentPadding = PaddingValues(start = 14.dp, end = 18.dp)) {
-                        Icon(Symbole.Zurueckholen, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Zurückholen")
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
+                        IconButton(onClick = onLoeschen) {
+                            Icon(Symbole.Loeschen, contentDescription = "„${termin.titel}“ endgültig löschen", tint = schema.onSurfaceVariant)
+                        }
+                        FilledTonalButton(onClick = onZurueckholen, contentPadding = PaddingValues(start = 14.dp, end = 18.dp)) {
+                            Icon(Symbole.Zurueckholen, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Zurückholen")
+                        }
                     }
                 }
             }
