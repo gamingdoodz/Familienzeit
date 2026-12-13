@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
+import java.time.LocalDate
 import de.gamingdoodz.familienzeit.daten.Entwurf
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Vorlage
@@ -251,6 +252,10 @@ fun TerminBearbeitenBildschirm(
 
                 Abschnitt(Symbole.Glocke, "Erinnern") {
                     ErinnerungsWahl(entwurf) { entwurf = entwurf.copy(erinnerungen = it) }
+                }
+
+                Abschnitt(Symbole.Sanduhr, "Countdown") {
+                    CountdownWahl(entwurf, LocalDate.now()) { entwurf = entwurf.copy(countdown = it) }
                 }
 
                 if (!lage.neu) {

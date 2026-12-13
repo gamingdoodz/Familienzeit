@@ -53,6 +53,8 @@ fun EinstellungenBildschirm(
     onPapierkorb: () -> Unit = {},
     vorlagen: Int = 0,
     onVorlagen: () -> Unit = {},
+    onKinder: () -> Unit = {},
+    onDaten: () -> Unit = {},
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
@@ -132,6 +134,14 @@ fun EinstellungenBildschirm(
                 trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onPapierkorb),
             )
+            ListItem(
+                headlineContent = { Text("Import, Export und Sicherung") },
+                supportingContent = { Text("Termine aus anderen Kalendern holen, mitnehmen, zurückholen") },
+                leadingContent = { Icon(Symbole.Wiederholen, contentDescription = null) },
+                trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onDaten),
+            )
+            KinderEinstellungen(einstellungen, onKinder) { Ueberschrift(it) }
             FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) }
             BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) }
             Ueberschrift("Konto")

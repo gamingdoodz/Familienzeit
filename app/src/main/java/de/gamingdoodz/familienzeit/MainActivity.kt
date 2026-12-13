@@ -12,6 +12,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.lifecycleScope
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
 import de.gamingdoodz.familienzeit.konto.EinladungsCode
+import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.launch
@@ -27,6 +28,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             einladungAus(intent)
             terminAus(intent)
+            dateiAus(intent)
         }
         enableEdgeToEdge()
         setContent {
@@ -52,6 +54,8 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         (application as FamilienZeit).kalender.vordergrund()
         (application as FamilienZeit).benachrichtigungen.gesehen()
+        // Einmal am Tag still sichern (nur auf dem Handy, kostet keinen Server)
+        lifecycleScope.launch { runCatching { (application as FamilienZeit).sicherung.automatisch() } }
     }
 
     override fun onStop() {
@@ -64,6 +68,17 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         einladungAus(intent)
         terminAus(intent)
+        dateiAus(intent)
+    }
+
+    // Kalenderdatei (.ics) mit FamilienZeit geöffnet oder an FamilienZeit geteilt: Termine übernehmen
+    private fun dateiAus(intent: Intent?) {
+        val uri = when (intent?.action) {
+            Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" || it.scheme == "file" }
+            Intent.ACTION_SEND -> androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java)
+            else -> null
+        } ?: return
+        Uebergabe.datei = uri
     }
 
     // Tippen auf eine Erinnerung oder einen Hinweis: Termin bzw. Tag zeigen

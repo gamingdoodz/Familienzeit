@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nur ein Ordner im Cache: hier legt die Kamera-App ein neues Personenfoto ab. -->
 <paths>
+    <!-- Hier legt die Kamera-App ein neues Personenfoto ab. -->
     <cache-path name="kamera" path="kamera/" />
+    <!-- Geteilte Termine und Kalenderdateien (ICS), werden nach einem Tag weggeräumt. -->
+    <cache-path name="teilen" path="teilen/" />
 </paths>
