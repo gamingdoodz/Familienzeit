@@ -54,6 +54,7 @@ fun EinstellungenBildschirm(
     vorlagen: Int = 0,
     onVorlagen: () -> Unit = {},
     onDaten: () -> Unit = {},
+    onGoogle: () -> Unit = {},
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
@@ -139,6 +140,13 @@ fun EinstellungenBildschirm(
                 leadingContent = { Icon(Symbole.Wiederholen, contentDescription = null) },
                 trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onDaten),
+            )
+            ListItem(
+                headlineContent = { Text("Google Kalender und Abo") },
+                supportingContent = { Text("Für Assistant, Gemini, Nest, Android Auto und andere Kalender") },
+                leadingContent = { Icon(Symbole.Heute, contentDescription = null) },
+                trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onGoogle),
             )
             FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) }
             BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) }

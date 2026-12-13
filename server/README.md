@@ -22,7 +22,7 @@ PocketBase 0.40.6 auf dem Oracle-Server, nur lokal auf `127.0.0.1:8300`, nach au
 - `persons`: Personen im Kalender, auch ohne Handy (Farbe, Symbol, Foto, Geburtstag, optional Konto).
 - `events`: Termine (start_at, end_at, all_day, persons, brings, picks_up, location, note, repeat,
   repeat_until, skip_dates, reminders, countdown, deleted_at für den Papierkorb).
-- `templates`: Vorlagen (Titel, Symbol, feste Uhrzeit `start_time` als "HH:mm", Länge, Personen, Bringen/Abholen, Ort, Notiz, Wiederholung, Erinnerungen, `sort`). `invites`: Einladungscodes. `tombstones`: endgültig Gelöschtes für den Abgleich.
+- `templates`: Vorlagen (Titel, Symbol, feste Uhrzeit `start_time` als "HH:mm", Länge, Personen, Bringen/Abholen, Ort, Notiz, Wiederholung, Erinnerungen, `sort`). `invites`: Einladungscodes. `abos`: Abo-Links (Geheimnis pro Konto und Person, nur der Server liest sie). `tombstones`: endgültig Gelöschtes für den Abgleich.
 
 Abgleich: ein Aufruf `GET /api/familienzeit/abgleich?p=&e=&t=&g=` (Stände je Sammlung) liefert alle Änderungen seit dem letzten Stand,
 dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehen gesammelt über `/api/batch`, neue Einträge mit id vom Handy.
@@ -39,6 +39,8 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `POST /api/familienzeit/konto-loeschen` `{code, pruefen}` mit `pruefen` nur Vorschau, sonst löschen (10 Versuche/Minute)
 - `GET /api/familienzeit/sicherung` verschlüsselte Sicherung, nur mit Header `X-Abruf` (Workflow „Sicherung“)
 - `GET /api/familienzeit/ferien?stand=` Schulferien aller Bundesländer (`daten/ferien.json`, ohne Konto), 204 wenn die App den Stand schon hat
+- `GET /api/familienzeit/abo` eigene Abo-Links, `POST /api/familienzeit/abo` `{person, aktion: holen|neu|aus}` (person leer = ganze Familie)
+- `GET /abo/{token}.ics` ICS-Feed für andere Kalender-Apps, ohne Konto, nur solange das Konto in der Familie ist (ETag/304, `pb_hooks/ics.js`)
 - `GET /api/familienzeit/lage` → `{level: frei|sparsam|pause}`: bei sparsam/pause gleicht die App seltener ab
 
 ## Regeln
