@@ -21,6 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
 
 /**
  * Erzeugt Bilder aller Bildschirme in Hell und Dunkel, ohne Handy.
@@ -93,8 +94,6 @@ class AppBilder {
         // Kein Netz: das Konto bleibt lokal, start() wird nicht aufgerufen.
         val konto = Konto(compose.activity)
         if (willkommenErledigt) konto.willkommenFertig()
-        // Uhr anhalten: die Jetzt-Linie läuft sonst endlos weiter.
-        compose.mainClock.autoAdvance = false
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
                 FamilienZeitApp(Einstellungen(compose.activity), konto)
@@ -112,8 +111,10 @@ class AppBilder {
     }
 
     private fun warten(ms: Long = 1000) {
+        compose.waitForIdle()
         compose.mainClock.advanceTimeBy(ms)
         compose.waitForIdle()
+        ShadowLooper.idleMainLooper()
     }
 
     private fun foto(name: String) {
