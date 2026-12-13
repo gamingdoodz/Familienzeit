@@ -1,65 +1,38 @@
 package de.gamingdoodz.familienzeit
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import de.gamingdoodz.familienzeit.einstellungen.Darstellung
+import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val einstellungen = Einstellungen(applicationContext)
         enableEdgeToEdge()
         setContent {
-            FamilienZeitTheme {
-                Startbildschirm()
+            val dunkel = when (einstellungen.darstellung) {
+                Darstellung.SYSTEM -> isSystemInDarkTheme()
+                Darstellung.HELL -> false
+                Darstellung.DUNKEL -> true
+            }
+            // Statusleiste passend zur gewählten Darstellung (helle oder dunkle Symbole).
+            DisposableEffect(dunkel) {
+                val stil = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dunkel }
+                enableEdgeToEdge(statusBarStyle = stil, navigationBarStyle = stil)
+                onDispose { }
+            }
+            FamilienZeitTheme(dunkel = dunkel, hintergrundFarben = einstellungen.hintergrundFarben) {
+                FamilienZeitApp(einstellungen)
             }
         }
     }
-}
-
-@Composable
-fun Startbildschirm() {
-    Scaffold(modifier = Modifier.fillMaxSize()) { innen ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innen)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.willkommen),
-                style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.untertitel),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun StartbildschirmVorschau() {
-    FamilienZeitTheme { Startbildschirm() }
 }
