@@ -112,8 +112,12 @@ fun PlanerSeite(
     onTermin: (Termin) -> Unit,
 ) {
     val erster = remember(heute) { Zeitraum.montag(heute).minusWeeks(PLANER_WOCHEN_ZURUECK.toLong()) }
-    // „Alle“ steht immer am Ende, damit die Spalten jede Woche gleich sind
-    val spalten = remember(daten) { daten.personen.map { PlanerSpalte(it) } + PlanerSpalte(null) }
+    // „Alle“ (Termine ohne Person) am Ende, sobald es irgendwo solche Termine gibt: so sind die Spalten
+    // in jeder Woche gleich, und Familien ohne solche Termine sparen sich die Spalte.
+    val spalten = remember(daten) {
+        val alle = daten.personen.isEmpty() || daten.termine.any { it.personen.isEmpty() }
+        daten.personen.map { PlanerSpalte(it) } + if (alle) listOf(PlanerSpalte(null)) else emptyList()
+    }
     val seitlich = rememberScrollState()
     val form = MaterialTheme.shapes.large
 

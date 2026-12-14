@@ -426,6 +426,7 @@ fun KalenderBildschirm(
                             jetzt = jetzt,
                             daten = daten,
                             onTermin = zeigeTermin,
+                            onBlaettern = { r -> scope.launch { tagSeiten.animateScrollToPage(tagSeiten.currentPage + r) } },
                         )
                     }
                     Ansicht.WOCHE -> HorizontalPager(state = wochenSeiten, beyondViewportPageCount = 1) { seite ->
@@ -436,6 +437,7 @@ fun KalenderBildschirm(
                             daten = daten,
                             onTag = oeffneTag,
                             onTermin = zeigeTermin,
+                            onBlaettern = { r -> scope.launch { wochenSeiten.animateScrollToPage(wochenSeiten.currentPage + r) } },
                         )
                     }
                     Ansicht.PLANER -> PlanerSeite(

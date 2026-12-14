@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -71,7 +72,8 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
-val PlatzFuerKnopf = 112.dp
+// Platz unten, damit die Knopfleiste (64 dp + Rand) den letzten Eintrag nie verdeckt
+val PlatzFuerKnopf = 132.dp
 private val tagLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Zeitraum.DEUTSCH)
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
 
@@ -139,6 +141,7 @@ fun TagSeite(
     jetzt: LocalTime,
     daten: Kalenderdaten,
     onTermin: (Termin) -> Unit,
+    onBlaettern: (Int) -> Unit = {},
 ) {
     val termine = remember(tag, daten) { daten.am(tag) }
     val besonderes = remember(tag, daten) { daten.besondereAm(tag) }
@@ -201,6 +204,7 @@ fun TagSeite(
             }
         }
         if (jetztVor == mitZeit.size && mitZeit.isNotEmpty()) item(key = "jetzt") { JetztLinie(jetzt) }
+        item(key = "blaettern") { Blaettern("Vortag", "Nächster Tag", onBlaettern) }
     }
 }
 
@@ -214,6 +218,7 @@ fun WochenSeite(
     daten: Kalenderdaten,
     onTag: (LocalDate) -> Unit,
     onTermin: (Termin) -> Unit,
+    onBlaettern: (Int) -> Unit = {},
 ) {
     val tage = remember(montag) { (0L..6L).map { montag.plusDays(it) } }
     // In der aktuellen Woche so weit scrollen, dass heute sicher sichtbar ist (zwei Tage davor bleiben im Blick).
@@ -228,6 +233,8 @@ fun WochenSeite(
         itemsIndexed(tage, key = { _, t -> t.toEpochDay() }) { i, tag ->
             TagKarte(tag, heute, jetzt, daten, onTag, onTermin, Modifier.erscheinen(i))
         }
+        // Sichtbar machen, dass es weitergeht (Wischen allein findet nicht jeder)
+        item(key = "blaettern") { Blaettern("Vorherige Woche", "Nächste Woche", onBlaettern) }
     }
 }
 
@@ -327,6 +334,23 @@ private fun TagKarte(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Zwei Knöpfe unter einer Seite: zurück und weiter. */
+@Composable
+fun Blaettern(zurueck: String, weiter: String, onBlaettern: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        TextButton(onClick = { onBlaettern(-1) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(Symbole.Weiter, null, Modifier.size(20.dp).graphicsLayer { rotationZ = 180f })
+            Spacer(Modifier.width(4.dp))
+            Text(zurueck)
+        }
+        TextButton(onClick = { onBlaettern(1) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(weiter)
+            Spacer(Modifier.width(4.dp))
+            Icon(Symbole.Weiter, null, Modifier.size(20.dp))
         }
     }
 }
