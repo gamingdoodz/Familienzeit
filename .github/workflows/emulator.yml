@@ -19,6 +19,8 @@ concurrency:
 jobs:
   knoepfe:
     name: Knöpfe mit echten Fingertipps
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -68,6 +70,20 @@ jobs:
           path: |
             ausgabe-emulator/
             app/build/reports/androidTests/
+
+      # Bildschirmfotos der Fingertipp-Prüfung im Zweig knoepfe-pr-<Nr> (bzw. knoepfe), zum Ansehen auf GitHub.
+      - name: Bilder in Zweig ablegen
+        if: always()
+        run: |
+          ZIEL="knoepfe"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then ZIEL="knoepfe-pr-${{ github.event.number }}"; fi
+          mkdir -p /tmp/kb && cp ausgabe-emulator/*.png /tmp/kb/ 2>/dev/null || exit 0
+          cd /tmp/kb
+          git init -q -b "$ZIEL"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Knöpfe von ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$ZIEL"
 
       - name: Server-Protokoll
         if: failure()

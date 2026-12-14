@@ -30,12 +30,14 @@ zufall() { # $1 = Name
 # ---------- 0. Echte Fingertipps auf wichtige Knöpfe (Debug- und Release-App, schnell) ----------
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 timeout 600 python3 werkzeuge/knoepfe_echt.py debug || fehler=1
+timeout 600 python3 werkzeuge/knoepfe_echt.py debug-gross gross || fehler=1
 REL=$(ls app/build/outputs/apk/release/*.apk | head -1)
 SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
 "$SIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out /tmp/release.apk "$REL"
 adb uninstall $PAKET >/dev/null 2>&1 || true
 adb install /tmp/release.apk
 timeout 600 python3 werkzeuge/knoepfe_echt.py release || fehler=1
+timeout 600 python3 werkzeuge/knoepfe_echt.py release-gross gross || fehler=1
 adb uninstall $PAKET >/dev/null 2>&1 || true
 [ "${1:-}" = "schnell" ] && exit $fehler
 

@@ -99,6 +99,37 @@ def bild(datei):
         f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
 
 
+def neu_starten():
+    adb("shell", "am", "force-stop", PAKET)
+    adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
+    time.sleep(3)
+    da(r"^Einstellungen$", 15)
+
+
+def tippe_bild(muster, datei, sek=10):
+    ok = tippe(muster, sek)
+    bild(datei)
+    return ok
+
+
+def element(rx):
+    return next((n for n in baum().iter("node") if re.search(rx, n.get("text", ""))), None)
+
+
+def tippe_element(n):
+    x, y = mitte(n)
+    adb("shell", "input", "tap", str(x), str(y))
+    time.sleep(1.5)
+
+
+# Wie bei Kev: große Schrift (zweites Argument "gross")
+if len(sys.argv) > 2 and sys.argv[2] == "gross":
+    adb("shell", "settings", "put", "system", "font_scale", "1.6")
+    adb("shell", "wm", "density", "480")
+else:
+    adb("shell", "settings", "put", "system", "font_scale", "1.0")
+    adb("shell", "wm", "density", "reset")
+
 # ---------- Start, Familie gründen ----------
 adb("shell", "pm", "clear", PAKET)
 adb("shell", "pm", "grant", PAKET, "android.permission.POST_NOTIFICATIONS")
@@ -108,8 +139,7 @@ tippe(r"^Familie gründen$")
 time.sleep(1)
 felder = [n for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
 for feld, wert in zip(felder, ["Kev", "Familie%sEcht"]):
-    x, y = mitte(feld)
-    adb("shell", "input", "tap", str(x), str(y))
+    tippe_element(feld)
     adb("shell", "input", "text", wert)
 adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")
 time.sleep(1)
@@ -119,67 +149,77 @@ for _ in range(4):
     if not tippe(r"^Zum Kalender$", 3):
         break
 schritt("Kalender sichtbar", da(r"^Neuer Termin$", 15))
-bild("1-kalender")
+bild("01-kalender")
 
-# ---------- Neuer Termin: Beginn-Datum und -Uhrzeit ----------
+# ---------- Neuer Termin: Datum, Uhrzeit, Länge ----------
 tippe(r"^Neuer Termin$")
 schritt("Neuer Termin öffnet", da(r"Speichern", 10))
-datum = re.compile(r"^\w\w\., \d+\. ")
-ziel = next((n for n in baum().iter("node") if datum.search(n.get("text", ""))), None)
-if ziel is not None:
-    x, y = mitte(ziel)
-    adb("shell", "input", "tap", str(x), str(y))
-    time.sleep(1.5)
-    bild("2-datum")
+bild("02-neuer-termin")
+n = element(r"^\w\w\., \d+\. ")
+if n is not None:
+    tippe_element(n)
+    bild("03-datum")
     schritt("Beginn-Datum öffnet Kalenderblatt", da(r"^(OK|Abbrechen)$", 5))
-    zurueck()
+    ok = element(r"^OK$")
+    schritt("Kalenderblatt: OK-Knopf sichtbar", ok is not None)
+    if ok is not None:
+        tippe_element(ok)
+    else:
+        zurueck()
+    schritt("Kalenderblatt schließt", not da(r"^Abbrechen$", 2))
 else:
     schritt("Beginn-Datum gefunden", False)
-uhr = re.compile(r"^\d\d:\d\d$")
-ziel = next((n for n in baum().iter("node") if uhr.search(n.get("text", ""))), None)
-if ziel is not None:
-    x, y = mitte(ziel)
-    adb("shell", "input", "tap", str(x), str(y))
-    time.sleep(1.5)
-    bild("3-uhrzeit")
+n = element(r"^\d\d:\d\d$")
+if n is not None:
+    tippe_element(n)
+    bild("04-uhrzeit")
     schritt("Beginn-Uhrzeit öffnet Uhr", da(r"^(OK|Abbrechen)$", 5))
-    zurueck()
+    ok = element(r"^OK$")
+    schritt("Uhr: OK-Knopf sichtbar", ok is not None)
+    if ok is not None:
+        tippe_element(ok)
+    else:
+        zurueck()
+    schritt("Uhr schließt", not da(r"^Abbrechen$", 2))
 else:
     schritt("Beginn-Uhrzeit gefunden", False)
-tippe(r"^1½ Std\.$")
-schritt("Länge 1½ Std. wählbar", da(r"^11:30$", 4))
-zurueck(2)
-tippe(r"^Verwerfen$", 2)
-time.sleep(1)
+zeiten = [n.get("text") for n in baum().iter("node") if re.match(r"^\d\d:\d\d$", n.get("text", ""))]
+tippe(r"^2 Std\.$")
+zeiten2 = [n.get("text") for n in baum().iter("node") if re.match(r"^\d\d:\d\d$", n.get("text", ""))]
+schritt(f"Länge 2 Std. ändert Ende ({zeiten} -> {zeiten2})", zeiten != zeiten2)
 
 # ---------- Familie: Person ohne Handy ----------
-da(r"^Familie$", 10)
+neu_starten()
 tippe(r"^Familie$")
 schritt("Familie öffnet", da(r"Jemanden einladen", 10))
-for _ in range(3):
+bild("05-familie")
+for _ in range(4):
     if da(r"Person ohne Handy hinzufügen", 2):
         break
     wische_hoch()
-tippe(r"Person ohne Handy hinzufügen")
-bild("4-person")
-schritt("Person ohne Handy hinzufügen öffnet", da(r"^(Name|Neue Person|Speichern)$", 6))
-zurueck(3)
-time.sleep(1)
+tippe_bild(r"Person ohne Handy hinzufügen", "06-person")
+schritt("Person ohne Handy hinzufügen öffnet", da(r"^Neue Person$", 6))
 
 # ---------- Einstellungen: Abo-Link ----------
-adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
-time.sleep(2)
+neu_starten()
 tippe(r"^Einstellungen$")
-tippe(r"Google Kalender und Abo")
-for _ in range(4):
-    if da(r"Abo-Link für", 2):
+for _ in range(3):
+    if da(r"Google Kalender und Abo", 2):
         break
     wische_hoch()
-wische_hoch()
-tippe(r"^Abo-Link für")
+tippe(r"Google Kalender und Abo")
+schritt("Google Kalender und Abo öffnet", da(r"Termine spiegeln", 8))
+for _ in range(5):
+    if da(r"^Abo-Link für .* erstellen$", 2):
+        break
+    wische_hoch()
+bild("07-abo-vorher")
+tippe(r"^Abo-Link für .* erstellen$")
 time.sleep(4)
-bild("5-abo")
-schritt("Abo-Link erstellen", da(r"/abo/|Link kopieren|Kopieren|Teilen", 10))
+bild("08-abo-nachher")
+schritt("Abo-Link erstellen", da(r"^(Kopieren|Teilen)$", 10))
 
+adb("shell", "settings", "put", "system", "font_scale", "1.0")
+adb("shell", "wm", "density", "reset")
 print(f"[{NAME}] Ergebnis: {'alles OK' if not fehler else 'Fehler bei: ' + ', '.join(fehler)}")
 sys.exit(1 if fehler else 0)
