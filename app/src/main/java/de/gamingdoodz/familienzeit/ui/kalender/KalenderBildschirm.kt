@@ -299,7 +299,8 @@ fun KalenderBildschirm(
                         selected = ansicht == eintrag,
                         onClick = { ansicht = eintrag },
                         icon = { Icon(eintrag.symbol, contentDescription = null) },
-                        label = { Text(eintrag.titel, style = MaterialTheme.typography.labelMedium) },
+                        // Fünf Reiter: Schrift wächst nur begrenzt mit, damit nichts umbricht
+                        label = { BegrenzteSchrift(1.3f) { Text(eintrag.titel, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) } },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.onPrimary,
                             indicatorColor = MaterialTheme.colorScheme.primary,
@@ -329,7 +330,7 @@ fun KalenderBildschirm(
                             onClick { scope.launch { seiten?.animateScrollToPage(Zeitraum.START) }; true }
                         },
                         icon = { Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(22.dp)) },
-                        text = { Text("Heute", style = MaterialTheme.typography.labelLarge) },
+                        text = { BegrenzteSchrift(1.4f) { Text("Heute", style = MaterialTheme.typography.labelLarge, maxLines = 1) } },
                         shape = CircleShape,
                         containerColor = kartenFarbe(),
                         contentColor = MaterialTheme.colorScheme.primary,
@@ -364,7 +365,7 @@ fun KalenderBildschirm(
                             onClick { onNeuerTermin(neuerTerminTag()); true }
                         },
                         icon = { Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(28.dp)) },
-                        text = { Text("Neuer Termin", style = MaterialTheme.typography.titleMedium) },
+                        text = { BegrenzteSchrift(1.4f) { Text("Neuer Termin", style = MaterialTheme.typography.titleMedium, maxLines = 1) } },
                         shape = CircleShape,
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,

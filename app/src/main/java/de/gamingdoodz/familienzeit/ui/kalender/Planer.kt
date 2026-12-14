@@ -43,11 +43,15 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
@@ -61,8 +65,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
-private val DATUM_SPALTE = 58.dp
-private val MIN_SPALTE = 96.dp
+private val DATUM_SPALTE = 52.dp
+private val MIN_SPALTE = 72.dp
 
 /** Eine Spalte im Planer: eine Person oder „Alle“ für Termine ohne Person. */
 private data class PlanerSpalte(val person: Person?) {
@@ -149,7 +153,7 @@ private fun PlanerKopf(spalten: List<PlanerSpalte>, breite: Dp, seitlich: Scroll
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (s.person != null) {
-                        PersonBild(s.person, groesse = 40.dp, rand = kartenFarbe())
+                        PersonBild(s.person, groesse = 38.dp, rand = kartenFarbe())
                     } else {
                         Box(
                             Modifier.size(40.dp).background(schema.surfaceContainerHigh, androidx.compose.foundation.shape.CircleShape),
@@ -160,7 +164,7 @@ private fun PlanerKopf(spalten: List<PlanerSpalte>, breite: Dp, seitlich: Scroll
                     BegrenzteSchrift {
                         Text(
                             s.name,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
                             color = if (s.person != null) farbeVon(s.person) else schema.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -264,7 +268,7 @@ private fun PlanerZeile(
                 spalten.forEach { s ->
                     Box(Modifier.width(1.dp).fillMaxHeight().background(linie))
                     Column(
-                        Modifier.width(breite - 1.dp).padding(4.dp),
+                        Modifier.width(breite - 1.dp).padding(3.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         termine.filter(s::zeigt).forEach { t ->
@@ -300,7 +304,7 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
             .height(IntrinsicSize.Min),
     ) {
         Box(Modifier.width(4.dp).fillMaxHeight().background(farbe))
-        Column(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
+        Column(Modifier.padding(start = 5.dp, end = 3.dp, top = 5.dp, bottom = 5.dp)) {
             BegrenzteSchrift {
                 Text(
                     when {
@@ -308,13 +312,19 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
                         termin.ganztaegig -> "Ganztags"
                         else -> uhrzeit.format(termin.von)
                     },
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 0.sp),
                     color = schema.onSurfaceVariant,
                     maxLines = 1,
                 )
                 Text(
                     termin.titel,
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    // Schmale Spalten: lieber richtig trennen („Eltern-abend“) als mitten im Wort umbrechen
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        hyphens = Hyphens.Auto,
+                        lineBreak = LineBreak.Paragraph,
+                        localeList = LocaleList("de-DE"),
+                    ),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
