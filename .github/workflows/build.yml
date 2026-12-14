@@ -121,17 +121,4 @@ jobs:
           printf 'FamilienZeit %s, Versionscode %s, von %s\n' "$VN" "${{ github.run_number }}" "${{ github.sha }}" > README.md
           git add -A && git commit -qm "Play-Paket ${{ github.run_number }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" play-paket
-
-      # Automatisch in den internen Test von Google Play hochladen (wie bei Hitradar).
-      # Nur von Hand (Workflow starten) oder wenn die Änderung "[play]" enthält, damit nicht jeder Merge hochlädt.
-      - name: In Google Play hochladen (interner Test)
-        if: env.PLAY_JSON != '' && env.UPLOAD_KEYSTORE_FILE != '' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[play]'))
-        uses: r0adkll/upload-google-play@v1
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: de.gamingdoodz.familienzeit
-          releaseFiles: ausgabe/FamilienZeit.aab
-          mappingFile: app/build/outputs/mapping/release/mapping.txt
-          tracks: internal
-          status: completed
-          whatsNewDirectory: play/neu
+      # Hochladen in Google Play macht der Workflow „Play“ nach bestandenem Emulator-Test.
