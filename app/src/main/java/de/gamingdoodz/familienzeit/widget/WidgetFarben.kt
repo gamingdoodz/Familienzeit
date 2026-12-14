@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit.widget
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
