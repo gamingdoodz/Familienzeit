@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -235,11 +238,13 @@ fun TerminKarte(
     val farben = farbenVon(personen)
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
+    val form = MaterialTheme.shapes.large
     Surface(
         onClick = onClick,
-        shape = MaterialTheme.shapes.large,
-        color = farben.first().copy(alpha = if (termin.ganztaegig) 0.20f else 0.11f).compositeOver(schema.surfaceContainerLow),
+        shape = form,
+        color = farben.first().copy(alpha = if (termin.ganztaegig) 0.20f else 0.10f).compositeOver(kartenFarbe()),
         modifier = modifier
+            .weicherSchatten(form, 3.dp)
             .fillMaxWidth()
             .semantics { contentDescription = beschreibung }
             .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f },
@@ -258,7 +263,7 @@ fun TerminKarte(
                 Text(
                     zeitText(termin, tag),
                     style = MaterialTheme.typography.labelLarge,
-                    color = schema.onSurfaceVariant,
+                    color = schema.primary,
                 )
                 Text(
                     termin.titel,

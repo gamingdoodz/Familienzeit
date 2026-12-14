@@ -60,6 +60,10 @@ import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.text.font.FontWeight
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -247,32 +251,57 @@ private fun TagKarte(
         1 -> "1 Termin"
         else -> "${termine.size} Termine"
     } + besondereText(besonderes).let { if (it.isBlank()) "" else ", $it" }
+    val form = MaterialTheme.shapes.large
+    val feiertag = besonderes?.feiertag != null
+    val vorbei = tag.isBefore(heute)
     Surface(
         onClick = { onTag(tag) },
-        shape = MaterialTheme.shapes.large,
+        shape = form,
         color = when {
-            istHeute -> farben.primaryContainer.copy(alpha = 0.55f)
-            wochenende -> farben.surfaceContainer
-            else -> farben.surfaceContainerLow
+            istHeute -> farben.primaryContainer.copy(alpha = 0.35f).compositeOver(kartenFarbe())
+            wochenende -> farben.tertiaryContainer.copy(alpha = 0.16f).compositeOver(kartenFarbe())
+            else -> kartenFarbe()
         },
         modifier = modifier
+            .weicherSchatten(form, if (istHeute) 10.dp else 4.dp)
             .fillMaxWidth()
             .semantics { contentDescription = beschreibung }
-            .then(if (istHeute) Modifier.border(2.dp, farben.primary, MaterialTheme.shapes.large) else Modifier),
+            .then(if (istHeute) Modifier.border(1.5.dp, farben.primary.copy(alpha = 0.6f), form) else Modifier),
     ) {
-        Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)) {
-            Column(Modifier.width(60.dp).clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
-                BegrenzteSchrift { Text(
-                    text = wochentagKurz(tag),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = when {
-                        istHeute -> farben.primary
-                        besonderes?.feiertag != null -> farben.tertiary
-                        else -> farben.onSurfaceVariant
-                    },
-                ) }
-                DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = tag.isBefore(heute), feiertag = besonderes?.feiertag != null)
+        Row(Modifier.padding(start = 10.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)) {
+            // Datumsspalte: heute als kräftige Kachel, sonst ruhig
+            Column(
+                Modifier
+                    .width(58.dp)
+                    .clearAndSetSemantics {}
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(if (istHeute) farben.primary else Color.Transparent)
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                BegrenzteSchrift {
+                    Text(
+                        text = wochentagKurz(tag).uppercase(Zeitraum.DEUTSCH),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = when {
+                            istHeute -> farben.onPrimary.copy(alpha = 0.85f)
+                            feiertag -> farben.tertiary
+                            else -> farben.onSurfaceVariant
+                        }.copy(alpha = if (vorbei) 0.75f else 1f),
+                    )
+                    Text(
+                        text = tag.dayOfMonth.toString(),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = when {
+                            istHeute -> farben.onPrimary
+                            feiertag -> farben.tertiary
+                            vorbei -> farben.onSurfaceVariant.copy(alpha = 0.75f)
+                            else -> farben.onSurface
+                        },
+                    )
+                }
             }
+            Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (istHeute) {
                     Text(

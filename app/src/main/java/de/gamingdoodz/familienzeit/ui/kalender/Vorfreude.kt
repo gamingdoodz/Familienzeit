@@ -1,5 +1,9 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import androidx.compose.ui.graphics.compositeOver
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -102,8 +106,9 @@ private fun VorfreudeKarte(v: Vorfreude, daten: Kalenderdaten, onClick: () -> Un
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        color = if (bald) farbe.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainerLow,
+        color = farbe.copy(alpha = if (bald) 0.16f else 0.07f).compositeOver(kartenFarbe()),
         modifier = modifier
+            .weicherSchatten(MaterialTheme.shapes.large, 3.dp)
             .heightIn(min = 56.dp)
             .clearAndSetSemantics {
                 contentDescription = beschreibung
