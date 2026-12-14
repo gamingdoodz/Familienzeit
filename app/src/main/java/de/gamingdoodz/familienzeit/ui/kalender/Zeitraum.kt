@@ -43,6 +43,7 @@ object Zeitraum {
     private val tagMitMonat = DateTimeFormatter.ofPattern("d. MMMM", DEUTSCH)
     private val wochentag = DateTimeFormatter.ofPattern("EEEE", DEUTSCH)
     private val jahr = DateTimeFormatter.ofPattern("yyyy", DEUTSCH)
+    private val tagKurz = DateTimeFormatter.ofPattern("EE, d. MMMM", DEUTSCH)
 
     /**
      * Kopfzeile in zwei Teilen: kleine Zeile oben und großer Titel, zum Beispiel
@@ -52,7 +53,7 @@ object Zeitraum {
         Ansicht.TAG -> {
             val tag = heute.plusDays(versatz.toLong())
             when (versatz) {
-                in -1..1 -> wochentag.format(tag) + ", " + tagMitMonat.format(tag) to titel(ansicht, heute, versatz)
+                in -1..1 -> tagKurz.format(tag) to titel(ansicht, heute, versatz)
                 else -> tagMitMonat.format(tag) + (if (tag.year != heute.year) " " + jahr.format(tag) else "") to wochentag.format(tag)
             }
         }
@@ -74,6 +75,6 @@ object Zeitraum {
             val m = monat(heute).plusMonths(versatz.toLong())
             jahr.format(m) to monatKurz.format(m)
         }
-        Ansicht.LISTE -> "Ab heute" to "Alle Termine"
+        Ansicht.LISTE -> "Ab heute" to "Termine"
     }
 }

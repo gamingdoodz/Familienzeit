@@ -103,6 +103,8 @@ fun EinstellungenBildschirm(
                         selected = einstellungen.darstellung == wert,
                         onClick = { einstellungen.setzeDarstellung(wert) },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = alle.size),
+                        // „Wie Handy“ ist länger als „Hell“ und „Dunkel“ und bekommt mehr Platz
+                        modifier = Modifier.weight(if (index == 0) 1.4f else 1f),
                         // Ohne Haken: sonst bricht „Wie Handy“ auf schmalen Handys um. Die Füllung zeigt die Wahl.
                         icon = {},
                     ) {

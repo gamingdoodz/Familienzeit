@@ -140,7 +140,8 @@ fun KalenderBildschirm(
     val wochenSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     // Planer läuft fortlaufend nach unten; oben steht die aktuelle Woche (mit dem Vortag im Blick)
     val planerListe = rememberLazyListState(
-        initialFirstVisibleItemIndex = planerIndex(0) + 1 + (heute.dayOfWeek.value - 2).coerceAtLeast(0),
+        // Mo–Do ab dem Wochenband (die ganze Woche bis heute ist zu sehen), Fr–So ab Mittwoch
+        initialFirstVisibleItemIndex = planerIndex(0) + if (heute.dayOfWeek.value <= 4) 0 else 3,
     )
     val planerVersatz by remember { derivedStateOf { planerVersatz(planerListe.firstVisibleItemIndex) } }
     val monatsSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
