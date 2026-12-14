@@ -157,7 +157,7 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Jemanden einladen") },
+                    title = { Text("Jemanden einladen", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     navigationIcon = {
                         IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
                     },

@@ -267,7 +267,7 @@ internal fun ImportInhalt(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (quelle is ImportQuelle.Handy) "Vom Handy holen" else "Datei übernehmen") },
+                title = { Text(if (quelle is ImportQuelle.Handy) "Vom Handy holen" else "Datei übernehmen", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 navigationIcon = {
                     if (schritt != ImportSchritt.FERTIG) {
                         IconButton(onClick = onFertig) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }

@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -61,7 +62,7 @@ fun EinstellungenBildschirm(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Einstellungen") },
+                title = { Text("Einstellungen", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 navigationIcon = {
                     IconButton(onClick = onZurueck) {
                         Icon(Symbole.Zurueck, contentDescription = "Zurück")
