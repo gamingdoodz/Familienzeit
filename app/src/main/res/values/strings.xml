@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">FamilienZeit</string>
+    <string name="widget_heute_name">Heute</string>
+    <string name="widget_heute_beschreibung">Was heute noch ansteht, danach morgen</string>
+    <string name="widget_woche_name">Woche</string>
+    <string name="widget_woche_beschreibung">Die nächsten 7 Tage mit allen Terminen der Familie</string>
 </resources>
