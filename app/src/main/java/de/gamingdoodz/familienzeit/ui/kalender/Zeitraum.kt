@@ -31,7 +31,7 @@ object Zeitraum {
                 else -> tagTitel.format(tag)
             }
         }
-        Ansicht.WOCHE -> {
+        Ansicht.WOCHE, Ansicht.PLANER -> {
             val montag = montag(heute).plusWeeks(versatz.toLong())
             val kw = montag.get(WeekFields.ISO.weekOfWeekBasedYear())
             "KW $kw · ${monatKurz.format(montag.plusDays(3))}"
@@ -46,7 +46,7 @@ object Zeitraum {
 
     /**
      * Kopfzeile in zwei Teilen: kleine Zeile oben und großer Titel, zum Beispiel
-     * „Kalenderwoche 51“ / „Dezember“ oder „Montag, 14. Dezember“ / „Heute“.
+     * „KW 51 · diese Woche“ / „Dezember“ oder „Montag, 14. Dezember“ / „Heute“.
      */
     fun kopf(ansicht: Ansicht, heute: LocalDate, versatz: Int): Pair<String, String> = when (ansicht) {
         Ansicht.TAG -> {
@@ -56,7 +56,7 @@ object Zeitraum {
                 else -> tagMitMonat.format(tag) + (if (tag.year != heute.year) " " + jahr.format(tag) else "") to wochentag.format(tag)
             }
         }
-        Ansicht.WOCHE -> {
+        Ansicht.WOCHE, Ansicht.PLANER -> {
             val montag = montag(heute).plusWeeks(versatz.toLong())
             val kw = montag.get(WeekFields.ISO.weekOfWeekBasedYear())
             val sonntag = montag.plusDays(6)
@@ -68,7 +68,7 @@ object Zeitraum {
             }
             val haupt = if (montag.month == sonntag.month) monatKurz.format(montag)
             else monatKurz.format(montag).take(3) + ". / " + monatKurz.format(sonntag).take(3) + "."
-            "Kalenderwoche $kw$zusatz" to haupt + (if (sonntag.year != heute.year) " " + jahr.format(sonntag) else "")
+            "KW $kw$zusatz" to haupt + (if (sonntag.year != heute.year) " " + jahr.format(sonntag) else "")
         }
         Ansicht.MONAT -> {
             val m = monat(heute).plusMonths(versatz.toLong())

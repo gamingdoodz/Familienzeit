@@ -93,6 +93,7 @@ import java.time.temporal.ChronoUnit
 enum class Ansicht(val titel: String, val symbol: ImageVector) {
     TAG("Tag", Symbole.Tag),
     WOCHE("Woche", Symbole.Woche),
+    PLANER("Planer", Symbole.Planer),
     MONAT("Monat", Symbole.Monat),
     LISTE("Liste", Symbole.Liste),
 }
@@ -135,10 +136,12 @@ fun KalenderBildschirm(
 
     val tagSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val wochenSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
+    val planerSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val monatsSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val seiten: PagerState? = when (ansicht) {
         Ansicht.TAG -> tagSeiten
         Ansicht.WOCHE -> wochenSeiten
+        Ansicht.PLANER -> planerSeiten
         Ansicht.MONAT -> monatsSeiten
         Ansicht.LISTE -> null
     }
@@ -183,7 +186,7 @@ fun KalenderBildschirm(
     val neuerTerminTag = {
         when (ansicht) {
             Ansicht.TAG -> heute.plusDays(versatz.toLong())
-            Ansicht.WOCHE -> if (versatz == 0) heute else Zeitraum.montag(heute).plusWeeks(versatz.toLong())
+            Ansicht.WOCHE, Ansicht.PLANER -> if (versatz == 0) heute else Zeitraum.montag(heute).plusWeeks(versatz.toLong())
             Ansicht.MONAT -> if (versatz == 0) heute else Zeitraum.monat(heute).plusMonths(versatz.toLong()).atDay(1)
             Ansicht.LISTE -> heute
         }
@@ -197,11 +200,12 @@ fun KalenderBildschirm(
             val blaettern = seiten?.let { s ->
                 val wort = when (ansicht) {
                     Ansicht.TAG -> "Tag"
-                    Ansicht.WOCHE -> "Woche"
+                    Ansicht.WOCHE, Ansicht.PLANER -> "Woche"
                     else -> "Monat"
                 }
-                val vorher = if (ansicht == Ansicht.WOCHE) "Vorherige" else "Vorheriger"
-                val nachher = if (ansicht == Ansicht.WOCHE) "Nächste" else "Nächster"
+                val woche = ansicht == Ansicht.WOCHE || ansicht == Ansicht.PLANER
+                val vorher = if (woche) "Vorherige" else "Vorheriger"
+                val nachher = if (woche) "Nächste" else "Nächster"
                 listOf(
                     CustomAccessibilityAction("$vorher $wort") {
                         scope.launch { s.animateScrollToPage(s.currentPage - 1) }
@@ -412,6 +416,16 @@ fun KalenderBildschirm(
                     }
                     Ansicht.WOCHE -> HorizontalPager(state = wochenSeiten, beyondViewportPageCount = 1) { seite ->
                         WochenSeite(
+                            montag = Zeitraum.montag(heute).plusWeeks((seite - Zeitraum.START).toLong()),
+                            heute = heute,
+                            jetzt = jetzt,
+                            daten = daten,
+                            onTag = oeffneTag,
+                            onTermin = zeigeTermin,
+                        )
+                    }
+                    Ansicht.PLANER -> HorizontalPager(state = planerSeiten, beyondViewportPageCount = 1) { seite ->
+                        PlanerSeite(
                             montag = Zeitraum.montag(heute).plusWeeks((seite - Zeitraum.START).toLong()),
                             heute = heute,
                             jetzt = jetzt,

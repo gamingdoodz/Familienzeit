@@ -1,0 +1,324 @@
+package de.gamingdoodz.familienzeit.ui.kalender
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+
+private val DATUM_SPALTE = 58.dp
+private val MIN_SPALTE = 96.dp
+
+/** Eine Spalte im Planer: eine Person oder „Alle“ für Termine ohne Person. */
+private data class PlanerSpalte(val person: Person?) {
+    val name: String get() = person?.name ?: "Alle"
+    fun zeigt(t: Termin): Boolean = if (person == null) t.personen.isEmpty() else person.id in t.personen
+}
+
+/**
+ * Familienplaner wie an der Kühlschranktür: Zeilen sind die Tage der Woche, Spalten die Personen.
+ * Termine mehrerer Personen stehen in jeder ihrer Spalten. Bei vielen Personen lässt sich seitlich schieben.
+ */
+@Composable
+fun PlanerSeite(
+    montag: LocalDate,
+    heute: LocalDate,
+    jetzt: LocalTime,
+    daten: Kalenderdaten,
+    onTag: (LocalDate) -> Unit,
+    onTermin: (Termin) -> Unit,
+) {
+    val tage = remember(montag) { (0L..6L).map { montag.plusDays(it) } }
+    val termineJeTag = remember(montag, daten) { tage.associateWith { daten.am(it) } }
+    val spalten = remember(daten, termineJeTag) {
+        val ohnePerson = termineJeTag.values.any { l -> l.any { it.personen.isEmpty() } }
+        daten.personen.map { PlanerSpalte(it) } + if (ohnePerson || daten.personen.isEmpty()) listOf(PlanerSpalte(null)) else emptyList()
+    }
+    val seitlich = rememberScrollState()
+    val heuteNr = tage.indexOf(heute)
+    val liste = rememberLazyListState(initialFirstVisibleItemIndex = if (heuteNr > 2) heuteNr - 2 else 0)
+    val form = MaterialTheme.shapes.large
+
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        val platz = maxWidth - DATUM_SPALTE
+        val breite = max(MIN_SPALTE, platz / spalten.size)
+        Column(
+            Modifier
+                .padding(top = 6.dp)
+                .weicherSchatten(form, 4.dp)
+                .clip(form)
+                .background(kartenFarbe())
+                .fillMaxSize(),
+        ) {
+            PlanerKopf(spalten, breite, seitlich)
+            LazyColumn(
+                state = liste,
+                contentPadding = PaddingValues(bottom = PlatzFuerKnopf),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                itemsIndexed(tage, key = { _, t -> t.toEpochDay() }) { i, tag ->
+                    PlanerZeile(
+                        tag = tag,
+                        heute = heute,
+                        jetzt = jetzt,
+                        daten = daten,
+                        termine = termineJeTag[tag].orEmpty(),
+                        spalten = spalten,
+                        breite = breite,
+                        seitlich = seitlich,
+                        onTag = onTag,
+                        onTermin = onTermin,
+                        modifier = Modifier.erscheinen(i),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanerKopf(spalten: List<PlanerSpalte>, breite: Dp, seitlich: ScrollState) {
+    val schema = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(schema.primaryContainer.copy(alpha = 0.18f))
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.width(DATUM_SPALTE))
+        Row(Modifier.horizontalScroll(seitlich)) {
+            spalten.forEach { s ->
+                Column(
+                    Modifier.width(breite).semantics(mergeDescendants = true) { heading() },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (s.person != null) {
+                        PersonBild(s.person, groesse = 40.dp, rand = kartenFarbe())
+                    } else {
+                        Box(
+                            Modifier.size(40.dp).background(schema.surfaceContainerHigh, androidx.compose.foundation.shape.CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Symbole.Familie, null, Modifier.size(22.dp), tint = schema.onSurfaceVariant) }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    BegrenzteSchrift {
+                        Text(
+                            s.name,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (s.person != null) farbeVon(s.person) else schema.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanerZeile(
+    tag: LocalDate,
+    heute: LocalDate,
+    jetzt: LocalTime,
+    daten: Kalenderdaten,
+    termine: List<Termin>,
+    spalten: List<PlanerSpalte>,
+    breite: Dp,
+    seitlich: ScrollState,
+    onTag: (LocalDate) -> Unit,
+    onTermin: (Termin) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val schema = MaterialTheme.colorScheme
+    val istHeute = tag == heute
+    val vorbei = tag.isBefore(heute)
+    val wochenende = tag.dayOfWeek == DayOfWeek.SATURDAY || tag.dayOfWeek == DayOfWeek.SUNDAY
+    val besonderes = remember(tag, daten) { daten.besondereAm(tag) }
+    val feiertag = besonderes?.feiertag != null
+    val linie = schema.outlineVariant.copy(alpha = 0.55f)
+    Column(modifier) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(linie))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .heightIn(min = 64.dp)
+                .background(
+                    when {
+                        istHeute -> schema.primaryContainer.copy(alpha = 0.30f)
+                        wochenende -> schema.tertiaryContainer.copy(alpha = 0.14f)
+                        else -> Color.Transparent
+                    },
+                ),
+        ) {
+            // Datum: Tippen öffnet den Tag
+            val beschreibung = buildString {
+                append(tagName(tag, heute))
+                besonderes?.feiertag?.let { append(", Feiertag $it") }
+                besonderes?.ferien?.let { append(", Schulferien: $it") }
+                append(if (termine.isEmpty()) ", frei" else ", ${termine.size} Termine")
+            }
+            Column(
+                Modifier
+                    .width(DATUM_SPALTE)
+                    .fillMaxHeight()
+                    .clearAndSetSemantics {
+                        contentDescription = beschreibung
+                        role = Role.Button
+                        onClick(label = "Tag öffnen") { onTag(tag); true }
+                    }
+                    .clickable { onTag(tag) }
+                    .then(if (besonderes?.ferien != null) Modifier.background(ferienFarbe().copy(alpha = 0.6f)) else Modifier)
+                    .padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                BegrenzteSchrift {
+                    Text(
+                        tag.dayOfWeek.getDisplayName(TextStyle.SHORT, Zeitraum.DEUTSCH).removeSuffix(".").uppercase(Zeitraum.DEUTSCH),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = when {
+                            istHeute -> schema.primary
+                            feiertag -> schema.tertiary
+                            else -> schema.onSurfaceVariant
+                        },
+                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .background(if (istHeute) schema.primary else Color.Transparent, androidx.compose.foundation.shape.CircleShape),
+                    ) {
+                        Text(
+                            tag.dayOfMonth.toString(),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = when {
+                                istHeute -> schema.onPrimary
+                                feiertag -> schema.tertiary
+                                vorbei -> schema.onSurfaceVariant.copy(alpha = 0.75f)
+                                else -> schema.onSurface
+                            },
+                        )
+                    }
+                }
+            }
+            Row(Modifier.fillMaxHeight().horizontalScroll(seitlich)) {
+                spalten.forEach { s ->
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(linie))
+                    Column(
+                        Modifier.width(breite - 1.dp).padding(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        termine.filter(s::zeigt).forEach { t ->
+                            PlanerEintrag(t, tag, daten, s.person, vorbei = istVorbei(t, tag, heute, jetzt), onClick = { onTermin(t) })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Kleiner Termin im Planer: Uhrzeit und Titel auf zarter Personenfarbe. */
+@Composable
+private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, spalte: Person?, vorbei: Boolean, onClick: () -> Unit) {
+    val personen = daten.personenVon(termin)
+    val farbe = if (spalte != null) farbeVon(spalte) else farbenVon(personen).first()
+    val schema = MaterialTheme.colorScheme
+    val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clearAndSetSemantics {
+                contentDescription = beschreibung
+                role = Role.Button
+                onClick(label = "Details öffnen") { onClick(); true }
+            }
+            .clickable(onClick = onClick)
+            .background(farbe.copy(alpha = if (termin.ganztaegig) 0.24f else 0.13f).compositeOver(kartenFarbe()))
+            .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f }
+            .height(IntrinsicSize.Min),
+    ) {
+        Box(Modifier.width(4.dp).fillMaxHeight().background(farbe))
+        Column(Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
+            BegrenzteSchrift {
+                Text(
+                    when {
+                        termin.geburtstagVon != null -> "🎂"
+                        termin.ganztaegig -> "Ganztags"
+                        else -> uhrzeit.format(termin.von)
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                    color = schema.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Text(
+                    termin.titel,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
