@@ -270,11 +270,17 @@ fun GoogleKalenderInhalt(
             )
         },
     ) { innen ->
+        val rollen = rememberScrollState()
+        // Fehlersuche: läuft die Liste gerade (dann schluckt sie Tipps)?
+        androidx.compose.runtime.LaunchedEffect(rollen) {
+            androidx.compose.runtime.snapshotFlow { rollen.isScrollInProgress }
+                .collect { de.gamingdoodz.familienzeit.ui.Tippprotokoll.merken("Liste rollt: $it (bei ${rollen.value})") }
+        }
         Column(
             Modifier
                 .padding(innen)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rollen)
                 .padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
