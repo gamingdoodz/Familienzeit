@@ -371,12 +371,14 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
         Box(Modifier.width(4.dp).fillMaxHeight().background(farbe))
         Column(Modifier.padding(start = 5.dp, end = 3.dp, top = 5.dp, bottom = 5.dp)) {
             BegrenzteSchrift {
-                Text(
-                    when {
-                        termin.geburtstagVon != null -> "🎂"
-                        termin.ganztaegig -> "Ganztags"
-                        else -> uhrzeit.format(termin.von)
-                    },
+                // Ganztägiges braucht keine Zeile „Ganztags“: die kräftigere Farbe zeigt es schon
+                val oben = when {
+                    termin.geburtstagVon != null -> "🎂"
+                    termin.ganztaegig -> null
+                    else -> uhrzeit.format(termin.von)
+                }
+                if (oben != null) Text(
+                    oben,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 0.sp),
                     color = schema.onSurfaceVariant,
                     maxLines = 1,
@@ -390,7 +392,7 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
                         lineBreak = LineBreak.Paragraph,
                         localeList = LocaleList("de-DE"),
                     ),
-                    maxLines = 2,
+                    maxLines = if (oben == null) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

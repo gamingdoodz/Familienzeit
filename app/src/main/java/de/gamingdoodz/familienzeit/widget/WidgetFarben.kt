@@ -42,4 +42,14 @@ class WidgetFarben(private val darstellung: Darstellung) {
         val p = PersonFarben[index.mod(PersonFarben.size)]
         return farbe(p.hell, p.dunkel)
     }
+
+    /** Sanfte Fläche in der Personenfarbe für Terminzeilen (wie in der App). */
+    fun personFlaeche(index: Int): ColorProvider {
+        if (index < 0) return karte
+        val p = PersonFarben[index.mod(PersonFarben.size)]
+        return farbe(
+            p.hell.copy(alpha = 0.12f).compositeOver(Color(0xFFFFFFFF)),
+            p.dunkel.copy(alpha = 0.16f).compositeOver(d.surfaceContainerHigh),
+        )
+    }
 }
