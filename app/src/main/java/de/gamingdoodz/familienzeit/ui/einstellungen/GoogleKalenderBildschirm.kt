@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -344,7 +345,7 @@ private fun SpiegelTeil(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .toggleable(value = a.an || waehlen, enabled = mitFamilie, role = Role.Switch, onValueChange = onSchalter)
+                .toggleable(value = a.an || waehlen, enabled = mitFamilie, role = Role.Switch, onValueChange = rememberHaptik().schalterMit(onSchalter))
                 .padding(16.dp)
                 .heightIn(min = 48.dp),
         ) {
@@ -402,7 +403,7 @@ private fun SpiegelTeil(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 56.dp)
-                        .toggleable(value = a.geburtstage, role = Role.Switch, onValueChange = onGeburtstage)
+                        .toggleable(value = a.geburtstage, role = Role.Switch, onValueChange = rememberHaptik().schalterMit(onGeburtstage))
                         .padding(start = 4.dp),
                 ) {
                     Column(Modifier.weight(1f)) {

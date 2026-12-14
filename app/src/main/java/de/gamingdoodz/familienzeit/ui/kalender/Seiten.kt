@@ -73,7 +73,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
 // Platz unten, damit die Knopfleiste (64 dp + Rand) den letzten Eintrag nie verdeckt
-val PlatzFuerKnopf = 132.dp
+val PlatzFuerKnopf = 96.dp
 private val tagLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Zeitraum.DEUTSCH)
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
 
@@ -287,15 +287,21 @@ private fun TagKarte(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 BegrenzteSchrift {
-                    Text(
-                        text = wochentagKurz(tag).uppercase(Zeitraum.DEUTSCH),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = when {
-                            istHeute -> farben.onPrimary.copy(alpha = 0.85f)
-                            feiertag -> farben.tertiary
-                            else -> farben.onSurfaceVariant
-                        }.copy(alpha = if (vorbei) 0.75f else 1f),
-                    )
+                    // Heute steht direkt in der Kachel, statt als eigene Zeile daneben
+                    // (Schrift dafür nur wenig vergrößert, damit „Heute“ nie abgeschnitten wird)
+                    BegrenzteSchrift(if (istHeute) 1.1f else 1.3f) {
+                        Text(
+                            text = if (istHeute) "Heute" else wochentagKurz(tag).uppercase(Zeitraum.DEUTSCH),
+                            style = if (istHeute) MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold) else MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                            color = when {
+                                istHeute -> farben.onPrimary.copy(alpha = 0.9f)
+                                feiertag -> farben.tertiary
+                                else -> farben.onSurfaceVariant
+                            }.copy(alpha = if (vorbei) 0.75f else 1f),
+                        )
+                    }
                     Text(
                         text = tag.dayOfMonth.toString(),
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
@@ -309,15 +315,7 @@ private fun TagKarte(
                 }
             }
             Spacer(Modifier.width(6.dp))
-            Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                if (istHeute) {
-                    Text(
-                        "Heute",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = farben.primary,
-                        modifier = Modifier.padding(start = 8.dp, bottom = 2.dp).clearAndSetSemantics {},
-                    )
-                }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 besonderes?.let { BesondereSchilder(it, Modifier.padding(start = 8.dp, top = 2.dp, bottom = 4.dp).clearAndSetSemantics {}) }
                 if (termine.isEmpty()) {
                     Text(
@@ -325,7 +323,7 @@ private fun TagKarte(
                         style = MaterialTheme.typography.bodyLarge,
                         color = farben.onSurfaceVariant,
                         modifier = Modifier
-                            .padding(start = 8.dp, top = if (istHeute || besonderes != null) 0.dp else 10.dp)
+                            .padding(start = 8.dp, top = if (besonderes != null) 0.dp else 12.dp)
                             .clearAndSetSemantics {},
                     )
                 } else {

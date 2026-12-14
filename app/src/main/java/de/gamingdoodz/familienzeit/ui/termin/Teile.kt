@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import androidx.compose.animation.AnimatedVisibility
@@ -135,16 +136,17 @@ fun PersonenWahl(personen: List<Person>, gewaehlt: List<String>, onAendern: (Lis
         )
         return
     }
+    val haptik = rememberHaptik()
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         personen.forEach { p ->
             val an = p.id in gewaehlt
-            PersonChip(p, an) { onAendern(if (an) gewaehlt - p.id else gewaehlt + p.id) }
+            PersonChip(p, an) { haptik.tippen(); onAendern(if (an) gewaehlt - p.id else gewaehlt + p.id) }
         }
         if (personen.size > 2) {
             val alle = personen.all { it.id in gewaehlt }
             FilterChip(
                 selected = alle,
-                onClick = { onAendern(if (alle) emptyList() else personen.map { it.id }) },
+                onClick = { haptik.tippen(); onAendern(if (alle) emptyList() else personen.map { it.id }) },
                 label = { Text("Alle", style = MaterialTheme.typography.titleSmall) },
                 shape = MaterialTheme.shapes.extraLarge,
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -213,7 +215,7 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
         Text("Ganztägig", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Switch(
             checked = t.ganztaegig,
-            onCheckedChange = { an ->
+            onCheckedChange = rememberHaptik().schalterMit { an ->
                 if (an) letzteZeit = t.von
                 onAendern(Entwurf.ganztaegig(t, an, letzteZeit))
             },
@@ -530,7 +532,7 @@ fun CountdownWahl(t: Termin, heute: LocalDate, onAendern: (Boolean) -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .toggleable(value = t.countdown, role = Role.Switch, onValueChange = onAendern),
+                .toggleable(value = t.countdown, role = Role.Switch, onValueChange = rememberHaptik().schalterMit(onAendern)),
         ) {
             Column(Modifier.weight(1f)) {
                 Text("Tage bis dahin zählen", style = MaterialTheme.typography.bodyLarge)

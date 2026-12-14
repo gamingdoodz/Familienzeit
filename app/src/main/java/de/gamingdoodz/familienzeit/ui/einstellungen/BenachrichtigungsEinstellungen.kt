@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -234,7 +235,7 @@ private fun Schalter(titel: String, text: String, an: Boolean, onAendern: (Boole
         trailingContent = { Switch(checked = an, onCheckedChange = null) },
         // Ganze Zeile ist ein Schalter: großes Tippziel, Bildschirmleser sagt "Schalter, an/aus"
         modifier = Modifier
-            .toggleable(value = an, role = Role.Switch, onValueChange = onAendern)
+            .toggleable(value = an, role = Role.Switch, onValueChange = rememberHaptik().let { h -> { an: Boolean -> h.schalter(an); onAendern(an) } })
             .padding(start = if (eingerueckt) 16.dp else 0.dp),
     )
 }

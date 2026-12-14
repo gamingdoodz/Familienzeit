@@ -1,6 +1,17 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.ripple
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -301,6 +312,7 @@ fun KalenderBildschirm(
             }
         },
         bottomBar = {
+            val haptik = rememberHaptik()
             NavigationBar(
                 containerColor = kartenFarbe(),
                 tonalElevation = 0.dp,
@@ -309,7 +321,7 @@ fun KalenderBildschirm(
                 Ansicht.entries.forEach { eintrag ->
                     NavigationBarItem(
                         selected = ansicht == eintrag,
-                        onClick = { ansicht = eintrag },
+                        onClick = { if (ansicht != eintrag) haptik.tippen(); ansicht = eintrag },
                         icon = { Icon(eintrag.symbol, contentDescription = null) },
                         // Fünf Reiter: Schrift wächst nur begrenzt mit, damit nichts umbricht
                         label = { BegrenzteSchrift(1.3f) { Text(eintrag.titel, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) } },
@@ -327,21 +339,22 @@ fun KalenderBildschirm(
             // Platz dazwischen lässt Tippen auf die Termine darunter durch.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(start = 32.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 32.dp, bottom = 4.dp),
             ) {
                 AnimatedVisibility(
                     visible = (seiten != null || ansicht == Ansicht.PLANER) && !zeigtHeute,
                     enter = fadeIn(Bewegung.weich()) + scaleIn(Bewegung.weich()),
                     exit = fadeOut(Bewegung.weich()) + scaleOut(Bewegung.weich()),
                 ) {
+                    val haptik = rememberHaptik()
                     ExtendedFloatingActionButton(
-                        onClick = zurueckZuHeute,
-                        modifier = Modifier.height(56.dp).clearAndSetSemantics {
+                        onClick = { haptik.tippen(); zurueckZuHeute() },
+                        modifier = Modifier.height(48.dp).clearAndSetSemantics {
                             contentDescription = "Heute"
                             role = Role.Button
                             onClick { zurueckZuHeute(); true }
                         },
-                        icon = { Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(22.dp)) },
+                        icon = { Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(20.dp)) },
                         text = { BegrenzteSchrift(1.4f) { Text("Heute", style = MaterialTheme.typography.labelLarge, maxLines = 1) } },
                         shape = CircleShape,
                         containerColor = kartenFarbe(),
@@ -352,37 +365,11 @@ fun KalenderBildschirm(
                 Spacer(Modifier.weight(1f))
                 // Kinder dürfen nur ansehen
                 if (darfSchreiben) {
-                    // Termin per Sprache: runder Knopf neben dem großen Plus
-                    FloatingActionButton(
-                        onClick = { sprechen = true },
-                        containerColor = kartenFarbe(),
-                        contentColor = MaterialTheme.colorScheme.primary,
-                        shape = CircleShape,
-                        elevation = FloatingActionButtonDefaults.elevation(3.dp, 4.dp, 3.dp, 4.dp),
-                        modifier = Modifier.size(60.dp).clearAndSetSemantics {
-                            contentDescription = "Termin per Sprache"
-                            role = Role.Button
-                            onClick { sprechen = true; true }
-                        },
-                    ) {
-                        Icon(Symbole.Mikrofon, contentDescription = null, modifier = Modifier.size(26.dp))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    // Ist „Heute“ zu sehen, wird der große Knopf zum runden Plus, damit alles in eine Reihe passt
-                    ExtendedFloatingActionButton(
-                        expanded = zeigtHeute || (seiten == null && ansicht != Ansicht.PLANER),
+                    // Runder Plus-Knopf rechts am Rand: klein genug, dass er nichts Wichtiges verdeckt.
+                    // Lange drücken: Termin per Sprache.
+                    PlusKnopf(
                         onClick = { onNeuerTermin(neuerTerminTag()) },
-                        // Name fest setzen: der Text im Knopf kommt beim Bildschirmleser sonst nicht sicher an.
-                        modifier = Modifier.height(64.dp).clearAndSetSemantics {
-                            contentDescription = "Neuer Termin"
-                            role = Role.Button
-                            onClick { onNeuerTermin(neuerTerminTag()); true }
-                        },
-                        icon = { Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(28.dp)) },
-                        text = { BegrenzteSchrift(1.4f) { Text("Neuer Termin", style = MaterialTheme.typography.titleMedium, maxLines = 1) } },
-                        shape = CircleShape,
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        onLange = { sprechen = true },
                     )
                 }
             }
@@ -501,5 +488,37 @@ fun KalenderBildschirm(
                 onBearbeiten(Auftrag(null, heute, satz = satz))
             },
         )
+    }
+}
+
+/** Runder Knopf „Neuer Termin“: gibt beim Drücken leicht nach und vibriert kurz. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PlusKnopf(onClick: () -> Unit, onLange: () -> Unit) {
+    val haptik = rememberHaptik()
+    val druck = remember { MutableInteractionSource() }
+    val gedrueckt by druck.collectIsPressedAsState()
+    val groesse by animateFloatAsState(if (gedrueckt) 0.9f else 1f, spring(dampingRatio = 0.5f, stiffness = 600f), label = "Plus")
+    val schema = MaterialTheme.colorScheme
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .graphicsLayer { scaleX = groesse; scaleY = groesse }
+            .size(60.dp)
+            .weicherSchatten(CircleShape, 10.dp)
+            .clip(CircleShape)
+            .background(schema.primary)
+            .combinedClickable(
+                interactionSource = druck,
+                indication = ripple(color = schema.onPrimary),
+                role = Role.Button,
+                onClickLabel = "Neuen Termin anlegen",
+                onLongClickLabel = "Termin per Sprache",
+                onLongClick = { haptik.deutlich(); onLange() },
+                onClick = { haptik.tippen(); onClick() },
+            )
+            .semantics { contentDescription = "Neuer Termin" },
+    ) {
+        Icon(Symbole.Plus, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(30.dp))
     }
 }

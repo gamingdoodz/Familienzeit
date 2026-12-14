@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.personen
 
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -192,6 +193,7 @@ fun PersonBildschirm(
         )
     val kannSpeichern = darf && name.isNotBlank() && geaendert && !speichern.laeuft
 
+    val haptik = rememberHaptik()
     fun sichern() {
         if (!kannSpeichern) return
         val basis = alt ?: Person(
@@ -208,6 +210,7 @@ fun PersonBildschirm(
         )
         val fotoNeu = if (art == BildArt.FOTO) neuesFoto else null
         val entfernen = art != BildArt.FOTO && alt?.foto != null || fotoWeg
+        haptik.fertig()
         speichern.starte(onZurueck) { kalender.personSpeichern(p, fotoNeu, entfernen) }
     }
 

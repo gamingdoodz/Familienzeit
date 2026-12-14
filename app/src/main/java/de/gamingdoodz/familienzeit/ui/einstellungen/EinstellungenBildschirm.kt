@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -120,7 +121,7 @@ fun EinstellungenBildschirm(
                     trailingContent = {
                         Switch(
                             checked = einstellungen.hintergrundFarben,
-                            onCheckedChange = einstellungen::setzeHintergrundFarben,
+                            onCheckedChange = rememberHaptik().schalterMit(einstellungen::setzeHintergrundFarben),
                         )
                     },
                 )

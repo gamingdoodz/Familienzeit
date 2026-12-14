@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -100,12 +101,15 @@ fun TerminBearbeitenBildschirm(
     val abbrechen = { if (geaendert) fragen = Frage.VERWERFEN else onFertig(null) }
     BackHandler(onBack = abbrechen)
 
+    val haptik = rememberHaptik()
     val speichernJetzt: () -> Unit = {
         if (kannSpeichern) {
             speichert = true
             scope.launch {
                 try {
-                    onFertig(speichern(kalender, auftrag, lage, entwurf))
+                    val meldung = speichern(kalender, auftrag, lage, entwurf)
+                    haptik.fertig()
+                    onFertig(meldung)
                 } catch (e: Exception) {
                     fehler = e.message ?: "Speichern hat nicht geklappt."
                     speichert = false
@@ -300,6 +304,7 @@ fun TerminBearbeitenBildschirm(
                 TextButton(onClick = {
                     fragen = null
                     val original = lage.original ?: return@TextButton
+                    haptik.deutlich()
                     scope.launch {
                         try {
                             onFertig(loeschen(kalender, auftrag, original))

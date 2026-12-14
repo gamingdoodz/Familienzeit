@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.vorlagen
 
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -388,7 +389,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
                     Text("Ganztägig", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Switch(
                         checked = v.ganztaegig,
-                        onCheckedChange = { an ->
+                        onCheckedChange = rememberHaptik().schalterMit { an ->
                             v = v.copy(
                                 ganztaegig = an,
                                 erinnerungen = when {
@@ -418,7 +419,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
                             }
                             Switch(
                                 checked = v.von != null,
-                                onCheckedChange = { an -> v = v.copy(von = if (an) LocalTime.of(15, 0) else null); if (an) zeitWahl = true },
+                                onCheckedChange = rememberHaptik().schalterMit { an -> v = v.copy(von = if (an) LocalTime.of(15, 0) else null); if (an) zeitWahl = true },
                             )
                         }
                         Text("Dauer", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

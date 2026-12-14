@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.daten
 
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -530,7 +531,7 @@ private fun Vorschau(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
-                        .toggleable(value = nurKommende, role = Role.Switch, onValueChange = onNurKommende)
+                        .toggleable(value = nurKommende, role = Role.Switch, onValueChange = rememberHaptik().schalterMit(onNurKommende))
                         .heightIn(min = 56.dp),
                 ) {
                     Column(Modifier.weight(1f)) {
