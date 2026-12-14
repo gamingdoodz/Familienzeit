@@ -18,7 +18,8 @@ zufall() { # $1 = Name
   adb logcat -c
   adb shell monkey -p $PAKET --pct-syskeys 0 --pct-appswitch 5 --throttle 120 -s 4711 -v 2500 > "ausgabe-emulator/$1-monkey.txt" 2>&1
   tail -3 "ausgabe-emulator/$1-monkey.txt"
-  if grep -qE "// CRASH|// NOT RESPONDING" "ausgabe-emulator/$1-monkey.txt"; then
+  # Nur Abstürze unserer App zählen (der Launcher des Emulators stürzt beim App-Wechsel manchmal selbst ab)
+  if grep -qE "// (CRASH|NOT RESPONDING): $PAKET" "ausgabe-emulator/$1-monkey.txt"; then
     echo "::error::$1: Zufallstest hat einen Absturz gefunden"
     grep -E "// CRASH|// NOT RESPONDING" -A 25 "ausgabe-emulator/$1-monkey.txt" | head -60
     fehler=1
