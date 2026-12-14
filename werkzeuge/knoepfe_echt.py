@@ -185,8 +185,11 @@ if n is not None:
     schritt("Uhr schließt", not da(r"^Abbrechen$", 2))
 else:
     schritt("Beginn-Uhrzeit gefunden", False)
-if not da(r"^2 Std\.$", 1):
-    adb("shell", "input", "swipe", "540", "1500", "540", "1100", "400")
+adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")  # Tastatur weg (Titel hat den Fokus)
+for _ in range(3):
+    if da(r"^2 Std\.$", 1):
+        break
+    adb("shell", "input", "swipe", "540", "1600", "540", "900", "500")
     time.sleep(1)
 zeiten = [n.get("text") for n in baum().iter("node") if re.match(r"^\d\d:\d\d$", n.get("text", ""))]
 tippe(r"^2 Std\.$")
