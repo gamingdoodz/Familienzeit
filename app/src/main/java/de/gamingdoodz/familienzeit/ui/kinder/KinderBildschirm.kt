@@ -454,7 +454,11 @@ private fun LeerKarte(bild: String, text: String) {
 @Composable
 private fun BildKachel(bild: String, farbe: Color, groesse: Dp, fertig: Boolean = false) {
     val dichte = LocalDensity.current
-    val grund = farbe.copy(alpha = 0.2f).compositeOver(MaterialTheme.colorScheme.surface)
+    // Im Dunkeln heller hinterlegt, sonst verschwinden dunkle Bildchen (z. B. 🩺, 🎮) im Hintergrund
+    val schema = MaterialTheme.colorScheme
+    val dunkel = schema.surface.luminance() < 0.5f
+    val grund = if (dunkel) farbe.copy(alpha = 0.55f).compositeOver(schema.surfaceContainerHighest)
+    else farbe.copy(alpha = 0.2f).compositeOver(schema.surface)
     Box(Modifier.size(groesse)) {
         Box(
             contentAlignment = Alignment.Center,

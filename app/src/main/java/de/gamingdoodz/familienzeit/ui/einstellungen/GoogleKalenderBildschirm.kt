@@ -261,7 +261,7 @@ fun GoogleKalenderInhalt(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             TopAppBar(
-                title = { Text("Google Kalender und Abo") },
+                title = { Text("Google Kalender und Abo", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
