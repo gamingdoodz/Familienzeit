@@ -50,7 +50,15 @@ class MainActivity : ComponentActivity() {
                 onDispose { }
             }
             FamilienZeitTheme(dunkel = dunkel, hintergrundFarben = einstellungen.hintergrundFarben) {
-                MitTippprotokoll { FamilienZeitApp(einstellungen, konto, (application as FamilienZeit).kalender) }
+                // Samsung: der Dehn-Effekt am Listenende hört dort teils nicht auf, dann hält Compose die Liste
+                // für „in Bewegung“ und schluckt jeden Tipp auf Knöpfe darin. Darum dort ohne diesen Effekt.
+                val ohneDehnen = android.os.Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.foundation.LocalOverscrollFactory provides
+                        if (ohneDehnen) null else androidx.compose.foundation.LocalOverscrollFactory.current,
+                ) {
+                    MitTippprotokoll { FamilienZeitApp(einstellungen, konto, (application as FamilienZeit).kalender) }
+                }
             }
         }
     }
