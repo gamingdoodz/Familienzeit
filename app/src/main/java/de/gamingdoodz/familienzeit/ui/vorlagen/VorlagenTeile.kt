@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.vorlagen
 
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -276,7 +277,7 @@ fun AlsVorlageDialog(entwurf: Termin, onWeg: () -> Unit, onSpeichern: (symbol: S
                 if (!entwurf.ganztaegig && entwurf.von != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text("Immer um ${uhrzeit.format(entwurf.von)} Uhr", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        Switch(checked = mitUhrzeit, onCheckedChange = { mitUhrzeit = it })
+                        Switch(checked = mitUhrzeit, onCheckedChange = rememberHaptik().schalterMit { mitUhrzeit = it })
                     }
                 }
                 Text("Symbol", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

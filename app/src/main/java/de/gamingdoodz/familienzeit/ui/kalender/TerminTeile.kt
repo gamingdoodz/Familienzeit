@@ -293,50 +293,54 @@ fun TerminKarte(
     }
 }
 
-/** Einzeilige Terminzeile für die Wochenansicht. */
+/**
+ * Einzeilige Terminzeile für die Wochenansicht: eine weiche Pille in der Farbe der Person,
+ * so sieht man auf einen Blick, wem was gehört.
+ */
 @Composable
 fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Boolean, onClick: () -> Unit) {
     val personen = daten.personenVon(termin)
     val farben = farbenVon(personen)
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
+    val form = MaterialTheme.shapes.medium
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             // Mindestens 48 dp hoch, damit man auch mit dickem Finger sicher trifft.
             .heightIn(min = 48.dp)
-            .clip(MaterialTheme.shapes.small)
+            .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f }
+            .clip(form)
             .clearAndSetSemantics {
                 contentDescription = beschreibung
                 role = Role.Button
                 onClick(label = "Details öffnen") { onClick(); true }
             }
             .clickable(onClick = onClick)
-            .background(if (termin.ganztaegig) farben.first().copy(alpha = 0.18f) else Color.Transparent)
-            .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .background(farben.first().copy(alpha = if (termin.ganztaegig) 0.20f else 0.10f))
+            .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
     ) {
-        FarbStreifen(farben, Modifier.height(22.dp), breite = 4.dp)
+        FarbStreifen(farben, Modifier.height(26.dp), breite = 4.dp)
         Spacer(Modifier.width(10.dp))
         if (!termin.ganztaegig) {
             Text(
                 uhrzeit.format(termin.von),
-                style = MaterialTheme.typography.labelLarge,
-                color = schema.onSurfaceVariant,
-                modifier = Modifier.widthIn(min = 48.dp).padding(end = 4.dp),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = schema.onSurface,
+                modifier = Modifier.widthIn(min = 46.dp).padding(end = 6.dp),
             )
         }
         Text(
             termin.titel,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         if (personen.isNotEmpty()) {
             Spacer(Modifier.width(6.dp))
-            PersonenStapel(personen, groesse = 24.dp, max = 2)
+            PersonenStapel(personen, groesse = 26.dp, max = 2, rand = kartenFarbe())
         }
     }
 }

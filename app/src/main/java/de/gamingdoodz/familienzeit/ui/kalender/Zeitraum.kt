@@ -65,6 +65,7 @@ object Zeitraum {
             val oben = when (versatz) {
                 1 -> "Nächste Woche"
                 -1 -> "Letzte Woche"
+                0 -> "Diese Woche"
                 else -> "KW $kw"
             }
             val haupt = if (montag.month == sonntag.month) monatKurz.format(montag)

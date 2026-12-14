@@ -91,7 +91,7 @@ fun VorfreudeLeiste(liste: List<Vorfreude>, daten: Kalenderdaten, onTermin: (Ter
                     v,
                     daten,
                     onClick = { onTermin(v.termin) },
-                    modifier = Modifier.erscheinen(index).widthIn(max = 260.dp),
+                    modifier = Modifier.erscheinen(index).widthIn(max = 230.dp),
                 )
             }
         }
@@ -118,9 +118,9 @@ private fun VorfreudeKarte(v: Vorfreude, daten: Kalenderdaten, onClick: () -> Un
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+            modifier = Modifier.padding(start = 6.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
         ) {
-            VorfreudeRing(Bildwahl.fuer(v.termin, daten.vorlagen), v.fortschritt, farbe, 44.dp)
+            VorfreudeRing(Bildwahl.fuer(v.termin, daten.vorlagen), v.fortschritt, farbe, 40.dp)
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(

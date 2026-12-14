@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.daten
 
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -453,7 +454,7 @@ private fun ExportBlatt(daten: Kalenderdaten, familienName: String, onSchliessen
 private fun Schalter(titel: String, text: String, an: Boolean, onAendern: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(value = an, role = Role.Switch, onValueChange = onAendern),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(value = an, role = Role.Switch, onValueChange = rememberHaptik().schalterMit(onAendern)),
     ) {
         Column(Modifier.weight(1f)) {
             Text(titel, style = MaterialTheme.typography.titleMedium)

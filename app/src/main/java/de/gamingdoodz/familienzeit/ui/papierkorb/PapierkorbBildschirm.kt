@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.papierkorb
 
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -109,6 +110,7 @@ fun PapierkorbBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: 
     // Nachfragen vor dem endgültigen Löschen: ein Termin oder alle (Leeren)
     var fragen by remember { mutableStateOf<Termin?>(null) }
     var leerenFragen by remember { mutableStateOf(false) }
+    val haptik = rememberHaptik()
 
     fun melden(text: String, rueckgaengig: (suspend () -> Unit)? = null) {
         scope.launch {
@@ -131,7 +133,9 @@ fun PapierkorbBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: 
         onZurueckholen = { t ->
             scope.launch {
                 runCatching { kalender.ausPapierkorb(t.id) }
-                    .onSuccess { melden("„${t.titel}“ ist wieder im Kalender") { kalender.inPapierkorb(t.id) } }
+                    .onSuccess {
+                        haptik.fertig()
+                        melden("„${t.titel}“ ist wieder im Kalender") { kalender.inPapierkorb(t.id) } }
                     .onFailure { melden(it.message ?: "Das hat nicht geklappt.") }
             }
         },
@@ -148,6 +152,7 @@ fun PapierkorbBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: 
             aktion = a,
             symbol = Symbole.Loeschen,
             onJa = {
+                haptik.deutlich()
                 a.starte({
                     fragen = null
                     melden("„${t.titel}“ ist endgültig gelöscht")
@@ -167,6 +172,7 @@ fun PapierkorbBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: 
             aktion = a,
             symbol = Symbole.Loeschen,
             onJa = {
+                haptik.deutlich()
                 a.starte({
                     leerenFragen = false
                     melden("Der Papierkorb ist leer")
