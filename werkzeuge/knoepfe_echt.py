@@ -185,7 +185,9 @@ if n is not None:
     schritt("Uhr schließt", not da(r"^Abbrechen$", 2))
 else:
     schritt("Beginn-Uhrzeit gefunden", False)
-adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")  # Tastatur weg (Titel hat den Fokus)
+# Tastatur weg (Titel hat den Fokus): Zurück schließt zuerst nur die Tastatur
+if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+    zurueck()
 for _ in range(3):
     if da(r"^2 Std\.$", 1):
         break
