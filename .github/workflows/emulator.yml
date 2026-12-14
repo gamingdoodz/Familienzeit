@@ -17,6 +17,62 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  knoepfe:
+    name: Knöpfe mit echten Fingertipps
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SERVER: http://10.0.2.2:8399
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: KVM für den Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Test-Server starten
+        run: |
+          curl -fsSL -o /tmp/pb.zip "https://github.com/pocketbase/pocketbase/releases/download/v0.40.6/pocketbase_0.40.6_linux_amd64.zip"
+          unzip -oq /tmp/pb.zip pocketbase -d /tmp
+          /tmp/pocketbase serve --http=0.0.0.0:8399 --dir=/tmp/pb_data --hooksDir=server/pb_hooks --migrationsDir=server/pb_migrations > /tmp/pb.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8399/api/health >/dev/null && break; sleep 1; done
+
+      - name: Apps bauen
+        run: ./gradlew --no-daemon -PserverAdresse=$SERVER assembleDebug assembleDebugAndroidTest assembleRelease
+
+      - name: Rundgang und Zufallstest
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash werkzeuge/emulator.sh schnell
+
+      - name: Ergebnisse
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: Knoepfe-${{ github.run_number }}
+          path: |
+            ausgabe-emulator/
+            app/build/reports/androidTests/
+
+      - name: Server-Protokoll
+        if: failure()
+        run: grep -iE "error|warn" /tmp/pb.log | tail -40 || true
+
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 90

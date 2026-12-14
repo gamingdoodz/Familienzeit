@@ -37,6 +37,7 @@ adb uninstall $PAKET >/dev/null 2>&1 || true
 adb install /tmp/release.apk
 timeout 600 python3 werkzeuge/knoepfe_echt.py release || fehler=1
 adb uninstall $PAKET >/dev/null 2>&1 || true
+[ "${1:-}" = "schnell" ] && exit $fehler
 
 # ---------- 1. Gerätetests (Debug-App), je Klasse frisch und mit Zeitgrenze ----------
 adb install -r app/build/outputs/apk/debug/app-debug.apk
