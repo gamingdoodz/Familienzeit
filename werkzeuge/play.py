@@ -72,8 +72,13 @@ def bundle(s, e):
         print(f"App Bundle {vorhanden} liegt schon in Play, kein neuer Upload")
         return int(vorhanden)
     aab = Path(os.environ["AAB"])
-    r = pruef(s.post(f"{HOCH}/edits/{e}/bundles?uploadType=media", data=aab.read_bytes(),
-                     headers={"Content-Type": "application/octet-stream"}, timeout=600), "App Bundle")
+    r = s.post(f"{HOCH}/edits/{e}/bundles?uploadType=media", data=aab.read_bytes(),
+               headers={"Content-Type": "application/octet-stream"}, timeout=600)
+    if r.status_code >= 300 and "already been used" in r.text:
+        print("::notice::Dieses App Bundle ist schon in Play, nichts zu tun.")
+        s.delete(f"{API}/edits/{e}")
+        raise SystemExit(0)
+    r = pruef(r, "App Bundle")
     print(f"App Bundle hochgeladen, Versionscode {r['versionCode']}")
     return r["versionCode"]
 

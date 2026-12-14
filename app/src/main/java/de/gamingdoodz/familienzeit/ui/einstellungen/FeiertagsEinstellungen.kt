@@ -64,7 +64,7 @@ fun FeiertagsEinstellungen(einstellungen: Einstellungen, konto: Konto, ueberschr
                 },
             )
         },
-        leadingContent = { Icon(Symbole.Ort, contentDescription = null) },
+        leadingContent = { Kachel(Symbole.Ort) },
         trailingContent = { if (darfAendern) Icon(Symbole.Weiter, contentDescription = null) },
         modifier = Modifier.clickable(enabled = darfAendern, role = Role.Button) { waehlen = true },
     )

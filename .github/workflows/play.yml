@@ -1,7 +1,12 @@
 name: Play
 
-# Google Play über die API pflegen (werkzeuge/play.py). Nur von Hand starten.
+# Google Play über die API pflegen (werkzeuge/play.py).
+# Automatisch: nach jedem bestandenen Emulator-Test auf main kommt das neueste App Bundle in den internen und geschlossenen Test.
 on:
+  workflow_run:
+    workflows: [Emulator]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       aufgaben:
@@ -25,8 +30,10 @@ concurrency:
 
 jobs:
   play:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     env:
+      AUFGABEN: ${{ inputs.aufgaben || 'intern test' }}
       PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
     steps:
       - uses: actions/checkout@v5
@@ -36,10 +43,22 @@ jobs:
           if [ -z "$PLAY_JSON" ]; then echo "::error::Secret PLAY_SERVICE_ACCOUNT_JSON fehlt"; exit 1; fi
 
       - name: App Bundle aus Release play holen
-        if: (contains(inputs.aufgaben, 'test') || contains(inputs.aufgaben, 'intern')) && inputs.versionscode == ''
+        if: (contains(env.AUFGABEN, 'test') || contains(env.AUFGABEN, 'intern')) && inputs.versionscode == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Bei automatischem Lauf warten, bis der neueste Build auf main fertig ist (er legt das Bundle in den Release).
+          # Ein abgebrochener Build wurde von einem neueren abgelöst, dann auf den neueren warten.
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            for i in $(seq 1 40); do
+              st=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?branch=main&event=push&per_page=1" --jq '.workflow_runs[0] | "\(.status) \(.conclusion)"')
+              case "$st" in
+                "completed success") break ;;
+                "completed failure") echo "::error::Neuester Build ist fehlgeschlagen"; exit 1 ;;
+              esac
+              echo "Build: $st, warte"; sleep 30
+            done
+          fi
           gh release download play -p FamilienZeit.aab -D "$RUNNER_TEMP"
           echo "AAB=$RUNNER_TEMP/FamilienZeit.aab" >> "$GITHUB_ENV"
 
@@ -50,4 +69,4 @@ jobs:
           GRUPPE: ${{ inputs.gruppe }}
           KONTAKT: ${{ inputs.kontakt }}
           VERSIONSCODE: ${{ inputs.versionscode }}
-        run: python3 werkzeuge/play.py ${{ inputs.aufgaben }}
+        run: python3 werkzeuge/play.py $AUFGABEN
