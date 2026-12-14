@@ -3,6 +3,9 @@ package de.gamingdoodz.familienzeit
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.MotionEvent
+import de.gamingdoodz.familienzeit.ui.MitTippprotokoll
+import de.gamingdoodz.familienzeit.ui.Tippprotokoll
 import android.provider.CalendarContract
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -25,6 +28,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val einstellungen = (application as FamilienZeit).einstellungen
         val konto = (application as FamilienZeit).konto
+        Tippprotokoll.laden(this)
         // Gerätekonto still anlegen bzw. anmelden und Familie auffrischen (ohne Netz passiert nichts).
         lifecycleScope.launch { konto.start() }
         if (savedInstanceState == null) {
@@ -46,9 +50,16 @@ class MainActivity : ComponentActivity() {
                 onDispose { }
             }
             FamilienZeitTheme(dunkel = dunkel, hintergrundFarben = einstellungen.hintergrundFarben) {
-                FamilienZeitApp(einstellungen, konto, (application as FamilienZeit).kalender)
+                MitTippprotokoll { FamilienZeitApp(einstellungen, konto, (application as FamilienZeit).kalender) }
             }
         }
+    }
+
+    // Fehlersuche: was beim Fenster ankommt (nur wenn eingeschaltet)
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val ergebnis = super.dispatchTouchEvent(ev)
+        if (Tippprotokoll.an) Tippprotokoll.fenster(ev, ergebnis)
+        return ergebnis
     }
 
     // Sichtbar: abgleichen und solange offen regelmäßig nachsehen

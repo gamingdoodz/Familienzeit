@@ -220,6 +220,13 @@ fun EinstellungenBildschirm(
                 headlineContent = { Text("FamilienZeit") },
                 supportingContent = { Text("Der Familienkalender von gamingdoodz") },
             )
+            val kontext = androidx.compose.ui.platform.LocalContext.current
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                headlineContent = { Text("Fehlersuche: Tippen anzeigen") },
+                supportingContent = { Text(if (de.gamingdoodz.familienzeit.ui.Tippprotokoll.an) "An. Zeigt oben, was beim Tippen ankommt." else "Aus") },
+                modifier = Modifier.clickable { de.gamingdoodz.familienzeit.ui.Tippprotokoll.setzen(kontext, !de.gamingdoodz.familienzeit.ui.Tippprotokoll.an) },
+            )
             }
             Spacer(Modifier.height(24.dp))
         }

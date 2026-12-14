@@ -144,6 +144,7 @@ fun GoogleKalenderBildschirm(kalender: Kalender, spiegel: Spiegel, konto: Konto,
     }
 
     fun aboAktion(person: String, aktion: String) {
+        de.gamingdoodz.familienzeit.ui.klickGemerkt("Abo $aktion")
         aboLaeuft = true
         scope.launch {
             runCatching {
@@ -189,6 +190,7 @@ fun GoogleKalenderBildschirm(kalender: Kalender, spiegel: Spiegel, konto: Konto,
         leiste = leiste,
         onZurueck = onZurueck,
         onSchalter = { an ->
+            de.gamingdoodz.familienzeit.ui.klickGemerkt("Schalter spiegeln $an")
             if (an) {
                 if (spiegel.erlaubt) {
                     ziele = spiegel.ziele()
