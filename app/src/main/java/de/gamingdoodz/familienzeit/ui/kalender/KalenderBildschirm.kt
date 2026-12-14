@@ -367,7 +367,9 @@ fun KalenderBildschirm(
                         Icon(Symbole.Mikrofon, contentDescription = null, modifier = Modifier.size(26.dp))
                     }
                     Spacer(Modifier.width(12.dp))
+                    // Ist „Heute“ zu sehen, wird der große Knopf zum runden Plus, damit alles in eine Reihe passt
                     ExtendedFloatingActionButton(
+                        expanded = zeigtHeute || (seiten == null && ansicht != Ansicht.PLANER),
                         onClick = { onNeuerTermin(neuerTerminTag()) },
                         // Name fest setzen: der Text im Knopf kommt beim Bildschirmleser sonst nicht sicher an.
                         modifier = Modifier.height(64.dp).clearAndSetSemantics {
