@@ -43,7 +43,7 @@ object Zeitraum {
     private val tagMitMonat = DateTimeFormatter.ofPattern("d. MMMM", DEUTSCH)
     private val wochentag = DateTimeFormatter.ofPattern("EEEE", DEUTSCH)
     private val jahr = DateTimeFormatter.ofPattern("yyyy", DEUTSCH)
-    private val tagKurz = DateTimeFormatter.ofPattern("EE, d. MMMM", DEUTSCH)
+    private val tagKurz = DateTimeFormatter.ofPattern("EE, d. MMM", DEUTSCH)
 
     /**
      * Kopfzeile in zwei Teilen: kleine Zeile oben und großer Titel, zum Beispiel
