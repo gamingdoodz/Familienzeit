@@ -5,7 +5,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
 // Ruhiges Petrol als Grundfarbe, warmes Orange als Akzent. Flächen leicht warm (wie Papier),
-// Karten heben sich weiß davon ab.
+// Karten heben sich weiß davon ab (surfaceContainerLow ist deshalb hell auch Weiß).
 internal val HellesSchema = lightColorScheme(
     primary = Color(0xFF1F6B5E),
     onPrimary = Color(0xFFFFFFFF),
@@ -35,7 +35,7 @@ internal val HellesSchema = lightColorScheme(
     outline = Color(0xFF767A77),
     outlineVariant = Color(0xFFCFCFC8),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF2F1EC),
+    surfaceContainerLow = Color(0xFFFFFFFF),
     surfaceContainer = Color(0xFFEDECE6),
     surfaceContainerHigh = Color(0xFFE7E6E0),
     surfaceContainerHighest = Color(0xFFE1E0DA),

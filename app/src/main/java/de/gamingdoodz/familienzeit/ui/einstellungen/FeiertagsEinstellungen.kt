@@ -16,6 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -50,6 +52,7 @@ fun FeiertagsEinstellungen(einstellungen: Einstellungen, konto: Konto, ueberschr
 
     ueberschrift("Feiertage und Ferien")
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text("Bundesland") },
         supportingContent = {
             Text(
@@ -100,6 +103,7 @@ fun FeiertagsEinstellungen(einstellungen: Einstellungen, konto: Konto, ueberschr
 @Composable
 private fun Zeile(titel: String, text: String, an: Boolean, onAendern: (Boolean) -> Unit) {
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(titel) },
         supportingContent = { Text(text) },
         trailingContent = { Switch(checked = an, onCheckedChange = null) },

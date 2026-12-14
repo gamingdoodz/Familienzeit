@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 fun KinderEinstellungen(einstellungen: Einstellungen, onKinder: () -> Unit, ueberschrift: @Composable (String) -> Unit) {
     ueberschrift("Kinderansicht und Countdown")
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text("Kinderansicht") },
         supportingContent = { Text("Bilder statt Text: heute, morgen und wie oft noch schlafen") },
         leadingContent = { Icon(Symbole.Kinder, contentDescription = null) },
@@ -46,6 +49,7 @@ fun KinderEinstellungen(einstellungen: Einstellungen, onKinder: () -> Unit, uebe
 @Composable
 private fun Schalter(titel: String, text: String, an: Boolean, onAendern: (Boolean) -> Unit) {
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(titel) },
         supportingContent = { Text(text) },
         trailingContent = { Switch(checked = an, onCheckedChange = null) },
