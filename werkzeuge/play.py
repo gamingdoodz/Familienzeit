@@ -5,6 +5,7 @@ Aufgaben (Argumente, beliebig kombinierbar):
   eintrag   Store-Eintrag aus play/eintrag/ (Texte, Symbol, Feature-Grafik, Handy-Bilder, Kontakt)
   test      App Bundle in den geschlossenen Test (Track „alpha“) und Tester-Gruppe setzen
   intern    App Bundle in den internen Test
+  datensicherheit  Angaben zur Datensicherheit aus play/datensicherheit.csv (Vorlage der Play Console)
   pruefen   nur anzeigen, was in Play steht (ändert nichts)
 
 Umgebung: PLAY_JSON (Dienstkonto), AAB (Pfad), GRUPPE (Google-Gruppe, optional), KONTAKT (E-Mail, optional).
@@ -105,8 +106,19 @@ def anzeigen(s, e):
             print(f"Tester {track}: {r.json().get('googleGroups', [])}")
 
 
+def datensicherheit(s):
+    csv_text = (ORDNER / "datensicherheit.csv").read_text(encoding="utf-8")
+    pruef(s.post(f"{API}/dataSafety", json={"safetyLabels": csv_text}), "Datensicherheit")
+    print("Datensicherheit gesetzt")
+
+
 def main(aufgaben, entwurf=False):
     s = sitzung()
+    if "datensicherheit" in aufgaben:
+        datensicherheit(s)
+        aufgaben = [a for a in aufgaben if a != "datensicherheit"]
+        if not aufgaben:
+            return
     e = pruef(s.post(f"{API}/edits"), "Bearbeitung öffnen")["id"]
     if "pruefen" in aufgaben:
         anzeigen(s, e)

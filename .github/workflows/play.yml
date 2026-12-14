@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       aufgaben:
-        description: "pruefen, test (geschlossener Test), intern, eintrag (Store-Texte und Bilder aus play/eintrag) – mit Leerzeichen getrennt"
+        description: "pruefen, test (geschlossener Test), intern, eintrag (Store-Texte und Bilder aus play/eintrag), datensicherheit – mit Leerzeichen getrennt"
         default: "pruefen"
       gruppe:
         description: "Google-Gruppe der Tester (z. B. name@googlegroups.com), nur bei test"
