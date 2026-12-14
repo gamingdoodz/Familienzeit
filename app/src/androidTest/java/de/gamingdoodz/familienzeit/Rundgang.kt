@@ -87,7 +87,7 @@ class Rundgang {
         assertEquals("Familie Emulator", app.konto.familienName)
 
         // ---------- Ansichten ----------
-        for (ansicht in listOf("Tag", "Monat", "Liste", "Woche")) tippe(hasText(ansicht) and isSelectable())
+        for (ansicht in listOf("Tag", "Planer", "Monat", "Liste", "Woche")) tippe(hasText(ansicht) and isSelectable())
 
         // ---------- Termin anlegen ----------
         tippe(symbol("Neuer Termin"))

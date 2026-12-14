@@ -23,6 +23,13 @@ object Symbole {
             "M3,5h4v14H3zM8.5,5h3v14h-3zM12.5,5h3v14h-3zM17,5h4v14h-4z",
         )
     }
+    /** Planer: Köpfe oben, darunter je Person eine Spalte. */
+    val Planer by lazy {
+        symbol(
+            "Planer",
+            "M4,5a2,2 0 1,1 4,0a2,2 0 1,1 -4,0zM10,5a2,2 0 1,1 4,0a2,2 0 1,1 -4,0zM16,5a2,2 0 1,1 4,0a2,2 0 1,1 -4,0zM4,9h4v12H4zM10,9h4v12h-4zM16,9h4v12h-4z",
+        )
+    }
     val Monat by lazy {
         symbol(
             "Monat",

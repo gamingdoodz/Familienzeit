@@ -1,6 +1,17 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +23,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -76,11 +89,13 @@ fun EinstellungenBildschirm(
                 .padding(innen)
                 .verticalScroll(rememberScrollState()),
         ) {
+            Spacer(Modifier.height(4.dp))
+            Gruppe {
             Ueberschrift("Darstellung")
             SingleChoiceSegmentedButtonRow(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 val alle = Darstellung.entries
                 alle.forEachIndexed { index, wert ->
@@ -95,6 +110,7 @@ fun EinstellungenBildschirm(
             }
             if (hintergrundFarbenMoeglich) {
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     headlineContent = { Text("Farben vom Hintergrundbild") },
                     supportingContent = { Text("Die App übernimmt die Farben deines Handys.") },
                     trailingContent = {
@@ -105,8 +121,11 @@ fun EinstellungenBildschirm(
                     },
                 )
             }
+            }
+            Gruppe {
             Ueberschrift("Termine")
             ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("Vorlagen") },
                 supportingContent = {
                     Text(
@@ -117,11 +136,12 @@ fun EinstellungenBildschirm(
                         },
                     )
                 },
-                leadingContent = { Icon(Symbole.Vorlage, contentDescription = null) },
+                leadingContent = { Kachel(Symbole.Vorlage) },
                 trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onVorlagen),
             )
             ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("Papierkorb") },
                 supportingContent = {
                     Text(
@@ -132,29 +152,34 @@ fun EinstellungenBildschirm(
                         },
                     )
                 },
-                leadingContent = { Icon(Symbole.Loeschen, contentDescription = null) },
+                leadingContent = { Kachel(Symbole.Loeschen) },
                 trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onPapierkorb),
             )
             ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("Import, Export und Sicherung") },
                 supportingContent = { Text("Termine aus anderen Kalendern holen, mitnehmen, zurückholen") },
-                leadingContent = { Icon(Symbole.Wiederholen, contentDescription = null) },
+                leadingContent = { Kachel(Symbole.Wiederholen) },
                 trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onDaten),
             )
             ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("Google Kalender und Abo") },
                 supportingContent = { Text("Für Assistant, Gemini, Nest, Android Auto und andere Kalender") },
-                leadingContent = { Icon(Symbole.Heute, contentDescription = null) },
+                leadingContent = { Kachel(Symbole.Heute) },
                 trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onGoogle),
             )
-            KinderEinstellungen(einstellungen, onKinder) { Ueberschrift(it) }
-            FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) }
-            BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) }
+            }
+            Gruppe { KinderEinstellungen(einstellungen, onKinder) { Ueberschrift(it) } }
+            Gruppe { FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) } }
+            Gruppe { BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) } }
+            Gruppe {
             Ueberschrift("Konto")
             ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("Dein Name") },
                 supportingContent = { Text(konto.name.ifBlank { "Noch kein Name" }) },
                 leadingContent = { Bild(konto.name.ifBlank { "?" }, konto.nutzerId ?: "ich", 40.dp) },
@@ -162,29 +187,37 @@ fun EinstellungenBildschirm(
                 modifier = Modifier.clickable { dialog = NAME },
             )
             ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("Wiederherstellungscode") },
                 supportingContent = {
                     Text(if (konto.code != null) "Damit holst du dein Konto auf ein neues Handy." else "Wird angelegt, sobald Internet da ist.")
                 },
-                leadingContent = { Icon(KontoSymbole.Schluessel, contentDescription = null) },
+                leadingContent = { Kachel(KontoSymbole.Schluessel) },
                 modifier = Modifier.clickable(enabled = konto.code != null) { dialog = CODE },
             )
             ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("Konto vom alten Handy holen") },
-                leadingContent = { Icon(KontoSymbole.Wolke, contentDescription = null) },
+                leadingContent = { Kachel(KontoSymbole.Wolke) },
                 modifier = Modifier.clickable { onWillkommen(Schritt.WIEDERHERSTELLEN) },
             )
             ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("Konto und Daten löschen", color = MaterialTheme.colorScheme.error) },
                 supportingContent = { Text("Löscht alles von dir auf dem Server.") },
-                leadingContent = { Icon(KontoSymbole.Loeschen, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                leadingContent = { Kachel(KontoSymbole.Loeschen, warnung = true) },
                 modifier = Modifier.clickable { dialog = LOESCHEN },
             )
+            }
+            Gruppe {
             Ueberschrift("Über")
             ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("FamilienZeit") },
                 supportingContent = { Text("Der Familienkalender von gamingdoodz") },
             )
+            }
+            Spacer(Modifier.height(24.dp))
         }
     }
     KontoDialoge(konto, dialog) { dialog = null }
@@ -196,8 +229,38 @@ private fun Ueberschrift(text: String) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 2.dp),
     )
+}
+
+/** Zusammengehörige Einstellungen auf einer weißen Karte. */
+@Composable
+private fun Gruppe(inhalt: @Composable ColumnScope.() -> Unit) {
+    val form = MaterialTheme.shapes.large
+    Column(
+        Modifier
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .weicherSchatten(form, 3.dp)
+            .fillMaxWidth()
+            .clip(form)
+            .background(kartenFarbe())
+            .padding(bottom = 6.dp),
+        content = inhalt,
+    )
+}
+
+/** Symbol auf einer kleinen, zart gefärbten Kachel. */
+@Composable
+private fun Kachel(symbol: ImageVector, warnung: Boolean = false) {
+    val schema = MaterialTheme.colorScheme
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(40.dp)
+            .background(if (warnung) schema.errorContainer else schema.primaryContainer.copy(alpha = 0.7f), MaterialTheme.shapes.small),
+    ) {
+        Icon(symbol, contentDescription = null, tint = if (warnung) schema.error else schema.primary, modifier = Modifier.size(22.dp))
+    }
 }
 
 private const val NAME = "name"

@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -95,8 +97,8 @@ private fun datum(tag: LocalDate): String =
 fun Abschnitt(symbol: ImageVector, titel: String, inhalt: @Composable ColumnScope.() -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
+        color = kartenFarbe(),
+        modifier = Modifier.weicherSchatten(MaterialTheme.shapes.large, 3.dp).fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

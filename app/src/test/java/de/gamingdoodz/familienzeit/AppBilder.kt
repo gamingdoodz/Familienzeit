@@ -107,6 +107,8 @@ class AppBilder {
         foto("9_grosse_schrift_woche")
         reiter("Tag").tippen(); warten()
         foto("9_grosse_schrift_tag")
+        reiter("Planer").tippen(); warten()
+        foto("9_grosse_schrift_planer")
         reiter("Monat").tippen(); warten()
         foto("9_grosse_schrift_monat")
     }
@@ -114,7 +116,7 @@ class AppBilder {
     /** Alles Antippbare hat einen Namen für den Bildschirmleser und ist mindestens 48 dp groß. */
     @Test fun bedienbar() {
         starten(dunkel = false)
-        listOf("Woche", "Tag", "Monat", "Liste").forEach { ansicht ->
+        listOf("Woche", "Tag", "Planer", "Monat", "Liste").forEach { ansicht ->
             reiter(ansicht).tippen(); warten()
             pruefeBedienbar(ansicht)
         }
@@ -351,6 +353,9 @@ class AppBilder {
         val modus = modus(dunkel)
         starten(dunkel)
         foto("1_woche_$modus")
+
+        reiter("Planer").tippen(); warten()
+        foto("1_planer_$modus")
 
         reiter("Tag").tippen(); warten()
         foto("2_tag_$modus")

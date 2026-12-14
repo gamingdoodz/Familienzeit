@@ -31,12 +31,49 @@ object Zeitraum {
                 else -> tagTitel.format(tag)
             }
         }
-        Ansicht.WOCHE -> {
+        Ansicht.WOCHE, Ansicht.PLANER -> {
             val montag = montag(heute).plusWeeks(versatz.toLong())
             val kw = montag.get(WeekFields.ISO.weekOfWeekBasedYear())
             "KW $kw · ${monatKurz.format(montag.plusDays(3))}"
         }
         Ansicht.MONAT -> monatTitel.format(monat(heute).plusMonths(versatz.toLong()))
         Ansicht.LISTE -> "Alle Termine"
+    }
+
+    private val tagMitMonat = DateTimeFormatter.ofPattern("d. MMMM", DEUTSCH)
+    private val wochentag = DateTimeFormatter.ofPattern("EEEE", DEUTSCH)
+    private val jahr = DateTimeFormatter.ofPattern("yyyy", DEUTSCH)
+
+    /**
+     * Kopfzeile in zwei Teilen: kleine Zeile oben und großer Titel, zum Beispiel
+     * „KW 51 · diese Woche“ / „Dezember“ oder „Montag, 14. Dezember“ / „Heute“.
+     */
+    fun kopf(ansicht: Ansicht, heute: LocalDate, versatz: Int): Pair<String, String> = when (ansicht) {
+        Ansicht.TAG -> {
+            val tag = heute.plusDays(versatz.toLong())
+            when (versatz) {
+                in -1..1 -> wochentag.format(tag) + ", " + tagMitMonat.format(tag) to titel(ansicht, heute, versatz)
+                else -> tagMitMonat.format(tag) + (if (tag.year != heute.year) " " + jahr.format(tag) else "") to wochentag.format(tag)
+            }
+        }
+        Ansicht.WOCHE, Ansicht.PLANER -> {
+            val montag = montag(heute).plusWeeks(versatz.toLong())
+            val kw = montag.get(WeekFields.ISO.weekOfWeekBasedYear())
+            val sonntag = montag.plusDays(6)
+            val zusatz = when (versatz) {
+                0 -> " · diese Woche"
+                1 -> " · nächste Woche"
+                -1 -> " · letzte Woche"
+                else -> ""
+            }
+            val haupt = if (montag.month == sonntag.month) monatKurz.format(montag)
+            else monatKurz.format(montag).take(3) + ". / " + monatKurz.format(sonntag).take(3) + "."
+            "KW $kw$zusatz" to haupt + (if (sonntag.year != heute.year) " " + jahr.format(sonntag) else "")
+        }
+        Ansicht.MONAT -> {
+            val m = monat(heute).plusMonths(versatz.toLong())
+            jahr.format(m) to monatKurz.format(m)
+        }
+        Ansicht.LISTE -> "Ab heute" to "Alle Termine"
     }
 }

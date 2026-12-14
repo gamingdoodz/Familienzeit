@@ -1,6 +1,19 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.NavigationBarItemDefaults
+import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -80,6 +93,7 @@ import java.time.temporal.ChronoUnit
 enum class Ansicht(val titel: String, val symbol: ImageVector) {
     TAG("Tag", Symbole.Tag),
     WOCHE("Woche", Symbole.Woche),
+    PLANER("Planer", Symbole.Planer),
     MONAT("Monat", Symbole.Monat),
     LISTE("Liste", Symbole.Liste),
 }
@@ -122,10 +136,12 @@ fun KalenderBildschirm(
 
     val tagSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val wochenSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
+    val planerSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val monatsSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val seiten: PagerState? = when (ansicht) {
         Ansicht.TAG -> tagSeiten
         Ansicht.WOCHE -> wochenSeiten
+        Ansicht.PLANER -> planerSeiten
         Ansicht.MONAT -> monatsSeiten
         Ansicht.LISTE -> null
     }
@@ -170,7 +186,7 @@ fun KalenderBildschirm(
     val neuerTerminTag = {
         when (ansicht) {
             Ansicht.TAG -> heute.plusDays(versatz.toLong())
-            Ansicht.WOCHE -> if (versatz == 0) heute else Zeitraum.montag(heute).plusWeeks(versatz.toLong())
+            Ansicht.WOCHE, Ansicht.PLANER -> if (versatz == 0) heute else Zeitraum.montag(heute).plusWeeks(versatz.toLong())
             Ansicht.MONAT -> if (versatz == 0) heute else Zeitraum.monat(heute).plusMonths(versatz.toLong()).atDay(1)
             Ansicht.LISTE -> heute
         }
@@ -179,118 +195,182 @@ fun KalenderBildschirm(
     Scaffold(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
-            TopAppBar(
-                title = {
-                    // Bildschirmleser: Titel ist Überschrift, wird beim Blättern angesagt,
-                    // und Blättern geht auch ohne Wischen über die Aktionen.
-                    val blaettern = seiten?.let { s ->
-                        val wort = when (ansicht) {
-                            Ansicht.TAG -> "Tag"
-                            Ansicht.WOCHE -> "Woche"
-                            else -> "Monat"
-                        }
-                        val vorher = if (ansicht == Ansicht.WOCHE) "Vorherige" else "Vorheriger"
-                        val nachher = if (ansicht == Ansicht.WOCHE) "Nächste" else "Nächster"
-                        listOf(
-                            CustomAccessibilityAction("$vorher $wort") {
-                                scope.launch { s.animateScrollToPage(s.currentPage - 1) }
-                                true
-                            },
-                            CustomAccessibilityAction("$nachher $wort") {
-                                scope.launch { s.animateScrollToPage(s.currentPage + 1) }
-                                true
-                            },
-                        )
-                    }.orEmpty()
-                    Text(
-                        text = Zeitraum.titel(ansicht, heute, versatz),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics {
+            // Bildschirmleser: Titel ist Überschrift, wird beim Blättern angesagt,
+            // und Blättern geht auch ohne Wischen über die Aktionen.
+            val blaettern = seiten?.let { s ->
+                val wort = when (ansicht) {
+                    Ansicht.TAG -> "Tag"
+                    Ansicht.WOCHE, Ansicht.PLANER -> "Woche"
+                    else -> "Monat"
+                }
+                val woche = ansicht == Ansicht.WOCHE || ansicht == Ansicht.PLANER
+                val vorher = if (woche) "Vorherige" else "Vorheriger"
+                val nachher = if (woche) "Nächste" else "Nächster"
+                listOf(
+                    CustomAccessibilityAction("$vorher $wort") {
+                        scope.launch { s.animateScrollToPage(s.currentPage - 1) }
+                        true
+                    },
+                    CustomAccessibilityAction("$nachher $wort") {
+                        scope.launch { s.animateScrollToPage(s.currentPage + 1) }
+                        true
+                    },
+                )
+            }.orEmpty()
+            val (oben, titel) = Zeitraum.kopf(ansicht, heute, versatz)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                    .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+            ) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clearAndSetSemantics {
                             heading()
+                            contentDescription = if (oben.isBlank()) titel else "$titel, $oben"
                             liveRegion = LiveRegionMode.Polite
                             customActions = blaettern
                         },
-                    )
-                },
-                actions = {
-                    AnimatedVisibility(
-                        visible = seiten != null && !zeigtHeute,
-                        enter = fadeIn(Bewegung.weich()) + scaleIn(Bewegung.weich()),
-                        exit = fadeOut(Bewegung.weich()) + scaleOut(Bewegung.weich()),
-                    ) {
-                        // Auf schmalen Handys reicht das Symbol, damit der Titel Platz hat
-                        val schmal = LocalConfiguration.current.screenWidthDp < 380
-                        FilledTonalButton(
-                            onClick = { scope.launch { seiten?.animateScrollToPage(Zeitraum.START) } },
-                            modifier = Modifier.padding(end = 4.dp).then(
-                                if (schmal) Modifier.semantics { contentDescription = "Heute" } else Modifier,
-                            ),
-                        ) {
-                            Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(20.dp))
-                            if (!schmal) Text("Heute", modifier = Modifier.padding(start = 8.dp))
+                ) {
+                    BegrenzteSchrift(1.5f) {
+                        AnimatedContent(
+                            targetState = oben to titel,
+                            transitionSpec = {
+                                (fadeIn(Bewegung.weich()) + slideInVertically(Bewegung.weich()) { it / 3 })
+                                    .togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2)))
+                            },
+                            label = "Kopf",
+                        ) { (o, t) ->
+                            Column {
+                                Text(
+                                    o,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    t,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
+                }
+                Spacer(Modifier.width(8.dp))
+                // Werkzeuge gesammelt in einer runden Leiste
+                val pille = CircleShape
+                Row(
+                    Modifier
+                        .weicherSchatten(pille, 4.dp)
+                        .background(kartenFarbe(), pille)
+                        .padding(horizontal = 2.dp),
+                ) {
+                    val farbe = MaterialTheme.colorScheme.onSurfaceVariant
                     IconButton(onClick = onSuche) {
-                        Icon(Symbole.Lupe, contentDescription = "Suchen")
+                        Icon(Symbole.Lupe, contentDescription = "Suchen", tint = farbe)
                     }
                     IconButton(onClick = onKinder) {
-                        Icon(Symbole.Kinder, contentDescription = "Kinderansicht")
+                        Icon(Symbole.Kinder, contentDescription = "Kinderansicht", tint = farbe)
                     }
                     IconButton(onClick = onFamilie) {
-                        Icon(Symbole.Familie, contentDescription = "Familie")
+                        Icon(Symbole.Familie, contentDescription = "Familie", tint = farbe)
                     }
                     IconButton(onClick = onEinstellungen) {
-                        Icon(Symbole.Einstellungen, contentDescription = "Einstellungen")
+                        Icon(Symbole.Einstellungen, contentDescription = "Einstellungen", tint = farbe)
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            )
+                }
+            }
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = kartenFarbe(),
+                tonalElevation = 0.dp,
+                modifier = Modifier.weicherSchatten(androidx.compose.ui.graphics.RectangleShape, 12.dp),
+            ) {
                 Ansicht.entries.forEach { eintrag ->
                     NavigationBarItem(
                         selected = ansicht == eintrag,
                         onClick = { ansicht = eintrag },
                         icon = { Icon(eintrag.symbol, contentDescription = null) },
-                        label = { Text(eintrag.titel) },
+                        // Fünf Reiter: Schrift wächst nur begrenzt mit, damit nichts umbricht
+                        label = { BegrenzteSchrift(1.3f) { Text(eintrag.titel, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) } },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                            indicatorColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                        ),
                     )
                 }
             }
         },
         floatingActionButton = {
-            // Kinder dürfen nur ansehen
-            if (darfSchreiben) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                // Termin per Sprache: kleiner runder Knopf über dem großen Plus
-                FloatingActionButton(
-                    onClick = { sprechen = true },
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    shape = CircleShape,
-                    modifier = Modifier.padding(end = 4.dp).clearAndSetSemantics {
-                        contentDescription = "Termin per Sprache"
-                        role = Role.Button
-                        onClick { sprechen = true; true }
-                    },
+            // Breite Leiste unten: links „Heute“ (nur wenn man weggeblättert hat), rechts Sprache und Neuer Termin.
+            // Platz dazwischen lässt Tippen auf die Termine darunter durch.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(start = 32.dp),
+            ) {
+                AnimatedVisibility(
+                    visible = seiten != null && !zeigtHeute,
+                    enter = fadeIn(Bewegung.weich()) + scaleIn(Bewegung.weich()),
+                    exit = fadeOut(Bewegung.weich()) + scaleOut(Bewegung.weich()),
                 ) {
-                    Icon(Symbole.Mikrofon, contentDescription = null, modifier = Modifier.size(26.dp))
+                    ExtendedFloatingActionButton(
+                        onClick = { scope.launch { seiten?.animateScrollToPage(Zeitraum.START) } },
+                        modifier = Modifier.height(56.dp).clearAndSetSemantics {
+                            contentDescription = "Heute"
+                            role = Role.Button
+                            onClick { scope.launch { seiten?.animateScrollToPage(Zeitraum.START) }; true }
+                        },
+                        icon = { Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(22.dp)) },
+                        text = { BegrenzteSchrift(1.4f) { Text("Heute", style = MaterialTheme.typography.labelLarge, maxLines = 1) } },
+                        shape = CircleShape,
+                        containerColor = kartenFarbe(),
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        elevation = FloatingActionButtonDefaults.elevation(3.dp, 4.dp, 3.dp, 4.dp),
+                    )
                 }
-                ExtendedFloatingActionButton(
-                    onClick = { onNeuerTermin(neuerTerminTag()) },
-                    // Name fest setzen: der Text im Knopf kommt beim Bildschirmleser sonst nicht sicher an.
-                    modifier = Modifier.clearAndSetSemantics {
-                        contentDescription = "Neuer Termin"
-                        role = Role.Button
-                        onClick { onNeuerTermin(neuerTerminTag()); true }
-                    },
-                    icon = { Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(28.dp)) },
-                    text = { Text("Neuer Termin", style = MaterialTheme.typography.titleMedium) },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                )
+                Spacer(Modifier.weight(1f))
+                // Kinder dürfen nur ansehen
+                if (darfSchreiben) {
+                    // Termin per Sprache: runder Knopf neben dem großen Plus
+                    FloatingActionButton(
+                        onClick = { sprechen = true },
+                        containerColor = kartenFarbe(),
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        shape = CircleShape,
+                        elevation = FloatingActionButtonDefaults.elevation(3.dp, 4.dp, 3.dp, 4.dp),
+                        modifier = Modifier.size(60.dp).clearAndSetSemantics {
+                            contentDescription = "Termin per Sprache"
+                            role = Role.Button
+                            onClick { sprechen = true; true }
+                        },
+                    ) {
+                        Icon(Symbole.Mikrofon, contentDescription = null, modifier = Modifier.size(26.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    ExtendedFloatingActionButton(
+                        onClick = { onNeuerTermin(neuerTerminTag()) },
+                        // Name fest setzen: der Text im Knopf kommt beim Bildschirmleser sonst nicht sicher an.
+                        modifier = Modifier.height(64.dp).clearAndSetSemantics {
+                            contentDescription = "Neuer Termin"
+                            role = Role.Button
+                            onClick { onNeuerTermin(neuerTerminTag()); true }
+                        },
+                        icon = { Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(28.dp)) },
+                        text = { BegrenzteSchrift(1.4f) { Text("Neuer Termin", style = MaterialTheme.typography.titleMedium, maxLines = 1) } },
+                        shape = CircleShape,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
             }
         },
     ) { innen ->
@@ -337,6 +417,16 @@ fun KalenderBildschirm(
                     }
                     Ansicht.WOCHE -> HorizontalPager(state = wochenSeiten, beyondViewportPageCount = 1) { seite ->
                         WochenSeite(
+                            montag = Zeitraum.montag(heute).plusWeeks((seite - Zeitraum.START).toLong()),
+                            heute = heute,
+                            jetzt = jetzt,
+                            daten = daten,
+                            onTag = oeffneTag,
+                            onTermin = zeigeTermin,
+                        )
+                    }
+                    Ansicht.PLANER -> HorizontalPager(state = planerSeiten, beyondViewportPageCount = 1) { seite ->
+                        PlanerSeite(
                             montag = Zeitraum.montag(heute).plusWeeks((seite - Zeitraum.START).toLong()),
                             heute = heute,
                             jetzt = jetzt,

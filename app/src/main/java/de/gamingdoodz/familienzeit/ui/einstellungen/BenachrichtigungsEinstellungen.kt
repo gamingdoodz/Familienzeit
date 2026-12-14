@@ -30,6 +30,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -184,6 +186,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
         exit = fadeOut() + shrinkVertically(),
     ) {
         ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text("Uhrzeit") },
             leadingContent = { Icon(Symbole.Sonne, contentDescription = null) },
             trailingContent = {
@@ -225,6 +228,7 @@ private fun uhrzeit(minuten: Int): String = "%d:%02d".format(minuten / 60, minut
 @Composable
 private fun Schalter(titel: String, text: String, an: Boolean, onAendern: (Boolean) -> Unit, eingerueckt: Boolean = false) {
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(titel) },
         supportingContent = { Text(text) },
         trailingContent = { Switch(checked = an, onCheckedChange = null) },
