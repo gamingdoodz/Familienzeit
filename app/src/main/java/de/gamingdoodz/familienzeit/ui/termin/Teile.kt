@@ -224,7 +224,7 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
         "Beginn",
         datum(t.beginn),
         t.von?.let { uhrzeit.format(it) },
-        onDatum = { dialog = Wahl.BEGINN_TAG },
+        onDatum = { de.gamingdoodz.familienzeit.ui.klickGemerkt("Beginn-Datum"); dialog = Wahl.BEGINN_TAG },
         onZeit = { dialog = Wahl.BEGINN_ZEIT },
     )
     ZeitZeile(

@@ -18,7 +18,8 @@ zufall() { # $1 = Name
   adb logcat -c
   adb shell monkey -p $PAKET --pct-syskeys 0 --pct-appswitch 5 --throttle 120 -s 4711 -v 2500 > "ausgabe-emulator/$1-monkey.txt" 2>&1
   tail -3 "ausgabe-emulator/$1-monkey.txt"
-  if grep -qE "// CRASH|// NOT RESPONDING" "ausgabe-emulator/$1-monkey.txt"; then
+  # Nur Abstürze unserer App zählen (der Launcher des Emulators stürzt beim App-Wechsel manchmal selbst ab)
+  if grep -qE "// (CRASH|NOT RESPONDING): $PAKET" "ausgabe-emulator/$1-monkey.txt"; then
     echo "::error::$1: Zufallstest hat einen Absturz gefunden"
     grep -E "// CRASH|// NOT RESPONDING" -A 25 "ausgabe-emulator/$1-monkey.txt" | head -60
     fehler=1
@@ -27,14 +28,36 @@ zufall() { # $1 = Name
   adb exec-out screencap -p > "ausgabe-emulator/$1-ende.png" || true
 }
 
-# ---------- 1. Rundgang (Debug-App) ----------
-adb logcat -c
-if ! ./gradlew --no-daemon -PserverAdresse="$SERVER" connectedDebugAndroidTest; then
-  echo "::error::Rundgang fehlgeschlagen"
-  fehler=1
-  find app/build/outputs/androidTest-results -name "*.xml" -exec grep -h -A80 "<failure" {} \; | head -150
-fi
-absturz rundgang
+# ---------- 0. Echte Fingertipps auf wichtige Knöpfe (Debug- und Release-App, schnell) ----------
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+timeout 600 python3 werkzeuge/knoepfe_echt.py debug || fehler=1
+REL=$(ls app/build/outputs/apk/release/*.apk | head -1)
+SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+"$SIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out /tmp/release.apk "$REL"
+adb uninstall $PAKET >/dev/null 2>&1 || true
+adb install /tmp/release.apk
+timeout 600 python3 werkzeuge/knoepfe_echt.py release || fehler=1
+adb uninstall $PAKET >/dev/null 2>&1 || true
+[ "${1:-}" = "schnell" ] && exit $fehler
+
+# ---------- 1. Gerätetests (Debug-App), je Klasse frisch und mit Zeitgrenze ----------
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+geraetetest() { # $1 = Name, $2 = Testklasse, $3 = Minuten, weitere Argumente danach
+  local name=$1 klasse=$2 minuten=$3; shift 3
+  adb shell pm clear $PAKET >/dev/null 2>&1 || true
+  adb logcat -c
+  timeout $((minuten * 60)) adb shell am instrument -w -r "$@" -e class "$PAKET.$klasse" \
+    $PAKET.test/androidx.test.runner.AndroidJUnitRunner > "ausgabe-emulator/$name.txt" 2>&1
+  local rc=$?
+  if [ $rc -ne 0 ] || ! grep -q "^OK (" "ausgabe-emulator/$name.txt"; then
+    echo "::error::$name fehlgeschlagen (rc=$rc)"
+    fehler=1
+    grep -vE "^INSTRUMENTATION_STATUS(_CODE)?: (class|current|id|numtests|test)=" "ausgabe-emulator/$name.txt" | head -150
+  fi
+  absturz "$name"
+}
+geraetetest rundgang Rundgang 15
 
 # ---------- 2. Zufallstest mit der Debug-App (mit Familie aus dem Rundgang? nein: frisch) ----------
 adb install -r app/build/outputs/apk/debug/app-debug.apk

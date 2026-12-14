@@ -1,0 +1,235 @@
+#!/usr/bin/env python3
+"""Prüft auf dem Emulator mit echten Fingertipps (adb input tap), ob wichtige Knöpfe etwas tun.
+
+Läuft ohne Testbibliothek in der App, darum auch mit der verkleinerten Release-App (R8).
+Aufruf: knoepfe_echt.py <name>   (App muss installiert sein, Daten werden gelöscht)
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PAKET = "de.gamingdoodz.familienzeit"
+NAME = sys.argv[1] if len(sys.argv) > 1 else "app"
+fehler = []
+
+
+def adb(*args, check=False):
+    return subprocess.run(["adb", *args], capture_output=True, text=True, check=check).stdout
+
+
+def baum():
+    for _ in range(3):
+        adb("shell", "uiautomator", "dump", "/sdcard/fenster.xml")
+        xml = adb("exec-out", "cat", "/sdcard/fenster.xml")
+        if "<hierarchy" in xml:
+            return ET.fromstring(xml[xml.index("<hierarchy"):])
+        time.sleep(1)
+    return ET.fromstring("<hierarchy/>")
+
+
+def knoten(muster, antippbar=False):
+    """Knoten mit passendem Text. antippbar=True: stattdessen das nächste antippbare Element darüber (Compose-Knöpfe)."""
+    rx = re.compile(muster)
+    wurzel = baum()
+    eltern = {k: e for e in wurzel.iter() for k in e}
+    for n in wurzel.iter("node"):
+        if rx.search(n.get("text", "")) or rx.search(n.get("content-desc", "")):
+            if not antippbar:
+                yield n
+                continue
+            k = n
+            while k is not None and k.get("clickable") != "true":
+                k = eltern.get(k)
+            if k is not None and k.tag == "node":
+                yield k
+
+
+def mitte(n):
+    a, b, c, d = map(int, re.findall(r"\d+", n.get("bounds")))
+    return (a + c) // 2, (b + d) // 2
+
+
+def da(muster, sek=10):
+    ende = time.time() + sek
+    while time.time() < ende:
+        if any(True for _ in knoten(muster)):
+            return True
+        time.sleep(0.7)
+    return False
+
+
+def tippe(muster, sek=10):
+    ende = time.time() + sek
+    while time.time() < ende:
+        for n in knoten(muster, antippbar=True):
+            x, y = mitte(n)
+            adb("shell", "input", "tap", str(x), str(y))
+            time.sleep(1.5)
+            return True
+        time.sleep(0.7)
+    return False
+
+
+def wische_hoch():
+    adb("shell", "input", "swipe", "540", "1800", "540", "700", "400")
+    time.sleep(1)
+
+
+def texte():
+    return " | ".join(t for n in baum().iter("node") for t in [n.get("text") or n.get("content-desc")] if t)[:900]
+
+
+def zurueck(n=1):
+    for _ in range(n):
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
+
+
+def schritt(name, ok):
+    print(f"[{NAME}] {name}: {'OK' if ok else 'KEINE WIRKUNG'}")
+    if not ok:
+        fehler.append(name)
+        print(f"   Bildschirm: {texte()}")
+
+
+def bild(datei):
+    with open(f"ausgabe-emulator/{NAME}-{datei}.png", "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+
+
+def neu_starten():
+    adb("shell", "am", "force-stop", PAKET)
+    adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
+    time.sleep(3)
+    da(r"^Einstellungen$", 15)
+
+
+def tippe_bild(muster, datei, sek=10):
+    ok = tippe(muster, sek)
+    bild(datei)
+    return ok
+
+
+def element(rx):
+    return next((n for n in baum().iter("node") if re.search(rx, n.get("text", ""))), None)
+
+
+def tippe_element(n):
+    x, y = mitte(n)
+    adb("shell", "input", "tap", str(x), str(y))
+    time.sleep(1.5)
+
+
+# Wie bei Kev: große Schrift (zweites Argument "gross")
+if len(sys.argv) > 2 and sys.argv[2] == "gross":
+    adb("shell", "settings", "put", "system", "font_scale", "1.6")
+    adb("shell", "wm", "density", "480")
+else:
+    adb("shell", "settings", "put", "system", "font_scale", "1.0")
+    adb("shell", "wm", "density", "reset")
+
+# ---------- Start, Familie gründen ----------
+adb("shell", "pm", "clear", PAKET)
+adb("shell", "pm", "grant", PAKET, "android.permission.POST_NOTIFICATIONS")
+adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
+time.sleep(4)
+tippe(r"^Familie gründen$")
+time.sleep(1)
+felder = [n for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
+for feld, wert in zip(felder, ["Kev", "Familie%sEcht"]):
+    tippe_element(feld)
+    adb("shell", "input", "text", wert)
+adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")
+time.sleep(1)
+tippe(r"^Familie gründen$")
+schritt("Familie gründen", da(r"Zum Kalender|^Willkommen in", 30))
+for _ in range(6):
+    if da(r"^Neuer Termin$", 2):
+        break
+    if not tippe(r"^Zum Kalender$", 2):
+        wische_hoch()
+schritt("Kalender sichtbar", da(r"^Neuer Termin$", 15))
+bild("01-kalender")
+
+# ---------- Neuer Termin: Datum, Uhrzeit, Länge ----------
+tippe(r"^Neuer Termin$")
+schritt("Neuer Termin öffnet", da(r"Speichern", 10))
+bild("02-neuer-termin")
+n = element(r"^\w\w\., \d+\. ")
+if n is not None:
+    tippe_element(n)
+    bild("03-datum")
+    schritt("Beginn-Datum öffnet Kalenderblatt", da(r"^(OK|Abbrechen)$", 5))
+    ok = element(r"^OK$")
+    schritt("Kalenderblatt: OK-Knopf sichtbar", ok is not None)
+    if ok is not None:
+        tippe_element(ok)
+    else:
+        zurueck()
+    schritt("Kalenderblatt schließt", not da(r"^Abbrechen$", 2))
+else:
+    schritt("Beginn-Datum gefunden", False)
+n = element(r"^\d\d:\d\d$")
+if n is not None:
+    tippe_element(n)
+    bild("04-uhrzeit")
+    schritt("Beginn-Uhrzeit öffnet Uhr", da(r"^(OK|Abbrechen)$", 5))
+    ok = element(r"^OK$")
+    schritt("Uhr: OK-Knopf sichtbar", ok is not None)
+    if ok is not None:
+        tippe_element(ok)
+    else:
+        zurueck()
+    schritt("Uhr schließt", not da(r"^Abbrechen$", 2))
+else:
+    schritt("Beginn-Uhrzeit gefunden", False)
+# Tastatur weg (Titel hat den Fokus): Zurück schließt zuerst nur die Tastatur
+if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+    zurueck()
+for _ in range(3):
+    if da(r"^2 Std\.$", 1):
+        break
+    adb("shell", "input", "swipe", "540", "1600", "540", "900", "500")
+    time.sleep(1)
+zeiten = [n.get("text") for n in baum().iter("node") if re.match(r"^\d\d:\d\d$", n.get("text", ""))]
+tippe(r"^2 Std\.$")
+zeiten2 = [n.get("text") for n in baum().iter("node") if re.match(r"^\d\d:\d\d$", n.get("text", ""))]
+schritt(f"Länge 2 Std. ändert Ende ({zeiten} -> {zeiten2})", zeiten != zeiten2)
+
+# ---------- Familie: Person ohne Handy ----------
+neu_starten()
+tippe(r"^Familie$")
+schritt("Familie öffnet", da(r"Jemanden einladen", 10))
+bild("05-familie")
+for _ in range(4):
+    if da(r"Person ohne Handy hinzufügen", 2):
+        break
+    wische_hoch()
+tippe_bild(r"Person ohne Handy hinzufügen", "06-person")
+schritt("Person ohne Handy hinzufügen öffnet", da(r"^Neue Person$", 6))
+
+# ---------- Einstellungen: Abo-Link ----------
+neu_starten()
+tippe(r"^Einstellungen$")
+for _ in range(3):
+    if da(r"Google Kalender und Abo", 2):
+        break
+    wische_hoch()
+tippe(r"Google Kalender und Abo")
+schritt("Google Kalender und Abo öffnet", da(r"Termine spiegeln", 8))
+for _ in range(5):
+    if da(r"^Abo-Link für .* erstellen$", 2):
+        break
+    wische_hoch()
+bild("07-abo-vorher")
+tippe(r"^Abo-Link für .* erstellen$")
+time.sleep(4)
+bild("08-abo-nachher")
+schritt("Abo-Link erstellen", da(r"^(Kopieren|Teilen)$", 10))
+
+adb("shell", "settings", "put", "system", "font_scale", "1.0")
+adb("shell", "wm", "density", "reset")
+print(f"[{NAME}] Ergebnis: {'alles OK' if not fehler else 'Fehler bei: ' + ', '.join(fehler)}")
+sys.exit(1 if fehler else 0)
