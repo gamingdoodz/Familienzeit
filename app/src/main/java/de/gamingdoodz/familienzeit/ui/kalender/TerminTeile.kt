@@ -242,7 +242,7 @@ fun TerminKarte(
     Surface(
         onClick = onClick,
         shape = form,
-        color = farben.first().copy(alpha = if (termin.ganztaegig) 0.20f else 0.10f).compositeOver(kartenFarbe()),
+        color = farben.first().copy(alpha = if (termin.ganztaegig) 0.22f else 0.12f).compositeOver(kartenFarbe()),
         modifier = modifier
             .weicherSchatten(form, 3.dp)
             .fillMaxWidth()
@@ -262,12 +262,12 @@ fun TerminKarte(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     zeitText(termin, tag),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = schema.primary,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = schema.onSurface.copy(alpha = 0.8f),
                 )
                 Text(
                     termin.titel,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

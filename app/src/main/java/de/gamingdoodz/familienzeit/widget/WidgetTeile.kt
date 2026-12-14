@@ -178,7 +178,7 @@ internal fun TerminZeile(t: WidgetTermin, f: WidgetFarben, kompakt: Boolean, kli
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .flaeche(if (t.laeuft) f.karteJetzt else f.karte, Form.KARTE)
+                .flaeche(if (t.laeuft) f.karteJetzt else f.personFlaeche(t.farben.firstOrNull() ?: -1), Form.KARTE)
                 .padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 8.dp)
                 .clickable(klick)
                 .semantics { contentDescription = t.beschreibung },

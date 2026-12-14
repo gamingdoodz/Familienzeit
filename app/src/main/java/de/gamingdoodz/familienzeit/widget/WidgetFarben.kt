@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit.widget
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
@@ -41,5 +42,15 @@ class WidgetFarben(private val darstellung: Darstellung) {
         if (index < 0) return primaer
         val p = PersonFarben[index.mod(PersonFarben.size)]
         return farbe(p.hell, p.dunkel)
+    }
+
+    /** Sanfte Fläche in der Personenfarbe für Terminzeilen (wie in der App). */
+    fun personFlaeche(index: Int): ColorProvider {
+        if (index < 0) return karte
+        val p = PersonFarben[index.mod(PersonFarben.size)]
+        return farbe(
+            p.hell.copy(alpha = 0.12f).compositeOver(Color(0xFFFFFFFF)),
+            p.dunkel.copy(alpha = 0.16f).compositeOver(d.surfaceContainerHigh),
+        )
     }
 }
