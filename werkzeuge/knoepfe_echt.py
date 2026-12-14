@@ -185,6 +185,9 @@ if n is not None:
     schritt("Uhr schließt", not da(r"^Abbrechen$", 2))
 else:
     schritt("Beginn-Uhrzeit gefunden", False)
+if not da(r"^2 Std\.$", 1):
+    adb("shell", "input", "swipe", "540", "1500", "540", "1100", "400")
+    time.sleep(1)
 zeiten = [n.get("text") for n in baum().iter("node") if re.match(r"^\d\d:\d\d$", n.get("text", ""))]
 tippe(r"^2 Std\.$")
 zeiten2 = [n.get("text") for n in baum().iter("node") if re.match(r"^\d\d:\d\d$", n.get("text", ""))]

@@ -95,7 +95,7 @@ jobs:
 
   emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     env:
       SERVER: http://10.0.2.2:8399
     steps:
