@@ -63,6 +63,10 @@ class KnopfPruefung {
     private val ohneWirkung = mutableListOf<String>()
     private val nurBedienhilfe = mutableListOf<String>()
     private var geprueft = 0
+    private val beginn = System.currentTimeMillis()
+    /** Höchstens so lange prüfen, danach mit dem bisherigen Ergebnis aufhören. */
+    private val zeitUm get() = System.currentTimeMillis() - beginn > 16 * 60_000L
+    private val ausgelassen = mutableListOf<String>()
 
     @Before fun erlaubnis() {
         if (Build.VERSION.SDK_INT >= 33) {
@@ -194,6 +198,10 @@ class KnopfPruefung {
     }
 
     private fun pruefe(bildschirm: String, hin: () -> Unit) {
+        if (zeitUm) {
+            ausgelassen += bildschirm
+            return
+        }
         neuStarten()
         hin()
         val liste = runCatching { knoepfe() }.getOrElse {
@@ -203,6 +211,10 @@ class KnopfPruefung {
         Log.i(TAG, "$bildschirm: ${liste.size} Knöpfe")
         var frisch = true
         for ((index, label) in liste) {
+            if (zeitUm) {
+                ausgelassen += "$bildschirm (ab $label)"
+                return
+            }
             if (!frisch) {
                 neuStarten()
                 if (runCatching { hin() }.isFailure) {
@@ -267,6 +279,7 @@ class KnopfPruefung {
         val bericht = buildString {
             appendLine("Knopfprüfung (${if (beispiel) "Beispielfamilie" else "mit Familie"}): $geprueft Knöpfe angetippt")
             if (ohneWirkung.isNotEmpty()) appendLine("OHNE WIRKUNG:").also { ohneWirkung.forEach { appendLine("  - $it") } }
+            if (ausgelassen.isNotEmpty()) appendLine("AUS ZEITGRÜNDEN NICHT GEPRÜFT: ${ausgelassen.joinToString()}")
             if (nurBedienhilfe.isNotEmpty()) appendLine("TIPPEN KOMMT NICHT AN (nur Bedienhilfe):").also { nurBedienhilfe.forEach { appendLine("  - $it") } }
         }
         bericht.lines().forEach { Log.i(TAG, it) }

@@ -27,28 +27,39 @@ zufall() { # $1 = Name
   adb exec-out screencap -p > "ausgabe-emulator/$1-ende.png" || true
 }
 
-# ---------- 1. Rundgang (Debug-App) ----------
-adb logcat -c
-geraetetest() { # $1 = Name, $2 = Testklasse, $3 = weitere Argumente
-  adb shell pm clear $PAKET >/dev/null 2>&1 || true
-  rm -rf app/build/outputs/androidTest-results
-  if ! ./gradlew --no-daemon -PserverAdresse="$SERVER" connectedDebugAndroidTest \
-      -Pandroid.testInstrumentationRunnerArguments.class="de.gamingdoodz.familienzeit.$2" $3; then
-    echo "::error::$1 fehlgeschlagen"
-    fehler=1
-    find app/build/outputs/androidTest-results -name "*.xml" -exec grep -h -A80 "<failure" {} \; | head -150
-  fi
-  absturz "$1"
-}
-geraetetest rundgang Rundgang ""
-
-# ---------- 1b. Jeder Knopf tut etwas (mit Familie und in der Beispielfamilie) ----------
-geraetetest knoepfe KnopfPruefung ""
-geraetetest knoepfe-beispiel KnopfPruefung "-Pandroid.testInstrumentationRunnerArguments.modus=beispiel"
-
-# ---------- 1c. Echte Fingertipps auf wichtige Knöpfe (Debug-App) ----------
+# ---------- 0. Echte Fingertipps auf wichtige Knöpfe (Debug- und Release-App, schnell) ----------
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-python3 werkzeuge/knoepfe_echt.py debug || fehler=1
+timeout 600 python3 werkzeuge/knoepfe_echt.py debug || fehler=1
+REL=$(ls app/build/outputs/apk/release/*.apk | head -1)
+SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+"$SIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out /tmp/release.apk "$REL"
+adb uninstall $PAKET >/dev/null 2>&1 || true
+adb install /tmp/release.apk
+timeout 600 python3 werkzeuge/knoepfe_echt.py release || fehler=1
+adb uninstall $PAKET >/dev/null 2>&1 || true
+
+# ---------- 1. Gerätetests (Debug-App), je Klasse frisch und mit Zeitgrenze ----------
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+geraetetest() { # $1 = Name, $2 = Testklasse, $3 = Minuten, weitere Argumente danach
+  local name=$1 klasse=$2 minuten=$3; shift 3
+  adb shell pm clear $PAKET >/dev/null 2>&1 || true
+  adb logcat -c
+  timeout $((minuten * 60)) adb shell am instrument -w -r "$@" -e class "$PAKET.$klasse" \
+    $PAKET.test/androidx.test.runner.AndroidJUnitRunner > "ausgabe-emulator/$name.txt" 2>&1
+  local rc=$?
+  adb logcat -d -s KnopfPruefung > "ausgabe-emulator/$name-knoepfe.txt" || true
+  grep -E "KnopfPruefung" "ausgabe-emulator/$name-knoepfe.txt" | cut -c32- | tail -80
+  if [ $rc -ne 0 ] || ! grep -q "^OK (" "ausgabe-emulator/$name.txt"; then
+    echo "::error::$name fehlgeschlagen (rc=$rc)"
+    fehler=1
+    grep -vE "^INSTRUMENTATION_STATUS(_CODE)?: (class|current|id|numtests|test)=" "ausgabe-emulator/$name.txt" | head -150
+  fi
+  absturz "$name"
+}
+geraetetest rundgang Rundgang 15
+geraetetest knoepfe KnopfPruefung 25
+geraetetest knoepfe-beispiel KnopfPruefung 20 -e modus beispiel
 
 # ---------- 2. Zufallstest mit der Debug-App (mit Familie aus dem Rundgang? nein: frisch) ----------
 adb install -r app/build/outputs/apk/debug/app-debug.apk
@@ -62,7 +73,6 @@ APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
 SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
 "$SIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out /tmp/release.apk "$APK"
 adb install /tmp/release.apk
-python3 werkzeuge/knoepfe_echt.py release || fehler=1
 adb shell pm grant $PAKET android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
 adb shell am start -W -n $PAKET/.MainActivity
