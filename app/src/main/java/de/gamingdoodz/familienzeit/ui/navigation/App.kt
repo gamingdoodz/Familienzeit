@@ -89,6 +89,12 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         auftrag = a
         navigator.geheZu(Ziel.TERMIN)
     }
+    // Plus-Knopf im Widget: Formular für einen neuen Termin öffnen (Kinder dürfen nichts anlegen)
+    LaunchedEffect(kalender.neuAnlegen) {
+        val tag = kalender.neuAnlegen ?: return@LaunchedEffect
+        kalender.neuAnlegen = null
+        if (konto.darfSchreiben && navigator.aktuell != Ziel.WILLKOMMEN) oeffneTermin(Auftrag(null, tag))
+    }
     var willkommenStart by rememberSaveable { mutableStateOf(Schritt.START) }
     // Person, die gerade bearbeitet wird ("" = neue Person)
     var personId by rememberSaveable { mutableStateOf("") }

@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
         Uebergabe.datei = uri
     }
 
-    // Tippen auf eine Erinnerung oder einen Hinweis: Termin bzw. Tag zeigen
+    // Tippen auf eine Erinnerung, einen Hinweis oder das Widget: Termin bzw. Tag zeigen
     private fun terminAus(intent: Intent?) {
         // „In FamilienZeit öffnen“ bei einem gespiegelten Termin im Google Kalender
         if (intent?.action == CalendarContract.ACTION_HANDLE_CUSTOM_EVENT) {
@@ -95,6 +95,11 @@ class MainActivity : ComponentActivity() {
         }
         val termin = intent?.getStringExtra(TERMIN)
         val tag = intent?.getStringExtra(TAG)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        // Plus-Knopf im Widget: gleich einen neuen Termin anlegen
+        intent?.getStringExtra(NEU)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let {
+            (application as FamilienZeit).kalender.neuAnlegen = it
+            return
+        }
         if (termin == null && tag == null) return
         (application as FamilienZeit).kalender.oeffnen = termin.orEmpty() to tag
     }
@@ -107,5 +112,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val TERMIN = "termin"
         const val TAG = "tag"
+        /** Neuer Termin an diesem Tag (Plus-Knopf im Widget). */
+        const val NEU = "neu"
     }
 }
