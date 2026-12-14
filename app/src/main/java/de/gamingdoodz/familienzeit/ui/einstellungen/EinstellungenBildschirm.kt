@@ -103,8 +103,12 @@ fun EinstellungenBildschirm(
                         selected = einstellungen.darstellung == wert,
                         onClick = { einstellungen.setzeDarstellung(wert) },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = alle.size),
+                        // „Wie Handy“ ist länger als „Hell“ und „Dunkel“ und bekommt mehr Platz
+                        modifier = Modifier.weight(if (index == 0) 1.4f else 1f),
+                        // Ohne Haken: sonst bricht „Wie Handy“ auf schmalen Handys um. Die Füllung zeigt die Wahl.
+                        icon = {},
                     ) {
-                        Text(wert.titel)
+                        Text(wert.titel, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -251,7 +255,7 @@ private fun Gruppe(inhalt: @Composable ColumnScope.() -> Unit) {
 
 /** Symbol auf einer kleinen, zart gefärbten Kachel. */
 @Composable
-private fun Kachel(symbol: ImageVector, warnung: Boolean = false) {
+internal fun Kachel(symbol: ImageVector, warnung: Boolean = false) {
     val schema = MaterialTheme.colorScheme
     Box(
         contentAlignment = Alignment.Center,

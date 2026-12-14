@@ -1,0 +1,115 @@
+package de.gamingdoodz.familienzeit
+
+import android.Manifest
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import de.gamingdoodz.familienzeit.daten.BesondereTage
+import de.gamingdoodz.familienzeit.daten.Bundesland
+import de.gamingdoodz.familienzeit.daten.Ferientabelle
+import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
+import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
+
+/**
+ * Bilder wie auf einem typischen Handy: wie Kevs Galaxy S25 Ultra: 384 dp breit (1080 px), Schrift 115 %.
+ * Hier zeigt sich, ob etwas umbricht, abgeschnitten wird oder sich überschneidet.
+ * Dateien beginnen mit „h_“.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+class HandyBilder {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before fun schrift() = RuntimeEnvironment.setFontScale(1.15f)
+    @After fun schriftZurueck() = RuntimeEnvironment.setFontScale(1f)
+
+    @Test fun kalender() {
+        starten()
+        foto("h_1_woche")
+        listOf("Planer" to "h_2_planer", "Tag" to "h_3_tag", "Monat" to "h_4_monat", "Liste" to "h_5_liste").forEach { (r, n) ->
+            compose.onNode(hasText(r) and isSelectable()).tippen(); warten()
+            foto(n)
+        }
+    }
+
+    @Test fun termin() {
+        starten()
+        compose.onNodeWithContentDescription("Neuer Termin").tippen(); warten()
+        foto("h_6_neuer_termin")
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Jährlich")); warten()
+        foto("h_6_neuer_termin_2")
+    }
+
+    @Test fun einstellungen() {
+        starten()
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        foto("h_7_einstellungen")
+        compose.onAllNodes(hasText("Google Kalender und Abo") and hasClickAction()).onFirst().tippen(); warten(1500)
+        foto("h_8_google")
+    }
+
+    @Test fun familie() {
+        starten()
+        compose.onNodeWithContentDescription("Familie").tippen(); warten()
+        foto("h_9_familie")
+    }
+
+    private fun starten() {
+        val konto = Konto(compose.activity)
+        konto.willkommenFertig()
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        kalender.beispielHinweis = false
+        val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
+        kalender.besondereSetzen(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
+        Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                FamilienZeitApp(Einstellungen(compose.activity), konto, kalender)
+            }
+        }
+        warten()
+    }
+
+    private fun SemanticsNodeInteraction.tippen() {
+        performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    private fun warten(ms: Long = 1000) {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(ms)
+        compose.waitForIdle()
+        ShadowLooper.idleMainLooper()
+    }
+
+    private fun foto(name: String) {
+        captureScreenRoboImage("build/bilder/$name.png")
+    }
+}

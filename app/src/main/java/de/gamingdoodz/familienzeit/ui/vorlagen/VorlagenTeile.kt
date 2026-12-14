@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -177,6 +178,8 @@ private fun VorlagenChip(v: Vorlage, personen: List<Person>, an: Boolean, onClic
         border = if (v.vorschlag && !an) BorderStroke(1.dp, schema.outlineVariant) else null,
         modifier = Modifier
             .scale(groesse)
+            // Lange Titel (z. B. Geburtstage mit vollem Namen) nicht über den Rand laufen lassen
+            .widthIn(max = 260.dp)
             .heightIn(min = 48.dp)
             .semantics {
                 selected = an

@@ -188,7 +188,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text("Uhrzeit") },
-            leadingContent = { Icon(Symbole.Sonne, contentDescription = null) },
+            leadingContent = { Kachel(Symbole.Sonne) },
             trailingContent = {
                 Text(
                     "${uhrzeit(einstellungen.morgenZeit)} Uhr",

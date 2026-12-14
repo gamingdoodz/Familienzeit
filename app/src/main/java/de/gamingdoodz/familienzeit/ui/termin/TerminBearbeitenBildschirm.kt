@@ -46,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -132,6 +133,8 @@ fun TerminBearbeitenBildschirm(
                             else -> "Termin bearbeiten"
                         },
                         style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -143,8 +146,7 @@ fun TerminBearbeitenBildschirm(
                         enabled = kannSpeichern,
                         modifier = Modifier.padding(end = 12.dp),
                     ) {
-                        Icon(Symbole.Haken, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
+
                         Text("Speichern", style = MaterialTheme.typography.titleSmall)
                     }
                 },

@@ -243,7 +243,7 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
         }
     } else {
         val dauer = Entwurf.dauer(t)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(30L to "30 Min.", 60L to "1 Std.", 90L to "1½ Std.", 120L to "2 Std.", 180L to "3 Std.").forEach { (min, name) ->
                 FilterChip(
                     selected = dauer.toMinutes() == min,
@@ -466,11 +466,12 @@ fun BringtHoltTeil(t: Termin, personen: List<Person>, onAendern: (Termin) -> Uni
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EinePerson(name: String, personen: List<Person>, gewaehlt: String?, onWahl: (String?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             personen.forEach { p ->
                 val an = p.id == gewaehlt
                 PersonChip(p, an) { onWahl(if (an) null else p.id) }
