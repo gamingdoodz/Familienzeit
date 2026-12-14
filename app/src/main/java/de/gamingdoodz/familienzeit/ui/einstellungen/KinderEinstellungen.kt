@@ -22,7 +22,7 @@ fun KinderEinstellungen(einstellungen: Einstellungen, onKinder: () -> Unit, uebe
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text("Kinderansicht") },
         supportingContent = { Text("Bilder statt Text: heute, morgen und wie oft noch schlafen") },
-        leadingContent = { Icon(Symbole.Kinder, contentDescription = null) },
+        leadingContent = { Kachel(Symbole.Kinder) },
         trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
         modifier = Modifier.clickable(role = Role.Button, onClick = onKinder),
     )
