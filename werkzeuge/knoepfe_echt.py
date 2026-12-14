@@ -29,11 +29,21 @@ def baum():
     return ET.fromstring("<hierarchy/>")
 
 
-def knoten(muster):
+def knoten(muster, antippbar=False):
+    """Knoten mit passendem Text. antippbar=True: stattdessen das nächste antippbare Element darüber (Compose-Knöpfe)."""
     rx = re.compile(muster)
-    for n in baum().iter("node"):
+    wurzel = baum()
+    eltern = {k: e for e in wurzel.iter() for k in e}
+    for n in wurzel.iter("node"):
         if rx.search(n.get("text", "")) or rx.search(n.get("content-desc", "")):
-            yield n
+            if not antippbar:
+                yield n
+                continue
+            k = n
+            while k is not None and k.get("clickable") != "true":
+                k = eltern.get(k)
+            if k is not None and k.tag == "node":
+                yield k
 
 
 def mitte(n):
@@ -53,7 +63,7 @@ def da(muster, sek=10):
 def tippe(muster, sek=10):
     ende = time.time() + sek
     while time.time() < ende:
-        for n in knoten(muster):
+        for n in knoten(muster, antippbar=True):
             x, y = mitte(n)
             adb("shell", "input", "tap", str(x), str(y))
             time.sleep(1.5)
