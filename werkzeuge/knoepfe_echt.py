@@ -144,10 +144,12 @@ for feld, wert in zip(felder, ["Kev", "Familie%sEcht"]):
 adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")
 time.sleep(1)
 tippe(r"^Familie gründen$")
-schritt("Familie gründen", da(r"Zum Kalender", 30))
-for _ in range(4):
-    if not tippe(r"^Zum Kalender$", 3):
+schritt("Familie gründen", da(r"Zum Kalender|^Willkommen in", 30))
+for _ in range(6):
+    if da(r"^Neuer Termin$", 2):
         break
+    if not tippe(r"^Zum Kalender$", 2):
+        wische_hoch()
 schritt("Kalender sichtbar", da(r"^Neuer Termin$", 15))
 bild("01-kalender")
 

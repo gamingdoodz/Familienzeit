@@ -18,7 +18,11 @@ concurrency:
 
 jobs:
   knoepfe:
-    name: Knöpfe mit echten Fingertipps
+    name: Knöpfe mit echten Fingertipps (Android ${{ matrix.api }})
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -54,7 +58,7 @@ jobs:
       - name: Rundgang und Zufallstest
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
@@ -66,7 +70,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: Knoepfe-${{ github.run_number }}
+          name: Knoepfe-${{ matrix.api }}-${{ github.run_number }}
           path: |
             ausgabe-emulator/
             app/build/reports/androidTests/
@@ -76,7 +80,7 @@ jobs:
         if: always()
         run: |
           ZIEL="knoepfe"
-          if [ "${{ github.event_name }}" = "pull_request" ]; then ZIEL="knoepfe-pr-${{ github.event.number }}"; fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then ZIEL="knoepfe-pr-${{ github.event.number }}"; ZIEL="$ZIEL-${{ matrix.api }}"; fi
           mkdir -p /tmp/kb && cp ausgabe-emulator/*.png /tmp/kb/ 2>/dev/null || exit 0
           cd /tmp/kb
           git init -q -b "$ZIEL"
