@@ -62,7 +62,7 @@ fun EinstellungenBildschirm(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Einstellungen", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                title = { Text("Einstellungen", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onZurueck) {
                         Icon(Symbole.Zurueck, contentDescription = "Zurück")

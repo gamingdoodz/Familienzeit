@@ -226,7 +226,7 @@ fun PersonBildschirm(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (neu) "Neue Person" else if (darf) "Person bearbeiten" else "Person", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                title = { Text(if (neu) "Neue Person" else if (darf) "Person bearbeiten" else "Person", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = ::zurueck) { Icon(Symbole.Schliessen, contentDescription = "Schließen") }
                 },
