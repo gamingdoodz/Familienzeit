@@ -46,7 +46,7 @@ object Zeitraum {
 
     /**
      * Kopfzeile in zwei Teilen: kleine Zeile oben und großer Titel, zum Beispiel
-     * „KW 51 · diese Woche“ / „Dezember“ oder „Montag, 14. Dezember“ / „Heute“.
+     * „KW 51“ / „Dezember“ oder „Montag, 14. Dezember“ / „Heute“.
      */
     fun kopf(ansicht: Ansicht, heute: LocalDate, versatz: Int): Pair<String, String> = when (ansicht) {
         Ansicht.TAG -> {
@@ -60,15 +60,15 @@ object Zeitraum {
             val montag = montag(heute).plusWeeks(versatz.toLong())
             val kw = montag.get(WeekFields.ISO.weekOfWeekBasedYear())
             val sonntag = montag.plusDays(6)
-            val zusatz = when (versatz) {
-                0 -> " · diese Woche"
-                1 -> " · nächste Woche"
-                -1 -> " · letzte Woche"
-                else -> ""
+            // kurz halten, die Zeile teilt sich den Platz mit der Werkzeugleiste
+            val oben = when (versatz) {
+                1 -> "Nächste Woche"
+                -1 -> "Letzte Woche"
+                else -> "KW $kw"
             }
             val haupt = if (montag.month == sonntag.month) monatKurz.format(montag)
             else monatKurz.format(montag).take(3) + ". / " + monatKurz.format(sonntag).take(3) + "."
-            "KW $kw$zusatz" to haupt + (if (sonntag.year != heute.year) " " + jahr.format(sonntag) else "")
+            oben to haupt + (if (sonntag.year != heute.year) " " + jahr.format(sonntag) else "")
         }
         Ansicht.MONAT -> {
             val m = monat(heute).plusMonths(versatz.toLong())

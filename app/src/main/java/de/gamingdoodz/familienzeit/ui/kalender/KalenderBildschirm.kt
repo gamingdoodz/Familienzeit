@@ -44,6 +44,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -136,17 +138,26 @@ fun KalenderBildschirm(
 
     val tagSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val wochenSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
-    val planerSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
+    // Planer läuft fortlaufend nach unten; oben steht die aktuelle Woche (mit dem Vortag im Blick)
+    val planerListe = rememberLazyListState(
+        initialFirstVisibleItemIndex = planerIndex(0) + 1 + (heute.dayOfWeek.value - 2).coerceAtLeast(0),
+    )
+    val planerVersatz by remember { derivedStateOf { planerVersatz(planerListe.firstVisibleItemIndex) } }
     val monatsSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val seiten: PagerState? = when (ansicht) {
         Ansicht.TAG -> tagSeiten
         Ansicht.WOCHE -> wochenSeiten
-        Ansicht.PLANER -> planerSeiten
+        Ansicht.PLANER -> null
         Ansicht.MONAT -> monatsSeiten
         Ansicht.LISTE -> null
     }
-    val versatz = (seiten?.currentPage ?: Zeitraum.START) - Zeitraum.START
+    val versatz = if (ansicht == Ansicht.PLANER) planerVersatz else (seiten?.currentPage ?: Zeitraum.START) - Zeitraum.START
     val zeigtHeute = versatz == 0
+    val zurueckZuHeute: () -> Unit = {
+        scope.launch {
+            if (ansicht == Ansicht.PLANER) planerListe.animateScrollToItem(planerIndex(0)) else seiten?.animateScrollToPage(Zeitraum.START)
+        }
+    }
 
     // Tippen auf einen Tag in Woche oder Monat öffnet die Tagesansicht.
     val oeffneTag: (LocalDate) -> Unit = { tag ->
@@ -318,16 +329,16 @@ fun KalenderBildschirm(
                 modifier = Modifier.fillMaxWidth().padding(start = 32.dp),
             ) {
                 AnimatedVisibility(
-                    visible = seiten != null && !zeigtHeute,
+                    visible = (seiten != null || ansicht == Ansicht.PLANER) && !zeigtHeute,
                     enter = fadeIn(Bewegung.weich()) + scaleIn(Bewegung.weich()),
                     exit = fadeOut(Bewegung.weich()) + scaleOut(Bewegung.weich()),
                 ) {
                     ExtendedFloatingActionButton(
-                        onClick = { scope.launch { seiten?.animateScrollToPage(Zeitraum.START) } },
+                        onClick = zurueckZuHeute,
                         modifier = Modifier.height(56.dp).clearAndSetSemantics {
                             contentDescription = "Heute"
                             role = Role.Button
-                            onClick { scope.launch { seiten?.animateScrollToPage(Zeitraum.START) }; true }
+                            onClick { zurueckZuHeute(); true }
                         },
                         icon = { Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(22.dp)) },
                         text = { BegrenzteSchrift(1.4f) { Text("Heute", style = MaterialTheme.typography.labelLarge, maxLines = 1) } },
@@ -425,16 +436,14 @@ fun KalenderBildschirm(
                             onTermin = zeigeTermin,
                         )
                     }
-                    Ansicht.PLANER -> HorizontalPager(state = planerSeiten, beyondViewportPageCount = 1) { seite ->
-                        PlanerSeite(
-                            montag = Zeitraum.montag(heute).plusWeeks((seite - Zeitraum.START).toLong()),
-                            heute = heute,
-                            jetzt = jetzt,
-                            daten = daten,
-                            onTag = oeffneTag,
-                            onTermin = zeigeTermin,
-                        )
-                    }
+                    Ansicht.PLANER -> PlanerSeite(
+                        liste = planerListe,
+                        heute = heute,
+                        jetzt = jetzt,
+                        daten = daten,
+                        onTag = oeffneTag,
+                        onTermin = zeigeTermin,
+                    )
                     Ansicht.MONAT -> HorizontalPager(state = monatsSeiten) { seite ->
                         MonatsSeite(
                             monat = Zeitraum.monat(heute).plusMonths((seite - Zeitraum.START).toLong()),

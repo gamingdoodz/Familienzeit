@@ -1,6 +1,12 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.zIndex
+import java.time.temporal.WeekFields
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -74,28 +80,43 @@ private data class PlanerSpalte(val person: Person?) {
     fun zeigt(t: Termin): Boolean = if (person == null) t.personen.isEmpty() else person.id in t.personen
 }
 
+/** Planer: so viele Wochen vor heute stehen schon in der Liste, danach geht es noch so weit weiter. */
+const val PLANER_WOCHEN_ZURUECK = 12
+const val PLANER_WOCHEN = PLANER_WOCHEN_ZURUECK + 104
+
+/** Einträge je Woche in der Liste: Trenner + 7 Tage. */
+const val PLANER_JE_WOCHE = 8
+
+/** Index des Trenners der Woche mit [versatz] (0 = diese Woche). */
+fun planerIndex(versatz: Int): Int = (PLANER_WOCHEN_ZURUECK + versatz) * PLANER_JE_WOCHE
+
+/** Wochenversatz (0 = diese Woche) zum obersten sichtbaren Eintrag. */
+fun planerVersatz(index: Int): Int = index / PLANER_JE_WOCHE - PLANER_WOCHEN_ZURUECK
+
+private val tagMonat = DateTimeFormatter.ofPattern("d. MMMM", Zeitraum.DEUTSCH)
+private val nurTag = DateTimeFormatter.ofPattern("d.", Zeitraum.DEUTSCH)
+
 /**
- * Familienplaner wie an der Kühlschranktür: Zeilen sind die Tage der Woche, Spalten die Personen.
+ * Familienplaner wie an der Kühlschranktür: Zeilen sind die Tage, Spalten die Personen.
+ * Läuft fortlaufend nach unten weiter, jede Woche mit einem Trenner. Die Personen stehen fest oben.
  * Termine mehrerer Personen stehen in jeder ihrer Spalten. Bei vielen Personen lässt sich seitlich schieben.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PlanerSeite(
-    montag: LocalDate,
+    liste: LazyListState,
     heute: LocalDate,
     jetzt: LocalTime,
     daten: Kalenderdaten,
     onTag: (LocalDate) -> Unit,
     onTermin: (Termin) -> Unit,
 ) {
-    val tage = remember(montag) { (0L..6L).map { montag.plusDays(it) } }
-    val termineJeTag = remember(montag, daten) { tage.associateWith { daten.am(it) } }
-    val spalten = remember(daten, termineJeTag) {
-        val ohnePerson = termineJeTag.values.any { l -> l.any { it.personen.isEmpty() } }
+    val erster = remember(heute) { Zeitraum.montag(heute).minusWeeks(PLANER_WOCHEN_ZURUECK.toLong()) }
+    val spalten = remember(daten) {
+        val ohnePerson = daten.termine.any { it.personen.isEmpty() }
         daten.personen.map { PlanerSpalte(it) } + if (ohnePerson || daten.personen.isEmpty()) listOf(PlanerSpalte(null)) else emptyList()
     }
     val seitlich = rememberScrollState()
-    val heuteNr = tage.indexOf(heute)
-    val liste = rememberLazyListState(initialFirstVisibleItemIndex = if (heuteNr > 2) heuteNr - 2 else 0)
     val form = MaterialTheme.shapes.large
 
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
@@ -115,23 +136,63 @@ fun PlanerSeite(
                 contentPadding = PaddingValues(bottom = PlatzFuerKnopf),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                itemsIndexed(tage, key = { _, t -> t.toEpochDay() }) { i, tag ->
-                    PlanerZeile(
-                        tag = tag,
-                        heute = heute,
-                        jetzt = jetzt,
-                        daten = daten,
-                        termine = termineJeTag[tag].orEmpty(),
-                        spalten = spalten,
-                        breite = breite,
-                        seitlich = seitlich,
-                        onTag = onTag,
-                        onTermin = onTermin,
-                        modifier = Modifier.erscheinen(i),
-                    )
+                for (w in 0 until PLANER_WOCHEN) {
+                    val montag = erster.plusWeeks(w.toLong())
+                    stickyHeader(key = "w${montag.toEpochDay()}") { WochenTrenner(montag, heute) }
+                    for (d in 0L..6L) {
+                        val tag = montag.plusDays(d)
+                        item(key = tag.toEpochDay()) {
+                            val termine = remember(tag, daten) { daten.am(tag) }
+                            PlanerZeile(
+                                tag = tag,
+                                heute = heute,
+                                jetzt = jetzt,
+                                daten = daten,
+                                termine = termine,
+                                spalten = spalten,
+                                breite = breite,
+                                seitlich = seitlich,
+                                onTag = onTag,
+                                onTermin = onTermin,
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+/** Band zwischen den Wochen, bleibt beim Scrollen oben stehen: „KW 52 · 21. – 27. Dezember“. */
+@Composable
+private fun WochenTrenner(montag: LocalDate, heute: LocalDate) {
+    val schema = MaterialTheme.colorScheme
+    val sonntag = montag.plusDays(6)
+    val kw = montag.get(WeekFields.ISO.weekOfWeekBasedYear())
+    val spanne = if (montag.month == sonntag.month) nurTag.format(montag) + " – " + tagMonat.format(sonntag)
+    else tagMonat.format(montag) + " – " + tagMonat.format(sonntag)
+    val wann = when (Zeitraum.montag(heute)) {
+        montag -> "Diese Woche"
+        montag.minusWeeks(1) -> "Nächste Woche"
+        montag.plusWeeks(1) -> "Letzte Woche"
+        else -> "KW $kw"
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(schema.primaryContainer.copy(alpha = 0.45f).compositeOver(kartenFarbe()))
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .semantics(mergeDescendants = true) { heading() },
+    ) {
+        Text(wann, style = MaterialTheme.typography.labelLarge, color = schema.primary)
+        Text(
+            "  ·  $spanne",
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = schema.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -140,8 +201,10 @@ private fun PlanerKopf(spalten: List<PlanerSpalte>, breite: Dp, seitlich: Scroll
     val schema = MaterialTheme.colorScheme
     Row(
         Modifier
+            .zIndex(1f)
+            .shadow(3.dp, RectangleShape, clip = false)
             .fillMaxWidth()
-            .background(schema.primaryContainer.copy(alpha = 0.18f))
+            .background(schema.primaryContainer.copy(alpha = 0.18f).compositeOver(kartenFarbe()))
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
