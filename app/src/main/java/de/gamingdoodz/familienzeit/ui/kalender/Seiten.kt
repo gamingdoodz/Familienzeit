@@ -287,17 +287,21 @@ private fun TagKarte(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 BegrenzteSchrift {
-                    Text(
-                        // Heute steht direkt in der Kachel, statt als eigene Zeile daneben
-                        text = (if (istHeute) "Heute" else wochentagKurz(tag)).uppercase(Zeitraum.DEUTSCH),
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        color = when {
-                            istHeute -> farben.onPrimary.copy(alpha = 0.85f)
-                            feiertag -> farben.tertiary
-                            else -> farben.onSurfaceVariant
-                        }.copy(alpha = if (vorbei) 0.75f else 1f),
-                    )
+                    // Heute steht direkt in der Kachel, statt als eigene Zeile daneben
+                    // (Schrift dafür nur wenig vergrößert, damit „Heute“ nie abgeschnitten wird)
+                    BegrenzteSchrift(if (istHeute) 1.1f else 1.3f) {
+                        Text(
+                            text = if (istHeute) "Heute" else wochentagKurz(tag).uppercase(Zeitraum.DEUTSCH),
+                            style = if (istHeute) MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold) else MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                            color = when {
+                                istHeute -> farben.onPrimary.copy(alpha = 0.9f)
+                                feiertag -> farben.tertiary
+                                else -> farben.onSurfaceVariant
+                            }.copy(alpha = if (vorbei) 0.75f else 1f),
+                        )
+                    }
                     Text(
                         text = tag.dayOfMonth.toString(),
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
