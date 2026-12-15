@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.widget
 
+import de.gamingdoodz.familienzeit.daten.Bildwahl
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -188,7 +189,8 @@ internal fun TerminZeile(t: WidgetTermin, f: WidgetFarben, kompakt: Boolean, kli
             Spacer(GlanceModifier.width(10.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
-                    text = t.titel,
+                    // Bild vorne wie in der App (steht schon eins im Titel, nicht doppelt)
+                    text = if (t.bild.isBlank() || Bildwahl.emoji(t.titel) != null) t.titel else "${t.bild}  ${t.titel}",
                     maxLines = 1,
                     style = TextStyle(color = textFarbe, fontSize = if (kompakt) 14.sp else 15.sp, fontWeight = FontWeight.Medium),
                 )

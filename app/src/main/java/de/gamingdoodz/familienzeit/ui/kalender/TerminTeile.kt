@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import androidx.compose.ui.unit.sp
+import de.gamingdoodz.familienzeit.daten.Bildwahl
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
@@ -258,7 +260,17 @@ fun TerminKarte(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FarbStreifen(farben, Modifier.fillMaxHeight())
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
+            // Bild zum Termin in einer weichen Blase
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(kartenFarbe().copy(alpha = 0.85f), CircleShape),
+            ) {
+                Text(Bildwahl.fuer(termin, daten.vorlagen), fontSize = 22.sp)
+            }
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     zeitText(termin, tag),
@@ -266,7 +278,7 @@ fun TerminKarte(
                     color = schema.onSurface.copy(alpha = 0.8f),
                 )
                 Text(
-                    termin.titel,
+                    Bildwahl.titel(termin, daten),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -331,8 +343,14 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
                 modifier = Modifier.widthIn(min = 46.dp).padding(end = 6.dp),
             )
         }
+        // Kleines Bild zum Termin (🦷 Zahnarzt, 🤸 Turnen …): so erkennen auch Kinder sofort, was ansteht
         Text(
-            termin.titel,
+            Bildwahl.fuer(termin, daten.vorlagen),
+            fontSize = 18.sp,
+            modifier = Modifier.padding(end = 6.dp),
+        )
+        Text(
+            Bildwahl.titel(termin, daten),
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

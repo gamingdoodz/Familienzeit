@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.widget
 
+import de.gamingdoodz.familienzeit.daten.Bildwahl
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.kalender.terminBeschreibung
@@ -28,6 +29,8 @@ data class WidgetTermin(
     val vorbei: Boolean,
     /** Ganzer Satz für TalkBack. */
     val beschreibung: String,
+    /** Kleines Bild zum Termin (Emoji), wie in der App. */
+    val bild: String = "",
 )
 
 /** Ein Tag im Widget. */
@@ -124,6 +127,7 @@ data class WidgetInhalt(
                 laeuft = laeuft,
                 vorbei = vorbei,
                 beschreibung = terminBeschreibung(t, tag, personen, vorbei) + if (laeuft) ", läuft gerade" else "",
+                bild = Bildwahl.fuer(t, daten.vorlagen),
             )
         }
 

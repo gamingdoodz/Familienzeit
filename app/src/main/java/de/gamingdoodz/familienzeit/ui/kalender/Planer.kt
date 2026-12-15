@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.daten.Bildwahl
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
@@ -373,8 +374,7 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
             BegrenzteSchrift {
                 // Ganztägiges braucht keine Zeile „Ganztags“: die kräftigere Farbe zeigt es schon
                 val oben = when {
-                    termin.geburtstagVon != null -> "🎂"
-                    termin.ganztaegig -> null
+                    termin.geburtstagVon != null || termin.ganztaegig -> null
                     else -> uhrzeit.format(termin.von)
                 }
                 if (oben != null) Text(
@@ -384,7 +384,8 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
                     maxLines = 1,
                 )
                 Text(
-                    termin.titel,
+                    // Bild vorne, so erkennt man den Termin auch in der schmalen Spalte
+                    Bildwahl.fuer(termin, daten.vorlagen) + " " + Bildwahl.titel(termin, daten),
                     // Schmale Spalten: lieber richtig trennen („Eltern-abend“) als mitten im Wort umbrechen
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,

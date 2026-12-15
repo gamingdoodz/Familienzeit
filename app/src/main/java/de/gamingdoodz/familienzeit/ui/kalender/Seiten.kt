@@ -319,7 +319,8 @@ private fun TagKarte(
                 besonderes?.let { BesondereSchilder(it, Modifier.padding(start = 8.dp, top = 2.dp, bottom = 4.dp).clearAndSetSemantics {}) }
                 if (termine.isEmpty()) {
                     Text(
-                        "Frei",
+                        // Freie Tage freundlich: am Wochenende mit Sonne, sonst mit Blatt
+                        if (wochenende) "Frei ☀️" else "Frei 🌿",
                         style = MaterialTheme.typography.bodyLarge,
                         color = farben.onSurfaceVariant,
                         modifier = Modifier
