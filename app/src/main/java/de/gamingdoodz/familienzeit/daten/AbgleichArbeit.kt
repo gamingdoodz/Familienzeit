@@ -17,10 +17,10 @@ import java.util.concurrent.TimeUnit
  * Android startet ihn erst, wenn wieder Internet da ist. Kein regelmäßiges Abfragen, nur bei Bedarf.
  */
 class AbgleichArbeit(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = de.gamingdoodz.familienzeit.Absturzprotokoll.sicher("Abgleich") {
         val kalender = (applicationContext as FamilienZeit).kalender
-        return if (kalender.abgleichen(nurSenden = true)) Result.success() else Result.retry()
-    }
+        if (kalender.abgleichen(nurSenden = true)) Result.success() else Result.retry()
+    } ?: Result.retry()
 
     companion object {
         private const val NAME = "abgleich"

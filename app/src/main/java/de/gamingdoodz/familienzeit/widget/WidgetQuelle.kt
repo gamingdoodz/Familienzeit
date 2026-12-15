@@ -25,7 +25,7 @@ internal class WidgetQuelle private constructor(private val app: FamilienZeit) {
             val app = context.applicationContext as FamilienZeit
             val kalender = app.kalender
             withTimeoutOrNull(10_000) { snapshotFlow { kalender.geladen }.first { it } }
-            WidgetWecker.planen(context)
+            de.gamingdoodz.familienzeit.Absturzprotokoll.sicher("Widget-Wecker planen") { WidgetWecker.planen(context) }
             return WidgetQuelle(app)
         }
 

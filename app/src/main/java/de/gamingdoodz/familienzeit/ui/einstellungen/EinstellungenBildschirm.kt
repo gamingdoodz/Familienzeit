@@ -37,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -221,6 +222,7 @@ fun EinstellungenBildschirm(
                 headlineContent = { Text("FamilienZeit") },
                 supportingContent = { Text("Der Familienkalender von gamingdoodz") },
             )
+            Fehlerbericht()
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -311,4 +313,37 @@ private fun KontoDialoge(konto: Konto, dialog: String?, onSchliessen: () -> Unit
             )
         }
     }
+}
+
+/**
+ * Nur sichtbar, wenn die App einen Fehler festgehalten hat: Bericht teilen (z. B. per WhatsApp an den Entwickler)
+ * oder löschen. Der Bericht bleibt auf dem Handy, bis man ihn selbst teilt.
+ */
+@Composable
+private fun Fehlerbericht() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var text by remember { mutableStateOf(de.gamingdoodz.familienzeit.Absturzprotokoll.text()) }
+    val bericht = text ?: return
+    val anzahl = Regex("^=== ", RegexOption.MULTILINE).findAll(bericht).count()
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text("Fehlerbericht teilen") },
+        supportingContent = {
+            Text(if (anzahl == 1) "Die App hat einen Fehler bemerkt. Teilen hilft, ihn zu beheben." else "Die App hat $anzahl Fehler bemerkt. Teilen hilft, sie zu beheben.")
+        },
+        leadingContent = { Kachel(Symbole.Warnung, warnung = true) },
+        trailingContent = {
+            androidx.compose.material3.TextButton(onClick = {
+                de.gamingdoodz.familienzeit.Absturzprotokoll.leeren()
+                text = null
+            }) { Text("Löschen") }
+        },
+        modifier = Modifier.clickable {
+            val senden = android.content.Intent(android.content.Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(android.content.Intent.EXTRA_SUBJECT, "FamilienZeit Fehlerbericht")
+                .putExtra(android.content.Intent.EXTRA_TEXT, bericht)
+            context.startActivity(android.content.Intent.createChooser(senden, "Fehlerbericht teilen"))
+        },
+    )
 }

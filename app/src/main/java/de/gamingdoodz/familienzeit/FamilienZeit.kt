@@ -16,10 +16,11 @@ import kotlinx.coroutines.SupervisorJob
 
 /** Hält Konto, Kalender, Einstellungen und Benachrichtigungen für die ganze App (eins pro Handy). */
 class FamilienZeit : Application() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + Absturzprotokoll.auffangen)
 
     override fun onCreate() {
         super.onCreate()
+        Absturzprotokoll.installieren(this)
         // Auch ohne Bildschirm (Wecker, Hintergrund) Zustandsänderungen weitergeben
         Zustandsmelder.starten(scope)
     }

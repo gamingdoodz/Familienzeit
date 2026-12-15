@@ -140,7 +140,7 @@ class Benachrichtigungen(
     /** Der Wecker hat geklingelt (oder Neustart): Fälliges zeigen, dann neu stellen. */
     suspend fun klingeln() {
         val k = kalender ?: return
-        withTimeoutOrNull(8_000) { snapshotFlow { k.geladen }.first { it } }
+        withTimeoutOrNull(5_000) { snapshotFlow { k.geladen }.first { it } }
         val d = daten
         val jetzt = Instant.now()
         val bis = jetzt.plusSeconds(30)
