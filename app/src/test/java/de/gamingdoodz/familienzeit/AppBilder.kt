@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit
 
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollAction
 import android.Manifest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -343,8 +345,10 @@ class AppBilder {
         warten(1500)
         foto("15_kinder_lena_${modus(dunkel)}")
         if (!dunkel) {
-            // Wie oft noch schlafen wird als Satz vorgelesen
-            compose.onAllNodes(hasContentDescription("Mal schlafen", substring = true)).onFirst().assertExists()
+            // Wie oft noch schlafen wird als Satz vorgelesen (je nach Wochentag steht es weiter unten in der Liste)
+            val mal = hasContentDescription("Mal schlafen", substring = true)
+            compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(mal)
+            compose.onAllNodes(mal).onFirst().assertExists()
         }
     }
 
