@@ -60,13 +60,15 @@ class Benachrichtigungen(
         if (kalender != null) return
         kalender = k
         runCatching { kanaeleAnlegen() }
+        // Vorher holen, nicht erst im snapshotFlow (dort angelegte Zustände wären danach ungültig)
+        val spiegel = (context.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit)?.spiegel
         scope.launch {
             snapshotFlow {
                 Stand(
                     k.daten, k.geladen, k.zuletzt, konto.nutzerId, konto.familieId,
                     einstellungen.erinnerungen, einstellungen.nurMeine, einstellungen.aenderungen,
                     einstellungen.morgen, einstellungen.morgenZeit,
-                    (context.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit)?.spiegel?.an == true,
+                    spiegel?.an == true,
                 )
             }.collect { s ->
                 if (!s.geladen) return@collect
