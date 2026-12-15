@@ -2,7 +2,7 @@
 """Absturzberichte aus Google Play (Android vitals) ins Log schreiben (Workflow „Abstürze“).
 
 Nutzt die Play Developer Reporting API mit demselben Dienstkonto wie werkzeuge/play.py.
-Umgebung: PLAY_JSON (Dienstkonto).
+Umgebung: PLAY_JSON (Dienstkonto). Die API muss im Cloud-Projekt des Dienstkontos eingeschaltet sein.
 """
 import json
 import os
