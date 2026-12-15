@@ -1,0 +1,20 @@
+name: Abstürze
+
+# Absturzberichte aus Google Play (Android vitals) ins Log schreiben (werkzeuge/abstuerze.py).
+on:
+  workflow_dispatch:
+  push:
+    paths: [werkzeuge/abstuerze.py, .github/workflows/abstuerze.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  abstuerze:
+    runs-on: ubuntu-latest
+    env:
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install --quiet google-auth requests
+      - run: python3 werkzeuge/abstuerze.py
