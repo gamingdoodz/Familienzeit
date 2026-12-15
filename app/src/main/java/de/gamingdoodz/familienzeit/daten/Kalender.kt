@@ -67,6 +67,9 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     /** Lokale Daten sind einmal geladen (vorher ist [daten] noch leer). */
     var geladen by mutableStateOf(false)
         private set
+    /** Gemeinsame Einkaufsliste der Familie (offen und abgehakt). */
+    var einkauf by mutableStateOf<List<Artikel>>(emptyList())
+        private set
     /** Feiertage und Ferien (setzt der [Feriendienst]). */
     var besondere: BesondereTage = BesondereTage.KEINE
         private set
@@ -169,6 +172,72 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     }
 
     suspend fun vorlageLoeschen(id: String) = schreiben { db.lokalLoeschen(Abgleich.VORLAGEN, id) }
+
+    // ---------------- Einkaufsliste ----------------
+
+    /** Ergebnis von [einkaufEintragen]: neu eingetragen, wieder auf die Liste geholt, stand schon drauf. */
+    data class Eingetragen(val neu: List<String>, val wieder: List<String>, val schonDa: List<String>)
+
+    /**
+     * Sachen eintragen ("2 l Milch, Brot"). Steht etwas schon offen drauf, bleibt es einmal;
+     * war es abgehakt, kommt es wieder auf die Liste (mit der neuen Menge).
+     */
+    suspend fun einkaufEintragen(text: String): Eingetragen {
+        val teile = Einkauf.eingabe(text)
+        if (teile.isEmpty()) return Eingetragen(emptyList(), emptyList(), emptyList())
+        val neu = mutableListOf<String>()
+        val wieder = mutableListOf<String>()
+        val schonDa = mutableListOf<String>()
+        schreiben {
+            val alle = db.alle(Abgleich.EINKAUF).mapNotNull { runCatching { Einkauf.artikel(it) }.getOrNull() }
+            for ((titel, menge) in teile) {
+                val gleich = alle.filter { Einkauf.schluessel(it.titel) == Einkauf.schluessel(titel) }
+                val offen = gleich.firstOrNull { !it.erledigt }
+                val erledigt = gleich.firstOrNull { it.erledigt }
+                when {
+                    offen != null -> {
+                        if (menge.isNotBlank() && menge != offen.menge) speichern(Abgleich.EINKAUF, offen.id, Einkauf.felder(offen.copy(menge = menge)))
+                        schonDa += offen.titel
+                    }
+                    erledigt != null -> {
+                        speichern(Abgleich.EINKAUF, erledigt.id, Einkauf.felder(erledigt.copy(erledigt = false, menge = menge)))
+                        wieder += erledigt.titel
+                    }
+                    else -> {
+                        val a = Artikel(neueId(), titel, menge, Einkauf.abteilungFuer(titel).schluessel)
+                        speichern(Abgleich.EINKAUF, a.id, Einkauf.felder(a))
+                        neu += titel
+                    }
+                }
+            }
+        }
+        return Eingetragen(neu, wieder, schonDa)
+    }
+
+    /** Abhaken oder wieder auf die Liste. */
+    suspend fun einkaufAbhaken(id: String, erledigt: Boolean) = schreiben {
+        if (db.eintrag(Abgleich.EINKAUF, id) != null) db.lokalAendern(Abgleich.EINKAUF, id, JSONObject().put("done", erledigt))
+    }
+
+    /** Titel, Menge oder Abteilung ändern. */
+    suspend fun einkaufAendern(a: Artikel) = schreiben {
+        val titel = a.titel.trim().ifBlank { return@schreiben }
+        speichern(Abgleich.EINKAUF, a.id, Einkauf.felder(a.copy(titel = titel)))
+    }
+
+    suspend fun einkaufLoeschen(id: String) = schreiben { db.lokalLoeschen(Abgleich.EINKAUF, id) }
+
+    /** Alles Abgehakte von der Liste nehmen. Gibt die entfernten Sachen zurück (für Rückgängig). */
+    suspend fun einkaufAufraeumen(): List<Artikel> = schreiben {
+        val weg = einkauf.filter { it.erledigt }
+        weg.forEach { db.lokalLoeschen(Abgleich.EINKAUF, it.id) }
+        weg
+    }
+
+    /** Entfernte Sachen zurückholen (Rückgängig), mit neuer id. */
+    suspend fun einkaufZurueck(liste: List<Artikel>) = schreiben {
+        liste.forEach { a -> val n = a.copy(id = neueId()); db.lokalAnlegen(Abgleich.EINKAUF, n.id, Einkauf.felder(n)) }
+    }
 
     suspend fun personLoeschen(id: String) = schreiben {
         db.lokalLoeschen(Abgleich.PERSONEN, id)
@@ -334,6 +403,7 @@ class Kalender(private val context: Context, private val konto: Konto, private v
             )
         }
         wartend = anzahl
+        einkauf = withContext(Dispatchers.IO) { db.alle(Abgleich.EINKAUF).mapNotNull { runCatching { Einkauf.artikel(it) }.getOrNull() } }
         daten = if (konto.familieId == null && leer) {
             // Noch keine Familie: Beispielfamilie zum Umsehen
             Beispieldaten.erzeugen(LocalDate.now())

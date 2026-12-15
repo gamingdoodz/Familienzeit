@@ -1,0 +1,535 @@
+package de.gamingdoodz.familienzeit.ui.einkauf
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.gamingdoodz.familienzeit.daten.Abteilung
+import de.gamingdoodz.familienzeit.daten.Artikel
+import de.gamingdoodz.familienzeit.daten.Einkauf
+import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.ui.kalender.PersonBild
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+import kotlinx.coroutines.launch
+
+/** Gemeinsame Einkaufsliste: eintragen, abhaken, aufräumen. Alle in der Familie sehen dieselbe Liste. */
+@Composable
+fun EinkaufBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val leiste = remember { SnackbarHostState() }
+    val haptik = rememberHaptik()
+
+    fun melden(text: String, rueckgaengig: (suspend () -> Unit)? = null) {
+        scope.launch {
+            leiste.currentSnackbarData?.dismiss()
+            val r = leiste.showSnackbar(
+                message = text,
+                actionLabel = if (rueckgaengig != null) "Rückgängig" else null,
+                withDismissAction = rueckgaengig != null,
+                duration = if (rueckgaengig != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+            if (r == SnackbarResult.ActionPerformed) rueckgaengig?.let { runCatching { it() } }
+        }
+    }
+
+    fun versuchen(block: suspend () -> Unit) {
+        scope.launch { runCatching { block() }.onFailure { melden(it.message ?: "Das hat nicht geklappt.") } }
+    }
+
+    EinkaufInhalt(
+        liste = kalender.einkauf,
+        personen = kalender.daten.personen,
+        darfSchreiben = darfSchreiben,
+        leiste = leiste,
+        onZurueck = onZurueck,
+        onEintragen = { text ->
+            versuchen {
+                val e = kalender.einkaufEintragen(text)
+                haptik.fertig()
+                when {
+                    e.schonDa.isNotEmpty() && e.neu.isEmpty() && e.wieder.isEmpty() ->
+                        melden(namen(e.schonDa) + (if (e.schonDa.size == 1) " steht" else " stehen") + " schon auf der Liste")
+                    e.wieder.isNotEmpty() && e.neu.isEmpty() ->
+                        melden(namen(e.wieder) + (if (e.wieder.size == 1) " ist" else " sind") + " wieder auf der Liste")
+                }
+            }
+        },
+        onAbhaken = { a, an ->
+            haptik.schalter(an)
+            versuchen { kalender.einkaufAbhaken(a.id, an) }
+        },
+        onAendern = { a -> versuchen { kalender.einkaufAendern(a) } },
+        onLoeschen = { a ->
+            haptik.deutlich()
+            versuchen {
+                kalender.einkaufLoeschen(a.id)
+                melden("„${a.titel}“ ist von der Liste") { kalender.einkaufZurueck(listOf(a)) }
+            }
+        },
+        onAufraeumen = {
+            haptik.deutlich()
+            versuchen {
+                val weg = kalender.einkaufAufraeumen()
+                if (weg.isNotEmpty()) {
+                    melden(if (weg.size == 1) "Eine Sache weggeräumt" else "${weg.size} Sachen weggeräumt") { kalender.einkaufZurueck(weg) }
+                }
+            }
+        },
+    )
+}
+
+private fun namen(l: List<String>): String = when (l.size) {
+    1 -> "„${l[0]}“"
+    2 -> "„${l[0]}“ und „${l[1]}“"
+    else -> "${l.size} Sachen"
+}
+
+/** Der sichtbare Teil, ohne Kalender (so lässt er sich auch für die Bilder zeigen). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun EinkaufInhalt(
+    liste: List<Artikel>,
+    personen: List<Person>,
+    darfSchreiben: Boolean,
+    onZurueck: () -> Unit,
+    onEintragen: (String) -> Unit,
+    onAbhaken: (Artikel, Boolean) -> Unit,
+    onAendern: (Artikel) -> Unit,
+    onLoeschen: (Artikel) -> Unit,
+    onAufraeumen: () -> Unit,
+    leiste: SnackbarHostState = remember { SnackbarHostState() },
+) {
+    val gruppen = remember(liste) { Einkauf.nachAbteilung(liste) }
+    val erledigt = remember(liste) { Einkauf.erledigte(liste) }
+    val offen = gruppen.sumOf { it.second.size }
+    val vorschlaege = remember(liste) { Einkauf.vorschlaege(liste, 6) }
+    var bearbeiten by remember { mutableStateOf<Artikel?>(null) }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(leiste) },
+        topBar = {
+            Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
+                Kopf(offen, erledigt.size, onZurueck)
+                if (darfSchreiben) {
+                    Eingabe(onEintragen)
+                    if (vorschlaege.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
+                        ) {
+                            vorschlaege.forEach { v ->
+                                SuggestionChip(
+                                    onClick = { onEintragen(v) },
+                                    label = { Text("+ $v", style = MaterialTheme.typography.labelLarge, maxLines = 1) },
+                                    shape = CircleShape,
+                                    colors = SuggestionChipDefaults.suggestionChipColors(containerColor = kartenFarbe()),
+                                    modifier = Modifier.semantics { contentDescription = "$v eintragen" },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+    ) { innen ->
+        AnimatedContent(
+            targetState = liste.isEmpty(),
+            transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
+            modifier = Modifier.padding(innen).imePadding().fillMaxSize(),
+            label = "Einkauf",
+        ) { leer ->
+            if (leer) {
+                Leer(darfSchreiben)
+                return@AnimatedContent
+            }
+            LazyColumn(
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                if (offen == 0) {
+                    item(key = "geschafft") { Geschafft(Modifier.animateItem()) }
+                }
+                gruppen.forEach { (abteilung, sachen) ->
+                    item(key = "a_${abteilung.schluessel}") { AbteilungKopf(abteilung, sachen.size, Modifier.animateItem()) }
+                    items(sachen, key = { it.id }) { a ->
+                        Zeile(a, personen, darfSchreiben, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem())
+                    }
+                }
+                if (erledigt.isNotEmpty()) {
+                    item(key = "erledigt") {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.animateItem().fillMaxWidth().padding(start = 4.dp, top = 18.dp),
+                        ) {
+                            Text("✅", fontSize = 20.sp)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                "Im Wagen · ${erledigt.size}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f).semantics { heading() },
+                            )
+                            if (darfSchreiben) {
+                                TextButton(onClick = onAufraeumen) { Text("Aufräumen") }
+                            }
+                        }
+                    }
+                    items(erledigt, key = { it.id }) { a ->
+                        Zeile(a, personen, darfSchreiben, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem())
+                    }
+                }
+            }
+        }
+    }
+
+    bearbeiten?.let { a ->
+        Bearbeiten(
+            artikel = a,
+            onSpeichern = { onAendern(it); bearbeiten = null },
+            onLoeschen = { onLoeschen(a); bearbeiten = null },
+            onAbbrechen = { bearbeiten = null },
+        )
+    }
+}
+
+@Composable
+private fun Kopf(offen: Int, erledigt: Int, onZurueck: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 16.dp, bottom = 8.dp)) {
+        IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
+        Spacer(Modifier.width(4.dp))
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+            Text(
+                when {
+                    offen == 0 && erledigt == 0 -> "Noch nichts drauf"
+                    offen == 0 -> "Alles im Wagen"
+                    offen == 1 -> "1 Sache fehlt"
+                    else -> "$offen Sachen fehlen"
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text("Einkaufsliste", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Großes Feld oben: tippen, Enter oder Plus. Mehrere Sachen mit Komma. */
+@Composable
+private fun Eingabe(onEintragen: (String) -> Unit) {
+    var text by remember { mutableStateOf("") }
+    val schema = MaterialTheme.colorScheme
+    fun los() {
+        if (text.isNotBlank()) onEintragen(text)
+        text = ""
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
+        TextField(
+            value = text,
+            onValueChange = { text = it },
+            singleLine = true,
+            placeholder = { Text("Was fehlt? z. B. 2 l Milch, Brot", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            textStyle = MaterialTheme.typography.titleMedium,
+            shape = CircleShape,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = kartenFarbe(),
+                unfocusedContainerColor = kartenFarbe(),
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { los() }),
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 56.dp)
+                .weicherSchatten(CircleShape, 4.dp)
+                .semantics { contentDescription = "Was fehlt?" },
+        )
+        Spacer(Modifier.width(10.dp))
+        FilledIconButton(
+            onClick = { los() },
+            enabled = text.isNotBlank(),
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = schema.primary, contentColor = schema.onPrimary),
+            modifier = Modifier.size(56.dp),
+        ) {
+            Icon(Symbole.Plus, contentDescription = "Eintragen", modifier = Modifier.size(28.dp))
+        }
+    }
+}
+
+@Composable
+private fun AbteilungKopf(a: Abteilung, anzahl: Int, modifier: Modifier = Modifier) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp)) {
+        Text(a.zeichen, fontSize = 20.sp)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            a.name,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.width(8.dp))
+        Text("$anzahl", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Eine Sache: großer runder Haken zum Antippen, Name fett, Menge als kleine Pille, wer es eingetragen hat. */
+@Composable
+private fun Zeile(
+    a: Artikel,
+    personen: List<Person>,
+    darfSchreiben: Boolean,
+    onAbhaken: (Artikel, Boolean) -> Unit,
+    onBearbeiten: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val schema = MaterialTheme.colorScheme
+    val form = MaterialTheme.shapes.large
+    val von = remember(a.von, personen) { a.von?.let { v -> personen.firstOrNull { it.nutzer == v } } }
+    val kreis by animateColorAsState(if (a.erledigt) schema.primary else Color.Transparent, Bewegung.weich(), label = "Haken")
+    val groesse by animateFloatAsState(if (a.erledigt) 1f else 0.4f, Bewegung.weich(), label = "Haken")
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .weicherSchatten(form, if (a.erledigt) 0.dp else 3.dp)
+            .background(if (a.erledigt) kartenFarbe().copy(alpha = 0.55f) else kartenFarbe(), form)
+            .heightIn(min = 60.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 60.dp)
+                .toggleable(value = a.erledigt, enabled = darfSchreiben, role = Role.Checkbox) { onAbhaken(a, it) }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = buildList {
+                        add(a.titel)
+                        if (a.menge.isNotBlank()) add(a.menge)
+                        von?.let { add("von ${it.name}") }
+                    }.joinToString(", ")
+                }
+                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(30.dp)
+                    .background(kreis, CircleShape)
+                    .border(2.dp, if (a.erledigt) schema.primary else schema.outline, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (a.erledigt) {
+                    Icon(Symbole.Haken, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(20.dp).scale(groesse))
+                }
+            }
+            Spacer(Modifier.width(14.dp))
+            Text(
+                a.titel,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (a.erledigt) FontWeight.Normal else FontWeight.Bold),
+                textDecoration = if (a.erledigt) TextDecoration.LineThrough else null,
+                color = if (a.erledigt) schema.onSurfaceVariant else schema.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (a.menge.isNotBlank()) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    a.menge,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = schema.onSecondaryContainer,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .alpha(if (a.erledigt) 0.6f else 1f)
+                        .background(schema.secondaryContainer, CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                )
+            }
+            Spacer(Modifier.weight(0.001f))
+            if (von != null && !a.erledigt) {
+                Spacer(Modifier.width(8.dp))
+                PersonBild(von, groesse = 28.dp)
+            }
+        }
+        if (darfSchreiben) {
+            IconButton(onClick = onBearbeiten) {
+                Icon(Symbole.Stift, contentDescription = "${a.titel} ändern", tint = schema.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+        } else {
+            Spacer(Modifier.width(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun Geschafft(modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f), MaterialTheme.shapes.large)
+            .padding(20.dp),
+    ) {
+        Text("🎉", fontSize = 40.sp)
+        Text("Alles im Wagen!", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun Leer(darfSchreiben: Boolean) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+    ) {
+        Text("🛒", fontSize = 64.sp)
+        Spacer(Modifier.size(12.dp))
+        Text("Die Liste ist leer", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Spacer(Modifier.size(6.dp))
+        Text(
+            if (darfSchreiben) {
+                "Schreib oben, was fehlt. Alle in der Familie sehen es sofort und können abhaken."
+            } else {
+                "Hier steht, was die Familie einkaufen will."
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Name, Menge und Abteilung ändern oder die Sache löschen. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Bearbeiten(artikel: Artikel, onSpeichern: (Artikel) -> Unit, onLoeschen: () -> Unit, onAbbrechen: () -> Unit) {
+    var titel by remember { mutableStateOf(artikel.titel) }
+    var menge by remember { mutableStateOf(artikel.menge) }
+    var abteilung by remember { mutableStateOf(artikel.abteilung) }
+    AlertDialog(
+        onDismissRequest = onAbbrechen,
+        title = { Text("Ändern") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = titel,
+                    onValueChange = { titel = it.take(120) },
+                    label = { Text("Was") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = menge,
+                    onValueChange = { menge = it.take(40) },
+                    label = { Text("Wie viel (freiwillig)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text("Wo im Laden", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Einkauf.ABTEILUNGEN.forEach { ab ->
+                        FilterChip(
+                            selected = ab.schluessel == abteilung,
+                            onClick = { abteilung = ab.schluessel },
+                            label = { Text("${ab.zeichen} ${ab.name}", maxLines = 1) },
+                            shape = CircleShape,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSpeichern(artikel.copy(titel = titel.trim(), menge = menge.trim(), abteilung = abteilung)) },
+                enabled = titel.isNotBlank(),
+            ) { Text("Speichern") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onLoeschen, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Text("Löschen")
+                }
+                TextButton(onClick = onAbbrechen) { Text("Abbrechen") }
+            }
+        },
+    )
+}

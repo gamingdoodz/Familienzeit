@@ -21,6 +21,7 @@ import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
+import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufInhalt
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -80,6 +81,17 @@ class HandyBilder {
         starten()
         compose.onNodeWithContentDescription("Familie").tippen(); warten()
         foto("h_9_familie")
+    }
+
+    @Test fun einkauf() {
+        val (personen, liste) = beispielEinkauf()
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = {}, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {})
+            }
+        }
+        warten(1500)
+        foto("h_10_einkauf")
     }
 
     private fun starten() {

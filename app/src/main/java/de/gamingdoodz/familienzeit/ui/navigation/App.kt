@@ -35,6 +35,7 @@ import de.gamingdoodz.familienzeit.ui.daten.ImportQuelle
 import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
 import de.gamingdoodz.familienzeit.ui.einstellungen.ErlaubnisEinmalAnfragen
+import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
@@ -179,6 +180,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     navigator.geheZu(Ziel.SUCHE)
                 },
                 onKinder = { navigator.geheZu(Ziel.KINDER) },
+                onEinkauf = { navigator.geheZu(Ziel.EINKAUF) },
                 countdown = einstellungen.countdownZeigen,
                 geburtstagCountdown = einstellungen.geburtstagCountdown,
             )
@@ -193,6 +195,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onZurueck = navigator::zurueck,
                 onBearbeiten = oeffneTermin,
             )
+            Ziel.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
             Ziel.KINDER -> KinderBildschirm(kalender, einstellungen, onZurueck = navigator::zurueck)
             Ziel.TERMIN -> {
                 val a = auftrag

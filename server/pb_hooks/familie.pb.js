@@ -62,6 +62,17 @@ onRecordUpdateRequest((e) => {
   e.next()
 }, "events", "templates")
 
+// Einkaufsliste: wer etwas eingetragen hat, setzt der Server
+onRecordCreateRequest((e) => {
+  e.record.set("created_by", e.auth ? e.auth.id : "")
+  e.next()
+}, "shopping")
+
+onRecordUpdateRequest((e) => {
+  e.record.set("created_by", e.record.original().getString("created_by"))
+  e.next()
+}, "shopping")
+
 // Personen: verknüpftes Konto muss in derselben Familie sein
 onRecordCreateRequest((e) => {
   const uid = e.record.getString("user")
@@ -97,7 +108,7 @@ onRecordAfterDeleteSuccess((e) => {
     }
   } catch (_) {}
   e.next()
-}, "persons", "events", "templates")
+}, "persons", "events", "templates", "shopping")
 
 // ---------- Einladungen: Code und 48 Stunden setzt der Server ----------
 onRecordCreateRequest((e) => {
@@ -193,6 +204,8 @@ cronAdd("familienzeit_aufraeumen", "17 3 * * *", () => {
   }
   loeschen("events", `deleted_at != '' && deleted_at < '${lib.zeit(-30 * tag)}'`)
   loeschen("invites", `expires < '${lib.zeit(-7 * tag)}'`)
+  // Einkaufsliste: Abgehaktes bleibt 30 Tage (zum schnellen Wieder-Eintragen), dann weg
+  loeschen("shopping", `done = true && updated < '${lib.zeit(-30 * tag)}'`)
   loeschen("tombstones", `created < '${lib.zeit(-90 * tag)}'`)
 })
 

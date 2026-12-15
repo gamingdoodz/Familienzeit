@@ -53,9 +53,10 @@ class Datenbank(context: Context) : SQLiteOpenHelper(context, "familienzeit.db",
             if (c.moveToFirst()) runCatching { JSONObject(c.getString(0)) }.getOrNull() else null
         }
 
+    /** Noch keine Personen, Termine oder Vorlagen (die Einkaufsliste zählt nicht, sie hält die Beispielfamilie nicht auf). */
     @Synchronized
     fun istLeer(): Boolean =
-        readableDatabase.rawQuery("SELECT 1 FROM eintrag LIMIT 1", null).use { !it.moveToFirst() }
+        readableDatabase.rawQuery("SELECT 1 FROM eintrag WHERE coll != ? LIMIT 1", arrayOf(Abgleich.EINKAUF)).use { !it.moveToFirst() }
 
     @Synchronized
     fun ausgang(): List<Aenderung> =

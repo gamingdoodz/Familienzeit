@@ -10,6 +10,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ripple
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.graphicsLayer
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.slideInVertically
@@ -43,6 +45,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -125,6 +128,7 @@ fun KalenderBildschirm(
     onMeldung: (Meldung) -> Unit = {},
     onSuche: () -> Unit = {},
     onKinder: () -> Unit = {},
+    onEinkauf: () -> Unit = {},
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
 ) {
@@ -338,7 +342,7 @@ fun KalenderBildschirm(
             // Breite Leiste unten: links „Heute“ (nur wenn man weggeblättert hat), rechts Sprache und Neuer Termin.
             // Platz dazwischen lässt Tippen auf die Termine darunter durch.
             Row(
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.Bottom,
                 modifier = Modifier.fillMaxWidth().padding(start = 32.dp, bottom = 4.dp),
             ) {
                 AnimatedVisibility(
@@ -349,7 +353,7 @@ fun KalenderBildschirm(
                     val haptik = rememberHaptik()
                     ExtendedFloatingActionButton(
                         onClick = { haptik.tippen(); zurueckZuHeute() },
-                        modifier = Modifier.height(48.dp).clearAndSetSemantics {
+                        modifier = Modifier.padding(bottom = 6.dp).height(48.dp).clearAndSetSemantics {
                             contentDescription = "Heute"
                             role = Role.Button
                             onClick { zurueckZuHeute(); true }
@@ -363,14 +367,18 @@ fun KalenderBildschirm(
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                // Kinder dürfen nur ansehen
-                if (darfSchreiben) {
-                    // Runder Plus-Knopf rechts am Rand: klein genug, dass er nichts Wichtiges verdeckt.
-                    // Lange drücken: Termin per Sprache.
-                    PlusKnopf(
-                        onClick = { onNeuerTermin(neuerTerminTag()) },
-                        onLange = { sprechen = true },
-                    )
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Einkaufsliste: kleiner runder Knopf über dem Plus, Zahl = was noch fehlt (Kinder sehen sie auch)
+                    EinkaufKnopf(kalender.einkauf.count { !it.erledigt }, onEinkauf)
+                    // Kinder dürfen nur ansehen
+                    if (darfSchreiben) {
+                        // Runder Plus-Knopf rechts am Rand: klein genug, dass er nichts Wichtiges verdeckt.
+                        // Lange drücken: Termin per Sprache.
+                        PlusKnopf(
+                            onClick = { onNeuerTermin(neuerTerminTag()) },
+                            onLange = { sprechen = true },
+                        )
+                    }
                 }
             }
         },
@@ -488,6 +496,34 @@ fun KalenderBildschirm(
                 onBearbeiten(Auftrag(null, heute, satz = satz))
             },
         )
+    }
+}
+
+/** Kleiner runder Knopf zur Einkaufsliste, mit Zahl der offenen Sachen. */
+@Composable
+private fun EinkaufKnopf(offen: Int, onClick: () -> Unit) {
+    val haptik = rememberHaptik()
+    val schema = MaterialTheme.colorScheme
+    Box {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(50.dp)
+                .weicherSchatten(CircleShape, 6.dp)
+                .clip(CircleShape)
+                .background(kartenFarbe())
+                .clickable(role = Role.Button, onClickLabel = "Einkaufsliste öffnen") { haptik.tippen(); onClick() }
+                .semantics { contentDescription = if (offen > 0) "Einkaufsliste, $offen offen" else "Einkaufsliste" },
+        ) {
+            Icon(Symbole.Einkauf, contentDescription = null, tint = schema.primary, modifier = Modifier.size(24.dp))
+        }
+        if (offen > 0) {
+            Badge(
+                containerColor = schema.tertiary,
+                contentColor = schema.onTertiary,
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp),
+            ) { Text(if (offen > 99) "99+" else "$offen", style = MaterialTheme.typography.labelSmall) }
+        }
     }
 }
 
