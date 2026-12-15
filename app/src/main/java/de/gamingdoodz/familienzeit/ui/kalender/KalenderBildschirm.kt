@@ -43,6 +43,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -125,6 +127,7 @@ fun KalenderBildschirm(
     onMeldung: (Meldung) -> Unit = {},
     onSuche: () -> Unit = {},
     onKinder: () -> Unit = {},
+    onEinkauf: () -> Unit = {},
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
 ) {
@@ -301,6 +304,16 @@ fun KalenderBildschirm(
                     }
                     IconButton(onClick = onKinder) {
                         Icon(Symbole.Kinder, contentDescription = "Kinderansicht", tint = farbe)
+                    }
+                    val offen = kalender.einkauf.count { !it.erledigt }
+                    IconButton(onClick = onEinkauf) {
+                        BadgedBox(badge = { if (offen > 0) Badge { Text(if (offen > 99) "99+" else "$offen") } }) {
+                            Icon(
+                                Symbole.Einkauf,
+                                contentDescription = if (offen > 0) "Einkaufsliste, $offen offen" else "Einkaufsliste",
+                                tint = farbe,
+                            )
+                        }
                     }
                     IconButton(onClick = onFamilie) {
                         Icon(Symbole.Familie, contentDescription = "Familie", tint = farbe)
