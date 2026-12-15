@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.compose.runtime.snapshotFlow
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
+import de.gamingdoodz.familienzeit.Absturzprotokoll
 import de.gamingdoodz.familienzeit.FamilienZeit
 import de.gamingdoodz.familienzeit.daten.Kalender
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +18,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -35,7 +37,7 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
             snapshotFlow { Triple(kalender.daten, app.konto.darfSchreiben, app.einstellungen.darstellung) }
                 .distinctUntilChanged()
                 .debounce(800)
-                .collect { if (kalender.geladen) aktualisieren(app) }
+                .collect { if (kalender.geladen) Absturzprotokoll.sicher("Widgets") { aktualisieren(app) } }
         }
         vorschauenSetzen()
     }
@@ -87,9 +89,9 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
 class WidgetWecker : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val ergebnis = goAsync()
-        MainScope().launch {
+        MainScope().launch(Absturzprotokoll.auffangen) {
             try {
-                Widgets.aktualisieren(context)
+                withTimeoutOrNull(8_000) { Absturzprotokoll.sicher("Widget-Wecker") { Widgets.aktualisieren(context) } }
             } finally {
                 ergebnis.finish()
             }

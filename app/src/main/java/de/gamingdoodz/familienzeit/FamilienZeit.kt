@@ -16,10 +16,17 @@ import kotlinx.coroutines.SupervisorJob
 
 /** Hält Konto, Kalender, Einstellungen und Benachrichtigungen für die ganze App (eins pro Handy). */
 class FamilienZeit : Application() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + Absturzprotokoll.auffangen)
 
     override fun onCreate() {
         super.onCreate()
+        Absturzprotokoll.installieren(this)
+        // Teile mit Compose-Zuständen gleich hier anlegen, außerhalb jedes Snapshots. Entstehen sie erst in einem
+        // snapshotFlow, sind ihre Zustände danach ungültig ("Reading a state that was created after the snapshot
+        // was taken", Absturz auf Kevs Samsung durch die Spiegelung). Die Konstruktoren lesen nur Einstellungen.
+        konto
+        einstellungen
+        spiegel
         // Auch ohne Bildschirm (Wecker, Hintergrund) Zustandsänderungen weitergeben
         Zustandsmelder.starten(scope)
     }
