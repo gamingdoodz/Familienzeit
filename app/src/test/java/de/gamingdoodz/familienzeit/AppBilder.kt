@@ -34,7 +34,7 @@ import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
 import de.gamingdoodz.familienzeit.ui.infos.InfosInhalt
 import de.gamingdoodz.familienzeit.ui.wand.WandInhalt
 import de.gamingdoodz.familienzeit.ui.listen.Liste
-import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
+import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.daten.AufgabenTakt
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
@@ -127,7 +127,7 @@ class AppBilder {
     /** Alles Antippbare hat einen Namen für den Bildschirmleser und ist mindestens 48 dp groß. */
     @Test fun bedienbar() {
         starten(dunkel = false)
-        listOf("Woche", "Tag", "Planer", "Monat", "Liste").forEach { ansicht ->
+        listOf("Woche", "Tag", "Planer", "Monat", "Alle").forEach { ansicht ->
             reiter(ansicht).tippen(); warten()
             pruefeBedienbar(ansicht)
         }
@@ -244,7 +244,7 @@ class AppBilder {
         val heute = LocalDate.now()
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                ListenRahmen(liste = Liste.AUFGABEN, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else 3 }) {
+                Hauptrahmen(bereich = Liste.AUFGABEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else 3 }) {
                     AufgabenInhalt(
                         liste = Aufgaben.liste(aufgaben, haken, heute),
                         personen = personen,
@@ -280,7 +280,7 @@ class AppBilder {
     private fun essen(dunkel: Boolean) {
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                ListenRahmen(liste = Liste.ESSEN, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                Hauptrahmen(bereich = Liste.ESSEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
                     EssenInhalt(
                         gerichte = beispielEssen(),
                         montag = Aufgaben.wochenbeginn(LocalDate.now()),
@@ -313,7 +313,7 @@ class AppBilder {
     private fun infos(dunkel: Boolean) {
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                ListenRahmen(liste = Liste.INFOS, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                Hauptrahmen(bereich = Liste.INFOS, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
                     InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = {}, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
                 }
             }
@@ -516,7 +516,7 @@ class AppBilder {
         reiter("Monat").tippen(); warten()
         foto("3_monat_$modus")
 
-        reiter("Liste").tippen(); warten()
+        reiter("Alle").tippen(); warten()
         foto("4_liste_$modus")
 
         // Termin-Details liegen in einem eigenen Fenster, deshalb zuletzt.

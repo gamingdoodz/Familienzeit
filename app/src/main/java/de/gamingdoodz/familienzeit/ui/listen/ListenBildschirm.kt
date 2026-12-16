@@ -5,11 +5,15 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Badge
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -24,13 +28,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
-/** Die Listen der Familie, unten als Reiter. Der runde Knopf über dem Plus führt hierher. */
+/** Die Listen der Familie, unten in der Hauptleiste neben dem Kalender. */
 enum class Liste(val titel: String, val bild: String, val funktion: Funktion) {
     EINKAUF("Einkauf", "🛒", Funktion.EINKAUF),
     AUFGABEN("Aufgaben", "✅", Funktion.AUFGABEN),
@@ -45,38 +50,56 @@ enum class Liste(val titel: String, val bild: String, val funktion: Funktion) {
 }
 
 /**
- * Rahmen für die Listen: oben der jeweilige Bildschirm, unten die Reiter.
- * [inhalt] zeichnet die gewählte Liste, [zahl] die offene Anzahl je Liste (für die kleine Zahl am Reiter).
- * [listen] sind die eingeschalteten; bei nur einer gibt es keine Reiter.
+ * Hauptrahmen der App: oben der gewählte Bereich, unten die Leiste mit Kalender und den Listen
+ * (wie bei den bekannten Familien-Apps: alles Wichtige mit einem Tipp, nichts versteckt).
+ * [bereich] null = Kalender. [zahl] ist die offene Anzahl je Liste (kleine Zahl am Reiter).
+ * [listen] sind die eingeschalteten; ist keine an, gibt es keine Leiste.
  */
 @Composable
-fun ListenRahmen(
-    liste: Liste,
-    onListe: (Liste) -> Unit,
+fun Hauptrahmen(
+    bereich: Liste?,
+    onBereich: (Liste?) -> Unit,
     zahl: (Liste) -> Int,
     listen: List<Liste> = Liste.entries,
-    inhalt: @Composable (Liste) -> Unit,
+    inhalt: @Composable (Liste?) -> Unit,
 ) {
     val haptik = rememberHaptik()
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        // Die Leiste unten hält schon Abstand zur Gestenleiste des Handys; darüber nicht noch einmal
+        val unten = if (listen.isNotEmpty()) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+        Box(Modifier.weight(1f).fillMaxWidth().then(unten)) {
             AnimatedContent(
-                targetState = liste,
+                targetState = bereich,
                 transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
-                label = "Liste",
+                label = "Bereich",
                 modifier = Modifier.fillMaxSize(),
-            ) { l -> inhalt(l) }
+            ) { b -> inhalt(b) }
         }
-        if (listen.size > 1) NavigationBar(
+        if (listen.isNotEmpty()) NavigationBar(
             containerColor = kartenFarbe(),
             tonalElevation = 0.dp,
             modifier = Modifier.weicherSchatten(RectangleShape, 12.dp),
         ) {
+            val farben = NavigationBarItemDefaults.colors(
+                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                selectedIconColor = MaterialTheme.colorScheme.primary,
+            )
+            val schrift: @Composable (String) -> Unit = { t ->
+                BegrenzteSchrift(1.25f) { Text(t, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) }
+            }
+            NavigationBarItem(
+                selected = bereich == null,
+                onClick = { if (bereich != null) haptik.tippen(); onBereich(null) },
+                icon = { Icon(Symbole.Heute, contentDescription = null) },
+                label = { schrift("Kalender") },
+                colors = farben,
+            )
             listen.forEach { l ->
                 val n = zahl(l)
                 NavigationBarItem(
-                    selected = liste == l,
-                    onClick = { if (liste != l) haptik.tippen(); onListe(l) },
+                    selected = bereich == l,
+                    onClick = { if (bereich != l) haptik.tippen(); onBereich(l) },
                     icon = {
                         Box {
                             Text(l.bild, fontSize = 22.sp)
@@ -89,11 +112,8 @@ fun ListenRahmen(
                             }
                         }
                     },
-                    label = { BegrenzteSchrift(1.3f) { Text(l.titel, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) } },
-                    colors = NavigationBarItemDefaults.colors(
-                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                    ),
+                    label = { schrift(l.titel) },
+                    colors = farben,
                     modifier = Modifier.semantics { contentDescription = if (n > 0) "${l.titel}, $n offen" else l.titel },
                 )
             }
