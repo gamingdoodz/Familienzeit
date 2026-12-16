@@ -400,6 +400,17 @@ fun KalenderBildschirm(
             ) {
                 VorfreudeLeiste(vorfreude, daten, onTermin = zeigeTermin)
             }
+            // Blättern per Knopf (Wischen findet nicht jeder): fest über der Seite, nichts verdeckt die Knöpfe
+            seiten?.let { s ->
+                val (zurueck, weiter) = when (ansicht) {
+                    Ansicht.TAG -> "Vortag" to "Nächster Tag"
+                    Ansicht.MONAT -> "Voriger Monat" to "Nächster Monat"
+                    else -> "Vorige Woche" to "Nächste Woche"
+                }
+                Blaettern(zurueck, weiter, { r ->
+                    scope.launch { s.animateScrollToPage((s.currentPage + r).coerceIn(0, s.pageCount - 1)) }
+                })
+            }
             // Nach unten ziehen: sofort abgleichen
             PullToRefreshBox(
                 isRefreshing = zieht,
@@ -426,7 +437,6 @@ fun KalenderBildschirm(
                             jetzt = jetzt,
                             daten = daten,
                             onTermin = zeigeTermin,
-                            onBlaettern = { r -> scope.launch { tagSeiten.animateScrollToPage(tagSeiten.currentPage + r) } },
                         )
                     }
                     Ansicht.WOCHE -> HorizontalPager(state = wochenSeiten, beyondViewportPageCount = 1) { seite ->
@@ -437,7 +447,6 @@ fun KalenderBildschirm(
                             daten = daten,
                             onTag = oeffneTag,
                             onTermin = zeigeTermin,
-                            onBlaettern = { r -> scope.launch { wochenSeiten.animateScrollToPage(wochenSeiten.currentPage + r) } },
                         )
                     }
                     Ansicht.PLANER -> PlanerSeite(
