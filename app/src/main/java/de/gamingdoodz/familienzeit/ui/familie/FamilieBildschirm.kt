@@ -195,6 +195,10 @@ fun FamilieBildschirm(
                         items(familien.liste(), key = { "f" + it.platz }) { e ->
                             FamilienZeile(e, onClick = { Wechsel.starten(familien, e.platz) }, modifier = Modifier.animateItem())
                         }
+                        item(key = "zusammen") {
+                            val einstellungen = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).einstellungen
+                            ZusammenSchalter(einstellungen.familienZusammen, einstellungen::setzeFamilienZusammen)
+                        }
                     }
                     if (familien.weitereMoeglich) {
                         item(key = "weitere") {
