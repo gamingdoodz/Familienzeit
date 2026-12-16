@@ -72,6 +72,7 @@ class Benachrichtigungen(
                     einstellungen.morgen, einstellungen.morgenZeit,
                     spiegel?.an == true,
                     einstellungen.abend,
+                    einstellungen.abendZeit,
                 )
             }.collect { s ->
                 if (!s.geladen) return@collect
@@ -88,6 +89,7 @@ class Benachrichtigungen(
         /** Spiegelung in den Google Kalender: braucht das Nachsehen im Hintergrund auch. */
         val spiegel: Boolean = false,
         val abend: Boolean = false,
+        val abendZeit: Int = 18 * 60,
     )
 
     /** Darf die App überhaupt Benachrichtigungen zeigen? */
@@ -298,7 +300,8 @@ class Benachrichtigungen(
 
     // ---------------- Abends: was morgen wichtig ist ----------------
 
-    private fun abendZeit(tag: LocalDate): Instant = tag.atTime(ABEND_UHRZEIT).atZone(zone).toInstant()
+    private fun abendZeit(tag: LocalDate): Instant =
+        tag.atTime(einstellungen.abendZeit / 60, einstellungen.abendZeit % 60).atZone(zone).toInstant()
 
     private fun naechsterAbend(jetzt: Instant): Instant? {
         if (!einstellungen.abend || konto.familieId == null) return null
@@ -312,7 +315,7 @@ class Benachrichtigungen(
         val heute = jetzt.atZone(zone).toLocalDate()
         if (speicher.getString(ABEND_GEZEIGT, null) == heute.toString()) return
         val zeit = abendZeit(heute)
-        // Nur rund um 18 Uhr, nicht mitten in der Nacht nachholen
+        // Nur rund um die eingestellte Uhrzeit, nicht Stunden später nachholen
         if (jetzt.plusSeconds(30).isBefore(zeit) || jetzt.isAfter(zeit.plus(Duration.ofHours(3)))) return
         speicher.edit().putString(ABEND_GEZEIGT, heute.toString()).apply()
         abendZeigen(d, heute)
@@ -446,7 +449,6 @@ class Benachrichtigungen(
         private const val ID_AENDERUNGEN = 2
         private const val ID_MORGEN = 3
         private const val ID_ABEND = 4
-        private val ABEND_UHRZEIT: java.time.LocalTime = java.time.LocalTime.of(18, 0)
         private const val ABEND_GEZEIGT = "abend_gezeigt"
 
         private const val ERINNERT_BIS = "erinnert_bis"
