@@ -59,17 +59,27 @@ private val datumKurz = DateTimeFormatter.ofPattern("EE d. MMM", Zeitraum.DEUTSC
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit, onBearbeiten: ((Auftrag) -> Unit)? = null) {
-    val context = LocalContext.current
-    var serieFragen by remember { mutableStateOf(false) }
-    val serienStart = daten.termin(termin.id)?.beginn ?: termin.beginn
-    val personen = daten.personenVon(termin)
-    val farben = farbenVon(personen)
     ModalBottomSheet(
         onDismissRequest = onSchliessen,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        TerminDetailsInhalt(termin, daten, onBearbeiten, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp))
+    }
+}
+
+/** Inhalt der Termin-Details: im Blatt von unten (Handy) oder in der Spalte neben dem Kalender (Tablet). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TerminDetailsInhalt(termin: Termin, daten: Kalenderdaten, onBearbeiten: ((Auftrag) -> Unit)?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    // Neuer Termin in der Spalte: Frage nach der Serie zurücksetzen
+    var serieFragen by remember(termin.id, termin.beginn) { mutableStateOf(false) }
+    val serienStart = daten.termin(termin.id)?.beginn ?: termin.beginn
+    val personen = daten.personenVon(termin)
+    val farben = farbenVon(personen)
+    run {
         Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+            modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(Modifier.height(IntrinsicSize.Min)) {

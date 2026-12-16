@@ -23,6 +23,8 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import de.gamingdoodz.familienzeit.ui.theme.fenster
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -222,7 +224,19 @@ fun KalenderBildschirm(
         }
     }
 
+    // Tablet quer und große Bildschirme: rechts eine zweite Spalte (Termin-Details oder Demnächst)
+    val zweiSpalten = fenster().zweiSpalten
+    val bearbeiten: ((Auftrag) -> Unit)? = if (darfSchreiben && !daten.beispiel) {
+        { a ->
+            offenerTermin = null
+            onBearbeiten(a)
+        }
+    } else {
+        null
+    }
+    Row(Modifier.fillMaxSize()) {
     Scaffold(
+        modifier = Modifier.weight(1f),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             // Bildschirmleser: Titel ist Überschrift, wird beim Blättern angesagt,
@@ -450,20 +464,23 @@ fun KalenderBildschirm(
         }
     }
 
-    offenerTermin?.let { termin ->
-        TerminDetails(
-            termin,
-            daten,
+    if (zweiSpalten) {
+        Seitenspalte(
+            termin = offenerTermin,
+            daten = daten,
+            heute = heute,
+            jetzt = jetzt,
+            zeigtAlle = ansicht == Ansicht.LISTE,
+            onTermin = zeigeTermin,
             onSchliessen = { offenerTermin = null },
-            onBearbeiten = if (darfSchreiben && !daten.beispiel) {
-                { a ->
-                    offenerTermin = null
-                    onBearbeiten(a)
-                }
-            } else {
-                null
-            },
+            onBearbeiten = bearbeiten,
         )
+    }
+    }
+
+    // Handy und kleines Tablet: Details als Blatt von unten
+    if (!zweiSpalten) offenerTermin?.let { termin ->
+        TerminDetails(termin, daten, onSchliessen = { offenerTermin = null }, onBearbeiten = bearbeiten)
     }
 
     if (sprechen) {
