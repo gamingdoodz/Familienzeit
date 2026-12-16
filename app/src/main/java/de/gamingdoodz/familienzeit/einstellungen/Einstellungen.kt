@@ -47,6 +47,12 @@ class Einstellungen(context: Context) {
     var morgenZeit by mutableStateOf(speicher.getInt(MORGEN_ZEIT, 7 * 60))
         private set
 
+    /** Abends um 18 Uhr kurz, was morgen wichtig ist (Geburtstage, Aufgaben, Essen). */
+    var abend by mutableStateOf(speicher.getBoolean(ABEND, true))
+        private set
+
+    fun setzeAbend(wert: Boolean) { abend = wert; speicher.edit().putBoolean(ABEND, wert).apply() }
+
     // ---------------- Feiertage und Ferien ----------------
 
     /** Bundesland, solange es keine Familie gibt (mit Familie gilt das der Familie). */
@@ -122,6 +128,7 @@ class Einstellungen(context: Context) {
         const val AENDERUNGEN = "aenderungen"
         const val MORGEN = "morgen"
         const val MORGEN_ZEIT = "morgen_zeit"
+        const val ABEND = "abend"
         const val BUNDESLAND = "bundesland"
         const val FEIERTAGE = "feiertage"
         const val FERIEN = "ferien"
