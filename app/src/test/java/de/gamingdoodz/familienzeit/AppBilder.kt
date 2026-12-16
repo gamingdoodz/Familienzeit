@@ -8,7 +8,6 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasSetTextAction
@@ -19,6 +18,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -576,9 +576,9 @@ class AppBilder {
         warten()
     }
 
-    /** In „Alle“ steht der Termin weiter unten: die Liste bis dahin scrollen (nicht die Countdown-Leiste). */
+    /** In „Alle“ steht der Termin weiter unten: die Liste bis dahin scrollen (die letzte scrollbare Fläche; davor steht die Countdown-Leiste). */
     private fun zuOmaScrollen() {
-        compose.onAllNodes(hasScrollToIndexAction() and hasAnyDescendant(hasText("Heute", substring = true))).onFirst()
+        compose.onAllNodes(hasScrollToIndexAction()).onLast()
             .performScrollToNode(hasContentDescription("Oma kommt", substring = true))
         warten()
     }
