@@ -83,4 +83,40 @@ class WidgetInhaltTest {
         // Nach dem Anruf (ohne Ende = 16 Uhr): erst kurz nach Mitternacht
         assertEquals(montag.plusDays(1).atTime(0, 1), WidgetInhalt.naechsteAenderung(daten, montag.atTime(16, 0)))
     }
+
+    @Test fun nurEinePerson() {
+        val i = WidgetInhalt.erstellen(daten, montag.atTime(7, 0), darfSchreiben = true, person = "lena")
+        // Lenas Termine, Termine für alle (ohne Personen) und Geburtstage; Papas Frühstück fehlt
+        assertEquals(listOf("Urlaub", "Kita", "Anruf Oma"), i.nochHeute.map { it.titel })
+        assertEquals("Lena", i.fuer)
+        assertEquals(3, i.fuerFarbe)
+    }
+
+    @Test fun mehrTage() {
+        val i = WidgetInhalt.erstellen(daten, montag.atTime(7, 0), darfSchreiben = true, anzahl = 28)
+        assertEquals(28, i.tage.size)
+        assertEquals("14. – 20. Dezember", i.zeitraum)
+        assertEquals(4, i.tage.count { t -> t.termine.any { it.titel == "Turnen" } })
+    }
+
+    @Test fun monatsraster() {
+        val m = de.gamingdoodz.familienzeit.widget.WidgetMonat.erstellen(daten, java.time.YearMonth.of(2026, 12), montag)
+        // Dezember 2026: Di 1. bis Do 31. -> 5 Wochen ab Mo 30. Nov.
+        assertEquals(5, m.wochen.size)
+        assertTrue(m.wochen.all { it.size == 7 })
+        assertEquals(LocalDate.of(2026, 11, 30), m.wochen.first().first().tag)
+        assertFalse(m.wochen.first().first().imMonat)
+        val heute = m.wochen.flatten().single { it.heute }
+        assertEquals(montag, heute.tag)
+        assertEquals("Dezember", m.titel)
+    }
+
+    @Test fun werHatWas() {
+        val l = de.gamingdoodz.familienzeit.widget.WidgetFamilie.erstellen(daten, montag.atTime(10, 0), darfSchreiben = true)
+        assertEquals(listOf("Lena", "Papa"), l.map { it.name })
+        // Lena: Kita läuft gerade (nur ausdrücklich eingetragene Termine zählen)
+        assertEquals("Kita", l[0].termin?.titel)
+        assertEquals("Heute", l[0].wann)
+        assertEquals("Kita", l[1].termin?.titel)
+    }
 }
