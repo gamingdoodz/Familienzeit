@@ -111,7 +111,8 @@ fun ErlaubnisEinmalAnfragen(aktiv: Boolean) {
 @Composable
 fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composable (String) -> Unit) {
     val erlaubnis = rememberErlaubnis()
-    var uhrzeitWaehlen by rememberSaveable { mutableStateOf(false) }
+    // Welche Uhrzeit gerade gewählt wird: MORGEN, ABEND oder keine
+    var uhrzeitWaehlen by rememberSaveable { mutableStateOf<String?>(null) }
 
     ueberschrift("Benachrichtigungen")
     AnimatedVisibility(
@@ -177,10 +178,17 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
     )
     Schalter(
         titel = "Abends: was morgen ansteht",
-        text = "Um 18 Uhr kurz Bescheid: Geburtstage (auch eine Woche vorher), offene Aufgaben, Essen für morgen",
+        text = "Um ${uhrzeit(einstellungen.abendZeit)} Uhr kurz Bescheid: Geburtstage (auch eine Woche vorher), offene Aufgaben, Essen für morgen",
         an = einstellungen.abend,
         onAendern = einstellungen::setzeAbend,
     )
+    AnimatedVisibility(
+        visible = einstellungen.abend,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        UhrzeitZeile(Symbole.Mond, einstellungen.abendZeit) { uhrzeitWaehlen = ABEND }
+    }
     Schalter(
         titel = "Morgenübersicht",
         text = if (einstellungen.morgen) "Jeden Morgen um ${uhrzeit(einstellungen.morgenZeit)} Uhr, was heute ansteht" else "Jeden Morgen kurz, was heute ansteht",
@@ -192,43 +200,55 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
         enter = fadeIn() + expandVertically(),
         exit = fadeOut() + shrinkVertically(),
     ) {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text("Uhrzeit") },
-            leadingContent = { Kachel(Symbole.Sonne) },
-            trailingContent = {
-                Text(
-                    "${uhrzeit(einstellungen.morgenZeit)} Uhr",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            },
-            modifier = Modifier
-                .clickable(onClickLabel = "Uhrzeit ändern") { uhrzeitWaehlen = true }
-                .padding(start = 16.dp),
-        )
+        UhrzeitZeile(Symbole.Sonne, einstellungen.morgenZeit) { uhrzeitWaehlen = MORGEN }
     }
 
-    if (uhrzeitWaehlen) {
+    uhrzeitWaehlen?.let { welche ->
+        val abends = welche == ABEND
+        val minuten = if (abends) einstellungen.abendZeit else einstellungen.morgenZeit
         val zustand = rememberTimePickerState(
-            initialHour = einstellungen.morgenZeit / 60,
-            initialMinute = einstellungen.morgenZeit % 60,
+            initialHour = minuten / 60,
+            initialMinute = minuten % 60,
             is24Hour = true,
         )
         AlertDialog(
-            onDismissRequest = { uhrzeitWaehlen = false },
-            title = { Text("Morgenübersicht um") },
+            onDismissRequest = { uhrzeitWaehlen = null },
+            title = { Text(if (abends) "Abend-Hinweis um" else "Morgenübersicht um") },
             text = { TimePicker(state = zustand) },
             confirmButton = {
                 TextButton(onClick = {
-                    einstellungen.setzeMorgenZeit(zustand.hour * 60 + zustand.minute)
-                    uhrzeitWaehlen = false
+                    val neu = zustand.hour * 60 + zustand.minute
+                    if (abends) einstellungen.setzeAbendZeit(neu) else einstellungen.setzeMorgenZeit(neu)
+                    uhrzeitWaehlen = null
                 }) { Text("Fertig") }
             },
-            dismissButton = { TextButton(onClick = { uhrzeitWaehlen = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { uhrzeitWaehlen = null }) { Text("Abbrechen") } },
         )
     }
 }
+
+/** Eingerückte Zeile „Uhrzeit“ unter einem Schalter, Tippen öffnet die Uhr. */
+@Composable
+private fun UhrzeitZeile(symbol: androidx.compose.ui.graphics.vector.ImageVector, minuten: Int, onClick: () -> Unit) {
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text("Uhrzeit") },
+        leadingContent = { Kachel(symbol) },
+        trailingContent = {
+            Text(
+                "${uhrzeit(minuten)} Uhr",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        },
+        modifier = Modifier
+            .clickable(onClickLabel = "Uhrzeit ändern", onClick = onClick)
+            .padding(start = 16.dp),
+    )
+}
+
+private const val MORGEN = "morgen"
+private const val ABEND = "abend"
 
 private fun uhrzeit(minuten: Int): String = "%d:%02d".format(minuten / 60, minuten % 60)
 

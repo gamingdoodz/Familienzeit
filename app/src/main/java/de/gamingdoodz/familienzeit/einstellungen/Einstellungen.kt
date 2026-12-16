@@ -73,9 +73,18 @@ class Einstellungen(context: Context) {
     var morgenZeit by mutableStateOf(speicher.getInt(MORGEN_ZEIT, 7 * 60))
         private set
 
-    /** Abends um 18 Uhr kurz, was morgen wichtig ist (Geburtstage, Aufgaben, Essen). */
+    /** Abends kurz, was morgen wichtig ist (Geburtstage, Aufgaben, Essen). */
     var abend by mutableStateOf(speicher.getBoolean(ABEND, true))
         private set
+
+    /** Uhrzeit des Abend-Hinweises in Minuten nach Mitternacht (Standard 18 Uhr). */
+    var abendZeit by mutableStateOf(speicher.getInt(ABEND_ZEIT, 18 * 60))
+        private set
+
+    fun setzeAbendZeit(minuten: Int) {
+        abendZeit = minuten.coerceIn(0, 24 * 60 - 1)
+        speicher.edit().putInt(ABEND_ZEIT, abendZeit).apply()
+    }
 
     fun setzeAbend(wert: Boolean) { abend = wert; speicher.edit().putBoolean(ABEND, wert).apply() }
 
@@ -161,6 +170,7 @@ class Einstellungen(context: Context) {
         const val MORGEN = "morgen"
         const val MORGEN_ZEIT = "morgen_zeit"
         const val ABEND = "abend"
+        const val ABEND_ZEIT = "abend_zeit"
         const val FUNKTIONEN_AUS = "funktionen_aus"
         const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
