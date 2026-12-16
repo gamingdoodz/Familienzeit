@@ -4,4 +4,10 @@
     <string name="widget_heute_beschreibung">Was heute noch ansteht, danach morgen</string>
     <string name="widget_woche_name">Woche</string>
     <string name="widget_woche_beschreibung">Die nächsten 7 Tage mit allen Terminen der Familie</string>
+    <string name="widget_monat_name">Monat</string>
+    <string name="widget_monat_beschreibung">Der ganze Monat auf einen Blick, zum Blättern</string>
+    <string name="widget_termine_name">Nächste Termine</string>
+    <string name="widget_termine_beschreibung">Alles, was in den nächsten 4 Wochen ansteht</string>
+    <string name="widget_familie_name">Wer hat was</string>
+    <string name="widget_familie_beschreibung">Für jede Person der nächste Termin</string>
 </resources>

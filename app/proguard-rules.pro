@@ -6,3 +6,6 @@
 -keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }
 # Hintergrund-Arbeiten werden über ihren Klassennamen gestartet
 -keep class * extends androidx.work.ListenableWorker { <init>(android.content.Context, androidx.work.WorkerParameters); }
+
+# Widgets: Glance startet Tipp-Aktionen (Blättern, Abhaken) über den Klassennamen
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }

@@ -1,20 +1,14 @@
 package de.gamingdoodz.familienzeit.widget
 
-import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -31,28 +25,11 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import de.gamingdoodz.familienzeit.einstellungen.Darstellung
 
 /** Widget "Woche": Leiste mit den nächsten 7 Tagen, darunter alle Termine nach Tagen. */
-class WocheWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(GROESSEN)
-    override val previewSizeMode = SizeMode.Responsive(GROESSEN)
+class WocheWidget : KalenderWidget(Ansicht.WOCHE)
 
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val quelle = WidgetQuelle.laden(context)
-        provideContent { WocheInhalt(quelle.inhalt(), quelle.farben()) }
-    }
-
-    override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        provideContent { WocheInhalt(WidgetQuelle.beispiel(), WidgetFarben(Darstellung.SYSTEM)) }
-    }
-
-    companion object {
-        val GROESSEN = setOf(DpSize(250.dp, 110.dp), DpSize(250.dp, 200.dp), DpSize(320.dp, 300.dp))
-    }
-}
-
-class WocheEmpfaenger : GlanceAppWidgetReceiver() {
+class WocheEmpfaenger : KalenderEmpfaenger() {
     override val glanceAppWidget: GlanceAppWidget = WocheWidget()
 }
 
@@ -64,12 +41,13 @@ fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     WidgetRahmen(f) {
         Kopf(
             // Flach: nur eine Zeile, damit die Leiste Platz hat
-            oben = if (!mitListe) "" else if (i.beispiel) "Nächste 7 Tage · Beispiel" else "Nächste 7 Tage",
+            oben = if (!mitListe) "" else obenText(i.fuer, if (i.beispiel) "Nächste 7 Tage · Beispiel" else "Nächste 7 Tage"),
             titel = i.zeitraum,
             f = f,
             klick = Ziele.kalender(context),
             plus = if (i.darfSchreiben && mitListe) Ziele.neu(context, i.heute) else null,
             kompakt = !mitListe,
+            obenFarbe = obenFarbe(i, f),
         )
         Spacer(GlanceModifier.height(if (mitListe) 10.dp else 6.dp))
         Wochenleiste(i, f, kreis = if (mitListe) 32.dp else 28.dp)
