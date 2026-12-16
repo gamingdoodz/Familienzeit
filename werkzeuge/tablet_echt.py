@@ -54,11 +54,18 @@ def da(muster, sek=10):
     return False
 
 
-def tippe(muster, sek=10):
+def sichtbar(k, rechts):
+    """Ganz auf dem Bildschirm (vorbereitete Nachbarwochen liegen daneben). Pixel Tablet: quer 2560, hochkant 1600 px breit.
+    rechts=True: quer, rechte Hälfte (Spalte Demnächst). rechts=False: hochkant."""
+    a, _, c, _ = map(int, re.findall(r"\d+", k.get("bounds")))
+    return a > 1280 and c <= 2560 if rechts else a >= 0 and c <= 1600
+
+
+def tippe(muster, sek=10, rechts=None):
     ende = time.time() + sek
     while time.time() < ende:
         for _, k in knoten(muster):
-            if k is not None and k.tag == "node":
+            if k is not None and k.tag == "node" and (rechts is None or sichtbar(k, rechts)):
                 x, y = mitte(k)
                 adb("shell", "input", "tap", str(x), str(y))
                 time.sleep(1.5)
@@ -102,7 +109,7 @@ schritt("Kalender sichtbar", da(r"^Einstellungen$", 20))
 bild("01-quer-woche")
 schritt("Seitliche Leiste mit Einkauf", da(r"^Einkauf", 5))
 schritt("Spalte Demnächst", da(r"^Demnächst$", 5))
-schritt("Termin antippen", tippe(r" Uhr(,|$)", 5))
+schritt("Termin antippen", tippe(r" Uhr(,|$)", 5, rechts=True))
 schritt("Termin rechts in der Spalte", da(r"^Schließen$", 5) and da(r"^WhatsApp$", 5))
 bild("02-quer-termin")
 tippe(r"^Schließen$", 3)
@@ -118,7 +125,8 @@ schritt("Hochkant: Kalender sichtbar", da(r"^Einstellungen$", 15))
 tippe(r"^Woche$", 5)
 bild("05-hoch-woche")
 schritt("Hochkant: keine zweite Spalte", not da(r"^Demnächst$", 2))
-schritt("Hochkant: Termin antippen", tippe(r" Uhr(,|$)", 5))
+tippe(r"^Alle$", 5)
+schritt("Hochkant: Termin antippen", tippe(r" Uhr(,|$)", 5, rechts=False))
 schritt("Hochkant: Termin als Blatt", da(r"^WhatsApp$", 5))
 bild("06-hoch-termin")
 adb("shell", "input", "keyevent", "KEYCODE_BACK")

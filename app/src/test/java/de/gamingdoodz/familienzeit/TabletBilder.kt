@@ -47,7 +47,7 @@ class TabletBilder {
     @Test fun quer() {
         starten()
         foto("t_1_quer_woche")
-        terminAntippen()
+        terminAntippen(rechts = true)
         foto("t_2_quer_termin")
         listOf("Planer" to "t_3_quer_planer", "Monat" to "t_4_quer_monat", "Tag" to "t_5_quer_tag").forEach { (r, n) ->
             compose.onNode(hasText(r) and isSelectable()).tippen(); warten()
@@ -67,7 +67,7 @@ class TabletBilder {
     @Test fun hochkant() {
         starten()
         foto("t_8_hoch_woche")
-        terminAntippen()
+        terminAntippen(rechts = false)
         foto("t_9_hoch_termin")
     }
 
@@ -86,11 +86,22 @@ class TabletBilder {
         foto("t_12_foldable_planer")
     }
 
-    /** Ersten Termin mit Uhrzeit antippen (Details als Spalte rechts oder als Blatt). */
-    private fun terminAntippen() {
-        runCatching {
-            compose.onAllNodes(hasClickAction() and hasContentDescription(" Uhr", substring = true)).onFirst().tippen()
+    /**
+     * Termin mit Uhrzeit antippen. [rechts]: einen aus der Spalte „Demnächst“ (sonst einen aus der Liste „Alle“).
+     * Nur sichtbare zählen: die Wochen links und rechts der aktuellen sind schon vorbereitet, aber nicht zu sehen.
+     */
+    private fun terminAntippen(rechts: Boolean) {
+        if (!rechts) {
+            compose.onNode(hasText("Alle") and isSelectable()).tippen(); warten()
         }
+        val breite = compose.activity.window.decorView.width
+        val alle = compose.onAllNodes(hasClickAction() and hasContentDescription(" Uhr", substring = true))
+        val knoten = alle.fetchSemanticsNodes()
+        val nr = knoten.indexOfFirst { n ->
+            val b = n.boundsInWindow
+            b.left >= 0 && b.right <= breite && b.top >= 0 && (!rechts || b.left > breite / 2)
+        }
+        if (nr >= 0) alle[nr].tippen()
         warten(1500)
     }
 
