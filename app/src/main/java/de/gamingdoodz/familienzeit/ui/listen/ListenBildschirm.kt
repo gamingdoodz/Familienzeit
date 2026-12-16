@@ -130,7 +130,8 @@ fun Hauptrahmen(
             val plusNach = (1 + listen.size) / 2 - 1
             listen.forEachIndexed { i, l ->
                 if (i == plusNach) platz.aktion?.let { a ->
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { RunderPlus(a) }
+                    // Keine volle Höhe: die Leiste würde sonst den ganzen Bildschirm einnehmen
+                    Box(Modifier.weight(1f).align(Alignment.CenterVertically), contentAlignment = Alignment.Center) { RunderPlus(a) }
                 }
                 val n = zahl(l)
                 NavigationBarItem(
