@@ -97,6 +97,8 @@ internal fun Kopf(
     klick: Action,
     plus: Action?,
     kompakt: Boolean,
+    obenFarbe: ColorProvider? = null,
+    rechts: (@Composable () -> Unit)? = null,
 ) {
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = GlanceModifier.defaultWeight().clickable(klick)) {
@@ -104,7 +106,7 @@ internal fun Kopf(
                 Text(
                     text = oben.uppercase(),
                     maxLines = 1,
-                    style = TextStyle(color = f.primaer, fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                    style = TextStyle(color = obenFarbe ?: f.primaer, fontSize = 12.sp, fontWeight = FontWeight.Bold),
                 )
             }
             Text(
@@ -112,6 +114,10 @@ internal fun Kopf(
                 maxLines = 1,
                 style = TextStyle(color = f.text, fontSize = if (kompakt) 17.sp else 21.sp, fontWeight = FontWeight.Bold),
             )
+        }
+        if (rechts != null) {
+            Spacer(GlanceModifier.width(8.dp))
+            rechts()
         }
         if (plus != null) {
             Spacer(GlanceModifier.width(8.dp))

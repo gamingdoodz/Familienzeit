@@ -29,6 +29,8 @@ class WidgetFarben(private val darstellung: Darstellung) {
     val aufKarteJetzt = farbe(h.onPrimaryContainer, d.onPrimaryContainer)
     val text = farbe(h.onSurface, d.onSurface)
     val textLeise = farbe(h.onSurfaceVariant, d.onSurfaceVariant)
+    /** Tage außerhalb des Monats. */
+    val textBlass = farbe(h.onSurfaceVariant.copy(alpha = 0.4f), d.onSurfaceVariant.copy(alpha = 0.4f))
     val primaer = farbe(h.primary, d.primary)
     val aufPrimaer = farbe(h.onPrimary, d.onPrimary)
     val akzent = farbe(h.tertiary, d.tertiary)

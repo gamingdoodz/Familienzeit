@@ -28,6 +28,8 @@ data class WidgetTermin(
     val vorbei: Boolean,
     /** Ganzer Satz für TalkBack. */
     val beschreibung: String,
+    /** Ausdrücklich eingetragene Personen (ids), bei Geburtstagen das Geburtstagskind. */
+    val personenIds: List<String> = emptyList(),
 )
 
 /** Ein Tag im Widget. */
@@ -53,6 +55,10 @@ data class WidgetInhalt(
     val darfSchreiben: Boolean,
     /** Noch keine Familie: Beispielfamilie zum Umsehen. */
     val beispiel: Boolean,
+    /** Nur die Termine dieser Person (Name), null = ganze Familie. */
+    val fuer: String? = null,
+    /** Farbe dieser Person (Index in PersonFarben), -1 = ganze Familie. */
+    val fuerFarbe: Int = -1,
 ) {
     val heuteTag: WidgetTag get() = tage.first()
     val morgen: WidgetTag? get() = tage.getOrNull(1)
@@ -60,11 +66,11 @@ data class WidgetInhalt(
     /** Was heute noch kommt (Laufendes eingeschlossen). */
     val nochHeute: List<WidgetTermin> get() = heuteTag.termine.filter { !it.vorbei }
 
-    /** "14. – 20. Dezember" oder "28. Dez. – 3. Jan." */
+    /** "14. – 20. Dezember" oder "28. Dez. – 3. Jan." (die ersten 7 Tage) */
     val zeitraum: String
         get() {
             val von = tage.first().tag
-            val bis = tage.last().tag
+            val bis = tage[minOf(TAGE, tage.size) - 1].tag
             return when {
                 von.month == bis.month -> "${von.dayOfMonth}. – ${bis.dayOfMonth}. ${MONAT.format(bis)}"
                 else -> "${von.dayOfMonth}. ${MONAT_KURZ.format(von)} – ${bis.dayOfMonth}. ${MONAT_KURZ.format(bis)}"
@@ -84,11 +90,22 @@ data class WidgetInhalt(
         /** Termine ohne Ende zählen eine Stunde lang als "läuft". */
         private const val OHNE_ENDE_MINUTEN = 60L
 
-        fun erstellen(daten: Kalenderdaten, jetzt: LocalDateTime, darfSchreiben: Boolean): WidgetInhalt {
+        /**
+         * [person] gesetzt: nur Termine dieser Person und solche für alle (ohne Personen), Geburtstage immer.
+         * [anzahl] Tage ab heute (Woche 7, nächste Termine mehr).
+         */
+        fun erstellen(
+            daten: Kalenderdaten,
+            jetzt: LocalDateTime,
+            darfSchreiben: Boolean,
+            person: String? = null,
+            anzahl: Int = TAGE,
+        ): WidgetInhalt {
             val heute = jetzt.toLocalDate()
-            val tage = (0 until TAGE).map { n ->
+            val p = person?.let { daten.person(it) }
+            val tage = (0 until anzahl).map { n ->
                 val tag = heute.plusDays(n.toLong())
-                val termine = daten.am(tag).map { t -> widgetTermin(daten, t, tag, jetzt) }
+                val termine = daten.am(tag).filter { gehoertZu(it, p?.id) }.map { t -> widgetTermin(daten, t, tag, jetzt) }
                 val b = daten.besondereAm(tag)
                 WidgetTag(
                     tag = tag,
@@ -104,8 +121,12 @@ data class WidgetInhalt(
                     punkte = termine.flatMap { it.farben.ifEmpty { listOf(-1) } }.distinct().take(3),
                 )
             }
-            return WidgetInhalt(heute, tage, darfSchreiben, daten.beispiel)
+            return WidgetInhalt(heute, tage, darfSchreiben, daten.beispiel, fuer = p?.name, fuerFarbe = p?.farbe ?: -1)
         }
+
+        /** Gehört der Termin zur Person? Termine ohne Personen gelten für alle, Geburtstage sieht jeder. */
+        fun gehoertZu(t: Termin, person: String?): Boolean =
+            person == null || t.personen.isEmpty() || person in t.personen || t.geburtstagVon != null
 
         private fun widgetTermin(daten: Kalenderdaten, t: Termin, tag: LocalDate, jetzt: LocalDateTime): WidgetTermin {
             val personen = daten.personenVon(t)
@@ -124,6 +145,7 @@ data class WidgetInhalt(
                 laeuft = laeuft,
                 vorbei = vorbei,
                 beschreibung = terminBeschreibung(t, tag, personen, vorbei) + if (laeuft) ", läuft gerade" else "",
+                personenIds = (t.personen + listOfNotNull(t.geburtstagVon)).distinct(),
             )
         }
 
