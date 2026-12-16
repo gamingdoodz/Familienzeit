@@ -377,6 +377,14 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         }
     }
 
+    /** Listen aus einer Sicherung anlegen (ids schon vergeben, siehe [Listensicherung.fehlende]). */
+    suspend fun listenAnlegen(l: Listen) = schreiben {
+        l.aufgaben.forEach { db.lokalAnlegen(Abgleich.AUFGABEN, it.id, Aufgaben.felder(it)) }
+        l.haken.forEach { db.lokalAnlegen(Abgleich.HAKEN, it.id, Aufgaben.felder(it)) }
+        l.essen.forEach { db.lokalAnlegen(Abgleich.ESSEN, it.id, Essen.felder(it)) }
+        l.infos.forEach { db.lokalAnlegen(Abgleich.INFOS, it.id, Infos.felder(it)) }
+    }
+
     /** Mehrere Termine endgültig weg (z. B. Import rückgängig machen). */
     suspend fun mehrereLoeschen(ids: Collection<String>) = schreiben { ids.forEach { db.lokalLoeschen(Abgleich.TERMINE, it) } }
 

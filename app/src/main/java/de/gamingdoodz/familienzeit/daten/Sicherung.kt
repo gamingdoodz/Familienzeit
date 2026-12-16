@@ -21,7 +21,7 @@ import java.time.format.DateTimeFormatter
  * Sicherung auf dem Handy, zusätzlich zur Sicherung auf dem Server.
  *
  * - Einmal am Tag (beim Öffnen der App) legt das Handy still eine Sicherung aller Termine und Personen an.
- *   Die letzten [BEHALTEN] bleiben. Sie liegen im App-Speicher und sind damit auch in der Android-Sicherung
+ *   Dazu Aufgaben (mit Haken), Essensplan und Infos. Die letzten [BEHALTEN] bleiben. Sie liegen im App-Speicher und sind damit auch in der Android-Sicherung
  *   (Google Drive) enthalten.
  * - Vor dem Wiederherstellen und vor einem großen Import wird der aktuelle Stand gesichert.
  * - Wiederherstellen holt gelöschte Termine zurück und setzt geänderte auf den alten Stand.
@@ -42,11 +42,12 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
         val personen: List<Person>,
         val termine: List<Termin>,
         val vorlagen: List<Vorlage> = emptyList(),
+        val listen: Listen = Listen(),
     )
 
     /** Was Wiederherstellen tun würde. */
-    data class Vorschau(val zurueck: Int, val geaendert: Int, val personen: Int, val vorlagen: Int = 0) {
-        val nichts: Boolean get() = zurueck + geaendert + personen + vorlagen == 0
+    data class Vorschau(val zurueck: Int, val geaendert: Int, val personen: Int, val vorlagen: Int = 0, val listen: Int = 0) {
+        val nichts: Boolean get() = zurueck + geaendert + personen + vorlagen + listen == 0
     }
 
     /** Liste der Sicherungen (neueste zuerst), für die Anzeige. */
@@ -76,7 +77,7 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
      */
     suspend fun sichern(anlass: String = VON_HAND): Stand? {
         val d = kalender.daten
-        if (d.beispiel || (d.termine.isEmpty() && d.papierkorb.isEmpty() && d.personen.isEmpty())) return null
+        if (d.beispiel || (d.termine.isEmpty() && d.papierkorb.isEmpty() && d.personen.isEmpty() && jetzigeListen().leer)) return null
         val stand = withContext(Dispatchers.IO) {
             val jetzt = Instant.now()
             val datei = File(ordner, DATEI.format(jetzt.atZone(ZoneId.systemDefault())) + ".json")
@@ -105,7 +106,7 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
             .put("personen", JSONArray(d.personen.map { Umwandlung.felder(it).put("id", it.id) }))
             .put("termine", JSONArray((d.termine + d.papierkorb).map { Umwandlung.felder(it).put("id", it.id) }))
             .put("vorlagen", JSONArray(d.vorlagen.filter { !it.vorschlag }.map { Umwandlung.felder(it).put("id", it.id) }))
-        return j.toString()
+        return Listensicherung.schreiben(jetzigeListen(), j).toString()
     }
 
     fun lesen(datei: File): Inhalt? = runCatching { lesen(datei.readText()) }.getOrNull()
@@ -121,6 +122,7 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
             personen = objekte(j.optJSONArray("personen")).map(Umwandlung::person),
             termine = objekte(j.optJSONArray("termine")).mapNotNull { runCatching { Umwandlung.termin(it) }.getOrNull() },
             vorlagen = objekte(j.optJSONArray("vorlagen")).mapNotNull { runCatching { Umwandlung.vorlage(it) }.getOrNull() },
+            listen = Listensicherung.lesen(j),
         )
     }.getOrNull()
 
@@ -141,10 +143,10 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
                     else -> geaendert++
                 }
             }
-            Vorschau(zurueck, geaendert, i.personen.count { d.person(it.id) == null }, fehlendeVorlagen(i).size)
+            Vorschau(zurueck, geaendert, i.personen.count { d.person(it.id) == null }, fehlendeVorlagen(i).size, fehlendeListen(i).anzahl)
         } else {
             val (personen, termine) = fremdeUebernehmen(i)
-            Vorschau(termine.size, 0, personen.count { p -> d.personen.none { it.id == p.id } }, fehlendeVorlagen(i).size)
+            Vorschau(termine.size, 0, personen.count { p -> d.personen.none { it.id == p.id } }, fehlendeVorlagen(i).size, fehlendeListen(i).anzahl)
         }
     }
 
@@ -154,6 +156,9 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
         if (v.nichts) return v
         sichern(VOR_WIEDERHERSTELLEN)
         val d = kalender.daten
+        // Eine Zuordnung für Termine und Listen (neue Personen bekommen sonst jedes Mal andere ids)
+        val fremd = if (gleicheFamilie(i)) null else fremde(i)
+        val listen = fehlendeListen(i, fremd)
         if (gleicheFamilie(i)) {
             val personen = i.personen.filter { d.person(it.id) == null }.map { it.copy(nutzer = null) }
             val termine = i.termine.filter { b ->
@@ -163,9 +168,11 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
             }
             kalender.mehrereSpeichern(personen, termine)
         } else {
-            val (personen, termine) = fremdeUebernehmen(i)
+            val personen = fremd!!.personen
+            val termine = fremd.termine
             kalender.mehrereSpeichern(personen.filter { p -> d.personen.none { it.id == p.id } }, termine)
         }
+        if (!listen.leer) kalender.listenAnlegen(listen)
         // Fehlende Vorlagen (wenige, darum einzeln). In einer anderen Familie als neue, ohne Personen.
         for (vl in fehlendeVorlagen(i)) {
             runCatching { kalender.vorlageSpeichern(if (gleicheFamilie(i)) vl else vl.copy(id = "", personen = emptyList(), bringt = null, holtAb = null)) }
@@ -177,7 +184,11 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
      * Sicherung einer anderen Familie (oder von vor der Familie): Personen nach Namen zuordnen oder neu anlegen,
      * Termine als neue Termine, schon vorhandene weglassen.
      */
-    private fun fremdeUebernehmen(i: Inhalt): Pair<List<Person>, List<Termin>> {
+    private fun fremdeUebernehmen(i: Inhalt): Pair<List<Person>, List<Termin>> = fremde(i).let { it.personen to it.termine }
+
+    private class Fremd(val personen: List<Person>, val termine: List<Termin>, val zuordnung: Map<String, String>)
+
+    private fun fremde(i: Inhalt): Fremd {
         val d = kalender.daten
         val vorhanden = if (d.beispiel) Kalenderdaten.LEER else d
         val nachName = vorhanden.personen.associateBy { it.name.trim().lowercase() }
@@ -200,7 +211,25 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
                 erstelltVon = null, erstelltAm = null, geaendertVon = null, geaendertAm = null,
             )
         }
-        return personen to termine
+        return Fremd(personen, termine, zuordnung)
+    }
+
+    private fun jetzigeListen() = Listen(kalender.aufgaben, kalender.haken, kalender.essen, kalender.infos)
+
+    /**
+     * Aufgaben, Gerichte und Infos aus der Sicherung, die jetzt fehlen (mit neuen ids). Personen: in derselben
+     * Familie gleiche ids (auch die, die gerade mit zurückkommen), sonst nach Namen wie bei den Terminen.
+     */
+    private fun fehlendeListen(i: Inhalt, fremd: Fremd? = null): Listen {
+        if (i.listen.leer) return Listen()
+        val person: (String) -> String? = if (gleicheFamilie(i)) {
+            val bekannt = (kalender.daten.personen.map { it.id } + i.personen.map { it.id }).toSet()
+            ({ id -> id.takeIf { it in bekannt } })
+        } else {
+            val z = (fremd ?: fremde(i)).zuordnung
+            ({ id -> z[id] })
+        }
+        return Listensicherung.fehlende(i.listen, jetzigeListen(), person) { Kalender.neueId() }
     }
 
     /** Vorlagen aus der Sicherung, die es jetzt nicht mehr gibt (gleiche id bzw. gleicher Titel). */
