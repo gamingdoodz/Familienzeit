@@ -27,7 +27,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
@@ -198,7 +198,7 @@ private fun androidx.glance.layout.RowScope.MonatsZelle(tag: MonatsTag, f: Widge
     Column(
         modifier = GlanceModifier
             .defaultWeight()
-            .fillMaxSize()
+            .fillMaxHeight()
             .clickable(Ziele.tag(context, tag.tag))
             .semantics {
                 contentDescription = buildString {
@@ -309,7 +309,7 @@ fun FamilieInhalt(personen: List<PersonNaechstes>, i: WidgetInhalt, f: WidgetFar
     WidgetRahmen(f) {
         Kopf(
             oben = if (i.beispiel) "Wer hat was · Beispiel" else "Wer hat was",
-            titel = if (kompakt) WidgetInhalt.WOCHENTAG.format(i.heute) else WidgetInhalt.WOCHENTAG.format(i.heute) + ", " + WidgetInhalt.DATUM.format(i.heute),
+            titel = if (kompakt) WidgetInhalt.WOCHENTAG.format(i.heute) else WidgetInhalt.WOCHENTAG.format(i.heute) + ", ${i.heute.dayOfMonth}.${i.heute.monthValue}.",
             f = f,
             klick = Ziele.kalender(context),
             plus = if (i.darfSchreiben && !kompakt) Ziele.neu(context, i.heute) else null,

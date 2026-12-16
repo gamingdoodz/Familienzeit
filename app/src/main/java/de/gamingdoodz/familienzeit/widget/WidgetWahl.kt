@@ -12,7 +12,7 @@ import androidx.glance.appwidget.action.ActionCallback
 enum class Ansicht(val bild: String, val titel: String, val text: String) {
     HEUTE("☀️", "Heute", "Was heute noch kommt, danach morgen"),
     WOCHE("📅", "Woche", "Die nächsten 7 Tage mit allen Terminen"),
-    MONAT("🗓️", "Monat", "Der ganze Monat auf einen Blick, zum Blättern"),
+    MONAT("📆", "Monat", "Der ganze Monat auf einen Blick, zum Blättern"),
     TERMINE("📋", "Nächste Termine", "Alles, was in den nächsten 4 Wochen ansteht"),
     FAMILIE("👨‍👩‍👧", "Wer hat was", "Für jede Person der nächste Termin"),
     ;
