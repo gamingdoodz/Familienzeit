@@ -23,6 +23,7 @@ import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Vorschau
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
 import kotlinx.coroutines.CoroutineScope
@@ -322,7 +323,10 @@ class Benachrichtigungen(
         if (!erlaubt()) return
         val k = kalender ?: return
         val ich = d.personen.firstOrNull { it.nutzer != null && it.nutzer == konto.nutzerId }?.id
-        val hinweise = Vorschau.hinweise(d.personen, k.aufgaben, k.haken, k.essen, heute, ich)
+        // Ausgeschaltete Funktionen kommen im Hinweis nicht vor
+        val aufgaben = if (einstellungen.an(Funktion.AUFGABEN)) k.aufgaben else emptyList()
+        val essen = if (einstellungen.an(Funktion.ESSEN)) k.essen else emptyList()
+        val hinweise = Vorschau.hinweise(d.personen, aufgaben, k.haken, essen, heute, ich)
         if (hinweise.isEmpty()) return
         val titel = Vorschau.titel(hinweise)
         val zeilen = hinweise.filter { it.text != titel }.map { it.zeile }

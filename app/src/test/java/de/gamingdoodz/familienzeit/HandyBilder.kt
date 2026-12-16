@@ -84,6 +84,13 @@ class HandyBilder {
         foto("h_8_google")
     }
 
+    @Test fun funktionen() {
+        starten()
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Wichtige Infos")); warten()
+        foto("h_15_funktionen")
+    }
+
     @Test fun familie() {
         starten()
         compose.onNodeWithContentDescription("Familie").tippen(); warten()

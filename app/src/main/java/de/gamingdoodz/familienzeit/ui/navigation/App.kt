@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.FamilienZeit
 import androidx.compose.ui.platform.LocalContext
@@ -195,6 +196,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 },
                 onKinder = { navigator.geheZu(Ziel.KINDER) },
                 onEinkauf = { navigator.geheZu(Ziel.EINKAUF) },
+                funktionen = einstellungen.funktionen,
                 countdown = einstellungen.countdownZeigen,
                 geburtstagCountdown = einstellungen.geburtstagCountdown,
             )
@@ -211,8 +213,12 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             )
             Ziel.EINKAUF -> {
                 val ids = kalender.daten.personen.map { it.id }.toSet()
-                ListenRahmen(
-                    liste = liste,
+                val listen = Liste.an(einstellungen.funktionen)
+                if (listen.isEmpty()) {
+                    LaunchedEffect(Unit) { navigator.zurueck() }
+                } else ListenRahmen(
+                    liste = if (liste in listen) liste else listen.first(),
+                    listen = listen,
                     onListe = { liste = it },
                     zahl = { l ->
                         when (l) {
@@ -225,13 +231,16 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     when (l) {
                         Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
                         Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
-                        Liste.ESSEN -> EssenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onZurEinkaufsliste = { liste = Liste.EINKAUF })
+                        Liste.ESSEN -> EssenBildschirm(
+                            kalender, konto.darfSchreiben, onZurueck = navigator::zurueck,
+                            einkauf = einstellungen.an(Funktion.EINKAUF), onZurEinkaufsliste = { liste = Liste.EINKAUF },
+                        )
                         Liste.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
                     }
                 }
             }
             Ziel.KINDER -> KinderBildschirm(kalender, einstellungen, onZurueck = navigator::zurueck)
-            Ziel.WAND -> WandBildschirm(kalender, onZurueck = navigator::zurueck)
+            Ziel.WAND -> WandBildschirm(kalender, einstellungen.funktionen, onZurueck = navigator::zurueck)
             Ziel.TERMIN -> {
                 val a = auftrag
                 if (a == null) {
