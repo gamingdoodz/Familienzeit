@@ -24,7 +24,10 @@ import java.util.concurrent.TimeUnit
  * Die Serverabsprache wird beachtet: bei "sparsam" höchstens stündlich, bei "pause" gar nicht.
  */
 class NachsehenArbeit(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result =
+        de.gamingdoodz.familienzeit.Absturzprotokoll.sicher("Nachsehen") { nachsehen() } ?: Result.success()
+
+    private suspend fun nachsehen(): Result {
         val app = applicationContext as FamilienZeit
         if (app.konto.familieId == null) return Result.success()
         val kalender = app.kalender

@@ -28,6 +28,7 @@ import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
+import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufInhalt
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -206,6 +207,23 @@ class AppBilder {
         warten(1500)
         foto("12_vorlagen_${modus(dunkel)}")
         if (!dunkel) pruefeBedienbar("Vorlagen")
+    }
+
+    @Test fun einkaufHell() = einkauf(dunkel = false)
+
+    @Test fun einkaufDunkel() = einkauf(dunkel = true)
+
+    /** Einkaufsliste einer Familie: Abteilungen, Mengen, wer es eingetragen hat, schon im Wagen. */
+    private fun einkauf(dunkel: Boolean) {
+        val (personen, liste) = beispielEinkauf()
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = {}, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {})
+            }
+        }
+        warten(1500)
+        foto("15_einkauf_${modus(dunkel)}")
+        if (!dunkel) pruefeBedienbar("Einkauf")
     }
 
     @Test fun vorlageBearbeitenHell() = vorlageBearbeiten(dunkel = false)
@@ -441,4 +459,18 @@ class AppBilder {
     private fun foto(name: String) {
         captureScreenRoboImage("build/bilder/$name.png")
     }
+}
+
+/** Beispiel-Einkaufsliste für die Bilder (Personen mit Konto, damit man sieht, wer was eingetragen hat). */
+internal fun beispielEinkauf(): Pair<List<de.gamingdoodz.familienzeit.daten.Person>, List<de.gamingdoodz.familienzeit.daten.Artikel>> {
+    val personen = Beispieldaten.erzeugen(LocalDate.now()).personen.mapIndexed { i, p -> p.copy(nutzer = "u$i") }
+    fun a(id: String, titel: String, menge: String = "", von: Int = 0, erledigt: Boolean = false) =
+        de.gamingdoodz.familienzeit.daten.Artikel(
+            id, titel, menge, de.gamingdoodz.familienzeit.daten.Einkauf.abteilungFuer(titel).schluessel, erledigt, "u${von % personen.size}",
+        )
+    return personen to listOf(
+        a("1", "Bananen", "6", 0), a("2", "Tomaten", "500 g", 1), a("3", "Milch", "2 l", 0), a("4", "Joghurt", "4x", 2),
+        a("5", "Brötchen", "8", 1), a("6", "Nudeln", von = 0), a("7", "Fischstäbchen", von = 2), a("8", "Windeln", "Gr. 4", 1),
+        a("9", "Apfelschorle", "1 Kiste", 3), a("10", "Butter", erledigt = true), a("11", "Eier", "10", erledigt = true),
+    )
 }

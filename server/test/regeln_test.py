@@ -82,9 +82,19 @@ s,_=req("POST","/api/collections/templates/records",{"family":fid,"title":"x","b
 s,_=req("POST","/api/collections/templates/records",{"family":fid,"title":"x"},K); check("Kind legt keine Vorlage an", s!=200)
 s,l=req("GET","/api/collections/templates/records",None,K); check("Kind sieht Vorlagen", l.get("totalItems")==1)
 s,l=req("GET","/api/collections/templates/records",None,C); check("Fremder sieht keine Vorlagen", l.get("totalItems")==0)
+# ---------- Einkaufsliste ----------
+s,ek=req("POST","/api/collections/shopping/records",{"family":fid,"title":"Milch","amount":"2 l","category":"kuehl","created_by":kid},Bt)
+check("Einkauf anlegen", s==200 and ek.get("created_by")==bid and ek.get("done")==False)
+s,x=req("PATCH",f"/api/collections/shopping/records/{ek['id']}",{"done":True,"created_by":aid},A); check("Einkauf abhaken", s==200 and x.get("done")==True and x.get("created_by")==bid)
+s,_=req("POST","/api/collections/shopping/records",{"family":fid,"title":"Eis"},K); check("Kind trägt nichts ein", s!=200)
+s,_=req("PATCH",f"/api/collections/shopping/records/{ek['id']}",{"done":False},K); check("Kind hakt nicht ab", s!=200)
+s,l=req("GET","/api/collections/shopping/records",None,K); check("Kind sieht Einkaufsliste", l.get("totalItems")==1)
+s,l=req("GET","/api/collections/shopping/records",None,C); check("Fremder sieht keine Einkaufsliste", l.get("totalItems")==0)
+s,_=req("PATCH",f"/api/collections/shopping/records/{ek['id']}",{"done":False},C); check("Fremder ändert nichts", s!=200)
 # ---------- Abgleich ----------
 s,ab=req("GET","/api/familienzeit/abgleich",None,K); check("Abgleich Kind sieht alles", s==200 and len(ab["events"])==1 and len(ab["persons"])==4 and ab["ich"]["family"]==fid and ab["lage"] in ("frei","sparsam","pause") and ab["mehr"]==False)
 check("Abgleich bringt Vorlagen", len(ab["templates"])==1 and ab["templates"][0]["title"]=="Turnen")
+check("Abgleich bringt Einkaufsliste", len(ab.get("shopping",[]))==1 and ab["shopping"][0]["title"]=="Milch")
 stand_e=ab["events"][0]["updated"]
 s,ab=req("GET","/api/familienzeit/abgleich",None,C); check("Abgleich Fremder sieht nichts", s==200 and ab["events"]==[] and all(x["family"]!=fid for x in ab["persons"]) and ab["ich"]["family"]!=fid)
 s,_=req("GET","/api/familienzeit/abgleich"); check("Abgleich ohne Konto verboten", s in (401,403))
