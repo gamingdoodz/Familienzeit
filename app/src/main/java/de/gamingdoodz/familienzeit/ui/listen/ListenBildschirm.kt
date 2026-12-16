@@ -9,6 +9,16 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import de.gamingdoodz.familienzeit.ui.theme.MittigBegrenzt
+import de.gamingdoodz.familienzeit.ui.theme.fenster
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -64,17 +74,32 @@ fun Hauptrahmen(
     inhalt: @Composable (Liste?) -> Unit,
 ) {
     val haptik = rememberHaptik()
-    Column(Modifier.fillMaxSize()) {
-        // Die Leiste unten hält schon Abstand zur Gestenleiste des Handys; darüber nicht noch einmal
-        val unten = if (listen.isNotEmpty()) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
-        Box(Modifier.weight(1f).fillMaxWidth().then(unten)) {
+    val wechseln: (Liste?) -> Unit = { b -> if (bereich != b) haptik.tippen(); onBereich(b) }
+    val anzeige: @Composable (Modifier) -> Unit = { m ->
+        Box(m) {
             AnimatedContent(
                 targetState = bereich,
                 transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
                 label = "Bereich",
                 modifier = Modifier.fillMaxSize(),
-            ) { b -> inhalt(b) }
+            ) { b ->
+                // Listen auf dem Tablet mittig und nicht über die ganze Breite gezogen; der Kalender nutzt alles
+                if (b == null) inhalt(null) else MittigBegrenzt { inhalt(b) }
+            }
         }
+    }
+    // Tablet, Foldable, Querformat: Leiste seitlich, damit der Kalender die ganze Höhe hat
+    if (fenster().gross && listen.isNotEmpty()) {
+        Row(Modifier.fillMaxSize()) {
+            SeitenLeiste(bereich, listen, zahl, wechseln)
+            anzeige(Modifier.weight(1f).fillMaxHeight())
+        }
+        return
+    }
+    Column(Modifier.fillMaxSize()) {
+        // Die Leiste unten hält schon Abstand zur Gestenleiste des Handys; darüber nicht noch einmal
+        val unten = if (listen.isNotEmpty()) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+        anzeige(Modifier.weight(1f).fillMaxWidth().then(unten))
         if (listen.isNotEmpty()) NavigationBar(
             containerColor = kartenFarbe(),
             tonalElevation = 0.dp,
@@ -91,7 +116,7 @@ fun Hauptrahmen(
             }
             NavigationBarItem(
                 selected = bereich == null,
-                onClick = { if (bereich != null) haptik.tippen(); onBereich(null) },
+                onClick = { wechseln(null) },
                 icon = { Icon(Symbole.Heute, contentDescription = null) },
                 label = { schrift("Kalender") },
                 colors = farben,
@@ -100,24 +125,68 @@ fun Hauptrahmen(
                 val n = zahl(l)
                 NavigationBarItem(
                     selected = bereich == l,
-                    onClick = { if (bereich != l) haptik.tippen(); onBereich(l) },
-                    icon = {
-                        Box {
-                            Text(l.bild, fontSize = 22.sp)
-                            if (n > 0) {
-                                Badge(
-                                    containerColor = MaterialTheme.colorScheme.tertiary,
-                                    contentColor = MaterialTheme.colorScheme.onTertiary,
-                                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-4).dp),
-                                ) { Text(if (n > 99) "99+" else "$n", style = MaterialTheme.typography.labelSmall) }
-                            }
-                        }
-                    },
+                    onClick = { wechseln(l) },
+                    icon = { ListenSymbol(l, n) },
                     label = { schrift(l.titel) },
                     colors = farben,
                     modifier = Modifier.semantics { contentDescription = if (n > 0) "${l.titel}, $n offen" else l.titel },
                 )
             }
+        }
+    }
+}
+
+/** Seitliche Leiste fürs Tablet: dieselben Bereiche wie unten auf dem Handy, mittig in der Höhe. */
+@Composable
+private fun SeitenLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> Int, wechseln: (Liste?) -> Unit) {
+    NavigationRail(
+        containerColor = kartenFarbe(),
+        modifier = Modifier.fillMaxHeight().weicherSchatten(RectangleShape, 12.dp).width(96.dp),
+    ) {
+        val farben = NavigationRailItemDefaults.colors(
+            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedTextColor = MaterialTheme.colorScheme.primary,
+            selectedIconColor = MaterialTheme.colorScheme.primary,
+        )
+        val schrift: @Composable (String) -> Unit = { t ->
+            BegrenzteSchrift(1.2f) { Text(t, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) }
+        }
+        Spacer(Modifier.weight(1f))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            NavigationRailItem(
+                selected = bereich == null,
+                onClick = { wechseln(null) },
+                icon = { Icon(Symbole.Heute, contentDescription = null) },
+                label = { schrift("Kalender") },
+                colors = farben,
+            )
+            listen.forEach { l ->
+                val n = zahl(l)
+                NavigationRailItem(
+                    selected = bereich == l,
+                    onClick = { wechseln(l) },
+                    icon = { ListenSymbol(l, n) },
+                    label = { schrift(l.titel) },
+                    colors = farben,
+                    modifier = Modifier.semantics { contentDescription = if (n > 0) "${l.titel}, $n offen" else l.titel },
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+/** Bild der Liste mit kleiner Zahl der offenen Sachen. */
+@Composable
+private fun ListenSymbol(l: Liste, n: Int) {
+    Box {
+        Text(l.bild, fontSize = 22.sp)
+        if (n > 0) {
+            Badge(
+                containerColor = MaterialTheme.colorScheme.tertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiary,
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-4).dp),
+            ) { Text(if (n > 99) "99+" else "$n", style = MaterialTheme.typography.labelSmall) }
         }
     }
 }
