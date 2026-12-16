@@ -47,6 +47,7 @@ import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
 import de.gamingdoodz.familienzeit.ui.kinder.KinderBildschirm
+import de.gamingdoodz.familienzeit.ui.wand.WandBildschirm
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.WillkommenBildschirm
 import de.gamingdoodz.familienzeit.ui.termin.Auftrag
@@ -88,7 +89,11 @@ fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto, kalender: Kalend
 private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
     // Auf Wunsch (zum Beispiel Tablet der Kinder) gleich die Kinderansicht, mit dem Kalender dahinter
     val navigator = rememberNavigator(
-        if (einstellungen.kinderStart) listOf(Ziel.KALENDER, Ziel.KINDER) else listOf(Ziel.KALENDER),
+        when {
+            einstellungen.wandStart -> listOf(Ziel.KALENDER, Ziel.WAND)
+            einstellungen.kinderStart -> listOf(Ziel.KALENDER, Ziel.KINDER)
+            else -> listOf(Ziel.KALENDER)
+        },
     )
     // Termin anlegen oder bearbeiten: was genau, und die Rückmeldung danach (mit Rückgängig)
     var auftrag by rememberSaveable(stateSaver = Auftrag.Saver) { mutableStateOf<Auftrag?>(null) }
@@ -226,6 +231,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 }
             }
             Ziel.KINDER -> KinderBildschirm(kalender, einstellungen, onZurueck = navigator::zurueck)
+            Ziel.WAND -> WandBildschirm(kalender, onZurueck = navigator::zurueck)
             Ziel.TERMIN -> {
                 val a = auftrag
                 if (a == null) {
@@ -260,6 +266,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 vorlagen = kalender.daten.vorlagen.size,
                 onVorlagen = { navigator.geheZu(Ziel.VORLAGEN) },
                 onKinder = { navigator.geheZu(Ziel.KINDER) },
+                onWand = { navigator.geheZu(Ziel.WAND) },
                 onDaten = { navigator.geheZu(Ziel.DATEN) },
                 onGoogle = { navigator.geheZu(Ziel.GOOGLE) },
             )

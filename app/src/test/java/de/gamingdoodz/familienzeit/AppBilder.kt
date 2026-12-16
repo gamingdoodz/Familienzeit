@@ -32,6 +32,7 @@ import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufInhalt
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenInhalt
 import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
 import de.gamingdoodz.familienzeit.ui.infos.InfosInhalt
+import de.gamingdoodz.familienzeit.ui.wand.WandInhalt
 import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
@@ -320,6 +321,37 @@ class AppBilder {
         warten(1500)
         foto("19_infos_${modus(dunkel)}")
         if (!dunkel) pruefeBedienbar("Infos")
+    }
+
+    @Test fun wandHell() = wand(dunkel = false, tablet = false)
+
+    @Test fun wandDunkel() = wand(dunkel = true, tablet = false)
+
+    /** Wandmodus auf einem Tablet quer (zwei Spalten). */
+    @Test
+    @Config(sdk = [36], qualifiers = "de-rDE-w1280dp-h800dp-land-mdpi")
+    fun wandTablet() = wand(dunkel = false, tablet = true)
+
+    private fun wand(dunkel: Boolean, tablet: Boolean) {
+        val (_, aufgaben, haken) = beispielAufgaben()
+        val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
+        val daten = Beispieldaten.erzeugen(LocalDate.now()).mit(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                WandInhalt(
+                    daten = daten,
+                    aufgaben = aufgaben,
+                    haken = haken,
+                    essen = beispielEssen(),
+                    jetzt = LocalDate.now().atTime(10, 0),
+                    onZurueck = {},
+                    onAbhaken = { _, _ -> },
+                )
+            }
+        }
+        warten(1500)
+        foto(if (tablet) "20_wand_tablet" else "20_wand_${modus(dunkel)}")
+        if (!dunkel && !tablet) pruefeBedienbar("Wandmodus")
     }
 
     @Test fun vorlageBearbeitenHell() = vorlageBearbeiten(dunkel = false)

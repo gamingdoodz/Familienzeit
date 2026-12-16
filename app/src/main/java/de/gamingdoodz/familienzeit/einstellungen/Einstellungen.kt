@@ -89,6 +89,12 @@ class Einstellungen(context: Context) {
 
     fun setzeKinderPerson(id: String) { kinderPerson = id; speicher.edit().putString(KINDER_PERSON, id).apply() }
 
+    /** Beim Öffnen gleich den Wandmodus zeigen (Tablet an der Wand). */
+    var wandStart by mutableStateOf(speicher.getBoolean(WAND_START, false))
+        private set
+
+    fun setzeWandStart(wert: Boolean) { wandStart = wert; speicher.edit().putBoolean(WAND_START, wert).apply() }
+
     fun setzeKinderStart(wert: Boolean) { kinderStart = wert; speicher.edit().putBoolean(KINDER_START, wert).apply() }
 
     fun setzeBundesland(wert: Bundesland?) { bundesland = wert; speicher.edit().putString(BUNDESLAND, wert?.name).apply() }
@@ -129,6 +135,7 @@ class Einstellungen(context: Context) {
         const val MORGEN = "morgen"
         const val MORGEN_ZEIT = "morgen_zeit"
         const val ABEND = "abend"
+        const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
         const val FEIERTAGE = "feiertage"
         const val FERIEN = "ferien"

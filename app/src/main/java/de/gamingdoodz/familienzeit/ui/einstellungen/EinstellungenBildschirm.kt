@@ -70,6 +70,7 @@ fun EinstellungenBildschirm(
     vorlagen: Int = 0,
     onVorlagen: () -> Unit = {},
     onKinder: () -> Unit = {},
+    onWand: () -> Unit = {},
     onDaten: () -> Unit = {},
     onGoogle: () -> Unit = {},
 ) {
@@ -179,7 +180,7 @@ fun EinstellungenBildschirm(
                 modifier = Modifier.clickable(onClick = onGoogle),
             )
             }
-            Gruppe { KinderEinstellungen(einstellungen, onKinder) { Ueberschrift(it) } }
+            Gruppe { KinderEinstellungen(einstellungen, onKinder, onWand) { Ueberschrift(it) } }
             Gruppe { FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) } }
             Gruppe { BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) } }
             Gruppe {
