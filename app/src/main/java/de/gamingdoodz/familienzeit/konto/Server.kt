@@ -63,7 +63,9 @@ object Server {
         } catch (e: IOException) {
             throw ServerFehler(0, KEINE_VERBINDUNG)
         } finally {
-            verbindung.disconnect()
+            // Nicht disconnect(): Die Verbindung bleibt so für den nächsten Aufruf offen (kein neuer TLS-Handschlag,
+            // spart Akku am Handy und Rechenzeit am Server). Gelesene Antworten sind schon geschlossen.
+            runCatching { verbindung.errorStream?.close() }
         }
     }
 
@@ -106,7 +108,9 @@ object Server {
         } catch (e: IOException) {
             throw ServerFehler(0, KEINE_VERBINDUNG)
         } finally {
-            verbindung.disconnect()
+            // Nicht disconnect(): Die Verbindung bleibt so für den nächsten Aufruf offen (kein neuer TLS-Handschlag,
+            // spart Akku am Handy und Rechenzeit am Server). Gelesene Antworten sind schon geschlossen.
+            runCatching { verbindung.errorStream?.close() }
         }
     }
 
@@ -130,7 +134,9 @@ object Server {
         } catch (e: IOException) {
             throw ServerFehler(0, KEINE_VERBINDUNG)
         } finally {
-            verbindung.disconnect()
+            // Nicht disconnect(): Die Verbindung bleibt so für den nächsten Aufruf offen (kein neuer TLS-Handschlag,
+            // spart Akku am Handy und Rechenzeit am Server). Gelesene Antworten sind schon geschlossen.
+            runCatching { verbindung.errorStream?.close() }
         }
     }
 
