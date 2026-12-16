@@ -11,8 +11,8 @@ import java.io.File
 
 /** Jedes Emoji, das die App als Schlüssel benutzt, hat ein gezeichnetes Symbol. */
 class BildsymboleTest {
-    /** Geteilte Texte (WhatsApp, Einladung) dürfen Emojis enthalten: sie landen im Messenger. */
-    private val ausnahmen = setOf("TerminTeilen.kt", "EinladenBildschirm.kt", "Bildsymbole.kt")
+    /** Geteilte Texte (WhatsApp, Einladung) dürfen Emojis enthalten, Textliste liest Häkchen aus eingefügtem Text. */
+    private val ausnahmen = setOf("TerminTeilen.kt", "EinladenBildschirm.kt", "Bildsymbole.kt", "Textliste.kt")
 
     @Test
     fun alleEmojisImCodeHabenEinSymbol() {
