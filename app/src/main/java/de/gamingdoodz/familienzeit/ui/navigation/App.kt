@@ -33,6 +33,7 @@ import de.gamingdoodz.familienzeit.FamilienZeit
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import de.gamingdoodz.familienzeit.ui.familie.FamilienBlatt
 import de.gamingdoodz.familienzeit.ui.familie.Wechsel
 import de.gamingdoodz.familienzeit.ui.familie.WechselSchleier
 import de.gamingdoodz.familienzeit.konto.Konto
@@ -158,6 +159,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     val scope = rememberCoroutineScope()
     var weitereKonto by remember { mutableStateOf<Konto?>(null) }
     var weitereFehler by remember { mutableStateOf<String?>(null) }
+    var familienBlatt by remember { mutableStateOf(false) }
     val starteWeitere = { schritt: Schritt, code: String? ->
         scope.launch {
             try {
@@ -204,6 +206,9 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             onJa = { zusaetzlich = null; starteWeitere(Schritt.BEITRETEN, code) },
             onNein = { zusaetzlich = null },
         )
+    }
+    if (familienBlatt) {
+        FamilienBlatt(familien, onWeitere = { starteWeitere(Schritt.START, null) }, onSchliessen = { familienBlatt = false })
     }
     weitereFehler?.let { text ->
         AlertDialog(
@@ -284,6 +289,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 onKinder = { navigator.geheZu(Ziel.KINDER) },
                                 countdown = einstellungen.countdownZeigen,
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,
+                                familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
+                                onFamilienwahl = { familienBlatt = true },
                             )
                             Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
                             Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
