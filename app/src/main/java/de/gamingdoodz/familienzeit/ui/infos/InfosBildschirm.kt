@@ -45,6 +45,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -137,6 +138,7 @@ fun InfosInhalt(
     var frage by rememberSaveable { mutableStateOf("") }
     val liste = remember(infos, frage) { Infos.suchen(Infos.sortiert(infos), frage) }
     val haptik = rememberHaptik()
+    val plusInDerLeiste = plusInLeiste("Neue Info", aktiv = darfSchreiben) { bearbeiten = Info("", "") }
 
     Scaffold(
         snackbarHost = { SnackbarHost(leiste) },
@@ -165,7 +167,7 @@ fun InfosInhalt(
             }
         },
         floatingActionButton = {
-            if (darfSchreiben) {
+            if (darfSchreiben && !plusInDerLeiste) {
                 FloatingActionButton(
                     onClick = { haptik.tippen(); bearbeiten = Info("", "") },
                     shape = CircleShape,
@@ -177,7 +179,7 @@ fun InfosInhalt(
         },
     ) { innen ->
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(innen).fillMaxSize(),
         ) {

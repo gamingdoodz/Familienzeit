@@ -273,7 +273,7 @@ class AppBilder {
         val (personen, liste) = beispielEinkauf()
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = {}, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {})
+                EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = {}, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(liste))
             }
         }
         warten(1500)
@@ -659,6 +659,23 @@ internal fun beispielEinkauf(): Pair<List<de.gamingdoodz.familienzeit.daten.Pers
         a("5", "Brötchen", "8", 1), a("6", "Nudeln", von = 0), a("7", "Fischstäbchen", von = 2), a("8", "Windeln", "Gr. 4", 1),
         a("9", "Apfelschorle", "1 Kiste", 3), a("10", "Butter", erledigt = true), a("11", "Eier", "10", erledigt = true),
     )
+}
+
+/** Kluge Vorschläge für die Bilder: Gewohnheiten der letzten Wochen und ein Essensplan. */
+internal fun beispielVorschlaege(liste: List<de.gamingdoodz.familienzeit.daten.Artikel>): de.gamingdoodz.familienzeit.daten.Einkaufsvorschlaege {
+    val heute = LocalDate.now()
+    fun k(titel: String, vorTagen: Long, menge: String = "") = de.gamingdoodz.familienzeit.daten.Kauf(
+        "$titel$vorTagen", titel, menge, de.gamingdoodz.familienzeit.daten.Einkauf.abteilungFuer(titel).schluessel, heute.minusDays(vorTagen),
+    )
+    val kaeufe = listOf(28L, 21L, 14L, 7L).map { k("Kaffee", it * 2, "500 g") } +
+        listOf(12L, 9L, 6L, 3L).map { k("Toast", it) } +
+        listOf(35L, 21L, 7L).map { k("Klopapier", it, "1 Pack") } +
+        listOf(20L, 10L, 4L).map { k("Käse", it) }
+    val gerichte = listOf(
+        de.gamingdoodz.familienzeit.daten.Gericht("g1", heute.plusDays(1), titel = "Lasagne", zutaten = "500 g Hackfleisch, Lasagneplatten, Tomaten"),
+        de.gamingdoodz.familienzeit.daten.Gericht("g2", heute.plusDays(3), titel = "Pfannkuchen", zutaten = "Mehl, Eier, Milch"),
+    )
+    return de.gamingdoodz.familienzeit.daten.Gewohnheiten.vorschlaege(de.gamingdoodz.familienzeit.daten.Gedaechtnis(kaeufe), liste, heute, gerichte, 5)
 }
 
 /** Beispiel-Aufgaben: Ämtchen der Kinder mit Sternen, einmalige Aufgaben der Eltern. */

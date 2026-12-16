@@ -1,11 +1,20 @@
 package de.gamingdoodz.familienzeit.ui.einkauf
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.clip
+import de.gamingdoodz.familienzeit.daten.Einkaufsvorschlaege
+import de.gamingdoodz.familienzeit.daten.Gedaechtnis
+import de.gamingdoodz.familienzeit.daten.Gewohnheiten
+import de.gamingdoodz.familienzeit.daten.Vorschlag
+import java.time.LocalDate
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -46,13 +55,14 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,7 +100,14 @@ import kotlinx.coroutines.launch
 
 /** Gemeinsame Einkaufsliste: eintragen, abhaken, aufräumen. Alle in der Familie sehen dieselbe Liste. */
 @Composable
-fun EinkaufBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -> Unit)?, darfAbhaken: Boolean = darfSchreiben) {
+fun EinkaufBildschirm(
+    kalender: Kalender,
+    darfSchreiben: Boolean,
+    onZurueck: (() -> Unit)?,
+    darfAbhaken: Boolean = darfSchreiben,
+    /** Zutaten aus dem Essensplan vorschlagen (aus, wenn der Essensplan ausgeschaltet ist). */
+    essen: Boolean = true,
+) {
     val scope = rememberCoroutineScope()
     val leiste = remember { SnackbarHostState() }
     val haptik = rememberHaptik()
@@ -112,9 +129,15 @@ fun EinkaufBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (()
         scope.launch { runCatching { block() }.onFailure { melden(it.message ?: "Das hat nicht geklappt.") } }
     }
 
+    val vorschlaege = remember(kalender.einkauf, kalender.einkaufGedaechtnis, kalender.essen, essen) {
+        kalender.einkaufVorschlaege(mitEssen = essen)
+    }
+
     EinkaufInhalt(
         liste = kalender.einkauf,
         personen = kalender.daten.personen,
+        vorschlaege = vorschlaege,
+        ergaenzen = kalender::einkaufErgaenzen,
         darfSchreiben = darfSchreiben,
         darfAbhaken = darfAbhaken,
         leiste = leiste,
@@ -177,56 +200,44 @@ fun EinkaufInhalt(
     leiste: SnackbarHostState = remember { SnackbarHostState() },
     /** Abhaken geht auch mit Kinderschutz. */
     darfAbhaken: Boolean = darfSchreiben,
+    /** Kluge Vorschläge; ohne Angabe nur aus der Liste selbst (zuletzt gekauft, Grundvorrat). */
+    vorschlaege: Einkaufsvorschlaege? = null,
+    /** Ergänzen beim Tippen. */
+    ergaenzen: (String) -> List<Vorschlag> = { Gewohnheiten.ergaenzen(Gedaechtnis.LEER, liste, it) },
 ) {
     val gruppen = remember(liste) { Einkauf.nachAbteilung(liste) }
     val erledigt = remember(liste) { Einkauf.erledigte(liste) }
     val offen = gruppen.sumOf { it.second.size }
-    val vorschlaege = remember(liste) { Einkauf.vorschlaege(liste, 6) }
+    val ideen = vorschlaege ?: remember(liste) { Gewohnheiten.vorschlaege(Gedaechtnis.LEER, liste, LocalDate.now()) }
     var bearbeiten by remember { mutableStateOf<Artikel?>(null) }
+    // Plus in der Leiste: ins Feld oben springen, Tastatur kommt
+    val fokus = remember { FocusRequester() }
+    plusInLeiste("Etwas eintragen", aktiv = darfSchreiben) { runCatching { fokus.requestFocus() } }
 
     Scaffold(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
                 Kopf(offen, erledigt.size, onZurueck)
-                if (darfSchreiben) {
-                    Eingabe(onEintragen)
-                    if (vorschlaege.isNotEmpty()) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp),
-                        ) {
-                            vorschlaege.forEach { v ->
-                                SuggestionChip(
-                                    onClick = { onEintragen(v) },
-                                    label = { Text("+ $v", style = MaterialTheme.typography.labelLarge, maxLines = 1) },
-                                    shape = CircleShape,
-                                    colors = SuggestionChipDefaults.suggestionChipColors(containerColor = kartenFarbe()),
-                                    modifier = Modifier.semantics { contentDescription = "$v eintragen" },
-                                )
-                            }
-                        }
-                    }
-                }
+                if (darfSchreiben) Eingabe(onEintragen, ergaenzen, fokus)
             }
         },
     ) { innen ->
-        AnimatedContent(
-            targetState = liste.isEmpty(),
-            transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
-            modifier = Modifier.padding(innen).imePadding().fillMaxSize(),
-            label = "Einkauf",
-        ) { leer ->
-            if (leer) {
-                Leer(darfSchreiben)
-                return@AnimatedContent
-            }
+        Box(Modifier.padding(innen).imePadding().fillMaxSize()) {
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (offen == 0) {
+                if (liste.isEmpty()) {
+                    item(key = "leer") { Leer(darfSchreiben, Modifier.animateItem()) }
+                }
+                if (darfSchreiben && !ideen.leer) {
+                    item(key = "vorschlaege") {
+                        VorschlaegeKarte(ideen, onEintragen, kompakt = offen > 0, modifier = Modifier.animateItem())
+                    }
+                }
+                if (offen == 0 && liste.isNotEmpty()) {
                     item(key = "geschafft") { Geschafft(Modifier.animateItem()) }
                 }
                 gruppen.forEach { (abteilung, sachen) ->
@@ -301,14 +312,22 @@ private fun Kopf(offen: Int, erledigt: Int, onZurueck: (() -> Unit)?) {
 }
 
 /** Großes Feld oben: tippen, Enter oder Plus. Mehrere Sachen mit Komma. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Eingabe(onEintragen: (String) -> Unit) {
+private fun Eingabe(
+    onEintragen: (String) -> Unit,
+    ergaenzen: (String) -> List<Vorschlag>,
+    fokus: FocusRequester = remember { FocusRequester() },
+) {
     var text by remember { mutableStateOf("") }
     val schema = MaterialTheme.colorScheme
+    val haptik = rememberHaptik()
+    val passend = remember(text, ergaenzen) { if (text.isBlank()) emptyList() else ergaenzen(text) }
     fun los() {
         if (text.isNotBlank()) onEintragen(text)
         text = ""
     }
+    Column {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
         TextField(
             value = text,
@@ -327,6 +346,7 @@ private fun Eingabe(onEintragen: (String) -> Unit) {
             keyboardActions = KeyboardActions(onDone = { los() }),
             modifier = Modifier
                 .weight(1f)
+                .focusRequester(fokus)
                 .heightIn(min = 56.dp)
                 .weicherSchatten(CircleShape, 4.dp)
                 .semantics { contentDescription = "Was fehlt?" },
@@ -339,6 +359,133 @@ private fun Eingabe(onEintragen: (String) -> Unit) {
             modifier = Modifier.size(56.dp),
         ) {
             Icon(Symbole.Plus, contentDescription = "Eintragen", modifier = Modifier.size(28.dp))
+        }
+    }
+    // Beim Tippen: passende Sachen aus den eigenen Einkäufen, ein Tipp trägt sie ein
+    AnimatedVisibility(visible = passend.isNotEmpty(), enter = fadeIn(Bewegung.weich()) + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp),
+        ) {
+            passend.forEach { v ->
+                VorschlagKnopf(v, mitGrund = false, onClick = {
+                    haptik.tippen()
+                    onEintragen(Gewohnheiten.mitVorschlag(text, v))
+                    text = ""
+                })
+            }
+        }
+    }
+    }
+}
+
+/**
+ * Karte über der Liste: was bald wieder fällig ist, Zutaten aus dem Essensplan, oft Gekauftes.
+ * Alles nur aus den eigenen Einkäufen gelernt, auf dem Handy.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun VorschlaegeKarte(ideen: Einkaufsvorschlaege, onEintragen: (String) -> Unit, kompakt: Boolean, modifier: Modifier = Modifier) {
+    // Steht schon etwas auf der Liste, bleibt die Karte klein (höchstens 8 Vorschläge), damit die Liste sichtbar bleibt
+    val faellig = ideen.faellig.take(if (kompakt) 4 else 6)
+    val essen = ideen.essen.take(if (kompakt) 4 else 6)
+    val oft = ideen.oft.take(if (kompakt) (8 - faellig.size - essen.size).coerceAtLeast(0) else 6)
+    val gerichte = essen.map { it.grund.removePrefix("für ").trim() }.filter { it.isNotBlank() }.distinct()
+    val form = MaterialTheme.shapes.large
+    val haptik = rememberHaptik()
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .weicherSchatten(form, 3.dp)
+            .background(kartenFarbe(), form)
+            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp),
+    ) {
+        @Composable
+        fun Gruppe(titel: String, liste: List<Vorschlag>, mitGrund: Boolean, unter: String = "", alle: (() -> Unit)? = null) {
+            if (liste.isEmpty()) return
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp)) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+                    Text(
+                        titel,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (unter.isNotBlank()) {
+                        Text(
+                            unter,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (alle != null) {
+                    TextButton(onClick = alle, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("Alle eintragen", maxLines = 1)
+                    }
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                liste.forEach { v -> VorschlagKnopf(v, mitGrund, onClick = { haptik.tippen(); onEintragen(v.eingabe) }) }
+            }
+        }
+        Gruppe("Bald wieder fällig", faellig, mitGrund = true)
+        // Gerichte stehen einmal unter der Überschrift statt an jeder Zutat
+        Gruppe(
+            "Für den Essensplan", essen, mitGrund = false, unter = gerichte.joinToString(", "),
+            alle = if (ideen.essen.size > 1) {
+                { haptik.fertig(); onEintragen(ideen.essen.joinToString(", ") { it.eingabe }) }
+            } else null,
+        )
+        Gruppe(if (faellig.isEmpty() && essen.isEmpty()) "Schnell dazu" else "Oft gekauft", oft, mitGrund = false)
+    }
+}
+
+/** Runde Pille mit Plus: Name fett, darunter klein der Grund („jede Woche“, „für Lasagne“). */
+@Composable
+private fun VorschlagKnopf(v: Vorschlag, mitGrund: Boolean, onClick: () -> Unit) {
+    val schema = MaterialTheme.colorScheme
+    val grund = v.grund.takeIf { mitGrund && it.isNotBlank() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .widthIn(max = 260.dp)
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .background(schema.secondaryContainer.copy(alpha = 0.7f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = listOfNotNull(v.titel, v.menge.ifBlank { null }, grund).joinToString(", ") + ", eintragen"
+            }
+            .padding(start = 10.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+    ) {
+        Box(Modifier.size(26.dp).background(schema.primary, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Symbole.Plus, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(16.dp))
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f, fill = false)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    v.titel,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = schema.onSecondaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (v.menge.isNotBlank()) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(v.menge, style = MaterialTheme.typography.labelMedium, color = schema.onSecondaryContainer.copy(alpha = 0.75f), maxLines = 1)
+                }
+            }
+            if (grund != null) {
+                Text(grund, style = MaterialTheme.typography.labelSmall, color = schema.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -463,19 +610,19 @@ private fun Geschafft(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Leer(darfSchreiben: Boolean) {
+private fun Leer(darfSchreiben: Boolean, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxSize().padding(32.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        Text("🛒", fontSize = 64.sp)
+        Text("🛒", fontSize = 56.sp)
         Spacer(Modifier.size(12.dp))
         Text("Die Liste ist leer", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.size(6.dp))
         Text(
             if (darfSchreiben) {
-                "Schreib oben, was fehlt. Alle in der Familie sehen es sofort und können abhaken."
+                "Schreib oben, was fehlt, oder tipp einen Vorschlag an. Alle in der Familie sehen es sofort."
             } else {
                 "Hier steht, was die Familie einkaufen will."
             },

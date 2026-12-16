@@ -14,6 +14,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.BesondereTage
@@ -67,6 +70,14 @@ class HandyBilder {
             compose.onNode(hasText(r) and isSelectable()).tippen(); warten()
             foto(n)
         }
+        // Ende der Liste „Alle“: darf von keinem Knopf verdeckt sein
+        repeat(12) { compose.onRoot().performTouchInput { swipeUp() }; warten(300) }
+        warten()
+        foto("h_5_liste_ende")
+        // Weggeblättert: „Heute“ zwischen den Blätter-Knöpfen
+        compose.onNode(hasText("Woche") and isSelectable()).tippen(); warten()
+        compose.onNodeWithContentDescription("Nächste Woche").tippen(); warten(1500)
+        foto("h_1_woche_naechste")
     }
 
     @Test fun termin() {
@@ -124,7 +135,7 @@ class HandyBilder {
         val (personen, liste) = beispielEinkauf()
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = {}, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {})
+                EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = {}, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(liste))
             }
         }
         warten(1500)
@@ -209,7 +220,12 @@ class HandyBilder {
                 FamilienZeitApp(einstellungen, konto, kalender)
             }
         }
-        warten()
+        // Termine laden im Hintergrund (echter Thread): warten, bis sie da sind, sonst zeigt das erste Bild eine leere Woche
+        for (i in 0 until 50) {
+            if (kalender.geladen && kalender.daten.termine.isNotEmpty()) break
+            Thread.sleep(100); warten(100)
+        }
+        warten(1500)
     }
 
     private fun SemanticsNodeInteraction.tippen() {
