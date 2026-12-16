@@ -86,7 +86,8 @@ fun Hauptrahmen(
                 selectedIconColor = MaterialTheme.colorScheme.primary,
             )
             val schrift: @Composable (String) -> Unit = { t ->
-                BegrenzteSchrift(1.25f) { Text(t, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) }
+                // Fünf Reiter auf 384 dp: etwas kleinere Schrift, die nur wenig mitwächst, damit „Aufgaben“ ganz passt
+                BegrenzteSchrift(1.1f) { Text(t, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) }
             }
             NavigationBarItem(
                 selected = bereich == null,

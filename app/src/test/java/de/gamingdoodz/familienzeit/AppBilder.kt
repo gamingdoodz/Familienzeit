@@ -8,6 +8,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
@@ -132,6 +134,7 @@ class AppBilder {
             pruefeBedienbar(ansicht)
         }
         // Termine werden als ganzer Satz vorgelesen.
+        zuOmaScrollen()
         compose.onAllNodes(hasContentDescription("Oma kommt", substring = true) and hasClickAction()).onFirst()
             .assertExists()
     }
@@ -520,6 +523,7 @@ class AppBilder {
         foto("4_liste_$modus")
 
         // Termin-Details liegen in einem eigenen Fenster, deshalb zuletzt.
+        zuOmaScrollen()
         compose.onAllNodes(hasContentDescription("Oma kommt", substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
         foto("5_termin_$modus")
     }
@@ -569,6 +573,13 @@ class AppBilder {
                 FamilienZeitApp(Einstellungen(compose.activity), konto, kalender)
             }
         }
+        warten()
+    }
+
+    /** In „Alle“ steht der Termin weiter unten: die Liste bis dahin scrollen (nicht die Countdown-Leiste). */
+    private fun zuOmaScrollen() {
+        compose.onAllNodes(hasScrollToIndexAction() and hasAnyDescendant(hasText("Heute", substring = true))).onFirst()
+            .performScrollToNode(hasContentDescription("Oma kommt", substring = true))
         warten()
     }
 

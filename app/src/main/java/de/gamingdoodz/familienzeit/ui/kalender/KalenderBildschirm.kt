@@ -525,11 +525,11 @@ private fun PlusKnopf(onClick: () -> Unit, onLange: () -> Unit) {
 private fun Ansichtswahl(ansicht: Ansicht, onAnsicht: (Ansicht) -> Unit) {
     val haptik = rememberHaptik()
     val schema = MaterialTheme.colorScheme
-    BegrenzteSchrift(1.2f) {
+    BegrenzteSchrift(1.1f) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp)
+                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 2.dp)
                 .clip(CircleShape)
                 .background(schema.surfaceContainer)
                 .padding(3.dp)
@@ -554,7 +554,7 @@ private fun Ansichtswahl(ansicht: Ansicht, onAnsicht: (Ansicht) -> Unit) {
                     Text(
                         eintrag.titel,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (an) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        fontWeight = if (an) FontWeight.Bold else FontWeight.SemiBold,
                         color = vorne,
                         maxLines = 1,
                         softWrap = false,
