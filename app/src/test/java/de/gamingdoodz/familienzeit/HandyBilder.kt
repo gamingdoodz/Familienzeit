@@ -220,8 +220,12 @@ class HandyBilder {
                 FamilienZeitApp(einstellungen, konto, kalender)
             }
         }
-        // Termine laden im Hintergrund: lange genug warten, sonst zeigt das erste Bild eine leere Woche
-        warten(2500)
+        // Termine laden im Hintergrund (echter Thread): warten, bis sie da sind, sonst zeigt das erste Bild eine leere Woche
+        for (i in 0 until 50) {
+            if (kalender.geladen && kalender.daten.termine.isNotEmpty()) break
+            Thread.sleep(100); warten(100)
+        }
+        warten(1500)
     }
 
     private fun SemanticsNodeInteraction.tippen() {
