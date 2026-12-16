@@ -24,6 +24,8 @@ import de.gamingdoodz.familienzeit.widget.TermineInhalt
 import de.gamingdoodz.familienzeit.widget.FamilieInhalt
 import de.gamingdoodz.familienzeit.widget.WidgetMonat
 import de.gamingdoodz.familienzeit.widget.WidgetFamilie
+import de.gamingdoodz.familienzeit.widget.PlanerInhalt
+import de.gamingdoodz.familienzeit.widget.WidgetPlaner
 import java.time.YearMonth
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -65,6 +67,8 @@ class WidgetBilder {
         bild("w7_termine_${name(d)}", DpSize(300.dp, 360.dp), d) { TermineInhalt(inhalt(anzahl = 28), f, scrollen = false) }
         bild("w8_familie_${name(d)}", DpSize(300.dp, 300.dp), d) { FamilieInhalt(familie(), inhalt(), f, scrollen = false) }
         bild("w9_woche_lena_${name(d)}", DpSize(330.dp, 360.dp), d) { WocheInhalt(inhalt(person = "lena"), f, scrollen = false) }
+        bild("w10_planer_${name(d)}", DpSize(340.dp, 470.dp), d) { PlanerInhalt(planer(), f, scrollen = false) }
+        bild("w11_planer_klein_${name(d)}", DpSize(250.dp, 280.dp), d) { PlanerInhalt(planer(), f, scrollen = false) }
     }
 
     private fun heute(d: Darstellung) {
@@ -87,6 +91,7 @@ class WidgetBilder {
         bild("vorschau_monat", DpSize(320.dp, 320.dp), null) { MonatInhalt(monat(), f, darfSchreiben = true, versatz = 0) }
         bild("vorschau_termine", DpSize(290.dp, 320.dp), null) { TermineInhalt(inhalt(anzahl = 28), f, scrollen = false) }
         bild("vorschau_familie", DpSize(290.dp, 270.dp), null) { FamilieInhalt(familie(), inhalt(), f, scrollen = false) }
+        bild("vorschau_planer", DpSize(320.dp, 360.dp), null) { PlanerInhalt(planer(), f, scrollen = false) }
     }
 
     private fun name(d: Darstellung) = if (d == Darstellung.DUNKEL) "dunkel" else "hell"
@@ -106,6 +111,8 @@ class WidgetBilder {
     private fun monat() = WidgetMonat.erstellen(daten, YearMonth.from(jetzt), jetzt.toLocalDate())
 
     private fun familie() = WidgetFamilie.erstellen(daten, jetzt, darfSchreiben = true)
+
+    private fun planer() = WidgetPlaner.erstellen(daten, jetzt, darfSchreiben = true).let { it.copy(inhalt = it.inhalt.copy(beispiel = false)) }
 
     private fun bild(name: String, groesse: DpSize, d: Darstellung?, inhalt: @Composable () -> Unit) {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()

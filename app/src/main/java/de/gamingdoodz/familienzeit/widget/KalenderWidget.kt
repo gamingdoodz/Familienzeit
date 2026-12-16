@@ -67,6 +67,7 @@ abstract class KalenderWidget(private val standard: Ansicht) : GlanceAppWidget()
                 Ansicht.MONAT -> MonatInhalt(quelle.monat(wahl.versatz, person), f, quelle.darfSchreiben(), wahl.versatz)
                 Ansicht.TERMINE -> TermineInhalt(quelle.inhalt(person, TERMINE_TAGE), f)
                 Ansicht.FAMILIE -> FamilieInhalt(quelle.familie(), quelle.inhalt(), f)
+                Ansicht.PLANER -> PlanerInhalt(quelle.planer(), f)
             }
         }
     }
@@ -85,6 +86,7 @@ abstract class KalenderWidget(private val standard: Ansicht) : GlanceAppWidget()
             Ansicht.MONAT -> DpSize(320.dp, 320.dp)
             Ansicht.TERMINE -> DpSize(280.dp, 300.dp)
             Ansicht.FAMILIE -> DpSize(280.dp, 260.dp)
+            Ansicht.PLANER -> DpSize(320.dp, 360.dp)
         }
     }
 }
@@ -127,6 +129,7 @@ internal fun Vorschau(a: Ansicht, f: WidgetFarben) {
         Ansicht.MONAT -> MonatInhalt(WidgetQuelle.beispielMonat(), f, darfSchreiben = true, versatz = 0)
         Ansicht.TERMINE -> TermineInhalt(WidgetQuelle.beispiel(KalenderWidget.TERMINE_TAGE), f)
         Ansicht.FAMILIE -> FamilieInhalt(WidgetQuelle.beispielFamilie(), WidgetQuelle.beispiel(), f)
+        Ansicht.PLANER -> PlanerInhalt(WidgetQuelle.beispielPlaner(), f)
     }
 }
 
@@ -166,13 +169,13 @@ fun MonatInhalt(m: WidgetMonat, f: WidgetFarben, darfSchreiben: Boolean, versatz
         Spacer(GlanceModifier.height(if (kompakt) 4.dp else 8.dp))
         // Wochentage
         Row(modifier = GlanceModifier.fillMaxWidth()) {
-            WidgetMonat.WOCHENTAGE.forEachIndexed { n, w ->
+            WidgetMonat.WOCHENTAGE.forEach { (w, wochenende) ->
                 Text(
                     text = w,
                     maxLines = 1,
                     modifier = GlanceModifier.defaultWeight(),
                     style = TextStyle(
-                        color = if (n >= 5) f.akzent else f.textLeise,
+                        color = if (wochenende) f.akzent else f.textLeise,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,

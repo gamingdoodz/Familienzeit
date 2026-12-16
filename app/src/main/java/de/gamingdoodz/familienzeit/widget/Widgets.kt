@@ -39,7 +39,7 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
     @OptIn(FlowPreview::class)
     fun start(kalender: Kalender) {
         scope.launch {
-            snapshotFlow { Triple(kalender.daten, app.konto.darfSchreiben, app.einstellungen.darstellung) }
+            snapshotFlow { listOf(kalender.daten, app.konto.darfSchreiben, app.einstellungen.darstellung, app.einstellungen.wochenstart) }
                 .distinctUntilChanged()
                 .debounce(800)
                 .collect { if (kalender.geladen) Absturzprotokoll.sicher("Widgets") { aktualisieren(app) } }
@@ -79,6 +79,7 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
             Art(MonatEmpfaenger::class) { MonatWidget() },
             Art(TermineEmpfaenger::class) { TermineWidget() },
             Art(FamilieEmpfaenger::class) { FamilieWidget() },
+            Art(PlanerEmpfaenger::class) { PlanerWidget() },
         )
 
         /** Alle Widgets neu zeichnen (nur wenn welche auf dem Startbildschirm liegen). */

@@ -15,10 +15,11 @@ enum class Ansicht(val bild: String, val titel: String, val text: String) {
     MONAT("📆", "Monat", "Der ganze Monat auf einen Blick, zum Blättern"),
     TERMINE("📋", "Nächste Termine", "Alles, was in den nächsten 4 Wochen ansteht"),
     FAMILIE("👨‍👩‍👧", "Wer hat was", "Für jede Person der nächste Termin"),
+    PLANER("🗂️", "Planer", "Tage als Zeilen, für jede Person eine Spalte"),
     ;
 
     /** Bei dieser Ansicht kann man eine Person wählen. */
-    val mitPerson: Boolean get() = this != FAMILIE
+    val mitPerson: Boolean get() = this != FAMILIE && this != PLANER
 }
 
 /**

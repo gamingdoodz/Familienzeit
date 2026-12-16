@@ -10,4 +10,6 @@
     <string name="widget_termine_beschreibung">Alles, was in den nächsten 4 Wochen ansteht</string>
     <string name="widget_familie_name">Wer hat was</string>
     <string name="widget_familie_beschreibung">Für jede Person der nächste Termin</string>
+    <string name="widget_planer_name">Planer</string>
+    <string name="widget_planer_beschreibung">Tage als Zeilen, für jede Person eine Spalte, wie der Familienplaner an der Wand</string>
 </resources>

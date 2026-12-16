@@ -29,6 +29,9 @@ internal class WidgetQuelle private constructor(private val app: FamilienZeit) {
     fun familie(): List<PersonNaechstes> = WidgetFamilie.erstellen(app.kalender.daten, LocalDateTime.now(), app.konto.darfSchreiben)
 
     @Composable
+    fun planer(): WidgetPlaner = WidgetPlaner.erstellen(app.kalender.daten, LocalDateTime.now(), app.konto.darfSchreiben)
+
+    @Composable
     fun darfSchreiben(): Boolean = app.konto.darfSchreiben
 
     @Composable
@@ -52,6 +55,11 @@ internal class WidgetQuelle private constructor(private val app: FamilienZeit) {
         fun beispielMonat(): WidgetMonat {
             val heute = LocalDate.now()
             return WidgetMonat.erstellen(Beispieldaten.erzeugen(heute), YearMonth.from(heute), heute)
+        }
+
+        fun beispielPlaner(): WidgetPlaner {
+            val jetzt = LocalDate.now().atTime(10, 0)
+            return WidgetPlaner.erstellen(Beispieldaten.erzeugen(jetzt.toLocalDate()), jetzt, darfSchreiben = true)
         }
 
         fun beispielFamilie(): List<PersonNaechstes> {

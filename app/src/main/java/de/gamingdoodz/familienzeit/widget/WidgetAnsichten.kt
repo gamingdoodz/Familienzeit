@@ -22,7 +22,7 @@ data class MonatsTag(
     val besonderes: String?,
 )
 
-/** Ein Monat als Raster, Wochen von Montag bis Sonntag. */
+/** Ein Monat als Raster, Wochen ab dem eingestellten Wochenbeginn. */
 data class WidgetMonat(
     val monat: YearMonth,
     val heute: LocalDate,
@@ -40,12 +40,16 @@ data class WidgetMonat(
         private val DE = Locale.GERMAN
         private val MONAT = DateTimeFormatter.ofPattern("LLLL", DE)
         private val MONAT_JAHR = DateTimeFormatter.ofPattern("LLLL yyyy", DE)
-        val WOCHENTAGE = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+        private val KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+
+        /** Wochentage in der eingestellten Reihenfolge (Montag oder Sonntag zuerst) mit Wochenende ja/nein. */
+        val WOCHENTAGE: List<Pair<String, Boolean>>
+            get() = de.gamingdoodz.familienzeit.daten.Woche.tage().map { KURZ[it.value - 1] to (it == DayOfWeek.SATURDAY || it == DayOfWeek.SUNDAY) }
 
         fun erstellen(daten: Kalenderdaten, monat: YearMonth, heute: LocalDate, person: String? = null): WidgetMonat {
             val p = person?.let { daten.person(it) }
-            val start = monat.atDay(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-            val ende = monat.atEndOfMonth().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
+            val start = de.gamingdoodz.familienzeit.daten.Woche.beginn(monat.atDay(1))
+            val ende = monat.atEndOfMonth().with(TemporalAdjusters.nextOrSame(de.gamingdoodz.familienzeit.daten.Woche.ende))
             val tage = generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(ende) }.map { tag ->
                 val termine = daten.am(tag).filter { WidgetInhalt.gehoertZu(it, p?.id) }
                 val b = daten.besondereAm(tag)
@@ -102,6 +106,37 @@ object WidgetFamilie {
                 },
                 heuteNoch = treffer.count { it.tag == i.heute },
             )
+        }
+    }
+}
+
+/** Eine Spalte im Planer-Widget: eine Person, oder null = „Alle“ (Termine ohne Person). */
+data class PlanerSpalte(val id: String?, val name: String, val zeichen: String, val farbe: Int)
+
+/** Eine Zeile im Planer-Widget: ein Tag, für jede Spalte die Termine. */
+data class PlanerZeile(val tag: WidgetTag, val zellen: List<List<WidgetTermin>>)
+
+/** Planer wie in der App: Tage als Zeilen, für jede Person eine Spalte. */
+data class WidgetPlaner(val inhalt: WidgetInhalt, val spalten: List<PlanerSpalte>, val zeilen: List<PlanerZeile>) {
+    companion object {
+        /** Mehr Spalten passen nicht nebeneinander, die übrigen Personen fallen weg. */
+        const val HOECHSTENS = 6
+
+        fun erstellen(daten: Kalenderdaten, jetzt: LocalDateTime, darfSchreiben: Boolean, anzahl: Int = WidgetInhalt.TAGE): WidgetPlaner {
+            val i = WidgetInhalt.erstellen(daten, jetzt, darfSchreiben, anzahl = anzahl)
+            val ohnePerson = i.tage.any { t -> t.termine.any { it.personenIds.isEmpty() } } || daten.personen.isEmpty()
+            val personen = daten.personen.take(if (ohnePerson) HOECHSTENS - 1 else HOECHSTENS)
+                .map { PlanerSpalte(it.id, it.name, it.zeichen, it.farbe) }
+            val spalten = personen + if (ohnePerson) listOf(PlanerSpalte(null, "Alle", "★", -1)) else emptyList()
+            val zeilen = i.tage.map { tag ->
+                PlanerZeile(
+                    tag = tag,
+                    zellen = spalten.map { s ->
+                        tag.termine.filter { t -> if (s.id == null) t.personenIds.isEmpty() else s.id in t.personenIds }
+                    },
+                )
+            }
+            return WidgetPlaner(i, spalten, zeilen)
         }
     }
 }

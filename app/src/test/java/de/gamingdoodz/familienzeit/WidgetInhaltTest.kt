@@ -119,4 +119,21 @@ class WidgetInhaltTest {
         assertEquals("Heute", l[0].wann)
         assertEquals("Kita", l[1].termin?.titel)
     }
+
+    @Test
+    fun planerHatJedePersonAlsSpalte() {
+        val jetzt = java.time.LocalDate.of(2026, 12, 16).atTime(10, 0)
+        val daten = de.gamingdoodz.familienzeit.daten.Beispieldaten.erzeugen(jetzt.toLocalDate())
+        val p = de.gamingdoodz.familienzeit.widget.WidgetPlaner.erstellen(daten, jetzt, darfSchreiben = true)
+        org.junit.Assert.assertEquals(7, p.zeilen.size)
+        val personen = p.spalten.mapNotNull { it.id }
+        org.junit.Assert.assertEquals(daten.personen.take(personen.size).map { it.id }, personen)
+        // Jeder Termin steht bei jeder seiner Personen (oder unter „Alle“)
+        p.zeilen.forEach { z ->
+            z.zellen.forEachIndexed { n, zelle ->
+                val s = p.spalten[n]
+                zelle.forEach { t -> org.junit.Assert.assertTrue(if (s.id == null) t.personenIds.isEmpty() else s.id in t.personenIds) }
+            }
+        }
+    }
 }

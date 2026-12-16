@@ -125,6 +125,7 @@ class WidgetEinrichten : ComponentActivity() {
         is MonatWidget -> Ansicht.MONAT
         is TermineWidget -> Ansicht.TERMINE
         is FamilieWidget -> Ansicht.FAMILIE
+        is PlanerWidget -> Ansicht.PLANER
         else -> Ansicht.WOCHE
     }
 }
