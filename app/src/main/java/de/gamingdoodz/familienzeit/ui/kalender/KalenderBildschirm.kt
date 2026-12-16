@@ -14,6 +14,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.graphicsLayer
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
+import de.gamingdoodz.familienzeit.einstellungen.Funktion
+import de.gamingdoodz.familienzeit.ui.listen.Liste
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -130,6 +132,7 @@ fun KalenderBildschirm(
     onSuche: () -> Unit = {},
     onKinder: () -> Unit = {},
     onEinkauf: () -> Unit = {},
+    funktionen: Set<Funktion> = Funktion.entries.toSet(),
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
 ) {
@@ -370,10 +373,15 @@ fun KalenderBildschirm(
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     // Listen (Einkauf, Aufgaben): kleiner runder Knopf über dem Plus, Zahl = was fehlt und was heute dran ist
-                    val aufgabenHeute = remember(kalender.aufgaben, kalender.haken, kalender.daten.personen) {
-                        Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = kalender.daten.personen.map { it.id }.toSet()).offenHeute
+                    // Nur mit eingeschalteten Listen; die Zahl zählt nur, was an ist.
+                    if (funktionen.isNotEmpty()) {
+                        val aufgabenHeute = remember(kalender.aufgaben, kalender.haken, kalender.daten.personen, funktionen) {
+                            if (Funktion.AUFGABEN !in funktionen) 0
+                            else Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = kalender.daten.personen.map { it.id }.toSet()).offenHeute
+                        }
+                        val einkauf = if (Funktion.EINKAUF in funktionen) kalender.einkauf.count { !it.erledigt } else 0
+                        EinkaufKnopf(einkauf + aufgabenHeute, Liste.an(funktionen).joinToString(", ") { it.titel }, onEinkauf)
                     }
-                    EinkaufKnopf(kalender.einkauf.count { !it.erledigt } + aufgabenHeute, onEinkauf)
                     // Kinder dürfen nur ansehen
                     if (darfSchreiben) {
                         // Runder Plus-Knopf rechts am Rand: klein genug, dass er nichts Wichtiges verdeckt.
@@ -514,7 +522,7 @@ fun KalenderBildschirm(
 
 /** Kleiner runder Knopf zu den Listen (Einkauf, Aufgaben, Essen), mit Zahl der offenen Sachen. */
 @Composable
-private fun EinkaufKnopf(offen: Int, onClick: () -> Unit) {
+private fun EinkaufKnopf(offen: Int, namen: String, onClick: () -> Unit) {
     val haptik = rememberHaptik()
     val schema = MaterialTheme.colorScheme
     Box {
@@ -526,7 +534,7 @@ private fun EinkaufKnopf(offen: Int, onClick: () -> Unit) {
                 .clip(CircleShape)
                 .background(kartenFarbe())
                 .clickable(role = Role.Button, onClickLabel = "Listen öffnen") { haptik.tippen(); onClick() }
-                .semantics { contentDescription = if (offen > 0) "Listen: Einkauf, Aufgaben, Essen, Infos, $offen offen" else "Listen: Einkauf, Aufgaben, Essen, Infos" },
+                .semantics { contentDescription = if (offen > 0) "Listen: $namen, $offen offen" else "Listen: $namen" },
         ) {
             Icon(Symbole.Listen, contentDescription = null, tint = schema.primary, modifier = Modifier.size(24.dp))
         }

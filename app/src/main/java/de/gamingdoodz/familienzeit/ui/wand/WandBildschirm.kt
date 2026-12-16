@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Aufgabe
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.daten.Essen
+import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import de.gamingdoodz.familienzeit.daten.Gericht
 import de.gamingdoodz.familienzeit.daten.Haken
 import de.gamingdoodz.familienzeit.daten.Kalender
@@ -73,7 +74,7 @@ private val MONATE = listOf("Januar", "Februar", "März", "April", "Mai", "Juni"
  * daneben die nächsten Tage. Bildschirm bleibt an, nachts gedimmt. Aufgaben lassen sich abhaken.
  */
 @Composable
-fun WandBildschirm(kalender: Kalender, onZurueck: () -> Unit) {
+fun WandBildschirm(kalender: Kalender, funktionen: Set<Funktion> = Funktion.entries.toSet(), onZurueck: () -> Unit) {
     val scope = rememberCoroutineScope()
     val haptik = rememberHaptik()
     // Bildschirm an lassen, solange der Wandmodus offen ist
@@ -90,9 +91,10 @@ fun WandBildschirm(kalender: Kalender, onZurueck: () -> Unit) {
     }
     WandInhalt(
         daten = kalender.daten,
-        aufgaben = kalender.aufgaben,
+        // Ausgeschaltete Funktionen zeigt die Wand nicht
+        aufgaben = if (Funktion.AUFGABEN in funktionen) kalender.aufgaben else emptyList(),
         haken = kalender.haken,
-        essen = kalender.essen,
+        essen = if (Funktion.ESSEN in funktionen) kalender.essen else emptyList(),
         jetzt = jetzt,
         onZurueck = onZurueck,
         onAbhaken = { p, an ->

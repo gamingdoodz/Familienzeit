@@ -79,7 +79,7 @@ private val MONATE = listOf("Januar", "Februar", "März", "April", "Mai", "Juni"
 
 /** Essensplan der Woche: was gibt es wann, Zutaten mit einem Tipp auf die Einkaufsliste. */
 @Composable
-fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, onZurEinkaufsliste: () -> Unit = {}) {
+fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, einkauf: Boolean = true, onZurEinkaufsliste: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val leiste = remember { SnackbarHostState() }
     val haptik = rememberHaptik()
@@ -119,7 +119,7 @@ fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
                 melden("„${Essen.titelOhneBild(weg)}“ gelöscht", "Rückgängig") { kalender.gerichtZurueck(weg) }
             }
         },
-        onEinkaufen = { liste ->
+        onEinkaufen = if (!einkauf) null else { liste ->
             val text = Essen.einkaufText(liste)
             if (text.isBlank()) return@EssenInhalt
             haptik.fertig()
@@ -150,7 +150,8 @@ fun EssenInhalt(
     onZurueck: () -> Unit,
     onSpeichern: (Gericht) -> Unit,
     onLoeschen: (Gericht) -> Unit,
-    onEinkaufen: (List<Gericht>) -> Unit,
+    /** Null, wenn die Einkaufsliste ausgeschaltet ist: dann keine Einkaufen-Knöpfe. */
+    onEinkaufen: ((List<Gericht>) -> Unit)?,
     leiste: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val woche = remember(gerichte, montag) { Essen.woche(gerichte, montag) }
@@ -175,10 +176,10 @@ fun EssenInhalt(
                     darfSchreiben = darfSchreiben,
                     onNeu = { bearbeiten = Gericht("", tag, if (liste.any { it.mahlzeit == Mahlzeit.ABEND }) Mahlzeit.MITTAG else Mahlzeit.ABEND, "") },
                     onGericht = { if (darfSchreiben) bearbeiten = it },
-                    onEinkaufen = { onEinkaufen(listOf(it)) },
+                    onEinkaufen = onEinkaufen?.let { e -> { g: Gericht -> e(listOf(g)) } },
                 )
             }
-            if (darfSchreiben && mitZutaten.isNotEmpty()) {
+            if (darfSchreiben && mitZutaten.isNotEmpty() && onEinkaufen != null) {
                 item(key = "einkaufen") {
                     FilledTonalButton(
                         onClick = { onEinkaufen(mitZutaten) },
@@ -260,7 +261,7 @@ private fun TagKarte(
     darfSchreiben: Boolean,
     onNeu: () -> Unit,
     onGericht: (Gericht) -> Unit,
-    onEinkaufen: (Gericht) -> Unit,
+    onEinkaufen: ((Gericht) -> Unit)?,
 ) {
     val schema = MaterialTheme.colorScheme
     val form = RoundedCornerShape(24.dp)
@@ -300,7 +301,7 @@ private fun TagKarte(
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            gerichte.forEach { g -> GerichtZeile(g, darfSchreiben, { onGericht(g) }, { onEinkaufen(g) }) }
+            gerichte.forEach { g -> GerichtZeile(g, darfSchreiben, { onGericht(g) }, onEinkaufen?.let { e -> { e(g) } }) }
             if (darfSchreiben) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -331,7 +332,7 @@ private fun TagKarte(
 }
 
 @Composable
-private fun GerichtZeile(g: Gericht, darfSchreiben: Boolean, onClick: () -> Unit, onEinkaufen: () -> Unit) {
+private fun GerichtZeile(g: Gericht, darfSchreiben: Boolean, onClick: () -> Unit, onEinkaufen: (() -> Unit)?) {
     val schema = MaterialTheme.colorScheme
     val n = Essen.anzahlZutaten(g)
     Row(
@@ -364,7 +365,7 @@ private fun GerichtZeile(g: Gericht, darfSchreiben: Boolean, onClick: () -> Unit
                 )
             }
         }
-        if (darfSchreiben && n > 0) {
+        if (darfSchreiben && n > 0 && onEinkaufen != null) {
             IconButton(onClick = onEinkaufen) {
                 Icon(Symbole.Einkauf, contentDescription = "Zutaten für ${Essen.titelOhneBild(g)} einkaufen", tint = schema.primary, modifier = Modifier.size(22.dp))
             }

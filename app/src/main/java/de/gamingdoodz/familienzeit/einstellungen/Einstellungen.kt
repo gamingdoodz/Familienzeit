@@ -12,6 +12,14 @@ enum class Darstellung(val titel: String) {
     DUNKEL("Dunkel"),
 }
 
+/** Teile der App, die man einzeln ausschalten kann. Ausgeschaltet verschwinden sie, die Einträge bleiben. */
+enum class Funktion(val schluessel: String) {
+    EINKAUF("einkauf"),
+    AUFGABEN("aufgaben"),
+    ESSEN("essen"),
+    INFOS("infos"),
+}
+
 /** Einstellungen, die nur auf diesem Handy gelten. */
 class Einstellungen(context: Context) {
     private val speicher = context.getSharedPreferences("einstellungen", Context.MODE_PRIVATE)
@@ -24,6 +32,24 @@ class Einstellungen(context: Context) {
 
     var hintergrundFarben by mutableStateOf(speicher.getBoolean(HINTERGRUND_FARBEN, false))
         private set
+
+    // ---------------- Funktionen ----------------
+
+    /** Ausgeschaltete Funktionen (neu ist alles an). */
+    var aus by mutableStateOf(
+        speicher.getStringSet(FUNKTIONEN_AUS, emptySet()).orEmpty().mapNotNull { s -> Funktion.entries.firstOrNull { it.schluessel == s } }.toSet(),
+    )
+        private set
+
+    /** Eingeschaltete Funktionen. */
+    val funktionen: Set<Funktion> get() = Funktion.entries.toSet() - aus
+
+    fun an(f: Funktion): Boolean = f !in aus
+
+    fun setzeFunktion(f: Funktion, an: Boolean) {
+        aus = if (an) aus - f else aus + f
+        speicher.edit().putStringSet(FUNKTIONEN_AUS, aus.map { it.schluessel }.toSet()).apply()
+    }
 
     // ---------------- Benachrichtigungen ----------------
 
@@ -135,6 +161,7 @@ class Einstellungen(context: Context) {
         const val MORGEN = "morgen"
         const val MORGEN_ZEIT = "morgen_zeit"
         const val ABEND = "abend"
+        const val FUNKTIONEN_AUS = "funktionen_aus"
         const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
         const val FEIERTAGE = "feiertage"

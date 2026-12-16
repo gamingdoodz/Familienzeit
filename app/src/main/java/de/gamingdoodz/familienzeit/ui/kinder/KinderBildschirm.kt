@@ -97,6 +97,7 @@ import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Vorfreude
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import de.gamingdoodz.familienzeit.ui.kalender.PersonBild
 import de.gamingdoodz.familienzeit.ui.kalender.PersonenStapel
 import de.gamingdoodz.familienzeit.ui.kalender.TerminDetails
@@ -146,7 +147,7 @@ fun KinderBildschirm(kalender: Kalender, einstellungen: Einstellungen, onZurueck
         onPerson = einstellungen::setzeKinderPerson,
         geburtstage = einstellungen.geburtstagCountdown,
         onZurueck = onZurueck,
-        aufgaben = kalender.aufgaben,
+        aufgaben = if (einstellungen.an(Funktion.AUFGABEN)) kalender.aufgaben else emptyList(),
         haken = kalender.haken,
         onAbhaken = { p, an ->
             if (an) haptik.fertig() else haptik.schalter(false)
