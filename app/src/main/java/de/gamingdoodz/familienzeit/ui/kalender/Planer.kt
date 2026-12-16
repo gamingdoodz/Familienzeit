@@ -373,11 +373,13 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
         Column(Modifier.padding(start = 5.dp, end = 3.dp, top = 5.dp, bottom = 5.dp)) {
             BegrenzteSchrift {
                 // Ganztägiges braucht keine Zeile „Ganztags“: die kräftigere Farbe zeigt es schon
+                // Bild neben der Uhrzeit, so bleibt die ganze Breite für den Titel
+                val bild = Bildwahl.fuer(termin, daten.vorlagen)
                 val oben = when {
-                    termin.geburtstagVon != null || termin.ganztaegig -> null
-                    else -> uhrzeit.format(termin.von)
+                    termin.geburtstagVon != null || termin.ganztaegig -> bild
+                    else -> uhrzeit.format(termin.von) + " " + bild
                 }
-                if (oben != null) Text(
+                Text(
                     oben,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 0.sp),
                     color = schema.onSurfaceVariant,
@@ -385,7 +387,7 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
                 )
                 Text(
                     // Bild vorne, so erkennt man den Termin auch in der schmalen Spalte
-                    Bildwahl.fuer(termin, daten.vorlagen) + " " + Bildwahl.titel(termin, daten),
+                    Bildwahl.titel(termin, daten),
                     // Schmale Spalten: lieber richtig trennen („Eltern-abend“) als mitten im Wort umbrechen
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
@@ -393,7 +395,7 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
                         lineBreak = LineBreak.Paragraph,
                         localeList = LocaleList("de-DE"),
                     ),
-                    maxLines = if (oben == null) 3 else 2,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
