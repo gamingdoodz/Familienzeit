@@ -58,7 +58,7 @@ button.knopf:disabled{opacity:.55;cursor:default}
 <h2>Was gelöscht wird</h2>
 <ul>
 <li>Dein Konto mit Namen und Wiederherstellungscode.</li>
-<li>Hast du die Familie gegründet, wird die <b>ganze Familie</b> gelöscht: alle Termine, Personen, Fotos, Vorlagen, Einkaufsliste, Aufgaben, Essensplan und Einladungen. Die anderen Mitglieder behalten nur ihr leeres Konto.</li>
+<li>Hast du die Familie gegründet, wird die <b>ganze Familie</b> gelöscht: alle Termine, Personen, Fotos, Vorlagen, Einkaufsliste, Aufgaben, Essensplan, wichtige Infos und Einladungen. Die anderen Mitglieder behalten nur ihr leeres Konto.</li>
 <li>Bist du Mitglied, wird nur dein Konto gelöscht. Die Termine der Familie bleiben für die anderen erhalten.</li>
 </ul>
 

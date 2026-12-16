@@ -66,12 +66,12 @@ onRecordUpdateRequest((e) => {
 onRecordCreateRequest((e) => {
   e.record.set("created_by", e.auth ? e.auth.id : "")
   e.next()
-}, "shopping", "tasks", "task_log", "meals")
+}, "shopping", "tasks", "task_log", "meals", "infos")
 
 onRecordUpdateRequest((e) => {
   e.record.set("created_by", e.record.original().getString("created_by"))
   e.next()
-}, "shopping", "tasks", "meals")
+}, "shopping", "tasks", "meals", "infos")
 
 // Aufgaben: Personen müssen zur Familie gehören
 onRecordCreateRequest((e) => {
@@ -135,7 +135,7 @@ onRecordAfterDeleteSuccess((e) => {
     }
   } catch (_) {}
   e.next()
-}, "persons", "events", "templates", "shopping", "tasks", "task_log", "meals")
+}, "persons", "events", "templates", "shopping", "tasks", "task_log", "meals", "infos")
 
 // ---------- Einladungen: Code und 48 Stunden setzt der Server ----------
 onRecordCreateRequest((e) => {

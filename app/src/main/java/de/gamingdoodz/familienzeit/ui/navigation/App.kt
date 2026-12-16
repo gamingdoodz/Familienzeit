@@ -38,6 +38,7 @@ import de.gamingdoodz.familienzeit.ui.einstellungen.ErlaubnisEinmalAnfragen
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufBildschirm
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenBildschirm
 import de.gamingdoodz.familienzeit.ui.essen.EssenBildschirm
+import de.gamingdoodz.familienzeit.ui.infos.InfosBildschirm
 import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
@@ -212,7 +213,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                         when (l) {
                             Liste.EINKAUF -> kalender.einkauf.count { !it.erledigt }
                             Liste.AUFGABEN -> Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = ids).offenHeute
-                            Liste.ESSEN -> 0
+                            Liste.ESSEN, Liste.INFOS -> 0
                         }
                     },
                 ) { l ->
@@ -220,6 +221,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                         Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
                         Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
                         Liste.ESSEN -> EssenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onZurEinkaufsliste = { liste = Liste.EINKAUF })
+                        Liste.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
                     }
                 }
             }

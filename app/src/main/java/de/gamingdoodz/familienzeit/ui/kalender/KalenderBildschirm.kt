@@ -517,7 +517,7 @@ private fun EinkaufKnopf(offen: Int, onClick: () -> Unit) {
                 .clip(CircleShape)
                 .background(kartenFarbe())
                 .clickable(role = Role.Button, onClickLabel = "Listen öffnen") { haptik.tippen(); onClick() }
-                .semantics { contentDescription = if (offen > 0) "Einkauf, Aufgaben und Essen, $offen offen" else "Einkauf, Aufgaben und Essen" },
+                .semantics { contentDescription = if (offen > 0) "Listen: Einkauf, Aufgaben, Essen, Infos, $offen offen" else "Listen: Einkauf, Aufgaben, Essen, Infos" },
         ) {
             Icon(Symbole.Listen, contentDescription = null, tint = schema.primary, modifier = Modifier.size(24.dp))
         }

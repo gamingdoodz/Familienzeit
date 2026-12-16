@@ -34,6 +34,7 @@ enum class Liste(val titel: String, val bild: String) {
     EINKAUF("Einkauf", "🛒"),
     AUFGABEN("Aufgaben", "✅"),
     ESSEN("Essen", "🍽️"),
+    INFOS("Infos", "📌"),
 }
 
 /**

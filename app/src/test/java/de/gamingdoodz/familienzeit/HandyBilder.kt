@@ -25,6 +25,7 @@ import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufInhalt
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenInhalt
 import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
+import de.gamingdoodz.familienzeit.ui.infos.InfosInhalt
 import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
@@ -150,6 +151,18 @@ class HandyBilder {
         }
         warten(1500)
         foto("h_13_essen")
+    }
+
+    @Test fun infos() {
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                ListenRahmen(liste = Liste.INFOS, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                    InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = {}, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
+                }
+            }
+        }
+        warten(1500)
+        foto("h_14_infos")
     }
 
     private fun starten() {

@@ -31,6 +31,7 @@ import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufInhalt
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenInhalt
 import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
+import de.gamingdoodz.familienzeit.ui.infos.InfosInhalt
 import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
@@ -301,6 +302,24 @@ class AppBilder {
             warten(1000)
             foto("18_gericht_hell")
         }
+    }
+
+    @Test fun infosHell() = infos(dunkel = false)
+
+    @Test fun infosDunkel() = infos(dunkel = true)
+
+    /** Wichtige Infos: Nummern zum Antippen, Notizen, Notruf. */
+    private fun infos(dunkel: Boolean) {
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                ListenRahmen(liste = Liste.INFOS, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                    InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = {}, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
+                }
+            }
+        }
+        warten(1500)
+        foto("19_infos_${modus(dunkel)}")
+        if (!dunkel) pruefeBedienbar("Infos")
     }
 
     @Test fun vorlageBearbeitenHell() = vorlageBearbeiten(dunkel = false)
@@ -595,3 +614,11 @@ internal fun beispielEssen(): List<de.gamingdoodz.familienzeit.daten.Gericht> {
         g("9", -6, "Chili con Carne", "Hackfleisch, Bohnen, Mais"),
     )
 }
+
+/** Beispiel-Infos einer Familie. */
+internal fun beispielInfos(): List<de.gamingdoodz.familienzeit.daten.Info> = listOf(
+    de.gamingdoodz.familienzeit.daten.Info("1", "Kinderarzt Dr. Sommer", "0221 123456", "Mo–Fr 8–12 Uhr, Di und Do auch 15–18 Uhr\nHauptstraße 3", oben = true),
+    de.gamingdoodz.familienzeit.daten.Info("2", "Kita Sonnenschein", "0221 987654", "Gruppe Marienkäfer, Abholen bis 16:30"),
+    de.gamingdoodz.familienzeit.daten.Info("3", "WLAN", notiz = "Netz: Zuhause\nPasswort: Sonnenblume42"),
+    de.gamingdoodz.familienzeit.daten.Info("4", "Babysitter Jana", "0170 1234567"),
+)
