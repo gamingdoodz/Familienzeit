@@ -41,7 +41,7 @@ import java.time.format.DateTimeFormatter
  * „In FamilienZeit öffnen“) und an der gemerkten Zuordnung Termin → Eintrag.
  */
 class Spiegel(private val context: Context, private val konto: Konto, private val scope: CoroutineScope) {
-    private val speicher = context.getSharedPreferences("spiegel", Context.MODE_PRIVATE)
+    private val speicher = context.getSharedPreferences(de.gamingdoodz.familienzeit.konto.Familien.name("spiegel", konto.platz), Context.MODE_PRIVATE)
     private val sperre = Mutex()
 
     /** Ein Kalender auf dem Handy, in den geschrieben werden darf. */
@@ -301,7 +301,11 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
         )?.use { c ->
             while (c.moveToNext()) {
                 val id = c.getLong(0)
-                val schluessel = c.getString(1)?.takeIf { it.startsWith(URI) }?.removePrefix(URI) ?: nachId[id] ?: continue
+                // Einträge anderer Familien (weitere Familien auf diesem Handy) gehören nicht hierher
+                val uri = c.getString(1)
+                val eigen = uri?.takeIf { it.startsWith(URI) }?.let { schluesselAus(it, konto.platz) }
+                if (uri != null && uri.startsWith(URI) && eigen == null) continue
+                val schluessel = eigen ?: nachId[id] ?: continue
                 ergebnis.getOrPut(schluessel) { mutableListOf() } += id
             }
         }
@@ -337,7 +341,7 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
             if (e.frei) CalendarContract.Events.AVAILABILITY_FREE else CalendarContract.Events.AVAILABILITY_BUSY,
         )
         put(CalendarContract.Events.CUSTOM_APP_PACKAGE, context.packageName)
-        put(CalendarContract.Events.CUSTOM_APP_URI, URI + schluessel)
+        put(CalendarContract.Events.CUSTOM_APP_URI, praefix(konto.platz) + schluessel)
     }
 
     /** Ein Eintrag, wie er im Handy-Kalender steht (Zeiten in Millisekunden). */
@@ -374,9 +378,20 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
 
         private val UTC_ZEIT = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
 
+        /** Anfang der CUSTOM_APP_URI: Hauptfamilie wie bisher, weitere Familien mit „f<Platz>/“. */
+        fun praefix(platz: Int): String = if (platz == 0) URI else "${URI}f$platz/"
+
+        /** Schlüssel aus einer CUSTOM_APP_URI, nur wenn sie zur Familie auf [platz] gehört. */
+        fun schluesselAus(uri: String, platz: Int): String? =
+            uri.takeIf { it.startsWith(praefix(platz)) }?.removePrefix(praefix(platz))?.takeIf { it.isNotBlank() && '/' !in it }
+
+        /** Platz der Familie aus einer CUSTOM_APP_URI (0 = Hauptfamilie). */
+        fun platzAus(uri: String?): Int =
+            uri?.takeIf { it.startsWith(URI + "f") }?.removePrefix(URI + "f")?.substringBefore('/')?.toIntOrNull() ?: 0
+
         /** Termin-id aus einer CUSTOM_APP_URI (Geburtstage öffnen nichts). */
         fun terminAus(uri: String?): String? =
-            uri?.takeIf { it.startsWith(URI) }?.removePrefix(URI)?.takeIf { it.isNotBlank() && !it.startsWith("geburtstag-") }
+            uri?.let { schluesselAus(it, platzAus(it)) }?.takeIf { !it.startsWith("geburtstag-") }
 
         /**
          * Was im Handy-Kalender stehen soll: Schlüssel (Termin-id bzw. "geburtstag-<Person>") → Eintrag.

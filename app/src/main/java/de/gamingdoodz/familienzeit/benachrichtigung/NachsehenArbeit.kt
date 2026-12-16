@@ -29,19 +29,22 @@ class NachsehenArbeit(context: Context, params: WorkerParameters) : CoroutineWor
 
     private suspend fun nachsehen(): Result {
         val app = applicationContext as FamilienZeit
-        if (app.konto.familieId == null) return Result.success()
-        val kalender = app.kalender
-        withTimeoutOrNull(10_000) { snapshotFlow { kalender.geladen }.first { it } }
-        // App ist offen: dort wird ohnehin regelmäßig abgeglichen
-        if (kalender.sichtbar) return Result.success()
-        val seit = kalender.zuletzt?.let { Duration.between(it, Instant.now()) }
-        when (kalender.lage) {
-            Lage.PAUSE -> if (seit != null && seit < Duration.ofHours(6)) return Result.success()
-            Lage.SPARSAM -> if (seit != null && seit < Duration.ofMinutes(55)) return Result.success()
-            Lage.FREI -> if (seit != null && seit < Duration.ofMinutes(10)) return Result.success()
+        val haupt = app.kalender
+        // Alle Familien auf dem Handy (meist eine); die angezeigte ist offen ohnehin aktuell
+        for (kalender in app.alleKalender) {
+            if (kalender.konto.familieId == null) continue
+            withTimeoutOrNull(10_000) { snapshotFlow { kalender.geladen }.first { it } }
+            if (kalender === haupt && kalender.sichtbar) continue
+            val seit = kalender.zuletzt?.let { Duration.between(it, Instant.now()) }
+            val frisch = when (kalender.lage) {
+                Lage.PAUSE -> seit != null && seit < Duration.ofHours(6)
+                Lage.SPARSAM -> seit != null && seit < Duration.ofMinutes(55)
+                Lage.FREI -> seit != null && seit < Duration.ofMinutes(10)
+            }
+            if (frisch) continue
+            // Fehler (offline, Störung) sind kein Grund für Wiederholungen: der nächste Lauf kommt von selbst
+            kalender.abgleichen(vonHand = kalender.lage == Lage.PAUSE)
         }
-        // Fehler (offline, Störung) sind kein Grund für Wiederholungen: der nächste Lauf kommt von selbst
-        kalender.abgleichen(vonHand = kalender.lage == Lage.PAUSE)
         app.benachrichtigungen.aenderungenPruefen()
         app.benachrichtigungen.planen()
         // Neues von der Familie gleich in den Google Kalender (falls die Spiegelung an ist)

@@ -36,16 +36,26 @@ routerAdd("POST", "/api/familienzeit/konto-loeschen", (e) => {
   if (!u || !u.validatePassword(code.slice(8))) throw new BadRequestError(unbekannt)
   e.response.header().set("Cache-Control", "no-store")
 
+  // Weitere Familien auf demselben Handy (abgeleitete Konten) gehören dazu
+  const weitere = lib.weitereKonten(e.app, code.slice(8))
   if (body.pruefen) {
-    let fam = null
-    try { if (u.getString("family")) fam = e.app.findRecordById("families", u.getString("family")) } catch (_) {}
+    const familieVon = (k) => {
+      try { if (k.getString("family")) return e.app.findRecordById("families", k.getString("family")) } catch (_) {}
+      return null
+    }
+    const fam = familieVon(u)
     return e.json(200, {
       name: u.getString("name"),
       familie: fam ? fam.getString("name") : "",
       ersteller: !!fam && fam.getString("owner") === u.id,
       mitglieder: fam ? e.app.countRecords("users", $dbx.hashExp({ family: fam.id })) : 0,
+      weitere: weitere.map((k) => {
+        const f = familieVon(k)
+        return { familie: f ? f.getString("name") : "", ersteller: !!f && f.getString("owner") === k.id }
+      }).filter((w) => w.familie),
     })
   }
+  for (const k of weitere) e.app.delete(k)
   e.app.delete(u)
   return e.json(200, { geloescht: true })
 })

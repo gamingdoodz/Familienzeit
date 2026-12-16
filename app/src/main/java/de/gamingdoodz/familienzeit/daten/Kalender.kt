@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import de.gamingdoodz.familienzeit.konto.Familien
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.ServerFehler
 import kotlinx.coroutines.CoroutineScope
@@ -41,11 +42,11 @@ enum class AbgleichZustand {
  * - solange die App offen ist alle 5 Minuten, bei "sparsam" alle 15, bei "pause" alle 30 nur Senden,
  * - fehlt das Internet, übernimmt Android später im Hintergrund ([AbgleichArbeit]).
  */
-class Kalender(private val context: Context, private val konto: Konto, private val scope: CoroutineScope) {
-    private val db = Datenbank(context)
+class Kalender(private val context: Context, val konto: Konto, private val scope: CoroutineScope) {
+    private val db = Datenbank(context, konto.platz)
     private val abgleich = Abgleich(konto, db)
     private val fotos = Fotos(context, konto, db)
-    private val speicher = context.getSharedPreferences("kalender", Context.MODE_PRIVATE)
+    private val speicher = context.getSharedPreferences(Familien.name("kalender", konto.platz), Context.MODE_PRIVATE)
     private val sperre = Mutex()
 
     var daten by mutableStateOf(Kalenderdaten.LEER)

@@ -8,6 +8,7 @@ import de.gamingdoodz.familienzeit.daten.Zustandsmelder
 import de.gamingdoodz.familienzeit.daten.Sicherung
 import de.gamingdoodz.familienzeit.daten.Spiegel
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.konto.Familien
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
@@ -24,13 +25,17 @@ class FamilienZeit : Application() {
         // Teile mit Compose-Zuständen gleich hier anlegen, außerhalb jedes Snapshots. Entstehen sie erst in einem
         // snapshotFlow, sind ihre Zustände danach ungültig ("Reading a state that was created after the snapshot
         // was taken", Absturz auf Kevs Samsung durch die Spiegelung). Die Konstruktoren lesen nur Einstellungen.
+        familien
         konto
         einstellungen
         spiegel
         // Auch ohne Bildschirm (Wecker, Hintergrund) Zustandsänderungen weitergeben
         Zustandsmelder.starten(scope)
     }
-    val konto: Konto by lazy { Konto(this) }
+    /** Alle Familien auf diesem Handy (meist eine). */
+    val familien: Familien by lazy { Familien(this) }
+    /** Konto der Familie, die gerade angezeigt wird. */
+    val konto: Konto by lazy { familien.aktivesKonto }
     val einstellungen: Einstellungen by lazy { Einstellungen(this) }
     val benachrichtigungen: Benachrichtigungen by lazy { Benachrichtigungen(this, konto, einstellungen, scope) }
     /** Feiertage und Ferien. */
@@ -39,12 +44,21 @@ class FamilienZeit : Application() {
     val widgets: Widgets by lazy { Widgets(this, scope) }
     val kalender: Kalender by lazy {
         Kalender(this, konto, scope).also {
-            benachrichtigungen.start(it)
+            benachrichtigungen.start(it, weitere)
             feriendienst.start(it)
             widgets.start(it)
             spiegel.start(it)
         }
     }
+    /**
+     * Kalender der anderen Familien auf diesem Handy. Sie werden nicht angezeigt, aber im Hintergrund
+     * abgeglichen, damit Erinnerungen und Hinweise aus allen Familien kommen.
+     */
+    val weitere: List<Kalender> by lazy { familien.andere.map { Kalender(this, familien.konto(it), scope) } }
+
+    /** Alle Kalender, der angezeigte zuerst. */
+    val alleKalender: List<Kalender> get() = listOf(kalender) + weitere
+
     /** Termine in einen Google Kalender auf dem Handy spiegeln. */
     val spiegel: Spiegel by lazy { Spiegel(this, konto, scope) }
     /** Tägliche Sicherung auf dem Handy und Wiederherstellen. */
