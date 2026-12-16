@@ -63,6 +63,8 @@ import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.suche.SucheBildschirm
 import de.gamingdoodz.familienzeit.ui.suche.Suchfrage
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.theme.LeseBreite
+import de.gamingdoodz.familienzeit.ui.theme.MittigBegrenzt
 
 @Composable
 fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
@@ -192,6 +194,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         },
         label = "Bildschirm",
     ) { ziel ->
+        Rahmen(ziel) {
         when (ziel) {
             // Hauptseite: unten Kalender und die eingeschalteten Listen. Zustand jedes Bereichs bleibt erhalten
             // (Ansicht, Blätterstand), auch wenn man zwischendurch einen Termin öffnet.
@@ -322,7 +325,17 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onAbbrechen = navigator::zurueck,
             )
         }
+        }
     }
+}
+
+/**
+ * Tablet und Foldable: Formulare und Einstellungen mittig und höchstens [LeseBreite] breit,
+ * statt über den ganzen Bildschirm gezogen. Kalender, Kinderansicht und Wandmodus nutzen die ganze Breite.
+ */
+@Composable
+private fun Rahmen(ziel: Ziel, inhalt: @Composable () -> Unit) {
+    if (ziel == Ziel.KALENDER || ziel == Ziel.KINDER || ziel == Ziel.WAND) inhalt() else MittigBegrenzt(inhalt = inhalt)
 }
 
 @Composable
