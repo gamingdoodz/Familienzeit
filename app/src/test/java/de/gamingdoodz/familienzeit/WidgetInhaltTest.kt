@@ -162,4 +162,16 @@ class WidgetInhaltTest {
         // Gewählter Countdown ist vorbei: alle zeigen
         assertEquals(2, de.gamingdoodz.familienzeit.widget.WidgetCountdown.fuerWidget(alle, "weg").size)
     }
+
+    @Test fun planerSpalten() {
+        val p = de.gamingdoodz.familienzeit.widget.WidgetPlaner.erstellen(daten, montag.atTime(10, 0), darfSchreiben = true)
+        // "Alle" für Termine ohne Person (Urlaub, Anruf Oma), dann die Personen
+        assertEquals(listOf("Alle", "Lena", "Papa"), p.spalten.map { it.name })
+        assertEquals(7, p.zellen.size)
+        assertEquals(listOf("Urlaub", "Anruf Oma"), p.zellen[0][0].map { it.titel })
+        assertEquals(listOf("Kita"), p.zellen[0][1].map { it.titel })
+        // Papas Frühstück ist um 10 Uhr schon vorbei
+        assertEquals(listOf("Kita"), p.zellen[0][2].map { it.titel })
+        assertTrue(p.zellen[1][1].any { it.titel == "Turnen" })
+    }
 }

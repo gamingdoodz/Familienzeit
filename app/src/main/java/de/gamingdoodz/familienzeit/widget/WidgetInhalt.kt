@@ -87,6 +87,10 @@ data class WidgetInhalt(
         val WOCHENTAG: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE", DE)
         val DATUM: DateTimeFormatter = DateTimeFormatter.ofPattern("d. MMMM", DE)
 
+        /** "16. – 22. Dezember" für eine Liste von Tagen. */
+        fun erstellenZeitraum(tage: List<WidgetTag>): String =
+            WidgetInhalt(tage.first().tag, tage, darfSchreiben = false, beispiel = false).zeitraum
+
         /** Termine ohne Ende zählen eine Stunde lang als "läuft". */
         private const val OHNE_ENDE_MINUTEN = 60L
 

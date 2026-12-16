@@ -105,3 +105,34 @@ object WidgetFamilie {
         }
     }
 }
+
+/** Spalte im Planer-Widget: eine Person oder „Alle“ (id null) für Termine ohne Person. */
+data class PlanerSpalteW(val id: String?, val name: String, val zeichen: String, val farbe: Int)
+
+/** Planer fürs Widget: 7 Tage als Zeilen, Personen als Spalten (wie an der Kühlschranktür). */
+data class WidgetPlaner(
+    val spalten: List<PlanerSpalteW>,
+    val tage: List<WidgetTag>,
+    /** zellen[tag][spalte]: Termine dieser Person an diesem Tag (heute nur, was noch kommt). */
+    val zellen: List<List<List<WidgetTermin>>>,
+    val heute: LocalDate,
+    val darfSchreiben: Boolean,
+    val beispiel: Boolean,
+) {
+    companion object {
+        /** Mehr Spalten passen nicht nebeneinander. */
+        const val MAX_PERSONEN = 5
+
+        fun erstellen(daten: Kalenderdaten, jetzt: LocalDateTime, darfSchreiben: Boolean): WidgetPlaner {
+            val i = WidgetInhalt.erstellen(daten, jetzt, darfSchreiben)
+            val termine = i.tage.map { t -> t.termine.filter { !it.vorbei } }
+            val personen = daten.personen.take(MAX_PERSONEN).map { PlanerSpalteW(it.id, it.name, it.zeichen, it.farbe) }
+            val mitAlle = termine.flatten().any { it.personenIds.isEmpty() }
+            val spalten = (if (mitAlle) listOf(PlanerSpalteW(null, "Alle", "👨‍👩‍👧", -1)) else emptyList()) + personen
+            val zellen = termine.map { liste ->
+                spalten.map { s -> liste.filter { t -> if (s.id == null) t.personenIds.isEmpty() else s.id in t.personenIds } }
+            }
+            return WidgetPlaner(spalten, i.tage, zellen, i.heute, darfSchreiben, i.beispiel)
+        }
+    }
+}

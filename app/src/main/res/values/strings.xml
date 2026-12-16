@@ -16,4 +16,6 @@
     <string name="widget_aufgaben_beschreibung">Aufgaben für heute abhaken und Sterne sammeln</string>
     <string name="widget_countdown_name">Countdown</string>
     <string name="widget_countdown_beschreibung">Wie lange noch bis Urlaub, Geburtstag und Co.</string>
+    <string name="widget_planer_name">Planer</string>
+    <string name="widget_planer_beschreibung">Die Woche wie an der Kühlschranktür: jede Person eine Spalte</string>
 </resources>

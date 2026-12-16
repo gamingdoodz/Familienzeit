@@ -27,6 +27,7 @@ import de.gamingdoodz.familienzeit.widget.WidgetFamilie
 import java.time.YearMonth
 import de.gamingdoodz.familienzeit.widget.AufgabenInhalt
 import de.gamingdoodz.familienzeit.widget.AusInhalt
+import de.gamingdoodz.familienzeit.widget.PlanerInhalt
 import de.gamingdoodz.familienzeit.widget.CountdownInhalt
 import de.gamingdoodz.familienzeit.widget.EinkaufInhalt
 import de.gamingdoodz.familienzeit.widget.WidgetQuelle
@@ -69,6 +70,8 @@ class WidgetBilder {
         bild("w6_monat_klein_${name(d)}", DpSize(200.dp, 200.dp), d) { MonatInhalt(monat(), f, darfSchreiben = true, versatz = 0) }
         bild("w7_termine_${name(d)}", DpSize(300.dp, 360.dp), d) { TermineInhalt(inhalt(anzahl = 28), f, scrollen = false) }
         bild("w8_familie_${name(d)}", DpSize(300.dp, 300.dp), d) { FamilieInhalt(familie(), inhalt(), f, scrollen = false) }
+        bild("w16_planer_${name(d)}", DpSize(340.dp, 380.dp), d) { PlanerInhalt(WidgetQuelle.beispielPlaner(), f) }
+        bild("w17_planer_klein_${name(d)}", DpSize(260.dp, 260.dp), d) { PlanerInhalt(WidgetQuelle.beispielPlaner(), f) }
         bild("w9_woche_lena_${name(d)}", DpSize(330.dp, 360.dp), d) { WocheInhalt(inhalt(person = "lena"), f, scrollen = false) }
     }
 
@@ -107,6 +110,7 @@ class WidgetBilder {
         bild("vorschau_monat", DpSize(320.dp, 320.dp), null) { MonatInhalt(monat(), f, darfSchreiben = true, versatz = 0) }
         bild("vorschau_termine", DpSize(290.dp, 320.dp), null) { TermineInhalt(inhalt(anzahl = 28), f, scrollen = false) }
         bild("vorschau_familie", DpSize(290.dp, 270.dp), null) { FamilieInhalt(familie(), inhalt(), f, scrollen = false) }
+        bild("vorschau_planer", DpSize(330.dp, 360.dp), null) { PlanerInhalt(WidgetQuelle.beispielPlaner(), f) }
         bild("vorschau_einkauf", DpSize(270.dp, 290.dp), null) { EinkaufInhalt(WidgetQuelle.beispielEinkauf(), f, scrollen = false) }
         bild("vorschau_aufgaben", DpSize(270.dp, 290.dp), null) { AufgabenInhalt(WidgetQuelle.beispielAufgaben(), f, scrollen = false) }
         bild("vorschau_countdown", DpSize(300.dp, 130.dp), null) { CountdownInhalt(WidgetQuelle.beispielCountdowns(), f) }

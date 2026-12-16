@@ -84,6 +84,7 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
             Art(MonatEmpfaenger::class) { MonatWidget() },
             Art(TermineEmpfaenger::class) { TermineWidget() },
             Art(FamilieEmpfaenger::class) { FamilieWidget() },
+            Art(PlanerEmpfaenger::class) { PlanerWidget() },
             Art(EinkaufEmpfaenger::class) { EinkaufWidget() },
             Art(AufgabenEmpfaenger::class) { AufgabenWidget() },
             Art(CountdownEmpfaenger::class) { CountdownWidget() },
