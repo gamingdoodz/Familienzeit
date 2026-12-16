@@ -181,11 +181,15 @@ fun MonatInhalt(m: WidgetMonat, f: WidgetFarben, darfSchreiben: Boolean, versatz
             }
         }
         Spacer(GlanceModifier.height(2.dp))
-        val kreis = if (kompakt) 24.dp else 30.dp
+        // Kreis und Punkte nach der Höhe einer Zeile, damit nichts abgeschnitten wird
+        val kopf = if (kompakt) 86f else 110f
+        val zeile = ((groesse.height.value - kopf) / m.wochen.size.coerceAtLeast(1)).coerceAtLeast(16f)
+        val mitPunkten = zeile >= 34f
+        val kreis = (zeile - if (mitPunkten) 9f else 2f).coerceIn(16f, 30f).dp
         Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
             m.wochen.forEach { woche ->
                 Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
-                    woche.forEach { tag -> MonatsZelle(tag, f, kreis, mitPunkten = !kompakt || groesse.height >= 200.dp) }
+                    woche.forEach { tag -> MonatsZelle(tag, f, kreis, mitPunkten) }
                 }
             }
         }
@@ -233,7 +237,7 @@ private fun androidx.glance.layout.RowScope.MonatsZelle(tag: MonatsTag, f: Widge
                         tag.besonderes != null -> f.aufSchild
                         else -> f.text
                     },
-                    fontSize = if (kreis < 28.dp) 13.sp else 15.sp,
+                    fontSize = if (kreis < 22.dp) 12.sp else if (kreis < 28.dp) 13.sp else 15.sp,
                     fontWeight = if (tag.heute || tag.anzahl > 0) FontWeight.Bold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
                 ),
