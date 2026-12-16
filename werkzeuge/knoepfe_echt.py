@@ -171,7 +171,7 @@ if n is not None:
     schritt("Kalenderblatt schließt", not da(r"^Abbrechen$", 2))
 else:
     schritt("Beginn-Datum gefunden", False)
-n = element(r"^\d\d:\d\d$")
+n = element(r"^\d{1,2}:\d\d$")  # „9:00“ (neuer Termin nach 23 Uhr: morgen 9 Uhr)
 if n is not None:
     tippe_element(n)
     bild("04-uhrzeit")
