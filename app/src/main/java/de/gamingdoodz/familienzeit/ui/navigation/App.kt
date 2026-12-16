@@ -36,6 +36,11 @@ import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
 import de.gamingdoodz.familienzeit.ui.einstellungen.ErlaubnisEinmalAnfragen
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufBildschirm
+import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenBildschirm
+import de.gamingdoodz.familienzeit.ui.listen.Liste
+import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
+import de.gamingdoodz.familienzeit.daten.Aufgaben
+import java.time.LocalDate
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
@@ -104,6 +109,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Suche: bleibt stehen, solange man von dort aus einen Termin bearbeitet
     var suchText by rememberSaveable { mutableStateOf("") }
     var suchPersonen by rememberSaveable { mutableStateOf("") }
+    // Zuletzt gewählte Liste (Kinder starten bei ihren Aufgaben)
+    var liste by rememberSaveable { mutableStateOf(if (konto.darfSchreiben) Liste.EINKAUF else Liste.AUFGABEN) }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)
@@ -195,7 +202,24 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onZurueck = navigator::zurueck,
                 onBearbeiten = oeffneTermin,
             )
-            Ziel.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+            Ziel.EINKAUF -> {
+                val ids = kalender.daten.personen.map { it.id }.toSet()
+                ListenRahmen(
+                    liste = liste,
+                    onListe = { liste = it },
+                    zahl = { l ->
+                        when (l) {
+                            Liste.EINKAUF -> kalender.einkauf.count { !it.erledigt }
+                            Liste.AUFGABEN -> Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = ids).offenHeute
+                        }
+                    },
+                ) { l ->
+                    when (l) {
+                        Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+                        Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+                    }
+                }
+            }
             Ziel.KINDER -> KinderBildschirm(kalender, einstellungen, onZurueck = navigator::zurueck)
             Ziel.TERMIN -> {
                 val a = auftrag
