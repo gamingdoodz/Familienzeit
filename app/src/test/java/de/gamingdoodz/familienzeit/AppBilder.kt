@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -34,7 +36,7 @@ import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
 import de.gamingdoodz.familienzeit.ui.infos.InfosInhalt
 import de.gamingdoodz.familienzeit.ui.wand.WandInhalt
 import de.gamingdoodz.familienzeit.ui.listen.Liste
-import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
+import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.daten.AufgabenTakt
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
@@ -127,11 +129,12 @@ class AppBilder {
     /** Alles Antippbare hat einen Namen für den Bildschirmleser und ist mindestens 48 dp groß. */
     @Test fun bedienbar() {
         starten(dunkel = false)
-        listOf("Woche", "Tag", "Planer", "Monat", "Liste").forEach { ansicht ->
+        listOf("Woche", "Tag", "Planer", "Monat", "Alle").forEach { ansicht ->
             reiter(ansicht).tippen(); warten()
             pruefeBedienbar(ansicht)
         }
         // Termine werden als ganzer Satz vorgelesen.
+        zuOmaScrollen()
         compose.onAllNodes(hasContentDescription("Oma kommt", substring = true) and hasClickAction()).onFirst()
             .assertExists()
     }
@@ -244,7 +247,7 @@ class AppBilder {
         val heute = LocalDate.now()
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                ListenRahmen(liste = Liste.AUFGABEN, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else 3 }) {
+                Hauptrahmen(bereich = Liste.AUFGABEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else 3 }) {
                     AufgabenInhalt(
                         liste = Aufgaben.liste(aufgaben, haken, heute),
                         personen = personen,
@@ -253,7 +256,7 @@ class AppBilder {
                         darfSchreiben = true,
                         nur = null,
                         onNur = {},
-                        onZurueck = {},
+                        onZurueck = null,
                         onAbhaken = { _, _ -> },
                         onSpeichern = {},
                         onLoeschen = {},
@@ -280,14 +283,14 @@ class AppBilder {
     private fun essen(dunkel: Boolean) {
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                ListenRahmen(liste = Liste.ESSEN, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                Hauptrahmen(bereich = Liste.ESSEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
                     EssenInhalt(
                         gerichte = beispielEssen(),
                         montag = Aufgaben.wochenbeginn(LocalDate.now()),
                         heute = LocalDate.now(),
                         darfSchreiben = true,
                         onWoche = {},
-                        onZurueck = {},
+                        onZurueck = null,
                         onSpeichern = {},
                         onLoeschen = {},
                         onEinkaufen = {},
@@ -313,8 +316,8 @@ class AppBilder {
     private fun infos(dunkel: Boolean) {
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                ListenRahmen(liste = Liste.INFOS, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
-                    InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = {}, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
+                Hauptrahmen(bereich = Liste.INFOS, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                    InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = null, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
                 }
             }
         }
@@ -516,10 +519,11 @@ class AppBilder {
         reiter("Monat").tippen(); warten()
         foto("3_monat_$modus")
 
-        reiter("Liste").tippen(); warten()
+        reiter("Alle").tippen(); warten()
         foto("4_liste_$modus")
 
         // Termin-Details liegen in einem eigenen Fenster, deshalb zuletzt.
+        zuOmaScrollen()
         compose.onAllNodes(hasContentDescription("Oma kommt", substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
         foto("5_termin_$modus")
     }
@@ -569,6 +573,13 @@ class AppBilder {
                 FamilienZeitApp(Einstellungen(compose.activity), konto, kalender)
             }
         }
+        warten()
+    }
+
+    /** In „Alle“ steht der Termin weiter unten: die Liste bis dahin scrollen (die letzte scrollbare Fläche; davor steht die Countdown-Leiste). */
+    private fun zuOmaScrollen() {
+        compose.onAllNodes(hasScrollToIndexAction()).onLast()
+            .performScrollToNode(hasContentDescription("Oma kommt", substring = true))
         warten()
     }
 
