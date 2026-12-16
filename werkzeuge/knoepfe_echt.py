@@ -193,9 +193,13 @@ for _ in range(3):
         break
     adb("shell", "input", "swipe", "540", "1600", "540", "900", "500")
     time.sleep(1)
-zeiten = [n.get("text") for n in baum().iter("node") if re.match(r"^\d\d:\d\d$", n.get("text", ""))]
+def zeit_texte():
+    # Uhrzeiten und Daten (ab 22 Uhr endet der Termin morgen: dann ändert sich das Ende-Datum, nicht nur die Uhrzeit)
+    return [t for n in baum().iter("node") for t in (n.get("text", ""), n.get("content-desc", ""))
+            if t and re.search(r"\d\d:\d\d|\d{1,2}\.\s?\w", t) and not t.startswith("2 Std")]
+zeiten = zeit_texte()
 tippe(r"^2 Std\.$")
-zeiten2 = [n.get("text") for n in baum().iter("node") if re.match(r"^\d\d:\d\d$", n.get("text", ""))]
+zeiten2 = zeit_texte()
 schritt(f"Länge 2 Std. ändert Ende ({zeiten} -> {zeiten2})", zeiten != zeiten2)
 
 # ---------- Familie: Person ohne Handy ----------
