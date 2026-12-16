@@ -141,6 +141,8 @@ fun KalenderBildschirm(
     /** Name der angezeigten Familie, wenn es auf dem Handy mehrere gibt (sonst null: dann kein Wechsel oben). */
     familie: String? = null,
     onFamilienwahl: () -> Unit = {},
+    /** Andere Familien auf dem Handy, deren Termine mit angezeigt werden (gemeinsame Ansicht), sonst leer. */
+    fremde: List<de.gamingdoodz.familienzeit.daten.Gemeinsam.Fremd> = emptyList(),
 ) {
     // Start ist immer die Woche.
     var ansicht by rememberSaveable { mutableStateOf(Ansicht.WOCHE) }
@@ -154,7 +156,8 @@ fun KalenderBildschirm(
     }
     val heute = uhr.toLocalDate()
     val jetzt = uhr.toLocalTime()
-    val daten = kalender.daten
+    val eigene = kalender.daten
+    val daten = remember(eigene, fremde) { de.gamingdoodz.familienzeit.daten.Gemeinsam.zusammen(eigene, fremde) }
     var zieht by remember { mutableStateOf(false) }
     var offenerTermin by remember { mutableStateOf<Termin?>(null) }
     // Termin per Sprache: Blatt offen
@@ -497,7 +500,7 @@ fun KalenderBildschirm(
 
     if (sprechen) {
         SprachBlatt(
-            daten = daten,
+            daten = eigene,
             onWeg = { sprechen = false },
             onEintragen = { t ->
                 sprechen = false

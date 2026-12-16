@@ -155,7 +155,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     }
     // Weitere Familie auf diesem Handy: eigenes Konto für Gründen/Beitreten, zählt erst mit Familie
     val context = LocalContext.current
-    val familien = (context.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
+    val app = context.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit
+    val familien = app.familien
     val scope = rememberCoroutineScope()
     var weitereKonto by remember { mutableStateOf<Konto?>(null) }
     var weitereFehler by remember { mutableStateOf<String?>(null) }
@@ -291,6 +292,13 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,
                                 familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
                                 onFamilienwahl = { familienBlatt = true },
+                                fremde = if (einstellungen.familienZusammen) {
+                                    app.weitere.filter { it.konto.familieId != null }.map {
+                                        de.gamingdoodz.familienzeit.daten.Gemeinsam.Fremd(it.konto.platz, it.konto.familienName, it.daten)
+                                    }
+                                } else {
+                                    emptyList()
+                                },
                             )
                             Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
                             Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = null)

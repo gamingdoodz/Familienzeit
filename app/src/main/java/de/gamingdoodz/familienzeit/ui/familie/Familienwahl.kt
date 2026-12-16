@@ -57,14 +57,20 @@ object Wechsel {
     var ziel by mutableStateOf<String?>(null)
         private set
     private var platz = 0
+    private var termin: String? = null
 
-    fun starten(familien: Familien, nr: Int) {
+    /** Zur Familie auf [nr] wechseln, danach auf Wunsch gleich einen Termin dort öffnen. */
+    fun starten(familien: Familien, nr: Int, terminId: String? = null) {
         if (nr == familien.aktiv || ziel != null) return
         platz = nr
+        termin = terminId
         ziel = familien.konto(nr).familienName.ifBlank { "Familie" }
     }
 
-    internal fun ausfuehren(familien: Familien, activity: android.app.Activity?) = familien.wechseln(platz, activity = activity)
+    internal fun ausfuehren(familien: Familien, activity: android.app.Activity?) {
+        val extras = termin?.let { android.content.Intent().putExtra(de.gamingdoodz.familienzeit.MainActivity.TERMIN, it) }
+        familien.wechseln(platz, extras = extras, activity = activity)
+    }
 }
 
 /** Ganzer Bildschirm in ruhiger Farbe mit dem Namen der neuen Familie, danach startet die App neu. */
@@ -191,6 +197,36 @@ fun FamilienBlatt(familien: Familien, onWeitere: () -> Unit, onSchliessen: () ->
                 })
             }
             if (familien.weitereMoeglich) WeitereFamilieKarte(onClick = { onSchliessen(); onWeitere() })
+        }
+    }
+}
+
+/** Schalter: Termine der anderen Familien im Kalender mit zeigen (eigene Farbe, nur ansehen). */
+@Composable
+fun ZusammenSchalter(an: Boolean, onAendern: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val haptik = rememberHaptik()
+    val farben = MaterialTheme.colorScheme
+    Surface(
+        onClick = { haptik.schalterMit(onAendern)(!an) },
+        color = farben.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .border(1.dp, farben.outlineVariant, MaterialTheme.shapes.large)
+            .semantics(mergeDescendants = true) { this.role = Role.Switch },
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Alle zusammen im Kalender", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Termine der anderen Familien in eigener Farbe mit anzeigen. Ändern geht nur in ihrer Familie.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = farben.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.size(12.dp))
+            androidx.compose.material3.Switch(checked = an, onCheckedChange = haptik.schalterMit(onAendern))
         }
     }
 }

@@ -99,6 +99,8 @@ data class Termin(
     val geburtstagVon: String? = null,
     /** Alter, das an diesem Geburtstag erreicht wird. */
     val alter: Int? = null,
+    /** Termin einer anderen Familie auf diesem Handy (Platz), nur zum Ansehen in der gemeinsamen Ansicht. */
+    val familie: Int? = null,
 ) {
     val ganztaegig: Boolean get() = von == null
     val mehrtaegig: Boolean get() = ende.isAfter(beginn)
