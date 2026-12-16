@@ -30,6 +30,7 @@ import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufInhalt
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenInhalt
+import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
 import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
@@ -266,6 +267,39 @@ class AppBilder {
             compose.onNodeWithContentDescription("Neue Aufgabe").tippen()
             warten(1000)
             foto("17_aufgabe_neu_hell")
+        }
+    }
+
+    @Test fun essenHell() = essen(dunkel = false)
+
+    @Test fun essenDunkel() = essen(dunkel = true)
+
+    /** Essensplan der Woche mit Zutaten. */
+    private fun essen(dunkel: Boolean) {
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                ListenRahmen(liste = Liste.ESSEN, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                    EssenInhalt(
+                        gerichte = beispielEssen(),
+                        montag = Aufgaben.wochenbeginn(LocalDate.now()),
+                        heute = LocalDate.now(),
+                        darfSchreiben = true,
+                        onWoche = {},
+                        onZurueck = {},
+                        onSpeichern = {},
+                        onLoeschen = {},
+                        onEinkaufen = {},
+                    )
+                }
+            }
+        }
+        warten(1500)
+        foto("18_essen_${modus(dunkel)}")
+        if (!dunkel) {
+            pruefeBedienbar("Essen")
+            compose.onAllNodes(hasClickAction() and hasContentDescription("Abend:", substring = true)).onFirst().tippen()
+            warten(1000)
+            foto("18_gericht_hell")
         }
     }
 
@@ -542,4 +576,22 @@ internal fun beispielAufgaben(): Triple<List<de.gamingdoodz.familienzeit.daten.P
         de.gamingdoodz.familienzeit.daten.Haken("h3", "a2", kinder.first(), heute.minusDays(1), 1),
     )
     return Triple(personen, aufgaben, haken)
+}
+
+/** Beispiel-Essensplan: diese Woche, mit Zutaten, und frühere Gerichte für die Vorschläge. */
+internal fun beispielEssen(): List<de.gamingdoodz.familienzeit.daten.Gericht> {
+    val mo = Aufgaben.wochenbeginn(LocalDate.now())
+    fun g(id: String, tag: Long, titel: String, zutaten: String = "", m: de.gamingdoodz.familienzeit.daten.Mahlzeit = de.gamingdoodz.familienzeit.daten.Mahlzeit.ABEND) =
+        de.gamingdoodz.familienzeit.daten.Gericht(id, mo.plusDays(tag), m, titel, zutaten)
+    return listOf(
+        g("1", 0, "Spaghetti Bolognese", "Spaghetti, 500 g Hackfleisch, passierte Tomaten, Zwiebel"),
+        g("2", 1, "Pfannkuchen", "Mehl, Eier, Milch, Apfelmus"),
+        g("3", 2, "Gemüsesuppe", "Kartoffeln, Karotten, Lauch"),
+        g("4", 2, "Brotzeit", m = de.gamingdoodz.familienzeit.daten.Mahlzeit.MITTAG),
+        g("5", 4, "Pizza", "Pizzateig, Mozzarella, Salami"),
+        g("6", 5, "Grillen bei Oma"),
+        g("7", -7, "Fischstäbchen", "Fischstäbchen, Kartoffeln, Spinat"),
+        g("8", -14, "Spaghetti Bolognese", "Spaghetti, Hackfleisch"),
+        g("9", -6, "Chili con Carne", "Hackfleisch, Bohnen, Mais"),
+    )
 }

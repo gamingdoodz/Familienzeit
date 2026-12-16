@@ -76,6 +76,9 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     /** Erledigt-Einträge (wer hat wann welche Aufgabe abgehakt). */
     var haken by mutableStateOf<List<Haken>>(emptyList())
         private set
+    /** Essensplan der Familie (alle Tage, auch vergangene, für die Lieblingsgerichte). */
+    var essen by mutableStateOf<List<Gericht>>(emptyList())
+        private set
     /** Feiertage und Ferien (setzt der [Feriendienst]). */
     var besondere: BesondereTage = BesondereTage.KEINE
         private set
@@ -308,6 +311,27 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         }
     }
 
+    // ---------------- Essensplan ----------------
+
+    /** Gericht anlegen oder ändern (leere id = neu). */
+    suspend fun gerichtSpeichern(g: Gericht): Gericht = schreiben {
+        val neu = g.copy(id = g.id.ifBlank { neueId() }, titel = g.titel.trim().take(120))
+        speichern(Abgleich.ESSEN, neu.id, Essen.felder(neu))
+        neu
+    }
+
+    /** Gericht löschen. Gibt es zurück (für Rückgängig). */
+    suspend fun gerichtLoeschen(id: String): Gericht? = schreiben {
+        val g = essen.firstOrNull { it.id == id } ?: return@schreiben null
+        db.lokalLoeschen(Abgleich.ESSEN, id)
+        g
+    }
+
+    suspend fun gerichtZurueck(g: Gericht) = schreiben {
+        val n = g.copy(id = neueId())
+        db.lokalAnlegen(Abgleich.ESSEN, n.id, Essen.felder(n))
+    }
+
     suspend fun personLoeschen(id: String) = schreiben {
         db.lokalLoeschen(Abgleich.PERSONEN, id)
         fotos.entfernen(id)
@@ -475,6 +499,7 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         einkauf = withContext(Dispatchers.IO) { db.alle(Abgleich.EINKAUF).mapNotNull { runCatching { Einkauf.artikel(it) }.getOrNull() } }
         aufgaben = withContext(Dispatchers.IO) { db.alle(Abgleich.AUFGABEN).mapNotNull { runCatching { Aufgaben.aufgabe(it) }.getOrNull() } }
         haken = withContext(Dispatchers.IO) { db.alle(Abgleich.HAKEN).mapNotNull { runCatching { Aufgaben.haken(it) }.getOrNull() } }
+        essen = withContext(Dispatchers.IO) { db.alle(Abgleich.ESSEN).mapNotNull { runCatching { Essen.gericht(it) }.getOrNull() } }
         daten = if (konto.familieId == null && leer) {
             // Noch keine Familie: Beispielfamilie zum Umsehen
             Beispieldaten.erzeugen(LocalDate.now())

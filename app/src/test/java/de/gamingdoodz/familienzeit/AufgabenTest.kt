@@ -101,6 +101,7 @@ class AufgabenTest {
         assertEquals("🐕", Aufgaben.bild(Aufgabe("", "🐕 Gassi")))
         assertEquals("Gassi", Aufgaben.titelOhneBild(Aufgabe("", "🐕 Gassi")))
         assertEquals("✅", Aufgaben.bild(Aufgabe("", "Irgendwas")))
+        assertEquals("🪴", Aufgaben.bild(Aufgabe("", "Blumen gießen")))
     }
 
     @Test fun serverHinUndZurueck() {

@@ -24,6 +24,7 @@ import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufInhalt
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenInhalt
+import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
 import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
@@ -127,6 +128,28 @@ class HandyBilder {
         compose.onNodeWithContentDescription("Neue Aufgabe").tippen()
         warten(1000)
         foto("h_12_aufgabe_neu")
+    }
+
+    @Test fun essen() {
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                ListenRahmen(liste = Liste.ESSEN, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                    EssenInhalt(
+                        gerichte = beispielEssen(),
+                        montag = Aufgaben.wochenbeginn(LocalDate.now()),
+                        heute = LocalDate.now(),
+                        darfSchreiben = true,
+                        onWoche = {},
+                        onZurueck = {},
+                        onSpeichern = {},
+                        onLoeschen = {},
+                        onEinkaufen = {},
+                    )
+                }
+            }
+        }
+        warten(1500)
+        foto("h_13_essen")
     }
 
     private fun starten() {

@@ -257,7 +257,7 @@ fun PersonWahl(person: Person?, name: String, sterne: Int?, an: Boolean, groesse
 /** Häufige Ämtchen zum schnellen Ausfüllen. */
 private val VORSCHLAEGE = listOf(
     "Zimmer aufräumen", "Tisch decken", "Spülmaschine ausräumen", "Müll rausbringen", "Hausaufgaben",
-    "Blumen gießen", "Haustier füttern", "Bett machen", "Wäsche wegräumen", "Schulranzen packen",
+    "Blumen gießen", "Haustier füttern", "Bett machen",
 )
 
 /** Neue Aufgabe anlegen oder ändern: was, für wen, wie oft, wann, Sterne. */

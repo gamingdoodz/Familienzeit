@@ -23,7 +23,7 @@ enum class Lage(val wert: String) {
  *
  * Senden: alle wartenden Änderungen in einem Aufruf über `/api/batch` (bis 50 Stück).
  * Holen: ein einziger Aufruf `/api/familienzeit/abgleich` liefert alle Änderungen seit dem letzten Stand
- * (Personen, Termine, Vorlagen, Einkaufsliste, Aufgaben, Haken, Löschliste), dazu Familie, Rolle und die Lage der Serverabsprache.
+ * (Personen, Termine, Vorlagen, Einkaufsliste, Aufgaben, Haken, Essensplan, Löschliste), dazu Familie, Rolle und die Lage der Serverabsprache.
  * Ist nichts passiert, ist die Antwort winzig.
  */
 class Abgleich(private val konto: Konto, private val db: Datenbank) {
@@ -174,10 +174,11 @@ class Abgleich(private val konto: Konto, private val db: Datenbank) {
         const val EINKAUF = "shopping"
         const val AUFGABEN = "tasks"
         const val HAKEN = "task_log"
+        const val ESSEN = "meals"
         const val TOMBSTONES = "tombstones"
 
         /** Sammlung und Kürzel im Abgleich-Aufruf. */
-        private val SAMMLUNGEN = listOf(PERSONEN to "p", TERMINE to "e", VORLAGEN to "t", EINKAUF to "s", AUFGABEN to "a", HAKEN to "l", TOMBSTONES to "g")
+        private val SAMMLUNGEN = listOf(PERSONEN to "p", TERMINE to "e", VORLAGEN to "t", EINKAUF to "s", AUFGABEN to "a", HAKEN to "l", ESSEN to "m", TOMBSTONES to "g")
 
         private val GESCHUETZT = listOf(
             "id", "family", "created", "updated", "collectionId", "collectionName", "expand", "created_by", "updated_by",
@@ -187,7 +188,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank) {
         private val REIHENFOLGE = compareBy<Aenderung>(
             { if (it.aktion == Aktion.LOESCHEN) 1 else 0 },
             {
-                val rang = listOf(PERSONEN, VORLAGEN, TERMINE, EINKAUF, AUFGABEN, HAKEN).indexOf(it.coll)
+                val rang = listOf(PERSONEN, VORLAGEN, TERMINE, EINKAUF, AUFGABEN, HAKEN, ESSEN).indexOf(it.coll)
                 if (it.aktion == Aktion.LOESCHEN) -rang else rang
             },
             { it.nr },
