@@ -65,8 +65,14 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         (application as FamilienZeit).kalender.vordergrund()
         (application as FamilienZeit).benachrichtigungen.gesehen()
-        // Weitere Familien auf dem Handy höchstens alle 30 Minuten still auffrischen (für Erinnerungen)
+        // Weitere Familien: in der gemeinsamen Ansicht wie die eigene abgleichen, sonst höchstens alle 30 Minuten
+        // still auffrischen (für Erinnerungen)
+        val zusammen = (application as FamilienZeit).einstellungen.familienZusammen
         for (k in (application as FamilienZeit).weitere) {
+            if (zusammen) {
+                k.vordergrund()
+                continue
+            }
             val alt = k.zuletzt?.let { java.time.Duration.between(it, java.time.Instant.now()).toMinutes() >= 30 } ?: true
             if (alt) lifecycleScope.launch { runCatching { k.abgleichen() } }
         }
@@ -77,6 +83,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         (application as FamilienZeit).kalender.hintergrund()
+        (application as FamilienZeit).weitere.forEach { it.hintergrund() }
     }
 
     // App läuft schon und ein Einladungslink wird geöffnet
