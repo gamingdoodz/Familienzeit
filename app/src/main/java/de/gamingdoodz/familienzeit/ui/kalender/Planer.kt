@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.daten.Bildwahl
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
@@ -372,19 +373,20 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
         Column(Modifier.padding(start = 5.dp, end = 3.dp, top = 5.dp, bottom = 5.dp)) {
             BegrenzteSchrift {
                 // Ganztägiges braucht keine Zeile „Ganztags“: die kräftigere Farbe zeigt es schon
+                // Schmale Spalten: ganztägig steht das Bild oben, sonst die Uhrzeit (beides passt nicht immer)
                 val oben = when {
-                    termin.geburtstagVon != null -> "🎂"
-                    termin.ganztaegig -> null
+                    termin.geburtstagVon != null || termin.ganztaegig -> Bildwahl.fuer(termin, daten.vorlagen)
                     else -> uhrzeit.format(termin.von)
                 }
-                if (oben != null) Text(
+                Text(
                     oben,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 0.sp),
                     color = schema.onSurfaceVariant,
                     maxLines = 1,
                 )
                 Text(
-                    termin.titel,
+                    // Bild vorne, so erkennt man den Termin auch in der schmalen Spalte
+                    Bildwahl.titel(termin, daten),
                     // Schmale Spalten: lieber richtig trennen („Eltern-abend“) als mitten im Wort umbrechen
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
@@ -392,7 +394,7 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
                         lineBreak = LineBreak.Paragraph,
                         localeList = LocaleList("de-DE"),
                     ),
-                    maxLines = if (oben == null) 3 else 2,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
