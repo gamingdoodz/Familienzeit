@@ -510,6 +510,8 @@ fun MonatsSeite(
                 val termine = remember(tag, daten) { daten.am(tag) }
                 val besonderes = remember(tag, daten) { daten.besondereAm(tag) }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Große Schrift: Überschrift wächst nur begrenzt mit, sonst quetscht sie „Tag öffnen“ an den Rand
+                    BegrenzteSchrift(1.2f) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
                         Text(
                             tagName(tag, heute),
@@ -517,9 +519,10 @@ fun MonatsSeite(
                             modifier = Modifier.weight(1f).semantics { heading() },
                         )
                         TextButton(onClick = { onTag(tag) }) {
-                            Text("Tag öffnen")
+                            Text("Tag öffnen", maxLines = 1, softWrap = false)
                             Icon(Symbole.Weiter, null, Modifier.size(20.dp))
                         }
+                    }
                     }
                     besonderes?.let { BesondereSchilder(it, Modifier.padding(start = 4.dp)) }
                     if (termine.isEmpty()) {
