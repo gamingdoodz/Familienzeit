@@ -1,0 +1,54 @@
+package de.gamingdoodz.familienzeit
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollToNode
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import de.gamingdoodz.familienzeit.daten.Beispieldaten
+import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
+import de.gamingdoodz.familienzeit.widget.Ansicht
+import de.gamingdoodz.familienzeit.widget.Einrichten
+import de.gamingdoodz.familienzeit.widget.Wahl
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+
+/** Bild vom Einrichten eines Widgets, in der Größe von Kevs Handy (384 dp, Schrift 115 %). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+class WidgetEinrichtenBilder {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before fun schrift() = RuntimeEnvironment.setFontScale(1.15f)
+    @After fun schriftZurueck() = RuntimeEnvironment.setFontScale(1f)
+
+    @Test fun hell() = einrichten(dunkel = false, "h_w_einrichten_hell")
+
+    @Test fun dunkel() = einrichten(dunkel = true, "h_w_einrichten_dunkel")
+
+    private fun einrichten(dunkel: Boolean, name: String) {
+        val personen = Beispieldaten.erzeugen(LocalDate.now()).personen
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                Einrichten(Wahl(ansicht = Ansicht.WOCHE, person = "lena"), personen) {}
+            }
+        }
+        compose.waitForIdle()
+        captureScreenRoboImage("build/bilder/$name.png")
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Max"))
+        compose.waitForIdle()
+        captureScreenRoboImage("build/bilder/${name}_2.png")
+    }
+}

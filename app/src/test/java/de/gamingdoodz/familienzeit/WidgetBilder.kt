@@ -19,6 +19,12 @@ import de.gamingdoodz.familienzeit.widget.HeuteInhalt
 import de.gamingdoodz.familienzeit.widget.WidgetFarben
 import de.gamingdoodz.familienzeit.widget.WidgetInhalt
 import de.gamingdoodz.familienzeit.widget.WocheInhalt
+import de.gamingdoodz.familienzeit.widget.MonatInhalt
+import de.gamingdoodz.familienzeit.widget.TermineInhalt
+import de.gamingdoodz.familienzeit.widget.FamilieInhalt
+import de.gamingdoodz.familienzeit.widget.WidgetMonat
+import de.gamingdoodz.familienzeit.widget.WidgetFamilie
+import java.time.YearMonth
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +53,20 @@ class WidgetBilder {
 
     @Test fun wocheDunkel() = woche(Darstellung.DUNKEL)
 
+    @Test fun ansichtenHell() = ansichten(Darstellung.HELL)
+
+    @Test fun ansichtenDunkel() = ansichten(Darstellung.DUNKEL)
+
+    /** Neue Ansichten: Monat, Nächste Termine, Wer hat was, und Woche nur für Lena. */
+    private fun ansichten(d: Darstellung) {
+        val f = WidgetFarben(d)
+        bild("w5_monat_${name(d)}", DpSize(330.dp, 330.dp), d) { MonatInhalt(monat(), f, darfSchreiben = true, versatz = 0) }
+        bild("w6_monat_klein_${name(d)}", DpSize(200.dp, 200.dp), d) { MonatInhalt(monat(), f, darfSchreiben = true, versatz = 0) }
+        bild("w7_termine_${name(d)}", DpSize(300.dp, 360.dp), d) { TermineInhalt(inhalt(anzahl = 28), f, scrollen = false) }
+        bild("w8_familie_${name(d)}", DpSize(300.dp, 300.dp), d) { FamilieInhalt(familie(), inhalt(), f, scrollen = false) }
+        bild("w9_woche_lena_${name(d)}", DpSize(330.dp, 360.dp), d) { WocheInhalt(inhalt(person = "lena"), f, scrollen = false) }
+    }
+
     private fun heute(d: Darstellung) {
         val f = WidgetFarben(d)
         bild("w1_heute_${name(d)}", DpSize(330.dp, 300.dp), d) { HeuteInhalt(inhalt(), f, scrollen = false) }
@@ -64,17 +84,28 @@ class WidgetBilder {
         val f = WidgetFarben(Darstellung.HELL)
         bild("vorschau_heute", DpSize(250.dp, 250.dp), null) { HeuteInhalt(inhalt(), f, scrollen = false) }
         bild("vorschau_woche", DpSize(330.dp, 300.dp), null) { WocheInhalt(inhalt(), f, scrollen = false) }
+        bild("vorschau_monat", DpSize(320.dp, 320.dp), null) { MonatInhalt(monat(), f, darfSchreiben = true, versatz = 0) }
+        bild("vorschau_termine", DpSize(290.dp, 320.dp), null) { TermineInhalt(inhalt(anzahl = 28), f, scrollen = false) }
+        bild("vorschau_familie", DpSize(290.dp, 270.dp), null) { FamilieInhalt(familie(), inhalt(), f, scrollen = false) }
     }
 
     private fun name(d: Darstellung) = if (d == Darstellung.DUNKEL) "dunkel" else "hell"
 
     /** Beispielfamilie um 10 Uhr, mit Feiertagen und Schulferien (NRW) wie in der App. */
-    private fun inhalt(): WidgetInhalt {
-        val jetzt = LocalDate.now().atTime(10, 0)
+    private val jetzt = LocalDate.now().atTime(10, 0)
+
+    private val daten by lazy {
         val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
-        val daten = Beispieldaten.erzeugen(jetzt.toLocalDate()).mit(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
-        return WidgetInhalt.erstellen(daten, jetzt, darfSchreiben = true).copy(beispiel = false)
+        Beispieldaten.erzeugen(jetzt.toLocalDate()).mit(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
     }
+
+    private fun inhalt(person: String? = null, anzahl: Int = WidgetInhalt.TAGE): WidgetInhalt =
+        WidgetInhalt.erstellen(daten, jetzt, darfSchreiben = true, person = person?.let { p -> daten.personen.first { it.id == p || it.name.equals(p, true) }.id }, anzahl = anzahl)
+            .copy(beispiel = false)
+
+    private fun monat() = WidgetMonat.erstellen(daten, YearMonth.from(jetzt), jetzt.toLocalDate())
+
+    private fun familie() = WidgetFamilie.erstellen(daten, jetzt, darfSchreiben = true)
 
     private fun bild(name: String, groesse: DpSize, d: Darstellung?, inhalt: @Composable () -> Unit) {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
