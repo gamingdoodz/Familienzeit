@@ -256,7 +256,7 @@ class AppBilder {
                         darfSchreiben = true,
                         nur = null,
                         onNur = {},
-                        onZurueck = {},
+                        onZurueck = null,
                         onAbhaken = { _, _ -> },
                         onSpeichern = {},
                         onLoeschen = {},
@@ -290,7 +290,7 @@ class AppBilder {
                         heute = LocalDate.now(),
                         darfSchreiben = true,
                         onWoche = {},
-                        onZurueck = {},
+                        onZurueck = null,
                         onSpeichern = {},
                         onLoeschen = {},
                         onEinkaufen = {},
@@ -317,7 +317,7 @@ class AppBilder {
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
                 Hauptrahmen(bereich = Liste.INFOS, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
-                    InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = {}, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
+                    InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = null, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
                 }
             }
         }
