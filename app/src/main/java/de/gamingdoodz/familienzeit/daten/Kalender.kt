@@ -304,6 +304,42 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         Unit
     }
 
+    // ---------------- Übernehmen aus anderen Apps ----------------
+
+    /**
+     * Sachen aus einer anderen App auf die Einkaufsliste (Titel, Menge). Was schon offen draufsteht, bleibt einmal.
+     * Gibt die ids der neu angelegten Sachen zurück (für Rückgängig über [einkaufLoeschen]).
+     */
+    suspend fun einkaufUebernehmen(sachen: List<Pair<String, String>>): List<String> = schreiben {
+        val offen = einkauf.filter { !it.erledigt }.map { Einkauf.schluessel(it.titel) }.toMutableSet()
+        sachen.mapNotNull { (titel0, menge) ->
+            val titel = titel0.trim().take(120)
+            if (titel.isEmpty() || !offen.add(Einkauf.schluessel(titel))) return@mapNotNull null
+            val a = Artikel(neueId(), titel, menge.take(40), Einkauf.abteilungFuer(titel).schluessel)
+            speichern(Abgleich.EINKAUF, a.id, Einkauf.felder(a))
+            a.id
+        }
+    }
+
+    /** Aufgaben aus einer anderen App (einmalig, ohne Datum). Gleiche offene bleiben einmal. Gibt die neuen ids zurück. */
+    suspend fun aufgabenUebernehmen(titel: List<String>, personen: List<String>): List<String> = schreiben {
+        val ids = if (daten.beispiel) emptySet() else daten.personen.map { it.id }.toSet()
+        val da = aufgaben.map { Textliste.schluessel(it.titel) }.toMutableSet()
+        titel.mapNotNull { t0 ->
+            val t = t0.trim().take(120)
+            if (t.isEmpty() || !da.add(Textliste.schluessel(t))) return@mapNotNull null
+            val a = Aufgabe(neueId(), t, personen.filter { it in ids })
+            speichern(Abgleich.AUFGABEN, a.id, Aufgaben.felder(a))
+            a.id
+        }
+    }
+
+    /** Übernommene Sachen und Aufgaben wieder entfernen (Rückgängig). */
+    suspend fun uebernommeneEntfernen(einkaufIds: List<String>, aufgabenIds: List<String>) = schreiben {
+        einkaufIds.forEach { db.lokalLoeschen(Abgleich.EINKAUF, it) }
+        aufgabenIds.forEach { db.lokalLoeschen(Abgleich.AUFGABEN, it) }
+    }
+
     /** Erledigte einmalige Aufgaben wegräumen. Gibt sie zurück (für Rückgängig). */
     suspend fun aufgabenAufraeumen(): List<Pair<Aufgabe, List<Haken>>> = schreiben {
         val liste = Aufgaben.liste(aufgaben, haken, LocalDate.now(), personen = daten.personen.map { it.id }.toSet())
