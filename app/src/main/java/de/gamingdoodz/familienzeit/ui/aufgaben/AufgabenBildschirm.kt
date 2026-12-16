@@ -35,6 +35,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -156,6 +157,8 @@ fun AufgabenInhalt(
 ) {
     var bearbeiten by remember { mutableStateOf<Aufgabe?>(null) }
     val haptik = rememberHaptik()
+    val neu = { bearbeiten = Aufgabe(id = "", titel = "", personen = listOfNotNull(nur)) }
+    val plusInDerLeiste = plusInLeiste("Neue Aufgabe", aktiv = darfSchreiben, onClick = neu)
 
     Scaffold(
         snackbarHost = { SnackbarHost(leiste) },
@@ -168,9 +171,9 @@ fun AufgabenInhalt(
             }
         },
         floatingActionButton = {
-            if (darfSchreiben) {
+            if (darfSchreiben && !plusInDerLeiste) {
                 FloatingActionButton(
-                    onClick = { haptik.tippen(); bearbeiten = Aufgabe(id = "", titel = "", personen = listOfNotNull(nur)) },
+                    onClick = { haptik.tippen(); neu() },
                     shape = CircleShape,
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -191,7 +194,7 @@ fun AufgabenInhalt(
             }
             val zeigePerson = nur == null && personen.size > 1
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {

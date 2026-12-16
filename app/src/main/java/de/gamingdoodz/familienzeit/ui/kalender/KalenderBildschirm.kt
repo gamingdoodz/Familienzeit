@@ -64,6 +64,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -234,6 +235,14 @@ fun KalenderBildschirm(
         }
     }
 
+    // Lange drücken: Termin per Sprache
+    val plusInDerLeiste = plusInLeiste(
+        "Neuer Termin",
+        aktiv = darfSchreiben,
+        langeBeschreibung = "Termin per Sprache",
+        onLange = { sprechen = true },
+    ) { onNeuerTermin(neuerTerminTag()) }
+
     // Tablet quer und große Bildschirme: rechts eine zweite Spalte (Termin-Details oder Demnächst)
     val zweiSpalten = fenster().zweiSpalten
     val bearbeiten: ((Auftrag) -> Unit)? = if (darfSchreiben && !daten.beispiel) {
@@ -350,45 +359,12 @@ fun KalenderBildschirm(
             }
         },
         floatingActionButton = {
-            // Breite Leiste unten: links „Heute“ (nur wenn man weggeblättert hat), rechts Sprache und Neuer Termin.
-            // Platz dazwischen lässt Tippen auf die Termine darunter durch.
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                modifier = Modifier.fillMaxWidth().padding(start = 32.dp, bottom = 4.dp),
-            ) {
-                AnimatedVisibility(
-                    visible = (seiten != null || ansicht == Ansicht.PLANER) && !zeigtHeute,
-                    enter = fadeIn(Bewegung.weich()) + scaleIn(Bewegung.weich()),
-                    exit = fadeOut(Bewegung.weich()) + scaleOut(Bewegung.weich()),
-                ) {
-                    val haptik = rememberHaptik()
-                    ExtendedFloatingActionButton(
-                        onClick = { haptik.tippen(); zurueckZuHeute() },
-                        modifier = Modifier.padding(bottom = 6.dp).height(48.dp).clearAndSetSemantics {
-                            contentDescription = "Heute"
-                            role = Role.Button
-                            onClick { zurueckZuHeute(); true }
-                        },
-                        icon = { Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                        text = { BegrenzteSchrift(1.4f) { Text("Heute", style = MaterialTheme.typography.labelLarge, maxLines = 1) } },
-                        shape = CircleShape,
-                        containerColor = kartenFarbe(),
-                        contentColor = MaterialTheme.colorScheme.primary,
-                        elevation = FloatingActionButtonDefaults.elevation(3.dp, 4.dp, 3.dp, 4.dp),
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // Kinder dürfen nur ansehen
-                    if (darfSchreiben) {
-                        // Runder Plus-Knopf rechts am Rand: klein genug, dass er nichts Wichtiges verdeckt.
-                        // Lange drücken: Termin per Sprache.
-                        PlusKnopf(
-                            onClick = { onNeuerTermin(neuerTerminTag()) },
-                            onLange = { sprechen = true },
-                        )
-                    }
-                }
+            // Plus sitzt fest in der unteren Leiste (verdeckt nichts). Nur ohne Leiste (alle Listen aus) schwebt er rechts unten.
+            if (!plusInDerLeiste && darfSchreiben) {
+                PlusKnopf(
+                    onClick = { onNeuerTermin(neuerTerminTag()) },
+                    onLange = { sprechen = true },
+                )
             }
         },
     ) { innen ->
@@ -407,16 +383,25 @@ fun KalenderBildschirm(
             ) {
                 VorfreudeLeiste(vorfreude, daten, onTermin = zeigeTermin)
             }
-            // Blättern per Knopf (Wischen findet nicht jeder): fest über der Seite, nichts verdeckt die Knöpfe
-            seiten?.let { s ->
-                val (zurueck, weiter) = when (ansicht) {
-                    Ansicht.TAG -> "Vortag" to "Nächster Tag"
-                    Ansicht.MONAT -> "Voriger Monat" to "Nächster Monat"
-                    else -> "Vorige Woche" to "Nächste Woche"
+            // Blättern per Knopf (Wischen findet nicht jeder): fest über der Seite, nichts verdeckt die Knöpfe.
+            // Weggeblättert: „Heute“ in der Mitte (früher schwebend links unten, da verdeckte er Termine).
+            val blaettern: ((Int) -> Unit)? = when {
+                seiten != null -> { r -> scope.launch { seiten.animateScrollToPage((seiten.currentPage + r).coerceIn(0, seiten.pageCount - 1)) } }
+                ansicht == Ansicht.PLANER -> { r -> scope.launch { planerListe.animateScrollToItem(planerIndex(planerVersatz + r).coerceAtLeast(0)) } }
+                else -> null
+            }
+            blaettern?.let { b ->
+                when (ansicht) {
+                    Ansicht.TAG -> Blaettern("Vortag", "Nächster Tag", b, onHeute = zurueckZuHeute.takeIf { !zeigtHeute })
+                    Ansicht.MONAT -> Blaettern(
+                        "Voriger Monat", "Nächster Monat", b,
+                        kurzZurueck = "Voriger", kurzWeiter = "Nächster", onHeute = zurueckZuHeute.takeIf { !zeigtHeute },
+                    )
+                    else -> Blaettern(
+                        "Vorige Woche", "Nächste Woche", b,
+                        kurzZurueck = "Vorige", kurzWeiter = "Nächste", onHeute = zurueckZuHeute.takeIf { !zeigtHeute },
+                    )
                 }
-                Blaettern(zurueck, weiter, { r ->
-                    scope.launch { s.animateScrollToPage((s.currentPage + r).coerceIn(0, s.pageCount - 1)) }
-                })
             }
             // Nach unten ziehen: sofort abgleichen
             PullToRefreshBox(

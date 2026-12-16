@@ -43,6 +43,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -159,13 +160,19 @@ fun EssenInhalt(
     val alleDerWoche = woche.flatMap { it.second }
     val mitZutaten = alleDerWoche.filter { it.zutaten.isNotBlank() && it.tag >= heute }
     var bearbeiten by remember { mutableStateOf<Gericht?>(null) }
+    // Plus in der Leiste: Gericht eintragen, in dieser Woche für heute, sonst für den ersten Tag der Woche
+    plusInLeiste("Gericht eintragen", aktiv = darfSchreiben) {
+        val tag = if (heute >= montag && heute < montag.plusDays(7)) heute else montag
+        val schon = woche.firstOrNull { it.first == tag }?.second.orEmpty()
+        bearbeiten = Gericht("", tag, if (schon.any { it.mahlzeit == Mahlzeit.ABEND }) Mahlzeit.MITTAG else Mahlzeit.ABEND, "")
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = { Kopf(montag, heute, onWoche, onZurueck) },
     ) { innen ->
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(innen).fillMaxSize(),
         ) {
@@ -212,14 +219,18 @@ fun EssenInhalt(
     }
 }
 
+/** Monat kurz: „Dez.“, kurze Namen bleiben ganz („Mai“, „Juni“, „März“). */
+private fun kurz(tag: LocalDate): String = MONATE[tag.monthValue - 1].let { if (it.length > 4) it.take(3) + "." else it }
+
 @Composable
 private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Unit, onZurueck: (() -> Unit)?) {
     val sonntag = montag.plusDays(6)
     val diese = Aufgaben.wochenbeginn(heute)
     val zeitraum = if (montag.month == sonntag.month) {
-        "${montag.dayOfMonth}.–${sonntag.dayOfMonth}. ${MONATE[montag.monthValue - 1]}"
+        // Kurz („14.–20. Dez.“), damit die Zeile auf schmalen Handys mit großer Schrift nicht abgeschnitten wird
+        "${montag.dayOfMonth}.–${sonntag.dayOfMonth}. ${kurz(montag)}"
     } else {
-        "${montag.dayOfMonth}. ${MONATE[montag.monthValue - 1].take(3)} – ${sonntag.dayOfMonth}. ${MONATE[sonntag.monthValue - 1].take(3)}"
+        "${montag.dayOfMonth}. ${kurz(montag)} – ${sonntag.dayOfMonth}. ${kurz(sonntag)}"
     }
     Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 8.dp, bottom = 4.dp)) {
