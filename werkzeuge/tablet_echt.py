@@ -92,7 +92,12 @@ adb("shell", "pm", "grant", PAKET, "android.permission.POST_NOTIFICATIONS")
 drehen(quer=True)
 adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
 time.sleep(4)
-tippe(r"^Erst mal umsehen$")
+# Im Querformat steht „Erst mal umsehen“ unter dem sichtbaren Teil: hochschieben, bis er da ist
+for _ in range(5):
+    if tippe(r"^Erst mal umsehen$", 2):
+        break
+    adb("shell", "input", "swipe", "1280", "1100", "1280", "400", "400")
+    time.sleep(1)
 schritt("Kalender sichtbar", da(r"^Einstellungen$", 20))
 bild("01-quer-woche")
 schritt("Seitliche Leiste mit Einkauf", da(r"^Einkauf", 5))
