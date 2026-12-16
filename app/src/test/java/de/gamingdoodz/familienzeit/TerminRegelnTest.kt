@@ -95,7 +95,7 @@ class TerminRegelnTest {
     @Test fun geburtstagMitAlterUndSchaltjahr() {
         val p = Person("p", "Lena", 1, geburtstag = tag(2020, 2, 29))
         val d = Kalenderdaten(listOf(p), emptyList())
-        assertEquals("Lena wird 7 🎂", d.am(tag(2027, 2, 28)).single().titel)
+        assertEquals("Lena wird 7", d.am(tag(2027, 2, 28)).single().titel)
         assertEquals(8, d.am(tag(2028, 2, 29)).single().alter)
         assertTrue(d.am(tag(2028, 2, 28)).isEmpty())
         assertTrue(d.am(tag(2020, 2, 29)).isEmpty()) // Tag der Geburt selbst

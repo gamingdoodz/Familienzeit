@@ -225,7 +225,7 @@ fun EinstellungenBildschirm(
             ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("FamilienZeit") },
-                supportingContent = { Text("Der Familienkalender von gamingdoodz") },
+                supportingContent = { Text("Der Familienkalender von gamingdoodz\nSymbole: Phosphor Icons (MIT) · Schrift: Nunito (SIL OFL)") },
             )
             Fehlerbericht()
             }

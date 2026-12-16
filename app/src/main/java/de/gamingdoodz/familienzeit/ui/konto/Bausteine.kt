@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.konto
 
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -222,7 +223,7 @@ fun FamilienBild(modifier: Modifier = Modifier) {
                 .size(46.dp)
                 .background(MaterialTheme.colorScheme.surface, CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Text("❤", fontSize = 22.sp, color = farbe(0)) }
+        ) { Icon(Symbole.Herz, contentDescription = null, tint = farbe(0), modifier = Modifier.size(26.dp)) }
     }
 }
 

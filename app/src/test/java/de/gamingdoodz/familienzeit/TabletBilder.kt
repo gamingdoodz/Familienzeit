@@ -87,12 +87,12 @@ class TabletBilder {
     }
 
     /**
-     * Termin mit Uhrzeit antippen. [rechts]: einen aus der Spalte „Demnächst“ (sonst einen aus der Liste „Alle“).
+     * Termin mit Uhrzeit antippen. [rechts]: einen aus der Spalte „Als Nächstes“ (sonst einen aus der Liste „Demnächst“).
      * Nur sichtbare zählen: die Wochen links und rechts der aktuellen sind schon vorbereitet, aber nicht zu sehen.
      */
     private fun terminAntippen(rechts: Boolean) {
         if (!rechts) {
-            compose.onNode(hasText("Alle") and isSelectable()).tippen(); warten()
+            compose.onNode(hasText("Demnächst") and isSelectable()).tippen(); warten()
         }
         val breite = compose.activity.window.decorView.width
         val alle = compose.onAllNodes(hasClickAction() and hasContentDescription(" Uhr", substring = true))

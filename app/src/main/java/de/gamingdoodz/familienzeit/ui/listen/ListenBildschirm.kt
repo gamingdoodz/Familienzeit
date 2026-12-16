@@ -42,6 +42,7 @@ import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
@@ -180,7 +181,7 @@ private fun SeitenLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> 
 @Composable
 private fun ListenSymbol(l: Liste, n: Int) {
     Box {
-        Text(l.bild, fontSize = 22.sp)
+        Bildsymbol(l.bild, groesse = 24.dp)
         if (n > 0) {
             Badge(
                 containerColor = MaterialTheme.colorScheme.tertiary,

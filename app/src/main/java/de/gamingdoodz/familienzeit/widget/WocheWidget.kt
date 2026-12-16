@@ -56,7 +56,7 @@ fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
             // Heute nur, was noch kommt
             val tage = i.tage.map { t -> t.copy(termine = t.termine.filter { !it.vorbei }) }.filter { it.termine.isNotEmpty() }
             val eintraege = buildList {
-                if (tage.isEmpty()) add(Eintrag.Leer("Eine ruhige Woche 🌿", null))
+                if (tage.isEmpty()) add(Eintrag.Leer("Eine ruhige Woche", null))
                 tage.forEach { tag ->
                     add(Eintrag.Tag(tag))
                     tag.termine.forEach { add(Eintrag.Termin(it)) }

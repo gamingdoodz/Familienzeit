@@ -306,7 +306,7 @@ class Benachrichtigungen(
             .sortedWith(compareBy({ !it.ganztaegig }, { it.von }))
         val geburtstage = quellen.flatMap { (_, d) -> d.personen }.distinctBy { it.name to it.geburtstag }
             .filter { p -> p.geburtstag?.let { it.month == heute.month && it.dayOfMonth == heute.dayOfMonth } == true }
-        val zeilen = geburtstage.map { "🎂 ${it.name} hat Geburtstag" + (it.geburtstag?.let { g -> " (${heute.year - g.year})" }.orEmpty()) } +
+        val zeilen = geburtstage.map { "${it.name} hat Geburtstag" + (it.geburtstag?.let { g -> " (${heute.year - g.year})" }.orEmpty()) } +
             termine.map { t -> (if (t.ganztaegig) "Ganztägig" else t.von!!.let { "%d:%02d".format(it.hour, it.minute) }) + "  " + t.titel }
         val titel = when (termine.size) {
             0 -> "Guten Morgen! Heute ist nichts eingetragen."

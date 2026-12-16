@@ -74,7 +74,7 @@ class SucheTest {
     @Test fun personenFilter() {
         assertEquals(setOf("Zahnarzt", "Fußball"), titel("", setOf("max")).toSet())
         // Lena: Turnen und ihr Geburtstag
-        assertEquals(listOf("Kinderturnen", "Lena wird 6 🎂"), titel("", setOf("lena")))
+        assertEquals(listOf("Kinderturnen", "Lena wird 6"), titel("", setOf("lena")))
     }
 
     @Test fun serieZeigtNaechstesMal() {

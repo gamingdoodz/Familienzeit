@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.kinder
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
+import de.gamingdoodz.familienzeit.ui.symbole.SternZahl
 import de.gamingdoodz.familienzeit.daten.Aufgabe
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.daten.Haken
@@ -247,7 +249,7 @@ fun KinderInhalt(
                     if (dran.isNotEmpty()) {
                         val sterne = Aufgaben.sterneDerWoche(haken, heute).let { m -> if (person != null) m[person.id] ?: 0 else m.values.sum() }
                         item(key = "aufgaben") {
-                            Ueberschrift(Symbole.Haken, if (person != null) "Meine Aufgaben" else "Aufgaben", if (sterne > 0) "⭐ $sterne" else null)
+                            Ueberschrift(Symbole.Haken, if (person != null) "Meine Aufgaben" else "Aufgaben", null, sterne)
                         }
                         items(dran.size, key = { "a" + dran[it].schluessel }) { i ->
                             val p = dran[i]
@@ -383,22 +385,25 @@ private fun HeuteKopf(heute: LocalDate, jetzt: LocalTime, daten: Kalenderdaten, 
                 )
                 Text(tagMonat.format(heute), style = MaterialTheme.typography.titleMedium, color = schema.onSurfaceVariant)
                 val schilder = listOfNotNull(
-                    besonders?.feiertag?.let { "🎉 $it" },
-                    besonders?.ferien?.let { "🏖️ Ferien!" },
-                    if (besonders == null && heute.dayOfWeek.value >= 6) "🛝 Wochenende!" else null,
+                    besonders?.feiertag?.let { "🎉" to it },
+                    besonders?.ferien?.let { "🏖️" to "Ferien!" },
+                    if (besonders == null && heute.dayOfWeek.value >= 6) "🛝" to "Wochenende!" else null,
                 )
                 if (schilder.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        schilder.forEach { s ->
+                        schilder.forEach { (bild, s) ->
                             Surface(shape = CircleShape, color = schema.tertiaryContainer) {
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp)) {
+                                Bildsymbol(bild, groesse = 18.dp, farbe = schema.onTertiaryContainer)
                                 Text(
                                     s,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = schema.onTertiaryContainer,
                                     maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
                                 )
+                                }
                             }
                         }
                     }
@@ -457,7 +462,7 @@ private fun Himmel(nacht: Boolean, modifier: Modifier = Modifier) {
 // ---------------- Abschnitte ----------------
 
 @Composable
-private fun Ueberschrift(symbol: androidx.compose.ui.graphics.vector.ImageVector, titel: String, extra: String?) {
+private fun Ueberschrift(symbol: androidx.compose.ui.graphics.vector.ImageVector, titel: String, extra: String?, sterne: Int = 0) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(top = 12.dp, start = 4.dp).semantics(mergeDescendants = true) { heading() },
@@ -465,6 +470,12 @@ private fun Ueberschrift(symbol: androidx.compose.ui.graphics.vector.ImageVector
         Icon(symbol, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(28.dp))
         Spacer(Modifier.width(10.dp))
         Text(titel, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        if (sterne > 0) {
+            Spacer(Modifier.width(10.dp))
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                SternZahl(sterne, 18.dp, Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+            }
+        }
         if (extra != null) {
             Spacer(Modifier.width(10.dp))
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
@@ -486,7 +497,7 @@ private fun LeerKarte(bild: String, text: String) {
         modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
     ) {
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(bild, fontSize = 40.sp, modifier = Modifier.clearAndSetSemantics {})
+            Bildsymbol(bild, groesse = 44.dp, farbe = MaterialTheme.colorScheme.primary, modifier = Modifier.clearAndSetSemantics {})
             Spacer(Modifier.width(16.dp))
             Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -497,12 +508,10 @@ private fun LeerKarte(bild: String, text: String) {
 
 @Composable
 private fun BildKachel(bild: String, farbe: Color, groesse: Dp, fertig: Boolean = false) {
-    val dichte = LocalDensity.current
-    // Im Dunkeln heller hinterlegt, sonst verschwinden dunkle Bildchen (z. B. 🩺, 🎮) im Hintergrund
+    // Zarte Fläche in der Personenfarbe, das Bild selbst kräftig in derselben Farbe
     val schema = MaterialTheme.colorScheme
     val dunkel = schema.surface.luminance() < 0.5f
-    val grund = if (dunkel) farbe.copy(alpha = 0.55f).compositeOver(schema.surfaceContainerHighest)
-    else farbe.copy(alpha = 0.2f).compositeOver(schema.surface)
+    val grund = farbe.copy(alpha = if (dunkel) 0.24f else 0.18f).compositeOver(schema.surface)
     Box(Modifier.size(groesse)) {
         Box(
             contentAlignment = Alignment.Center,
@@ -510,7 +519,7 @@ private fun BildKachel(bild: String, farbe: Color, groesse: Dp, fertig: Boolean 
                 .size(groesse)
                 .background(grund, RoundedCornerShape(groesse * 0.3f)),
         ) {
-            Text(bild, fontSize = with(dichte) { (groesse * 0.56f).toSp() })
+            Bildsymbol(bild, groesse = groesse * 0.58f, farbe = farbe)
         }
         if (fertig) {
             // Schon vorbei: grüner Haken, wie abgehakt

@@ -36,6 +36,7 @@ class WidgetFarben(private val darstellung: Darstellung) {
     val akzent = farbe(h.tertiary, d.tertiary)
     val schild = farbe(h.tertiaryContainer, d.tertiaryContainer)
     val aufSchild = farbe(h.onTertiaryContainer, d.onTertiaryContainer)
+    val stern = farbe(Color(0xFFF0A202), Color(0xFFF0A202))
     val linie = farbe(h.outlineVariant, d.outlineVariant)
     val heuteRing = farbe(h.primaryContainer, d.primaryContainer)
 

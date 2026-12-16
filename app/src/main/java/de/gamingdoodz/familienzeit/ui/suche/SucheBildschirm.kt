@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.suche
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -366,7 +367,7 @@ private fun NichtsGefunden(frage: Suchfrage, daten: Kalenderdaten, onPersonenWeg
 private fun Hinweis(bild: String, titel: String, text: String) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(88.dp).clearAndSetSemantics {}) {
-            Box(contentAlignment = Alignment.Center) { Text(bild, style = MaterialTheme.typography.displaySmall) }
+            Box(contentAlignment = Alignment.Center) { Bildsymbol(bild, groesse = 44.dp, farbe = MaterialTheme.colorScheme.onPrimaryContainer) }
         }
         Spacer(Modifier.height(16.dp))
         Text(titel, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

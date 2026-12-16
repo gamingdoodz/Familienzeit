@@ -113,13 +113,14 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
-enum class Ansicht(val titel: String, val symbol: ImageVector) {
-    TAG("Tag", Symbole.Tag),
+/** Reihenfolge wie oben im Schalter (Kevs Wunsch): erst die Zeiträume, dann Planer und Demnächst. */
+enum class Ansicht(val titel: String, val symbol: ImageVector, val breite: Float = 1f) {
+    TAG("Tag", Symbole.Tag, 0.8f),
     WOCHE("Woche", Symbole.Woche),
-    PLANER("Planer", Symbole.Planer),
     MONAT("Monat", Symbole.Monat),
-    // „Alle“ statt „Liste“, damit man sie nicht mit den Listen (Einkauf, Aufgaben …) verwechselt
-    LISTE("Alle", Symbole.Liste),
+    PLANER("Planer", Symbole.Planer),
+    // „Demnächst“ statt „Liste“/„Alle“: alles, was ab heute kommt (nicht mit den Listen verwechseln)
+    LISTE("Demnächst", Symbole.Liste, 1.4f),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -587,7 +588,7 @@ private fun PlusKnopf(onClick: () -> Unit, onLange: () -> Unit) {
     }
 }
 
-/** Schalter Tag · Woche · Planer · Monat · Alle: eine runde Leiste, die gewählte Ansicht ist gefüllt. */
+/** Schalter Tag · Woche · Monat · Planer · Demnächst: eine runde Leiste, die gewählte Ansicht ist gefüllt. */
 @Composable
 private fun Ansichtswahl(ansicht: Ansicht, onAnsicht: (Ansicht) -> Unit) {
     val haptik = rememberHaptik()
@@ -609,7 +610,7 @@ private fun Ansichtswahl(ansicht: Ansicht, onAnsicht: (Ansicht) -> Unit) {
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(eintrag.breite)
                         .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .background(hinten)

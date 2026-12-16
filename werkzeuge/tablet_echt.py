@@ -67,7 +67,7 @@ def da(muster, sek=10):
 
 def sichtbar(k, rechts):
     """Ganz auf dem Bildschirm (vorbereitete Nachbarwochen liegen daneben). Pixel Tablet: quer 2560, hochkant 1600 px breit.
-    rechts=True: quer, rechte Hälfte (Spalte Demnächst). rechts=False: hochkant."""
+    rechts=True: quer, rechte Hälfte (Spalte Als Nächstes). rechts=False: hochkant."""
     a, _, c, _ = map(int, re.findall(r"\d+", k.get("bounds")))
     return a > 1280 and c <= 2560 if rechts else a >= 0 and c <= 1600
 
@@ -121,12 +121,12 @@ for _ in range(5):
 schritt("Kalender sichtbar", da(r"^Einstellungen$", 20))
 bild("01-quer-woche")
 schritt("Seitliche Leiste mit Einkauf", da(r"^Einkauf", 5))
-schritt("Spalte Demnächst", da(r"^Demnächst$", 5))
+schritt("Spalte Als Nächstes", da(r"^Als Nächstes$", 5))
 schritt("Termin antippen", tippe(r" Uhr(,|$)", 5, rechts=True))
 schritt("Termin rechts in der Spalte", da(r"^Schließen$", 5) and da(r"^Teilen$", 5))
 bild("02-quer-termin")
 tippe(r"^Schließen$", 3)
-schritt("Spalte zurück auf Demnächst", da(r"^Demnächst$", 5))
+schritt("Spalte zurück auf Als Nächstes", da(r"^Als Nächstes$", 5))
 schritt("Einkauf öffnen", tippe(r"^Einkauf", 5))
 bild("03-quer-einkauf")
 tippe(r"^Kalender$", 5)
@@ -137,8 +137,8 @@ drehen(quer=False)
 schritt("Hochkant: Kalender sichtbar", da(r"^Einstellungen$", 15))
 tippe(r"^Woche$", 5)
 bild("05-hoch-woche")
-schritt("Hochkant: keine zweite Spalte", not da(r"^Demnächst$", 2))
-tippe(r"^Alle$", 5)
+schritt("Hochkant: keine zweite Spalte", not da(r"^Als Nächstes$", 2))
+tippe(r"^Demnächst$", 5)
 schritt("Hochkant: Termin antippen", tippe(r" Uhr(,|$)", 5, rechts=False))
 schritt("Hochkant: Termin als Blatt", da(r"^Teilen$", 5))
 bild("06-hoch-termin")

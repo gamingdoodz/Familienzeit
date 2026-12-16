@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.essen
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -185,7 +186,7 @@ fun EssenInhalt(
                         onClick = { onEinkaufen(mitZutaten) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 6.dp),
                     ) {
-                        Text("🛒", fontSize = 20.sp)
+                        Icon(Symbole.Einkauf, contentDescription = null, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(
                             if (montag == Aufgaben.wochenbeginn(heute)) "Zutaten der Woche einkaufen" else "Zutaten dieser Woche einkaufen",
@@ -358,7 +359,7 @@ private fun GerichtZeile(g: Gericht, darfSchreiben: Boolean, onClick: () -> Unit
                 }
                 .padding(horizontal = 10.dp, vertical = 6.dp),
         ) {
-            Text(Essen.bild(g), fontSize = 26.sp)
+            Bildsymbol(Essen.bild(g), groesse = 28.dp, farbe = schema.tertiary)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(g.mahlzeit.text, style = MaterialTheme.typography.labelMedium, color = schema.onSurfaceVariant, maxLines = 1)
@@ -415,7 +416,7 @@ private fun GerichtBearbeiten(
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Mahlzeit.entries.forEach { m ->
-                        FilterChip(selected = mahlzeit == m, onClick = { mahlzeit = m }, label = { Text("${m.bild} ${m.text}", maxLines = 1) }, shape = CircleShape)
+                        FilterChip(selected = mahlzeit == m, onClick = { mahlzeit = m }, label = { Text(m.text, maxLines = 1) }, leadingIcon = { Bildsymbol(m.bild, groesse = 18.dp) }, shape = CircleShape)
                     }
                 }
                 OutlinedTextField(
@@ -437,7 +438,8 @@ private fun GerichtBearbeiten(
                         lieblinge.forEach { l ->
                             SuggestionChip(
                                 onClick = { titel = l.titel; if (l.zutaten.isNotBlank()) zutaten = l.zutaten },
-                                label = { Text("${Essen.bild(Gericht("", tag, mahlzeit, l.titel))} ${l.titel}", maxLines = 1) },
+                                label = { Text(l.titel, maxLines = 1) },
+                                icon = { Bildsymbol(Essen.bild(Gericht("", tag, mahlzeit, l.titel)), groesse = 18.dp) },
                                 shape = CircleShape,
                             )
                         }

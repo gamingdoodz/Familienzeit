@@ -127,7 +127,7 @@ private fun FreierTag(text: String, modifier: Modifier = Modifier) {
         modifier.fillMaxWidth().padding(vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("☀️", style = MaterialTheme.typography.displaySmall, modifier = Modifier.clearAndSetSemantics {})
+        Icon(Symbole.Sonne, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(48.dp))
         Spacer(Modifier.height(12.dp))
         Text(text, style = MaterialTheme.typography.titleMedium)
         Text(
