@@ -1,5 +1,13 @@
 package de.gamingdoodz.familienzeit.ui.kinder
 
+import de.gamingdoodz.familienzeit.daten.Aufgabe
+import de.gamingdoodz.familienzeit.daten.Aufgaben
+import de.gamingdoodz.familienzeit.daten.Haken
+import de.gamingdoodz.familienzeit.daten.Pflicht
+import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabeZeile
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -128,6 +136,8 @@ fun KinderBildschirm(kalender: Kalender, einstellungen: Einstellungen, onZurueck
         }
     }
     val heute = remember { LocalDate.now() }
+    val haptik = rememberHaptik()
+    val scope = rememberCoroutineScope()
     KinderInhalt(
         daten = kalender.daten,
         heute = heute,
@@ -136,6 +146,12 @@ fun KinderBildschirm(kalender: Kalender, einstellungen: Einstellungen, onZurueck
         onPerson = einstellungen::setzeKinderPerson,
         geburtstage = einstellungen.geburtstagCountdown,
         onZurueck = onZurueck,
+        aufgaben = kalender.aufgaben,
+        haken = kalender.haken,
+        onAbhaken = { p, an ->
+            if (an) haptik.fertig() else haptik.schalter(false)
+            scope.launch { runCatching { kalender.aufgabeAbhaken(p, an) } }
+        },
     )
 }
 
@@ -150,6 +166,9 @@ fun KinderInhalt(
     onPerson: (String) -> Unit,
     geburtstage: Boolean,
     onZurueck: () -> Unit,
+    aufgaben: List<Aufgabe> = emptyList(),
+    haken: List<Haken> = emptyList(),
+    onAbhaken: (Pflicht, Boolean) -> Unit = { _, _ -> },
 ) {
     var offen by remember { mutableStateOf<Termin?>(null) }
     // Gewählte Person, solange es sie gibt; sonst alle
@@ -218,6 +237,30 @@ fun KinderInhalt(
                         val vorbei = istVorbei(t, heute, heute, jetzt)
                         val laeuft = !vorbei && !t.ganztaegig && t.beginn == heute && !t.von!!.isAfter(jetzt)
                         BildKarte(t, heute, daten, vorbei, laeuft, gross = true, onClick = { offen = t }, modifier = Modifier.erscheinen(i))
+                    }
+
+                    // Ämtchen für heute: groß zum Abhaken, mit Sternen der Woche
+                    val ids = daten.personen.map { it.id }.toSet()
+                    val liste = Aufgaben.liste(aufgaben, haken, heute, nur = person?.id, personen = ids)
+                    val dran = liste.ueberfaellig + liste.heute
+                    if (dran.isNotEmpty()) {
+                        val sterne = Aufgaben.sterneDerWoche(haken, heute).let { m -> if (person != null) m[person.id] ?: 0 else m.values.sum() }
+                        item(key = "aufgaben") {
+                            Ueberschrift(Symbole.Haken, if (person != null) "Meine Aufgaben" else "Aufgaben", if (sterne > 0) "⭐ $sterne" else null)
+                        }
+                        items(dran.size, key = { "a" + dran[it].schluessel }) { i ->
+                            val p = dran[i]
+                            AufgabeZeile(
+                                p = p,
+                                personen = daten.personen,
+                                heute = heute,
+                                zeigePerson = person == null,
+                                onAbhaken = { onAbhaken(p, it) },
+                                onBearbeiten = null,
+                                gross = true,
+                                modifier = Modifier.erscheinen(i + 1),
+                            )
+                        }
                     }
 
                     item(key = "morgen") { Ueberschrift(Symbole.Mond, "Morgen", Countdown.schlafenText(1)) }

@@ -1,0 +1,419 @@
+package de.gamingdoodz.familienzeit.ui.aufgaben
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.gamingdoodz.familienzeit.daten.Aufgabe
+import de.gamingdoodz.familienzeit.daten.Aufgaben
+import de.gamingdoodz.familienzeit.daten.AufgabenTakt
+import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Pflicht
+import de.gamingdoodz.familienzeit.ui.kalender.PersonBild
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
+import de.gamingdoodz.familienzeit.ui.theme.istDunkel
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.temporal.TemporalAdjusters
+
+/** Sterne als Text: "⭐⭐". */
+fun sterneText(n: Int): String = "⭐".repeat(n.coerceIn(0, 5))
+
+/** Beschreibung unter dem Titel: wann, wie oft. */
+private fun unterzeile(p: Pflicht, heute: LocalDate): String = buildList {
+    val a = p.aufgabe
+    when {
+        a.wiederkehrend && p.tag != null && p.tag != heute -> add(Aufgaben.wann(p.tag, heute))
+        !a.wiederkehrend && p.tag != null && !p.istErledigt -> add(Aufgaben.wann(p.tag, heute))
+    }
+    if (a.wiederkehrend) add(if (a.takt == AufgabenTakt.WOECHENTLICH) "jeden ${WOCHENTAG_LANG[(a.tag?.dayOfWeek ?: DayOfWeek.MONDAY).value - 1]}" else a.takt.text)
+}.joinToString(" · ")
+
+private val WOCHENTAG_LANG = listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
+private val WOCHENTAG_KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+
+/**
+ * Eine Aufgabe auf der Liste: großer runder Haken, Bild, Titel fett, darunter wann und wie oft,
+ * rechts Sterne und wer. [gross] = kindgerecht für die Kinderansicht.
+ */
+@Composable
+fun AufgabeZeile(
+    p: Pflicht,
+    personen: List<Person>,
+    heute: LocalDate,
+    zeigePerson: Boolean,
+    onAbhaken: (Boolean) -> Unit,
+    onBearbeiten: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    gross: Boolean = false,
+) {
+    val schema = MaterialTheme.colorScheme
+    val form = if (gross) RoundedCornerShape(28.dp) else MaterialTheme.shapes.large
+    val person = p.person?.let { id -> personen.firstOrNull { it.id == id } }
+    val erledigt = p.istErledigt
+    val kreis by animateColorAsState(if (erledigt) schema.primary else Color.Transparent, Bewegung.weich(), label = "Haken")
+    val groesse by animateFloatAsState(if (erledigt) 1f else 0.4f, Bewegung.weich(), label = "Haken")
+    val dunkel = istDunkel()
+    // Zart in der Personenfarbe, wie die Termine im Kalender
+    val grund = person?.let { PersonFarben.getOrNull(it.farbe)?.let { f -> if (dunkel) f.dunkel else f.hell } }
+    val flaeche = when {
+        erledigt -> kartenFarbe().copy(alpha = 0.55f)
+        grund != null -> grund.copy(alpha = if (dunkel) 0.28f else 0.16f).compositeOver(kartenFarbe())
+        else -> kartenFarbe()
+    }
+    val unter = unterzeile(p, heute)
+    val titel = Aufgaben.titelOhneBild(p.aufgabe)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .weicherSchatten(form, if (erledigt) 0.dp else 3.dp)
+            .background(flaeche, form)
+            .heightIn(min = if (gross) 84.dp else 64.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = if (gross) 84.dp else 64.dp)
+                .toggleable(value = erledigt, role = Role.Checkbox) { onAbhaken(it) }
+                .semantics(mergeDescendants = true) {
+                    contentDescription = buildList {
+                        add(titel)
+                        person?.let { add("für ${it.name}") }
+                        if (unter.isNotBlank()) add(unter)
+                        if (p.aufgabe.sterne > 0) add(if (p.aufgabe.sterne == 1) "1 Stern" else "${p.aufgabe.sterne} Sterne")
+                    }.joinToString(", ")
+                }
+                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        ) {
+            val k = if (gross) 40.dp else 30.dp
+            Box(
+                Modifier
+                    .size(k)
+                    .background(kreis, CircleShape)
+                    .border(2.dp, if (erledigt) schema.primary else schema.outline, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (erledigt) Icon(Symbole.Haken, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(k * 0.66f).scale(groesse))
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(Aufgaben.bild(p.aufgabe), fontSize = if (gross) 34.sp else 24.sp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    titel,
+                    style = (if (gross) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium)
+                        .copy(fontWeight = if (erledigt) FontWeight.Normal else FontWeight.Bold),
+                    textDecoration = if (erledigt) TextDecoration.LineThrough else null,
+                    color = if (erledigt) schema.onSurfaceVariant else schema.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (unter.isNotBlank() && !gross) {
+                    Text(
+                        unter,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (p.tag != null && p.tag < heute && !erledigt) schema.error else schema.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (p.aufgabe.sterne > 0) {
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    if (p.aufgabe.sterne <= 3) sterneText(p.aufgabe.sterne) else "⭐${p.aufgabe.sterne}",
+                    fontSize = if (gross) 20.sp else 15.sp,
+                    maxLines = 1,
+                )
+            }
+            if (person != null && zeigePerson) {
+                Spacer(Modifier.width(8.dp))
+                PersonBild(person, groesse = if (gross) 36.dp else 28.dp)
+            }
+        }
+        if (onBearbeiten != null) {
+            IconButton(onClick = onBearbeiten) {
+                Icon(Symbole.Stift, contentDescription = "$titel ändern", tint = schema.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+        } else {
+            Spacer(Modifier.width(12.dp))
+        }
+    }
+}
+
+private fun Color.compositeOver(unten: Color): Color {
+    val a = alpha
+    return Color(
+        red = red * a + unten.red * (1 - a),
+        green = green * a + unten.green * (1 - a),
+        blue = blue * a + unten.blue * (1 - a),
+        alpha = 1f,
+    )
+}
+
+/** Rundes Bild zum Auswählen (Alle oder eine Person), darunter Name und Sterne der Woche. */
+@Composable
+fun PersonWahl(person: Person?, name: String, sterne: Int?, an: Boolean, groesse: Dp = 44.dp, onClick: () -> Unit) {
+    val schema = MaterialTheme.colorScheme
+    val grund by animateColorAsState(if (an) schema.secondaryContainer else Color.Transparent, Bewegung.weich(), label = "Wahl")
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .widthIn(min = 64.dp)
+            .background(grund, RoundedCornerShape(20.dp))
+            .selectable(selected = an, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = buildString {
+                    append(if (person == null) "Alle zeigen" else "Nur ${person.name}")
+                    if (sterne != null && sterne > 0) append(", $sterne Sterne diese Woche")
+                }
+            }
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+    ) {
+        if (person == null) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(groesse).background(schema.primaryContainer, CircleShape)) {
+                Icon(Symbole.Familie, contentDescription = null, tint = schema.onPrimaryContainer, modifier = Modifier.size(groesse * 0.5f))
+            }
+        } else {
+            PersonBild(person, groesse)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            name,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (an) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 76.dp),
+        )
+        if (sterne != null && sterne > 0) {
+            Text("⭐ $sterne", style = MaterialTheme.typography.labelMedium, color = schema.onSurfaceVariant, maxLines = 1)
+        }
+    }
+}
+
+/** Häufige Ämtchen zum schnellen Ausfüllen. */
+private val VORSCHLAEGE = listOf(
+    "Zimmer aufräumen", "Tisch decken", "Spülmaschine ausräumen", "Müll rausbringen", "Hausaufgaben",
+    "Blumen gießen", "Haustier füttern", "Bett machen", "Wäsche wegräumen", "Schulranzen packen",
+)
+
+/** Neue Aufgabe anlegen oder ändern: was, für wen, wie oft, wann, Sterne. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun AufgabeBearbeiten(
+    aufgabe: Aufgabe,
+    personen: List<Person>,
+    heute: LocalDate,
+    onSpeichern: (Aufgabe) -> Unit,
+    onLoeschen: (() -> Unit)?,
+    onAbbrechen: () -> Unit,
+) {
+    var titel by remember { mutableStateOf(aufgabe.titel) }
+    var wer by remember { mutableStateOf(aufgabe.personen.toSet()) }
+    var takt by remember { mutableStateOf(aufgabe.takt) }
+    var tag by remember { mutableStateOf(aufgabe.tag) }
+    var wochentag by remember { mutableStateOf(aufgabe.tag?.dayOfWeek ?: heute.dayOfWeek) }
+    var sterne by remember { mutableStateOf(if (aufgabe.id.isBlank() && aufgabe.titel.isBlank()) 1 else aufgabe.sterne) }
+    var tagWaehlen by remember { mutableStateOf(false) }
+    val neu = aufgabe.id.isBlank()
+
+    fun fertig(): Aufgabe {
+        val t = when (takt) {
+            AufgabenTakt.EINMAL -> tag
+            AufgabenTakt.WOECHENTLICH -> heute.with(TemporalAdjusters.nextOrSame(wochentag))
+            // Jeden Tag / werktags: ab heute (beim Ändern den alten Beginn behalten)
+            else -> if (aufgabe.wiederkehrend && aufgabe.tag != null && aufgabe.takt == takt) aufgabe.tag else null
+        }
+        return aufgabe.copy(titel = titel.trim(), personen = personen.map { it.id }.filter { it in wer }, takt = takt, tag = t, sterne = sterne)
+    }
+
+    AlertDialog(
+        onDismissRequest = onAbbrechen,
+        title = { Text(if (neu) "Neue Aufgabe" else "Aufgabe ändern") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = titel,
+                    onValueChange = { titel = it.take(120) },
+                    label = { Text("Was ist zu tun?") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (neu && titel.isBlank()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        VORSCHLAEGE.forEach { v ->
+                            SuggestionChip(
+                                onClick = { titel = v },
+                                label = { Text("${Aufgaben.bild(Aufgabe("", v))} $v", maxLines = 1) },
+                                shape = CircleShape,
+                            )
+                        }
+                    }
+                }
+                if (personen.isNotEmpty()) {
+                    Text("Für wen", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        personen.forEach { p ->
+                            FilterChip(
+                                selected = p.id in wer,
+                                onClick = { wer = if (p.id in wer) wer - p.id else wer + p.id },
+                                label = { Text(p.name, maxLines = 1) },
+                                leadingIcon = { PersonBild(p, groesse = 24.dp) },
+                                shape = CircleShape,
+                            )
+                        }
+                    }
+                    Text(
+                        if (wer.isEmpty()) "Niemand gewählt: egal wer, einer hakt ab." else if (wer.size > 1) "Jeder hakt für sich ab." else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text("Wie oft", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AufgabenTakt.entries.forEach { t ->
+                        FilterChip(selected = takt == t, onClick = { takt = t }, label = { Text(t.text, maxLines = 1) }, shape = CircleShape)
+                    }
+                }
+                when (takt) {
+                    AufgabenTakt.EINMAL -> {
+                        Text("Bis wann", style = MaterialTheme.typography.labelLarge)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            val morgen = heute.plusDays(1)
+                            FilterChip(selected = tag == null, onClick = { tag = null }, label = { Text("Irgendwann") }, shape = CircleShape)
+                            FilterChip(selected = tag == heute, onClick = { tag = heute }, label = { Text("Heute") }, shape = CircleShape)
+                            FilterChip(selected = tag == morgen, onClick = { tag = morgen }, label = { Text("Morgen") }, shape = CircleShape)
+                            val anders = tag != null && tag != heute && tag != morgen
+                            FilterChip(
+                                selected = anders,
+                                onClick = { tagWaehlen = true },
+                                label = { Text(if (anders) Aufgaben.wann(tag, heute) else "Tag wählen …", maxLines = 1) },
+                                shape = CircleShape,
+                            )
+                        }
+                    }
+                    AufgabenTakt.WOECHENTLICH -> {
+                        Text("An welchem Tag", style = MaterialTheme.typography.labelLarge)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            DayOfWeek.entries.forEach { d ->
+                                FilterChip(
+                                    selected = wochentag == d,
+                                    onClick = { wochentag = d },
+                                    label = { Text(WOCHENTAG_KURZ[d.value - 1]) },
+                                    shape = CircleShape,
+                                    modifier = Modifier.semantics { contentDescription = WOCHENTAG_LANG[d.value - 1] },
+                                )
+                            }
+                        }
+                    }
+                    else -> Unit
+                }
+                Text("Sterne fürs Erledigen", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    (0..3).forEach { n ->
+                        FilterChip(
+                            selected = sterne == n,
+                            onClick = { sterne = n },
+                            label = { Text(if (n == 0) "Keine" else sterneText(n), maxLines = 1) },
+                            shape = CircleShape,
+                            modifier = Modifier.semantics { contentDescription = if (n == 0) "Keine Sterne" else if (n == 1) "1 Stern" else "$n Sterne" },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSpeichern(fertig()) }, enabled = titel.isNotBlank()) { Text("Speichern") }
+        },
+        dismissButton = {
+            Row {
+                if (onLoeschen != null) {
+                    TextButton(onClick = onLoeschen, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                        Text("Löschen")
+                    }
+                }
+                TextButton(onClick = onAbbrechen) { Text("Abbrechen") }
+            }
+        },
+    )
+
+    if (tagWaehlen) {
+        val zustand = rememberDatePickerState(
+            initialSelectedDateMillis = (tag ?: heute.plusDays(2)).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+        DatePickerDialog(
+            onDismissRequest = { tagWaehlen = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    zustand.selectedDateMillis?.let { tag = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                    tagWaehlen = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { tagWaehlen = false }) { Text("Abbrechen") } },
+        ) { DatePicker(state = zustand) }
+    }
+}

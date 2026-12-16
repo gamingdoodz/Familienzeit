@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit
 
+import java.time.LocalDate
 import android.Manifest
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -22,6 +23,10 @@ import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufInhalt
+import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenInhalt
+import de.gamingdoodz.familienzeit.ui.listen.Liste
+import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
+import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -92,6 +97,36 @@ class HandyBilder {
         }
         warten(1500)
         foto("h_10_einkauf")
+    }
+
+    @Test fun aufgaben() {
+        val (personen, aufgaben, haken) = beispielAufgaben()
+        val heute = LocalDate.now()
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                ListenRahmen(liste = Liste.AUFGABEN, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else 3 }) {
+                    AufgabenInhalt(
+                        liste = Aufgaben.liste(aufgaben, haken, heute),
+                        personen = personen,
+                        sterne = Aufgaben.sterneDerWoche(haken, heute),
+                        heute = heute,
+                        darfSchreiben = true,
+                        nur = null,
+                        onNur = {},
+                        onZurueck = {},
+                        onAbhaken = { _, _ -> },
+                        onSpeichern = {},
+                        onLoeschen = {},
+                        onAufraeumen = {},
+                    )
+                }
+            }
+        }
+        warten(1500)
+        foto("h_11_aufgaben")
+        compose.onNodeWithContentDescription("Neue Aufgabe").tippen()
+        warten(1000)
+        foto("h_12_aufgabe_neu")
     }
 
     private fun starten() {

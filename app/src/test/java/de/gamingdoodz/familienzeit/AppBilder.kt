@@ -29,6 +29,11 @@ import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufInhalt
+import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenInhalt
+import de.gamingdoodz.familienzeit.ui.listen.Liste
+import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
+import de.gamingdoodz.familienzeit.daten.Aufgaben
+import de.gamingdoodz.familienzeit.daten.AufgabenTakt
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -226,6 +231,44 @@ class AppBilder {
         if (!dunkel) pruefeBedienbar("Einkauf")
     }
 
+    @Test fun aufgabenHell() = aufgaben(dunkel = false)
+
+    @Test fun aufgabenDunkel() = aufgaben(dunkel = true)
+
+    /** Aufgaben und Ämtchen mit Sternen, in den Listen-Reitern unten. */
+    private fun aufgaben(dunkel: Boolean) {
+        val (personen, aufgaben, haken) = beispielAufgaben()
+        val heute = LocalDate.now()
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                ListenRahmen(liste = Liste.AUFGABEN, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else 3 }) {
+                    AufgabenInhalt(
+                        liste = Aufgaben.liste(aufgaben, haken, heute),
+                        personen = personen,
+                        sterne = Aufgaben.sterneDerWoche(haken, heute),
+                        heute = heute,
+                        darfSchreiben = true,
+                        nur = null,
+                        onNur = {},
+                        onZurueck = {},
+                        onAbhaken = { _, _ -> },
+                        onSpeichern = {},
+                        onLoeschen = {},
+                        onAufraeumen = {},
+                    )
+                }
+            }
+        }
+        warten(1500)
+        foto("17_aufgaben_${modus(dunkel)}")
+        if (!dunkel) {
+            pruefeBedienbar("Aufgaben")
+            compose.onNodeWithContentDescription("Neue Aufgabe").tippen()
+            warten(1000)
+            foto("17_aufgabe_neu_hell")
+        }
+    }
+
     @Test fun vorlageBearbeitenHell() = vorlageBearbeiten(dunkel = false)
 
     @Test fun vorlageBearbeitenDunkel() = vorlageBearbeiten(dunkel = true)
@@ -325,6 +368,7 @@ class AppBilder {
         val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
         val daten = bsp.mit(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
         var person by mutableStateOf("")
+        val aufgabenFuerKinder = beispielAufgaben()
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
                 KinderInhalt(
@@ -335,6 +379,8 @@ class AppBilder {
                     onPerson = { person = it },
                     geburtstage = true,
                     onZurueck = {},
+                    aufgaben = aufgabenFuerKinder.second,
+                    haken = aufgabenFuerKinder.third,
                 )
             }
         }
@@ -473,4 +519,27 @@ internal fun beispielEinkauf(): Pair<List<de.gamingdoodz.familienzeit.daten.Pers
         a("5", "Brötchen", "8", 1), a("6", "Nudeln", von = 0), a("7", "Fischstäbchen", von = 2), a("8", "Windeln", "Gr. 4", 1),
         a("9", "Apfelschorle", "1 Kiste", 3), a("10", "Butter", erledigt = true), a("11", "Eier", "10", erledigt = true),
     )
+}
+
+/** Beispiel-Aufgaben: Ämtchen der Kinder mit Sternen, einmalige Aufgaben der Eltern. */
+internal fun beispielAufgaben(): Triple<List<de.gamingdoodz.familienzeit.daten.Person>, List<de.gamingdoodz.familienzeit.daten.Aufgabe>, List<de.gamingdoodz.familienzeit.daten.Haken>> {
+    val personen = Beispieldaten.erzeugen(LocalDate.now()).personen
+    val heute = LocalDate.now()
+    fun id(i: Int) = personen[i % personen.size].id
+    val kinder = personen.drop(2).map { it.id }.ifEmpty { listOf(id(0)) }
+    val aufgaben = listOf(
+        de.gamingdoodz.familienzeit.daten.Aufgabe("a1", "Zimmer aufräumen", kinder, null, AufgabenTakt.TAEGLICH, 2),
+        de.gamingdoodz.familienzeit.daten.Aufgabe("a2", "Tisch decken", listOf(kinder.first()), null, AufgabenTakt.TAEGLICH, 1),
+        de.gamingdoodz.familienzeit.daten.Aufgabe("a3", "Müll rausbringen", listOf(id(1)), heute.plusDays(3), AufgabenTakt.WOECHENTLICH, 0),
+        de.gamingdoodz.familienzeit.daten.Aufgabe("a4", "Kinderarzt anrufen", listOf(id(0)), heute.minusDays(1)),
+        de.gamingdoodz.familienzeit.daten.Aufgabe("a5", "Geschenk für Oma", emptyList(), heute.plusDays(2)),
+        de.gamingdoodz.familienzeit.daten.Aufgabe("a6", "Fahrrad zur Werkstatt", listOf(id(1)), null),
+        de.gamingdoodz.familienzeit.daten.Aufgabe("a7", "Blumen gießen", emptyList(), null, AufgabenTakt.WERKTAGS, 1),
+    )
+    val haken = listOf(
+        de.gamingdoodz.familienzeit.daten.Haken("h1", "a1", kinder.last(), heute, 2),
+        de.gamingdoodz.familienzeit.daten.Haken("h2", "a1", kinder.first(), heute.minusDays(1), 2),
+        de.gamingdoodz.familienzeit.daten.Haken("h3", "a2", kinder.first(), heute.minusDays(1), 1),
+    )
+    return Triple(personen, aufgaben, haken)
 }
