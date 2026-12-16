@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget "Planer": kein regelmäßiges Aktualisieren (updatePeriodMillis 0), die App meldet Änderungen selbst -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_planer_beschreibung"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="250dp"
+    android:minHeight="250dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="180dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="4"
+    android:maxResizeWidth="800dp"
+    android:maxResizeHeight="900dp"
+    android:resizeMode="horizontal|vertical"
+    android:previewImage="@drawable/widget_vorschau_planer"
+    android:updatePeriodMillis="0"
+    android:configure="de.gamingdoodz.familienzeit.widget.WidgetEinrichten"
+    android:widgetFeatures="reconfigurable"
+    android:widgetCategory="home_screen|keyguard" />

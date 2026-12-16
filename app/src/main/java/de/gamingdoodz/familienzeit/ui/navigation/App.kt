@@ -123,6 +123,16 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Bereich der unteren Leiste: null = Kalender, sonst eine Liste
     var bereich by rememberSaveable { mutableStateOf<Liste?>(null) }
     val bereiche = rememberSaveableStateHolder()
+    // Einkaufs- oder Aufgaben-Widget: gleich diesen Bereich zeigen
+    LaunchedEffect(kalender.oeffneListe) {
+        val name = kalender.oeffneListe ?: return@LaunchedEffect
+        kalender.oeffneListe = null
+        if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
+        Liste.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?.takeIf { it in Liste.an(einstellungen.funktionen) }
+            ?.let { bereich = it }
+        while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
+    }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)

@@ -38,11 +38,23 @@ class WidgetEinrichtenBilder {
 
     @Test fun dunkel() = einrichten(dunkel = true, "h_w_einrichten_dunkel")
 
+    @Test fun countdown() {
+        val heute = LocalDate.now()
+        val countdowns = de.gamingdoodz.familienzeit.widget.WidgetCountdown.alle(Beispieldaten.erzeugen(heute), heute)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                Einrichten(art = de.gamingdoodz.familienzeit.widget.EinrichtArt.COUNTDOWN, start = Wahl(), personen = emptyList(), countdowns = countdowns) {}
+            }
+        }
+        compose.waitForIdle()
+        captureScreenRoboImage("build/bilder/h_w_einrichten_countdown.png")
+    }
+
     private fun einrichten(dunkel: Boolean, name: String) {
         val personen = Beispieldaten.erzeugen(LocalDate.now()).personen
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                Einrichten(Wahl(ansicht = Ansicht.WOCHE, person = "lena"), personen) {}
+                Einrichten(start = Wahl(ansicht = Ansicht.WOCHE, person = "lena"), personen = personen) {}
             }
         }
         compose.waitForIdle()

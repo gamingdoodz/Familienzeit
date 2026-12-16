@@ -10,4 +10,12 @@
     <string name="widget_termine_beschreibung">Alles, was in den nächsten 4 Wochen ansteht</string>
     <string name="widget_familie_name">Wer hat was</string>
     <string name="widget_familie_beschreibung">Für jede Person der nächste Termin</string>
+    <string name="widget_einkauf_name">Einkaufsliste</string>
+    <string name="widget_einkauf_beschreibung">Gemeinsame Einkaufsliste, direkt hier abhaken</string>
+    <string name="widget_aufgaben_name">Aufgaben</string>
+    <string name="widget_aufgaben_beschreibung">Aufgaben für heute abhaken und Sterne sammeln</string>
+    <string name="widget_countdown_name">Countdown</string>
+    <string name="widget_countdown_beschreibung">Wie lange noch bis Urlaub, Geburtstag und Co.</string>
+    <string name="widget_planer_name">Planer</string>
+    <string name="widget_planer_beschreibung">Die Woche wie an der Kühlschranktür: jede Person eine Spalte</string>
 </resources>
