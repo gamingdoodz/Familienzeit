@@ -79,7 +79,7 @@ fun PlanerInhalt(p: WidgetPlaner, f: WidgetFarben, scrollen: Boolean = true) {
         }
         Spacer(GlanceModifier.height(6.dp))
         val m = GlanceModifier.fillMaxWidth().defaultWeight()
-        val zeile: @Composable (PlanerZeile) -> Unit = { z -> PlanerTag(z, i, f, kompakt) }
+        val zeile: @Composable (PlanerZeile) -> Unit = { z -> PlanerTag(z, p.spalten, i, f, kompakt) }
         if (scrollen) {
             LazyColumn(modifier = m) { p.zeilen.forEach { z -> item { zeile(z) } } }
         } else {
@@ -90,7 +90,7 @@ fun PlanerInhalt(p: WidgetPlaner, f: WidgetFarben, scrollen: Boolean = true) {
 
 /** Ein Tag: links Wochentag und Datum, daneben je Person die Termine als kleine Farbflächen. */
 @Composable
-private fun PlanerTag(z: PlanerZeile, i: WidgetInhalt, f: WidgetFarben, kompakt: Boolean) {
+private fun PlanerTag(z: PlanerZeile, spalten: List<PlanerSpalte>, i: WidgetInhalt, f: WidgetFarben, kompakt: Boolean) {
     val context = LocalContext.current
     val tag = z.tag
     val istHeute = tag.tag == i.heute
@@ -138,14 +138,14 @@ private fun PlanerTag(z: PlanerZeile, i: WidgetInhalt, f: WidgetFarben, kompakt:
                     ),
                 )
             }
-            z.zellen.forEach { termine -> Zelle(termine, tag, f, kompakt) }
+            z.zellen.forEachIndexed { n, termine -> Zelle(termine, spalten[n].farbe, tag, f, kompakt) }
         }
         Spacer(GlanceModifier.height(4.dp))
     }
 }
 
 @Composable
-private fun androidx.glance.layout.RowScope.Zelle(termine: List<WidgetTermin>, tag: WidgetTag, f: WidgetFarben, kompakt: Boolean) {
+private fun androidx.glance.layout.RowScope.Zelle(termine: List<WidgetTermin>, spaltenFarbe: Int, tag: WidgetTag, f: WidgetFarben, kompakt: Boolean) {
     val context = LocalContext.current
     val zeigen = if (termine.size > 2) termine.take(1) else termine
     Column(modifier = GlanceModifier.defaultWeight().padding(horizontal = 2.dp)) {
@@ -155,7 +155,7 @@ private fun androidx.glance.layout.RowScope.Zelle(termine: List<WidgetTermin>, t
         }
         zeigen.forEachIndexed { n, t ->
             if (n > 0) Spacer(GlanceModifier.height(3.dp))
-            Pille(t, f, kompakt)
+            Pille(t, spaltenFarbe, f, kompakt)
         }
         if (termine.size > 2) {
             Spacer(GlanceModifier.height(3.dp))
@@ -175,9 +175,10 @@ private fun androidx.glance.layout.RowScope.Zelle(termine: List<WidgetTermin>, t
 
 /** Kleiner Termin: Uhrzeit fett, darunter der Titel, auf einer Fläche in der Personenfarbe. */
 @Composable
-private fun Pille(t: WidgetTermin, f: WidgetFarben, kompakt: Boolean) {
+private fun Pille(t: WidgetTermin, spaltenFarbe: Int, f: WidgetFarben, kompakt: Boolean) {
     val context = LocalContext.current
-    val farbe = t.farben.firstOrNull() ?: -1
+    // In der Spalte einer Person in deren Farbe, unter „Alle“ in der Farbe der App
+    val farbe = spaltenFarbe
     val uhr = t.zeit.substringBefore(" ").takeIf { it.length in 4..5 && it[it.length - 3] == ':' }
     Column(
         modifier = GlanceModifier
@@ -199,7 +200,7 @@ private fun Pille(t: WidgetTermin, f: WidgetFarben, kompakt: Boolean) {
             maxLines = 2,
             style = TextStyle(
                 color = if (t.vorbei) f.textLeise else f.text,
-                fontSize = 11.sp,
+                fontSize = if (kompakt) 10.sp else 11.sp,
                 fontWeight = FontWeight.Medium,
             ),
         )
