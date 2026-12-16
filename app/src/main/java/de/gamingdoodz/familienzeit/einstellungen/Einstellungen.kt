@@ -5,6 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.gamingdoodz.familienzeit.daten.Bundesland
+import de.gamingdoodz.familienzeit.daten.Entwurf
+import de.gamingdoodz.familienzeit.daten.Woche
+import java.time.DayOfWeek
 
 enum class Darstellung(val titel: String) {
     SYSTEM("Wie Handy"),
@@ -20,6 +23,14 @@ enum class Funktion(val schluessel: String) {
     INFOS("infos"),
 }
 
+/** Schriftgröße in der App, zusätzlich zur Schriftgröße des Handys. */
+enum class Schriftgroesse(val titel: String, val faktor: Float) {
+    KLEIN("Klein", 0.88f),
+    NORMAL("Normal", 1f),
+    GROSS("Groß", 1.15f),
+    SEHR_GROSS("Sehr groß", 1.3f),
+}
+
 /** Einstellungen, die nur auf diesem Handy gelten. */
 class Einstellungen(context: Context) {
     private val speicher = context.getSharedPreferences("einstellungen", Context.MODE_PRIVATE)
@@ -32,6 +43,64 @@ class Einstellungen(context: Context) {
 
     var hintergrundFarben by mutableStateOf(speicher.getBoolean(HINTERGRUND_FARBEN, false))
         private set
+
+    /** Schrift in der App größer oder kleiner als im Rest des Handys. */
+    var schrift by mutableStateOf(
+        Schriftgroesse.entries.firstOrNull { it.name == speicher.getString(SCHRIFT, null) } ?: Schriftgroesse.NORMAL,
+    )
+        private set
+
+    fun setzeSchrift(wert: Schriftgroesse) { schrift = wert; speicher.edit().putString(SCHRIFT, wert.name).apply() }
+
+    // ---------------- Kalender ----------------
+
+    /** Erster Tag der Woche: Montag (Standard) oder Sonntag. */
+    var wochenstart by mutableStateOf(
+        if (speicher.getString(WOCHENSTART, null) == DayOfWeek.SUNDAY.name) DayOfWeek.SUNDAY else DayOfWeek.MONDAY,
+    )
+        private set
+
+    fun setzeWochenstart(wert: DayOfWeek) {
+        wochenstart = wert
+        Woche.start = wert
+        speicher.edit().putString(WOCHENSTART, wert.name).apply()
+    }
+
+    /** Ansicht beim Öffnen (Name aus ui.kalender.Ansicht, z. B. "WOCHE"). */
+    var startAnsicht by mutableStateOf(speicher.getString(START_ANSICHT, "WOCHE") ?: "WOCHE")
+        private set
+
+    fun setzeStartAnsicht(name: String) { startAnsicht = name; speicher.edit().putString(START_ANSICHT, name).apply() }
+
+    /** Erinnerung für neue Termine mit Uhrzeit, Minuten vorher. -1 = keine. */
+    var erinnerungUhrzeit by mutableStateOf(speicher.getInt(ERINNERUNG_UHRZEIT, Entwurf.ERINNERUNG_UHRZEIT))
+        private set
+
+    /** Erinnerung für neue ganztägige Termine (0 = am Tag 9 Uhr, 1440 = Vortag 9 Uhr). -1 = keine. */
+    var erinnerungGanztags by mutableStateOf(speicher.getInt(ERINNERUNG_GANZTAGS, Entwurf.ERINNERUNG_GANZTAGS))
+        private set
+
+    fun setzeErinnerungUhrzeit(minuten: Int) {
+        erinnerungUhrzeit = minuten
+        speicher.edit().putInt(ERINNERUNG_UHRZEIT, minuten).apply()
+        vorschlaegeUebernehmen()
+    }
+
+    fun setzeErinnerungGanztags(minuten: Int) {
+        erinnerungGanztags = minuten
+        speicher.edit().putInt(ERINNERUNG_GANZTAGS, minuten).apply()
+        vorschlaegeUebernehmen()
+    }
+
+    private fun vorschlaegeUebernehmen() {
+        Entwurf.vorschlagUhrzeit = if (erinnerungUhrzeit < 0) emptyList() else listOf(erinnerungUhrzeit)
+        Entwurf.vorschlagGanztags = if (erinnerungGanztags < 0) emptyList() else listOf(erinnerungGanztags)
+    }
+
+    init {
+        Woche.start = wochenstart
+        vorschlaegeUebernehmen()
+    }
 
     // ---------------- Funktionen ----------------
 
@@ -85,6 +154,27 @@ class Einstellungen(context: Context) {
         abendZeit = minuten.coerceIn(0, 24 * 60 - 1)
         speicher.edit().putInt(ABEND_ZEIT, abendZeit).apply()
     }
+
+    /** Ruhezeit: Benachrichtigungen kommen ohne Ton und Vibration. */
+    var ruhe by mutableStateOf(speicher.getBoolean(RUHE, false))
+        private set
+
+    /** Beginn und Ende der Ruhezeit in Minuten nach Mitternacht (Standard 22 bis 7 Uhr). */
+    var ruheVon by mutableStateOf(speicher.getInt(RUHE_VON, 22 * 60))
+        private set
+
+    var ruheBis by mutableStateOf(speicher.getInt(RUHE_BIS, 7 * 60))
+        private set
+
+    fun setzeRuhe(wert: Boolean) { ruhe = wert; speicher.edit().putBoolean(RUHE, wert).apply() }
+
+    fun setzeRuheVon(minuten: Int) { ruheVon = minuten.coerceIn(0, 24 * 60 - 1); speicher.edit().putInt(RUHE_VON, ruheVon).apply() }
+
+    fun setzeRuheBis(minuten: Int) { ruheBis = minuten.coerceIn(0, 24 * 60 - 1); speicher.edit().putInt(RUHE_BIS, ruheBis).apply() }
+
+    /** Gerade Ruhezeit? (Liest den Speicher direkt, damit es auch im Hintergrund stimmt.) */
+    fun istRuhezeit(jetzt: java.time.LocalTime = java.time.LocalTime.now()): Boolean =
+        ruhe && de.gamingdoodz.familienzeit.daten.Ruhezeit.aktiv(ruheVon, ruheBis, jetzt)
 
     fun setzeAbend(wert: Boolean) { abend = wert; speicher.edit().putBoolean(ABEND, wert).apply() }
 
@@ -163,6 +253,14 @@ class Einstellungen(context: Context) {
 
     private companion object {
         const val DARSTELLUNG = "darstellung"
+        const val SCHRIFT = "schrift"
+        const val WOCHENSTART = "wochenstart"
+        const val START_ANSICHT = "start_ansicht"
+        const val ERINNERUNG_UHRZEIT = "erinnerung_uhrzeit"
+        const val ERINNERUNG_GANZTAGS = "erinnerung_ganztags"
+        const val RUHE = "ruhe"
+        const val RUHE_VON = "ruhe_von"
+        const val RUHE_BIS = "ruhe_bis"
         const val HINTERGRUND_FARBEN = "hintergrund_farben"
         const val ERINNERUNGEN = "erinnerungen"
         const val NUR_MEINE = "nur_meine"

@@ -15,6 +15,10 @@ object Entwurf {
     const val ERINNERUNG_UHRZEIT = 15
     const val ERINNERUNG_GANZTAGS = 0
 
+    /** Was neue Termine bekommen (Einstellung „Standard-Erinnerung“, leer = keine). */
+    @Volatile var vorschlagUhrzeit: List<Int> = listOf(ERINNERUNG_UHRZEIT)
+    @Volatile var vorschlagGanztags: List<Int> = listOf(ERINNERUNG_GANZTAGS)
+
     /** Neuer Termin am [tag]: heute zur nächsten vollen Stunde, sonst um 10 Uhr, eine Stunde lang. */
     fun neu(tag: LocalDate, jetzt: LocalDateTime = LocalDateTime.now()): Termin {
         var beginn = if (tag == jetzt.toLocalDate()) jetzt.truncatedTo(ChronoUnit.HOURS).plusHours(1) else tag.atTime(10, 0)
@@ -28,7 +32,7 @@ object Entwurf {
             ende = ende.toLocalDate().let { if (ende.toLocalTime() == LocalTime.MIDNIGHT) beginn.toLocalDate() else it },
             von = beginn.toLocalTime(),
             bis = ende.toLocalTime(),
-            erinnerungen = listOf(ERINNERUNG_UHRZEIT),
+            erinnerungen = vorschlagUhrzeit,
         )
     }
 
@@ -91,14 +95,14 @@ object Entwurf {
             t.copy(
                 von = null,
                 bis = null,
-                erinnerungen = if (t.erinnerungen == listOf(ERINNERUNG_UHRZEIT)) listOf(ERINNERUNG_GANZTAGS) else t.erinnerungen.filter { it % 1440 == 0 },
+                erinnerungen = if (t.erinnerungen == vorschlagUhrzeit) vorschlagGanztags else t.erinnerungen.filter { it % 1440 == 0 },
             )
         } else {
             val von = vorher ?: LocalTime.of(10, 0)
             val s = t.beginn.atTime(von)
             mitZeiten(
                 t.copy(
-                    erinnerungen = if (t.erinnerungen == listOf(ERINNERUNG_GANZTAGS)) listOf(ERINNERUNG_UHRZEIT) else t.erinnerungen,
+                    erinnerungen = if (t.erinnerungen == vorschlagGanztags) vorschlagUhrzeit else t.erinnerungen,
                 ),
                 s,
                 t.ende.atTime(von).plusHours(1).let { if (it.isAfter(s)) it else s.plusHours(1) },

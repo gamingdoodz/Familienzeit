@@ -227,7 +227,7 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     }
 
     /** Abhaken oder wieder auf die Liste. */
-    suspend fun einkaufAbhaken(id: String, erledigt: Boolean) = schreiben {
+    suspend fun einkaufAbhaken(id: String, erledigt: Boolean) = schreiben(kinderErlaubt = konto.darfAbhaken) {
         if (db.eintrag(Abgleich.EINKAUF, id) != null) db.lokalAendern(Abgleich.EINKAUF, id, JSONObject().put("done", erledigt))
     }
 

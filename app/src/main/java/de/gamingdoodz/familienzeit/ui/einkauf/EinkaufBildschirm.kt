@@ -90,7 +90,7 @@ import kotlinx.coroutines.launch
 
 /** Gemeinsame Einkaufsliste: eintragen, abhaken, aufräumen. Alle in der Familie sehen dieselbe Liste. */
 @Composable
-fun EinkaufBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit) {
+fun EinkaufBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, darfAbhaken: Boolean = darfSchreiben) {
     val scope = rememberCoroutineScope()
     val leiste = remember { SnackbarHostState() }
     val haptik = rememberHaptik()
@@ -116,6 +116,7 @@ fun EinkaufBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () 
         liste = kalender.einkauf,
         personen = kalender.daten.personen,
         darfSchreiben = darfSchreiben,
+        darfAbhaken = darfAbhaken,
         leiste = leiste,
         onZurueck = onZurueck,
         onEintragen = { text ->
@@ -174,6 +175,8 @@ fun EinkaufInhalt(
     onLoeschen: (Artikel) -> Unit,
     onAufraeumen: () -> Unit,
     leiste: SnackbarHostState = remember { SnackbarHostState() },
+    /** Abhaken geht auch mit Kinderschutz. */
+    darfAbhaken: Boolean = darfSchreiben,
 ) {
     val gruppen = remember(liste) { Einkauf.nachAbteilung(liste) }
     val erledigt = remember(liste) { Einkauf.erledigte(liste) }
@@ -229,7 +232,7 @@ fun EinkaufInhalt(
                 gruppen.forEach { (abteilung, sachen) ->
                     item(key = "a_${abteilung.schluessel}") { AbteilungKopf(abteilung, sachen.size, Modifier.animateItem()) }
                     items(sachen, key = { it.id }) { a ->
-                        Zeile(a, personen, darfSchreiben, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem())
+                        Zeile(a, personen, darfSchreiben, darfAbhaken, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem())
                     }
                 }
                 if (erledigt.isNotEmpty()) {
@@ -252,7 +255,7 @@ fun EinkaufInhalt(
                         }
                     }
                     items(erledigt, key = { it.id }) { a ->
-                        Zeile(a, personen, darfSchreiben, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem())
+                        Zeile(a, personen, darfSchreiben, darfAbhaken, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem())
                     }
                 }
             }
@@ -357,6 +360,7 @@ private fun Zeile(
     a: Artikel,
     personen: List<Person>,
     darfSchreiben: Boolean,
+    darfAbhaken: Boolean,
     onAbhaken: (Artikel, Boolean) -> Unit,
     onBearbeiten: () -> Unit,
     modifier: Modifier = Modifier,
@@ -379,7 +383,7 @@ private fun Zeile(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 60.dp)
-                .toggleable(value = a.erledigt, enabled = darfSchreiben, role = Role.Checkbox) { onAbhaken(a, it) }
+                .toggleable(value = a.erledigt, enabled = darfAbhaken, role = Role.Checkbox) { onAbhaken(a, it) }
                 .semantics(mergeDescendants = true) {
                     contentDescription = buildList {
                         add(a.titel)

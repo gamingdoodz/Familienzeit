@@ -135,9 +135,10 @@ fun KalenderBildschirm(
     funktionen: Set<Funktion> = Funktion.entries.toSet(),
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
+    /** Ansicht beim Öffnen (Einstellungen → Kalender, Standard Woche). */
+    startAnsicht: Ansicht = Ansicht.WOCHE,
 ) {
-    // Start ist immer die Woche.
-    var ansicht by rememberSaveable { mutableStateOf(Ansicht.WOCHE) }
+    var ansicht by rememberSaveable { mutableStateOf(startAnsicht) }
     // Datum und Uhrzeit (Jetzt-Linie, Vergangenes), jede halbe Minute neu. Bleibt die App über Mitternacht offen,
     // springt „Heute“ mit (sonst zeigte sie am nächsten Morgen noch den Vortag als heute).
     val uhr by produceState(LocalDateTime.now().withSecond(0).withNano(0)) {

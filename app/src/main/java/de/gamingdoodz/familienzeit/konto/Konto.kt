@@ -63,7 +63,46 @@ class Konto(context: Context) {
 
     val hatFamilie: Boolean get() = familieId != null
     val istErsteller: Boolean get() = rolle == Rolle.ERSTELLER
-    val darfSchreiben: Boolean get() = rolle != Rolle.KIND
+    /** Darf Termine und Listen ändern: kein Kind und kein Kinderschutz auf diesem Handy. */
+    val darfSchreiben: Boolean get() = rolle != Rolle.KIND && !kinderschutz
+
+    /** Darf auf der Einkaufsliste abhaken (auch mit Kinderschutz, nur Kinder-Konten nicht). */
+    val darfAbhaken: Boolean get() = rolle != Rolle.KIND
+
+    // ---------------- Kinderschutz ----------------
+
+    private val schutz = context.getSharedPreferences("kinderschutz", Context.MODE_PRIVATE)
+
+    /**
+     * Kinderschutz auf diesem Handy (z. B. Familien-Tablet oder Handy an ein Kind ausgeliehen): Die App verhält sich
+     * wie für ein Kind, also nur ansehen und abhaken. Einstellungen gehen nur mit der PIN.
+     */
+    var kinderschutz by mutableStateOf(schutz.getString(PIN, null) != null)
+        private set
+
+    fun kinderschutzAn(pin: String) {
+        schutz.edit().putString(PIN, pinWert(pin)).apply()
+        kinderschutz = true
+    }
+
+    /** PIN richtig? Der Wiederherstellungscode geht auch (falls die PIN vergessen ist). */
+    fun pinStimmt(eingabe: String): Boolean {
+        val gespeichert = schutz.getString(PIN, null) ?: return true
+        if (pinWert(eingabe) == gespeichert) return true
+        val c = code ?: return false
+        fun ohne(s: String) = s.filter { it.isLetterOrDigit() }.uppercase()
+        return ohne(eingabe).length >= 8 && ohne(eingabe) == ohne(c)
+    }
+
+    fun kinderschutzAus() {
+        schutz.edit().remove(PIN).apply()
+        kinderschutz = false
+    }
+
+    private fun pinWert(pin: String): String {
+        val bytes = java.security.MessageDigest.getInstance("SHA-256").digest(("familienzeit:" + pin.trim()).toByteArray())
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
 
     /** Wiederherstellungscode in Vierergruppen, oder null wenn noch kein Konto angelegt ist. */
     val code: String?
@@ -401,6 +440,7 @@ class Konto(context: Context) {
         const val FAMILIEN_NAME = "familien_name"
         const val BUNDESLAND = "bundesland"
         const val ROLLE = "rolle"
+        const val PIN = "pin"
         const val MITGLIEDER = "mitglieder"
         const val WILLKOMMEN = "willkommen"
     }

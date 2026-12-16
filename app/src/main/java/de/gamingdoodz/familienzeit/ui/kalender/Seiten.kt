@@ -361,6 +361,8 @@ fun Blaettern(zurueck: String, weiter: String, onBlaettern: (Int) -> Unit, modif
 
 // ---------- Monat ----------
 
+private val WOCHENTAG_KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+
 @Composable
 fun MonatsSeite(
     monat: YearMonth,
@@ -383,7 +385,7 @@ fun MonatsSeite(
     ) {
         item(key = "kopf") {
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).clearAndSetSemantics {}) {
-                listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So").forEach {
+                de.gamingdoodz.familienzeit.daten.Woche.tage().map { WOCHENTAG_KURZ[it.value - 1] }.forEach {
                     Text(
                         it,
                         style = MaterialTheme.typography.labelLarge,
@@ -483,8 +485,8 @@ private fun MonatsZelle(
     val ferien = besonderes?.ferien != null
     val band = ferienFarbe().copy(alpha = if (imMonat) 0.55f else 0.25f)
     val bandForm = remember(tag, daten) {
-        val links = tag.dayOfWeek == DayOfWeek.MONDAY || daten.besondere.ferienAm(tag.minusDays(1)) == null
-        val rechts = tag.dayOfWeek == DayOfWeek.SUNDAY || daten.besondere.ferienAm(tag.plusDays(1)) == null
+        val links = tag.dayOfWeek == de.gamingdoodz.familienzeit.daten.Woche.start || daten.besondere.ferienAm(tag.minusDays(1)) == null
+        val rechts = tag.dayOfWeek == de.gamingdoodz.familienzeit.daten.Woche.ende || daten.besondere.ferienAm(tag.plusDays(1)) == null
         RoundedCornerShape(
             topStart = if (links) 12.dp else 0.dp, bottomStart = if (links) 12.dp else 0.dp,
             topEnd = if (rechts) 12.dp else 0.dp, bottomEnd = if (rechts) 12.dp else 0.dp,
