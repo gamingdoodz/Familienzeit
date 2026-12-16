@@ -84,8 +84,11 @@ fun WillkommenBildschirm(
     start: Schritt = Schritt.START,
     onFertig: () -> Unit,
     onAbbrechen: (() -> Unit)? = null,
+    /** Weitere Familie auf diesem Handy (z. B. die von Freunden): ohne „Konto holen“ und „Umsehen“. */
+    weitere: Boolean = false,
 ) {
     var schritt by rememberSaveable { mutableStateOf(start) }
+    val context = LocalContext.current
     var vorwaerts by remember { mutableStateOf(true) }
     fun geheZu(neu: Schritt) {
         vorwaerts = neu.ordinal > schritt.ordinal
@@ -145,6 +148,7 @@ fun WillkommenBildschirm(
                     when (s) {
                         Schritt.START -> Start(
                             ersterStart = onAbbrechen == null,
+                            weitere = weitere,
                             onGruenden = { geheZu(Schritt.GRUENDEN) },
                             onBeitreten = { geheZu(Schritt.BEITRETEN) },
                             onWiederherstellen = { geheZu(Schritt.WIEDERHERSTELLEN) },
@@ -154,6 +158,9 @@ fun WillkommenBildschirm(
                         Schritt.BEITRETEN -> Beitreten(konto) { geheZu(Schritt.FERTIG) }
                         Schritt.WIEDERHERSTELLEN -> Wiederherstellen(konto) {
                             konto.willkommenFertig()
+                            // Weitere Familien mit demselben Code gefunden: App neu starten, damit alle da sind
+                            val familien = (context.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
+                            if (familien.neustart) familien.wechseln(familien.aktiv, activity = context as? android.app.Activity)
                             onFertig()
                         }
                         Schritt.FERTIG -> Fertig(konto) {
@@ -172,6 +179,7 @@ fun WillkommenBildschirm(
 @Composable
 private fun ColumnScope.Start(
     ersterStart: Boolean,
+    weitere: Boolean,
     onGruenden: () -> Unit,
     onBeitreten: () -> Unit,
     onWiederherstellen: () -> Unit,
@@ -180,13 +188,21 @@ private fun ColumnScope.Start(
     FamilienBild()
     Spacer(Modifier.height(8.dp))
     Text(
-        if (ersterStart) "Willkommen bei\nFamilienZeit" else "Deine Familie",
+        when {
+            weitere -> "Weitere Familie"
+            ersterStart -> "Willkommen bei\nFamilienZeit"
+            else -> "Deine Familie"
+        },
         style = MaterialTheme.typography.headlineLarge,
         textAlign = TextAlign.Center,
     )
     Spacer(Modifier.height(12.dp))
     Text(
-        "Ein Kalender für die ganze Familie.\nOhne Anmeldung, ohne Kosten.",
+        if (weitere) {
+            "Zum Beispiel die Familie von Freunden.\nDu wechselst dann einfach zwischen euren Kalendern."
+        } else {
+            "Ein Kalender für die ganze Familie.\nOhne Anmeldung, ohne Kosten."
+        },
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
@@ -199,12 +215,14 @@ private fun ColumnScope.Start(
         modifier = Modifier.fillMaxWidth().height(60.dp),
     ) { Text("Ich habe einen Einladungscode", style = MaterialTheme.typography.titleSmall) }
     Spacer(Modifier.height(20.dp))
-    TextButton(onClick = onWiederherstellen) {
-        Icon(KontoSymbole.Schluessel, contentDescription = null, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.size(8.dp))
-        Text("Konto vom alten Handy holen")
+    if (!weitere) {
+        TextButton(onClick = onWiederherstellen) {
+            Icon(KontoSymbole.Schluessel, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.size(8.dp))
+            Text("Konto vom alten Handy holen")
+        }
     }
-    if (ersterStart) {
+    if (ersterStart && !weitere) {
         TextButton(onClick = onUmsehen) {
             Text("Erst mal umsehen", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

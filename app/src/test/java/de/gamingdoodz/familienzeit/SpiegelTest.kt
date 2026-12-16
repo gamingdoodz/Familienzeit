@@ -88,5 +88,12 @@ class SpiegelTest {
         assertNull(Spiegel.terminAus("familienzeit://termin/geburtstag-p1"))
         assertNull(Spiegel.terminAus("https://example.com"))
         assertNull(Spiegel.terminAus(null))
+        // Weitere Familien auf dem Handy: eigener Anfang, getrennt von der Hauptfamilie
+        assertEquals("t2", Spiegel.terminAus("familienzeit://termin/f2/t2"))
+        assertEquals(2, Spiegel.platzAus("familienzeit://termin/f2/t2"))
+        assertEquals(0, Spiegel.platzAus("familienzeit://termin/t1"))
+        assertNull(Spiegel.schluesselAus("familienzeit://termin/f2/t2", 0))
+        assertNull(Spiegel.schluesselAus("familienzeit://termin/t1", 2))
+        assertEquals("t1", Spiegel.schluesselAus("familienzeit://termin/t1", 0))
     }
 }

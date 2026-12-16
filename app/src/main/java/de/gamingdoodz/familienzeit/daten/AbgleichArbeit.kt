@@ -18,8 +18,9 @@ import java.util.concurrent.TimeUnit
  */
 class AbgleichArbeit(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = de.gamingdoodz.familienzeit.Absturzprotokoll.sicher("Abgleich") {
-        val kalender = (applicationContext as FamilienZeit).kalender
-        if (kalender.abgleichen(nurSenden = true)) Result.success() else Result.retry()
+        // Wartendes aller Familien auf dem Handy senden
+        val ok = (applicationContext as FamilienZeit).alleKalender.map { it.abgleichen(nurSenden = true) }
+        if (ok.all { it }) Result.success() else Result.retry()
     } ?: Result.retry()
 
     companion object {

@@ -24,6 +24,7 @@ import de.gamingdoodz.familienzeit.daten.Vorschau
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
+import de.gamingdoodz.familienzeit.konto.Familien
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
 import kotlinx.coroutines.CoroutineScope
@@ -56,11 +57,15 @@ class Benachrichtigungen(
     private val speicher = context.getSharedPreferences("benachrichtigungen", Context.MODE_PRIVATE)
     private val zone: ZoneId get() = ZoneId.systemDefault()
     private var kalender: Kalender? = null
+    /** Kalender weiterer Familien auf diesem Handy: ihre Erinnerungen und Hinweise kommen auch. */
+    private var weitere: List<Kalender> = emptyList()
+    private val alle: List<Kalender> get() = listOfNotNull(kalender) + weitere
 
     /** Wird einmal aufgerufen, sobald der Kalender da ist. Plant bei jeder Änderung neu. */
-    fun start(k: Kalender) {
+    fun start(k: Kalender, andere: List<Kalender> = emptyList()) {
         if (kalender != null) return
         kalender = k
+        weitere = andere
         runCatching { kanaeleAnlegen() }
         // Vorher holen, nicht erst im snapshotFlow (dort angelegte Zustände wären danach ungültig)
         val spiegel = (context.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit)?.spiegel
@@ -73,12 +78,14 @@ class Benachrichtigungen(
                     spiegel?.an == true,
                     einstellungen.abend,
                     einstellungen.abendZeit,
+                    andere.map { it.daten to it.konto.familieId },
                 )
             }.collect { s ->
                 if (!s.geladen) return@collect
                 runCatching { aenderungenPruefen() }
                 runCatching { planen() }
-                runCatching { NachsehenArbeit.einrichten(context, s.familie != null && (s.erinnerungen || s.aenderungen || s.morgen || s.spiegel || s.abend)) }
+                val irgendeine = s.familie != null || s.weitere.any { it.second != null }
+                runCatching { NachsehenArbeit.einrichten(context, irgendeine && (s.erinnerungen || s.aenderungen || s.morgen || s.spiegel || s.abend)) }
             }
         }
     }
@@ -90,6 +97,7 @@ class Benachrichtigungen(
         val spiegel: Boolean = false,
         val abend: Boolean = false,
         val abendZeit: Int = 18 * 60,
+        val weitere: List<Pair<Kalenderdaten, String?>> = emptyList(),
     )
 
     /** Darf die App überhaupt Benachrichtigungen zeigen? */
@@ -104,12 +112,16 @@ class Benachrichtigungen(
 
     // ---------------- Wecker ----------------
 
-    private val daten: Kalenderdaten? get() = kalender?.takeIf { it.geladen }?.daten?.takeIf { !it.beispiel }
+    private val daten: Kalenderdaten? get() = kalender?.let(::datenVon)
+
+    /** Echte Termine einer Familie (keine Beispielfamilie, nur geladen und mit Familie). */
+    private fun datenVon(k: Kalender): Kalenderdaten? =
+        k.takeIf { it.geladen && it.konto.familieId != null }?.daten?.takeIf { !it.beispiel }
 
     /** Filter "nur meine": Termine mit mir, die ich bringe oder abhole, oder die allen gehören. */
-    private fun filter(d: Kalenderdaten): (Termin) -> Boolean {
+    private fun filter(d: Kalenderdaten, k: Konto = konto): (Termin) -> Boolean {
         if (!einstellungen.nurMeine) return { true }
-        val ich = d.personen.firstOrNull { it.nutzer != null && it.nutzer == konto.nutzerId }?.id ?: return { true }
+        val ich = d.personen.firstOrNull { it.nutzer != null && it.nutzer == k.nutzerId }?.id ?: return { true }
         return { t -> t.personen.isEmpty() || ich in t.personen || t.bringt == ich || t.holtAb == ich }
     }
 
@@ -117,11 +129,14 @@ class Benachrichtigungen(
 
     /** Den einen Wecker auf den nächsten Zeitpunkt stellen. */
     fun planen() {
-        val d = daten ?: return
+        if (kalender?.geladen != true) return
         val jetzt = Instant.now()
         val kandidaten = mutableListOf<Instant>()
-        if (einstellungen.erinnerungen && konto.familieId != null) {
-            Erinnerungsplan.naechste(d, maxOf(jetzt, erinnertBis()), zone = zone, filter = filter(d))?.let(kandidaten::add)
+        if (einstellungen.erinnerungen) {
+            for (k in alle) {
+                val d = datenVon(k) ?: continue
+                Erinnerungsplan.naechste(d, maxOf(jetzt, erinnertBis()), zone = zone, filter = filter(d, k.konto))?.let(kandidaten::add)
+            }
         }
         naechsterMorgen(jetzt)?.let(kandidaten::add)
         naechsterAbend(jetzt)?.let(kandidaten::add)
@@ -149,30 +164,34 @@ class Benachrichtigungen(
     /** Der Wecker hat geklingelt (oder Neustart): Fälliges zeigen, dann neu stellen. */
     suspend fun klingeln() {
         val k = kalender ?: return
-        withTimeoutOrNull(5_000) { snapshotFlow { k.geladen }.first { it } }
-        val d = daten
+        for (q in alle) withTimeoutOrNull(5_000) { snapshotFlow { q.geladen }.first { it } }
         val jetzt = Instant.now()
         val bis = jetzt.plusSeconds(30)
-        if (d != null) {
-            if (einstellungen.erinnerungen && konto.familieId != null) {
+        if (alle.any { datenVon(it) != null }) {
+            if (einstellungen.erinnerungen) {
                 // Verpasstes (Handy war aus) bis 3 Stunden zurück nachholen, aber nichts doppelt
                 val nach = maxOf(erinnertBis(), jetzt.minus(Duration.ofHours(3)))
-                Erinnerungsplan.zwischen(d, nach, bis, zone, filter(d))
-                    .filter { Erinnerungsplan.beginn(it.termin, zone).plus(Duration.ofHours(1)).isAfter(jetzt) || it.termin.ganztaegig }
-                    .forEach { erinnerungZeigen(it.termin, d, it.schluessel) }
+                for (q in alle) {
+                    val d = datenVon(q) ?: continue
+                    Erinnerungsplan.zwischen(d, nach, bis, zone, filter(d, q.konto))
+                        .filter { Erinnerungsplan.beginn(it.termin, zone).plus(Duration.ofHours(1)).isAfter(jetzt) || it.termin.ganztaegig }
+                        .forEach { erinnerungZeigen(it.termin, d, it.schluessel, q) }
+                }
             }
             speicher.edit().putLong(ERINNERT_BIS, bis.toEpochMilli()).apply()
 
-            // Später erinnern
+            // Später erinnern (Termin in der Familie suchen, zu der er gehört)
             val (faellig, rest) = schlummern().partition { !it.zeit.isAfter(bis) }
             for (s in faellig) {
+                val q = alle.firstOrNull { datenVon(it)?.termin(s.termin) != null } ?: continue
+                val d = datenVon(q) ?: continue
                 val t = d.termin(s.termin)?.let { if (s.tag != null) it.vorkommenAm(s.tag) else it } ?: continue
-                erinnerungZeigen(t, d, s.schluessel)
+                erinnerungZeigen(t, d, s.schluessel, q)
             }
             if (faellig.isNotEmpty()) schlummernSpeichern(rest)
 
-            morgenPruefen(d, jetzt)
-            runCatching { abendPruefen(d, jetzt) }
+            morgenPruefen(jetzt)
+            datenVon(k)?.let { d -> runCatching { abendPruefen(d, jetzt) } }
         }
         planen()
     }
@@ -180,11 +199,11 @@ class Benachrichtigungen(
     // ---------------- Erinnerungen ----------------
 
     @SuppressLint("MissingPermission")
-    private fun erinnerungZeigen(t: Termin, d: Kalenderdaten, schluessel: String) {
+    private fun erinnerungZeigen(t: Termin, d: Kalenderdaten, schluessel: String, quelle: Kalender) {
         if (!erlaubt()) return
         val jetzt = Instant.now()
         val id = schluessel.hashCode()
-        val zeilen = listOfNotNull(Texte.personen(t, d), Texte.bringtHolt(t, d), t.ort, t.notiz)
+        val zeilen = listOfNotNull(familieVon(quelle), Texte.personen(t, d), Texte.bringtHolt(t, d), t.ort, t.notiz)
         val farbe = d.personenVon(t).firstOrNull()?.let { PersonFarben[it.farbe.mod(PersonFarben.size)].hell.toArgb() }
         val b = NotificationCompat.Builder(context, KANAL_ERINNERUNG)
             .setSmallIcon(R.drawable.ic_benachrichtigung)
@@ -196,7 +215,7 @@ class Benachrichtigungen(
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
-            .setContentIntent(oeffnen(t.id, t.beginn, id))
+            .setContentIntent(oeffnen(t.id, t.beginn, id, quelle.konto.platz))
             .addAction(0, "In 10 Min. erinnern", aktion(Wecker.SCHLUMMERN, id, t, schluessel))
         farbe?.let { b.setColor(it) }
         t.ort?.let { ort ->
@@ -213,9 +232,14 @@ class Benachrichtigungen(
         return PendingIntent.getBroadcast(context, id, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun oeffnen(termin: String?, tag: LocalDate?, code: Int): PendingIntent {
+    /** Name der Familie, wenn der Termin aus einer anderen als der angezeigten kommt (sonst null). */
+    private fun familieVon(q: Kalender): String? =
+        q.takeIf { it !== kalender }?.konto?.familienName?.ifBlank { null }
+
+    private fun oeffnen(termin: String?, tag: LocalDate?, code: Int, platz: Int? = null): PendingIntent {
         val i = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        platz?.let { i.putExtra(MainActivity.PLATZ, it) }
         termin?.let { i.putExtra(MainActivity.TERMIN, it) }
         tag?.let { i.putExtra(MainActivity.TAG, it.toString()) }
         return PendingIntent.getActivity(context, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -249,7 +273,7 @@ class Benachrichtigungen(
     // ---------------- Morgenübersicht ----------------
 
     private fun naechsterMorgen(jetzt: Instant): Instant? {
-        if (!einstellungen.morgen || konto.familieId == null) return null
+        if (!einstellungen.morgen || alle.none { it.konto.familieId != null }) return null
         val heute = jetzt.atZone(zone).toLocalDate()
         val uhrzeit = java.time.LocalTime.of(einstellungen.morgenZeit / 60, einstellungen.morgenZeit % 60)
         val heuteZeit = heute.atTime(uhrzeit).atZone(zone).toInstant()
@@ -261,22 +285,26 @@ class Benachrichtigungen(
         }
     }
 
-    private fun morgenPruefen(d: Kalenderdaten, jetzt: Instant) {
-        if (!einstellungen.morgen || konto.familieId == null) return
+    private fun morgenPruefen(jetzt: Instant) {
+        if (!einstellungen.morgen || alle.none { datenVon(it) != null }) return
         val heute = jetzt.atZone(zone).toLocalDate()
         if (speicher.getString(MORGEN_GEZEIGT, null) == heute.toString()) return
         val zeit = heute.atTime(einstellungen.morgenZeit / 60, einstellungen.morgenZeit % 60).atZone(zone).toInstant()
         // Nur rund um die gewählte Uhrzeit, nicht nachmittags nachholen
         if (jetzt.plusSeconds(30).isBefore(zeit) || jetzt.isAfter(zeit.plus(Duration.ofHours(3)))) return
         speicher.edit().putString(MORGEN_GEZEIGT, heute.toString()).apply()
-        morgenZeigen(d, heute)
+        morgenZeigen(heute)
     }
 
     @SuppressLint("MissingPermission")
-    private fun morgenZeigen(d: Kalenderdaten, heute: LocalDate) {
+    private fun morgenZeigen(heute: LocalDate) {
         if (!erlaubt()) return
-        val termine = d.am(heute).filter(filter(d))
-        val geburtstage = d.personen.filter { p -> p.geburtstag?.let { it.month == heute.month && it.dayOfMonth == heute.dayOfMonth } == true }
+        // Aus allen Familien auf dem Handy (meist nur eine), nach Uhrzeit
+        val quellen = alle.mapNotNull { q -> datenVon(q)?.let { q to it } }
+        val termine = quellen.flatMap { (q, d) -> d.am(heute).filter(filter(d, q.konto)) }
+            .sortedWith(compareBy({ !it.ganztaegig }, { it.von }))
+        val geburtstage = quellen.flatMap { (_, d) -> d.personen }.distinctBy { it.name to it.geburtstag }
+            .filter { p -> p.geburtstag?.let { it.month == heute.month && it.dayOfMonth == heute.dayOfMonth } == true }
         val zeilen = geburtstage.map { "🎂 ${it.name} hat Geburtstag" + (it.geburtstag?.let { g -> " (${heute.year - g.year})" }.orEmpty()) } +
             termine.map { t -> (if (t.ganztaegig) "Ganztägig" else t.von!!.let { "%d:%02d".format(it.hour, it.minute) }) + "  " + t.titel }
         val titel = when (termine.size) {
@@ -353,30 +381,37 @@ class Benachrichtigungen(
      * Zeitstempel kommen alle vom Server, die Uhr des Handys spielt keine Rolle.
      */
     fun aenderungenPruefen() {
-        val k = kalender ?: return
-        val d = daten ?: return
-        val fam = konto.familieId ?: return
-        val ich = konto.nutzerId
-        if (speicher.getString(MERK_FAMILIE, null) != fam) {
+        val sichtbar = kalender?.sichtbar == true
+        for (q in alle) aenderungenPruefen(q, sichtbar)
+    }
+
+    private fun aenderungenPruefen(k: Kalender, sichtbar: Boolean) {
+        val d = datenVon(k) ?: return
+        val fam = k.konto.familieId ?: return
+        val ich = k.konto.nutzerId
+        // Merkpunkt je Familie (Hauptfamilie mit den alten Schlüsseln)
+        val merkFamilie = Familien.name(MERK_FAMILIE, k.konto.platz)
+        val merkpunkt = Familien.name(MERKPUNKT, k.konto.platz)
+        if (speicher.getString(merkFamilie, null) != fam) {
             // Neue Familie: erst nach dem ersten Abgleich einen Merkpunkt setzen, nichts melden
             if (k.zuletzt == null) return
-            speicher.edit().putString(MERK_FAMILIE, fam).putLong(MERKPUNKT, (alleGeaendert(d) ?: Instant.EPOCH).toEpochMilli()).apply()
+            speicher.edit().putString(merkFamilie, fam).putLong(merkpunkt, (alleGeaendert(d) ?: Instant.EPOCH).toEpochMilli()).apply()
             return
         }
-        val merk = Instant.ofEpochMilli(speicher.getLong(MERKPUNKT, 0L))
+        val merk = Instant.ofEpochMilli(speicher.getLong(merkpunkt, 0L))
         val alle = d.termine + d.papierkorb
         val neu = alle.filter { t -> t.geaendertAm?.isAfter(merk) == true && t.geaendertVon != null && t.geaendertVon != ich }
             .sortedBy { it.geaendertAm }
         val neuerMerk = alleGeaendert(d)?.let { maxOf(it, merk) } ?: merk
-        speicher.edit().putLong(MERKPUNKT, neuerMerk.toEpochMilli()).apply()
-        if (neu.isEmpty() || !einstellungen.aenderungen || k.sichtbar) return
-        aenderungenZeigen(neu, d)
+        speicher.edit().putLong(merkpunkt, neuerMerk.toEpochMilli()).apply()
+        if (neu.isEmpty() || !einstellungen.aenderungen || sichtbar) return
+        aenderungenZeigen(neu, d, k)
     }
 
     private fun alleGeaendert(d: Kalenderdaten): Instant? = (d.termine + d.papierkorb).mapNotNull { it.geaendertAm }.maxOrNull()
 
-    private fun wer(t: Termin, d: Kalenderdaten): String =
-        konto.mitglieder.firstOrNull { it.id == t.geaendertVon }?.name?.ifBlank { null }
+    private fun wer(t: Termin, d: Kalenderdaten, k: Konto): String =
+        k.mitglieder.firstOrNull { it.id == t.geaendertVon }?.name?.ifBlank { null }
             ?: d.personen.firstOrNull { it.nutzer != null && it.nutzer == t.geaendertVon }?.name
             ?: "Jemand"
 
@@ -387,14 +422,16 @@ class Benachrichtigungen(
     }
 
     @SuppressLint("MissingPermission")
-    private fun aenderungenZeigen(neu: List<Termin>, d: Kalenderdaten) {
+    private fun aenderungenZeigen(neu: List<Termin>, d: Kalenderdaten, q: Kalender) {
+        val k = q.konto
+        val fam = familieVon(q)?.let { "$it · " }.orEmpty()
         if (!erlaubt()) return
         val heute = LocalDate.now(zone)
         // Noch nicht angesehene Hinweise von vorher dazunehmen (eine Benachrichtigung, nicht viele)
         val alt = runCatching { JSONArray(speicher.getString(OFFENE_AENDERUNGEN, "[]")) }.getOrDefault(JSONArray())
         val zeilen = (0 until alt.length()).map { alt.getString(it) }.toMutableList()
         for (t in neu) {
-            zeilen += "${wer(t, d)}: ${t.titel} ${was(t)} · ${Texte.tag(t.beginn, heute)}" + (if (t.ganztaegig) "" else ", ${Texte.uhrzeit(t)}")
+            zeilen += fam + "${wer(t, d, k)}: ${t.titel} ${was(t)} · ${Texte.tag(t.beginn, heute)}" + (if (t.ganztaegig) "" else ", ${Texte.uhrzeit(t)}")
         }
         val behalten = zeilen.takeLast(20)
         speicher.edit().putString(OFFENE_AENDERUNGEN, JSONArray(behalten).toString()).apply()
@@ -406,11 +443,11 @@ class Benachrichtigungen(
             .setOnlyAlertOnce(false)
         if (behalten.size == 1) {
             val t = neu.last()
-            val text = "${t.titel} · ${Texte.tag(t.beginn, heute).replaceFirstChar { it.uppercase() }}" +
+            val text = fam + "${t.titel} · ${Texte.tag(t.beginn, heute).replaceFirstChar { it.uppercase() }}" +
                 (if (t.ganztaegig) "" else ", ${Texte.uhrzeit(t)}")
-            b.setContentTitle("${wer(t, d)} hat einen Termin ${was(t)}")
+            b.setContentTitle("${wer(t, d, k)} hat einen Termin ${was(t)}")
                 .setContentText(text)
-                .setContentIntent(oeffnen(t.id.takeIf { !t.imPapierkorb }, t.beginn, ID_AENDERUNGEN))
+                .setContentIntent(oeffnen(t.id.takeIf { !t.imPapierkorb }, t.beginn, ID_AENDERUNGEN, k.platz))
         } else {
             val stil = NotificationCompat.InboxStyle().setBigContentTitle("${behalten.size} Änderungen im Kalender")
             behalten.takeLast(7).reversed().forEach { stil.addLine(it) }

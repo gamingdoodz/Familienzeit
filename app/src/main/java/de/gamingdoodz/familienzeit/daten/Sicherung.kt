@@ -29,7 +29,7 @@ import java.time.format.DateTimeFormatter
  * - Eine Sicherung lässt sich als Datei speichern und auf einem anderen Handy oder in einer neuen Familie einlesen.
  */
 class Sicherung(private val context: Context, private val konto: Konto, private val kalender: Kalender) {
-    private val ordner get() = File(context.filesDir, "sicherungen").apply { mkdirs() }
+    private val ordner get() = File(context.filesDir, de.gamingdoodz.familienzeit.konto.Familien.name("sicherungen", konto.platz)).apply { mkdirs() }
 
     /** Eine gespeicherte Sicherung. */
     data class Stand(val datei: File, val erstellt: Instant, val termine: Int, val personen: Int, val anlass: String)
