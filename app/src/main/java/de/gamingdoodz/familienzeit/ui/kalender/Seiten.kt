@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Besonderes
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
@@ -73,7 +74,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
 // Platz unten, damit die Knopfleiste (64 dp + Rand) den letzten Eintrag nie verdeckt
-val PlatzFuerKnopf = 96.dp
+val PlatzFuerKnopf = 150.dp
 private val tagLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Zeitraum.DEUTSCH)
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
 
@@ -141,7 +142,6 @@ fun TagSeite(
     jetzt: LocalTime,
     daten: Kalenderdaten,
     onTermin: (Termin) -> Unit,
-    onBlaettern: (Int) -> Unit = {},
 ) {
     val termine = remember(tag, daten) { daten.am(tag) }
     val besonderes = remember(tag, daten) { daten.besondereAm(tag) }
@@ -204,7 +204,6 @@ fun TagSeite(
             }
         }
         if (jetztVor == mitZeit.size && mitZeit.isNotEmpty()) item(key = "jetzt") { JetztLinie(jetzt) }
-        item(key = "blaettern") { Blaettern("Vortag", "Nächster Tag", onBlaettern) }
     }
 }
 
@@ -218,7 +217,6 @@ fun WochenSeite(
     daten: Kalenderdaten,
     onTag: (LocalDate) -> Unit,
     onTermin: (Termin) -> Unit,
-    onBlaettern: (Int) -> Unit = {},
 ) {
     val tage = remember(montag) { (0L..6L).map { montag.plusDays(it) } }
     // In der aktuellen Woche so weit scrollen, dass heute sicher sichtbar ist (zwei Tage davor bleiben im Blick).
@@ -233,8 +231,6 @@ fun WochenSeite(
         itemsIndexed(tage, key = { _, t -> t.toEpochDay() }) { i, tag ->
             TagKarte(tag, heute, jetzt, daten, onTag, onTermin, Modifier.erscheinen(i))
         }
-        // Sichtbar machen, dass es weitergeht (Wischen allein findet nicht jeder)
-        item(key = "blaettern") { Blaettern("Vorherige Woche", "Nächste Woche", onBlaettern) }
     }
 }
 
@@ -336,19 +332,29 @@ private fun TagKarte(
     }
 }
 
-/** Zwei Knöpfe unter einer Seite: zurück und weiter. */
+/**
+ * Zwei Knöpfe zum Blättern: zurück und weiter. Stehen fest über der Seite und nicht in der Liste,
+ * damit nichts sie verdeckt (Plus- und Einkaufsknopf) und kein Scrollen oder Dehn-Effekt Tipps schluckt.
+ */
 @Composable
-fun Blaettern(zurueck: String, weiter: String, onBlaettern: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onClick = { onBlaettern(-1) }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Icon(Symbole.Weiter, null, Modifier.size(20.dp).graphicsLayer { rotationZ = 180f })
-            Spacer(Modifier.width(4.dp))
-            Text(zurueck)
-        }
-        TextButton(onClick = { onBlaettern(1) }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(weiter)
-            Spacer(Modifier.width(4.dp))
-            Icon(Symbole.Weiter, null, Modifier.size(20.dp))
+fun Blaettern(zurueck: String, weiter: String, onBlaettern: (Int) -> Unit, modifier: Modifier = Modifier) {
+    BegrenzteSchrift(1.3f) {
+        Row(
+            modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = { onBlaettern(-1) }, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
+                Icon(Symbole.Weiter, null, Modifier.size(20.dp).graphicsLayer { rotationZ = 180f })
+                Spacer(Modifier.width(4.dp))
+                Text(zurueck, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(8.dp))
+            TextButton(onClick = { onBlaettern(1) }, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
+                Text(weiter, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.width(4.dp))
+                Icon(Symbole.Weiter, null, Modifier.size(20.dp))
+            }
         }
     }
 }
