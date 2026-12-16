@@ -104,6 +104,9 @@ EMOJI = {
     "🐸": "paw-print", "🐵": "paw-print", "🦄": "sparkle", "🐢": "paw-print", "🐬": "fish",
     "🦖": "paw-print",
 }
+# Menschen: bei Personen der Buchstabe, sonst (z. B. „Babysitter“ in Infos) eine Figur
+for _m in ["👧", "👦", "🧒", "👩", "👨", "🧑", "👱‍♀️", "👱", "🧔", "👩‍🦰", "👨‍🦱"]:
+    EMOJI.setdefault(_m, "user")
 
 # Menschen-Emojis: bei Personen wird stattdessen der Anfangsbuchstabe gezeigt.
 MENSCHEN = ["👧", "👦", "🧒", "👩", "👨", "🧑", "👱‍♀️", "👱", "🧔", "👩‍🦰", "👨‍🦱"]

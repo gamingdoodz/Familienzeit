@@ -143,8 +143,16 @@ internal object BildsymbolTabelle {
         "\ud83d\udc55" -> R.drawable.sym_t_shirt
         "\ud83d\udc5f" -> R.drawable.sym_sneaker
         "\ud83d\udc65" -> R.drawable.sym_users
+        "\ud83d\udc66" -> R.drawable.sym_user
+        "\ud83d\udc67" -> R.drawable.sym_user
+        "\ud83d\udc68" -> R.drawable.sym_user
         "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67" -> R.drawable.sym_users_three
         "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67\u200d\ud83d\udc66" -> R.drawable.sym_users_four
+        "\ud83d\udc68\u200d\ud83e\uddb1" -> R.drawable.sym_user
+        "\ud83d\udc69" -> R.drawable.sym_user
+        "\ud83d\udc69\u200d\ud83e\uddb0" -> R.drawable.sym_user
+        "\ud83d\udc71" -> R.drawable.sym_user
+        "\ud83d\udc71\u200d\u2640" -> R.drawable.sym_user
         "\ud83d\udc74" -> R.drawable.sym_hand_heart
         "\ud83d\udc75" -> R.drawable.sym_hand_heart
         "\ud83d\udc76" -> R.drawable.sym_baby
@@ -227,7 +235,10 @@ internal object BildsymbolTabelle {
         "\ud83e\uddc3" -> R.drawable.sym_pint_glass
         "\ud83e\uddc7" -> R.drawable.sym_cookie
         "\ud83e\uddca" -> R.drawable.sym_snowflake
+        "\ud83e\uddd1" -> R.drawable.sym_user
         "\ud83e\uddd1\u200d\ud83e\udd1d\u200d\ud83e\uddd1" -> R.drawable.sym_users
+        "\ud83e\uddd2" -> R.drawable.sym_user
+        "\ud83e\uddd4" -> R.drawable.sym_user
         "\ud83e\udde6" -> R.drawable.sym_sock
         "\ud83e\uddf3" -> R.drawable.sym_suitcase_rolling
         "\ud83e\uddf4" -> R.drawable.sym_hand_soap
