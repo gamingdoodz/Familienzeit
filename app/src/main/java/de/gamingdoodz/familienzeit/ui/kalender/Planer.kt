@@ -373,11 +373,10 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
         Column(Modifier.padding(start = 5.dp, end = 3.dp, top = 5.dp, bottom = 5.dp)) {
             BegrenzteSchrift {
                 // Ganztägiges braucht keine Zeile „Ganztags“: die kräftigere Farbe zeigt es schon
-                // Bild neben der Uhrzeit, so bleibt die ganze Breite für den Titel
-                val bild = Bildwahl.fuer(termin, daten.vorlagen)
+                // Schmale Spalten: ganztägig steht das Bild oben, sonst die Uhrzeit (beides passt nicht immer)
                 val oben = when {
-                    termin.geburtstagVon != null || termin.ganztaegig -> bild
-                    else -> uhrzeit.format(termin.von) + " " + bild
+                    termin.geburtstagVon != null || termin.ganztaegig -> Bildwahl.fuer(termin, daten.vorlagen)
+                    else -> uhrzeit.format(termin.von)
                 }
                 Text(
                     oben,
