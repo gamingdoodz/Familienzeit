@@ -26,7 +26,8 @@ enum class Aktion { ANLEGEN, AENDERN, LOESCHEN }
  * Ein Eintrag zeigt immer den Server-Stand mit den eigenen, noch nicht gesendeten Änderungen darüber.
  * Pro Eintrag gibt es höchstens eine wartende Änderung; mehrere Änderungen werden zusammengefasst.
  */
-class Datenbank(context: Context) : SQLiteOpenHelper(context, "familienzeit.db", null, 1) {
+class Datenbank(context: Context, platz: Int = 0) :
+    SQLiteOpenHelper(context, de.gamingdoodz.familienzeit.konto.Familien.name("familienzeit", platz) + ".db", null, 1) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE eintrag (coll TEXT NOT NULL, id TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (coll, id))")

@@ -14,6 +14,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
@@ -136,6 +138,9 @@ fun KalenderBildschirm(
     onKinder: () -> Unit = {},
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
+    /** Name der angezeigten Familie, wenn es auf dem Handy mehrere gibt (sonst null: dann kein Wechsel oben). */
+    familie: String? = null,
+    onFamilienwahl: () -> Unit = {},
 ) {
     // Start ist immer die Woche.
     var ansicht by rememberSaveable { mutableStateOf(Ansicht.WOCHE) }
@@ -262,13 +267,19 @@ fun KalenderBildschirm(
                 )
             }.orEmpty()
             val (oben, titel) = Zeitraum.kopf(ansicht, heute, versatz)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .windowInsetsPadding(TopAppBarDefaults.windowInsets),
+            ) {
+            // Mehrere Familien auf dem Handy: oben die angezeigte, Tippen wechselt
+            if (familie != null) FamilienPille(familie, onFamilienwahl)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .windowInsetsPadding(TopAppBarDefaults.windowInsets)
-                    .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+                    .padding(start = 20.dp, end = 12.dp, top = if (familie != null) 4.dp else 12.dp, bottom = 8.dp),
             ) {
                 Column(
                     Modifier
@@ -330,6 +341,7 @@ fun KalenderBildschirm(
                         Icon(Symbole.Einstellungen, contentDescription = "Einstellungen", tint = farbe)
                     }
                 }
+            }
             }
         },
         floatingActionButton = {
@@ -507,6 +519,40 @@ fun KalenderBildschirm(
 
 /** Runder Knopf „Neuer Termin“: gibt beim Drücken leicht nach und vibriert kurz. */
 @OptIn(ExperimentalFoundationApi::class)
+/** Kleine Pille mit dem Namen der angezeigten Familie und Pfeil nach unten (nur bei mehreren Familien). */
+@Composable
+private fun FamilienPille(name: String, onClick: () -> Unit) {
+    val haptik = rememberHaptik()
+    Surface(
+        onClick = { haptik.tippen(); onClick() },
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier
+            .padding(start = 14.dp, top = 8.dp)
+            .heightIn(min = 48.dp)
+            .padding(vertical = 6.dp)
+            .clearAndSetSemantics {
+                contentDescription = "$name, Familie wechseln"
+                role = Role.Button
+                onClick { onClick(); true }
+            },
+    ) {
+        Row(Modifier.padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Symbole.Familie, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            BegrenzteSchrift(1.3f) {
+                Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp))
+            }
+            Icon(
+                Symbole.Weiter,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = 90f },
+            )
+        }
+    }
+}
+
 @Composable
 private fun PlusKnopf(onClick: () -> Unit, onLange: () -> Unit) {
     val haptik = rememberHaptik()

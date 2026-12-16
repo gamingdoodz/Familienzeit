@@ -11,6 +11,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -30,6 +31,11 @@ import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.FamilienZeit
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import de.gamingdoodz.familienzeit.ui.familie.FamilienBlatt
+import de.gamingdoodz.familienzeit.ui.familie.Wechsel
+import de.gamingdoodz.familienzeit.ui.familie.WechselSchleier
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.daten.DatenBildschirm
 import de.gamingdoodz.familienzeit.ui.daten.ImportBildschirm
@@ -68,6 +74,16 @@ import de.gamingdoodz.familienzeit.ui.theme.MittigBegrenzt
 
 @Composable
 fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
+    val familien = (LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
+    Box(Modifier.fillMaxSize()) {
+        StartOderKalender(einstellungen, konto, kalender)
+        // Wechsel zu einer anderen Familie: kurzer ruhiger Übergang, dann Neustart
+        WechselSchleier(familien)
+    }
+}
+
+@Composable
+private fun StartOderKalender(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
     // Erster Start: Begrüßung statt Kalender. Danach nie wieder von selbst.
     AnimatedContent(
         targetState = konto.willkommenErledigt,
@@ -137,13 +153,36 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)
     }
-    // Einladungslink geöffnet: ohne Familie gleich zum Beitreten, sonst kurzer Hinweis.
-    var schonInFamilie by remember { mutableStateOf(false) }
+    // Weitere Familie auf diesem Handy: eigenes Konto für Gründen/Beitreten, zählt erst mit Familie
+    val context = LocalContext.current
+    val familien = (context.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
+    val scope = rememberCoroutineScope()
+    var weitereKonto by remember { mutableStateOf<Konto?>(null) }
+    var weitereFehler by remember { mutableStateOf<String?>(null) }
+    var familienBlatt by remember { mutableStateOf(false) }
+    val starteWeitere = { schritt: Schritt, code: String? ->
+        scope.launch {
+            try {
+                val neu = familien.neuerPlatz()
+                code?.let { neu.offeneEinladung = it }
+                weitereKonto = neu
+                zeigeWillkommen(schritt)
+            } catch (e: Exception) {
+                weitereFehler = e.message ?: "Das hat nicht geklappt."
+            }
+        }
+        Unit
+    }
+    weitereKonto?.let { w -> LaunchedEffect(w.hatFamilie) { if (w.hatFamilie) familien.aufnehmen(w.platz) } }
+    // Angezeigte Familie verlassen oder entfernt: zu einer anderen wechseln, wenn es eine gibt
+    LaunchedEffect(konto.hatFamilie) { if (!konto.hatFamilie) familien.nachVerlust(context as? android.app.Activity) }
+    // Einladungslink geöffnet: ohne Familie gleich zum Beitreten, sonst als weitere Familie anbieten.
+    var zusaetzlich by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(konto.offeneEinladung) {
         if (konto.offeneEinladung == null || navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
         if (konto.hatFamilie) {
+            zusaetzlich = konto.offeneEinladung
             konto.offeneEinladung = null
-            schonInFamilie = true
         } else {
             zeigeWillkommen(Schritt.BEITRETEN)
         }
@@ -160,8 +199,24 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         if (navigator.aktuell == Ziel.IMPORT) navigator.zurueck()
         oeffneImport(ImportQuelle.Datei(uri))
     }
-    if (schonInFamilie) {
-        SchonInFamilie(konto.familienName) { schonInFamilie = false }
+    zusaetzlich?.let { code ->
+        ZusaetzlichBeitreten(
+            familie = konto.familienName,
+            moeglich = familien.weitereMoeglich,
+            onJa = { zusaetzlich = null; starteWeitere(Schritt.BEITRETEN, code) },
+            onNein = { zusaetzlich = null },
+        )
+    }
+    if (familienBlatt) {
+        FamilienBlatt(familien, onWeitere = { starteWeitere(Schritt.START, null) }, onSchliessen = { familienBlatt = false })
+    }
+    weitereFehler?.let { text ->
+        AlertDialog(
+            onDismissRequest = { weitereFehler = null },
+            title = { Text("Gerade nicht möglich") },
+            text = { Text(text) },
+            confirmButton = { TextButton(onClick = { weitereFehler = null }) { Text("OK") } },
+        )
     }
     // Sobald es eine Familie gibt, einmal um Erlaubnis für Benachrichtigungen bitten
     ErlaubnisEinmalAnfragen(aktiv = konto.hatFamilie)
@@ -234,6 +289,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 onKinder = { navigator.geheZu(Ziel.KINDER) },
                                 countdown = einstellungen.countdownZeigen,
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,
+                                familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
+                                onFamilienwahl = { familienBlatt = true },
                             )
                             Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
                             Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
@@ -280,6 +337,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     personId = id
                     navigator.geheZu(Ziel.PERSON)
                 },
+                onWeitere = { starteWeitere(Schritt.START, null) },
             )
             Ziel.PERSON -> PersonBildschirm(kalender, konto, personId, onZurueck = navigator::zurueck)
             Ziel.EINLADEN -> EinladenBildschirm(konto, onZurueck = navigator::zurueck)
@@ -318,12 +376,33 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     ImportBildschirm(kalender, konto.darfSchreiben, q, onFertig = navigator::zurueck)
                 }
             }
-            Ziel.WILLKOMMEN -> WillkommenBildschirm(
-                konto,
-                start = willkommenStart,
-                onFertig = navigator::zurueck,
-                onAbbrechen = navigator::zurueck,
-            )
+            Ziel.WILLKOMMEN -> {
+                val w = weitereKonto
+                if (w == null) {
+                    WillkommenBildschirm(
+                        konto,
+                        start = willkommenStart,
+                        onFertig = navigator::zurueck,
+                        onAbbrechen = navigator::zurueck,
+                    )
+                } else {
+                    // Weitere Familie: nach dem Gründen/Beitreten gleich dorthin wechseln
+                    WillkommenBildschirm(
+                        w,
+                        start = willkommenStart,
+                        weitere = true,
+                        onFertig = {
+                            familien.aufnehmen(w.platz)
+                            Wechsel.starten(familien, w.platz)
+                        },
+                        onAbbrechen = {
+                            weitereKonto = null
+                            scope.launch { familien.verwerfen(w.platz) }
+                            navigator.zurueck()
+                        },
+                    )
+                }
+            }
         }
         }
     }
@@ -339,16 +418,23 @@ private fun Rahmen(ziel: Ziel, inhalt: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SchonInFamilie(familie: String, onOk: () -> Unit) {
+private fun ZusaetzlichBeitreten(familie: String, moeglich: Boolean, onJa: () -> Unit, onNein: () -> Unit) {
     AlertDialog(
-        onDismissRequest = onOk,
-        title = { Text("Du bist schon in einer Familie") },
+        onDismissRequest = onNein,
+        title = { Text(if (moeglich) "Weitere Familie beitreten?" else "Schon genug Familien") },
         text = {
             Text(
-                "Du bist in ${familie.ifBlank { "einer Familie" }}. Man kann nur in einer Familie sein. " +
-                    "Wenn du wechseln willst, verlasse sie zuerst unter Familie und öffne den Link dann noch mal.",
+                if (moeglich) {
+                    "Du bist schon in ${familie.ifBlank { "einer Familie" }}. Du kannst trotzdem beitreten, zum Beispiel " +
+                        "der Familie von Freunden. Deine Familie bleibt, du wechselst einfach zwischen euren Kalendern."
+                } else {
+                    "Auf diesem Handy sind schon 5 Familien. Verlasse zuerst eine unter Familie."
+                },
             )
         },
-        confirmButton = { TextButton(onClick = onOk) { Text("Verstanden") } },
+        confirmButton = {
+            if (moeglich) TextButton(onClick = onJa) { Text("Beitreten") } else TextButton(onClick = onNein) { Text("Verstanden") }
+        },
+        dismissButton = { if (moeglich) TextButton(onClick = onNein) { Text("Abbrechen") } },
     )
 }

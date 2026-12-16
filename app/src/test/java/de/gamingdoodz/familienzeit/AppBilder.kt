@@ -21,6 +21,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.BesondereTage
@@ -137,6 +140,47 @@ class AppBilder {
         zuOmaScrollen()
         compose.onAllNodes(hasContentDescription("Oma kommt", substring = true) and hasClickAction()).onFirst()
             .assertExists()
+    }
+
+    /** Mehrere Familien auf einem Handy: Pille oben im Kalender und die Liste zum Wechseln. */
+    @Test fun mehrereFamilien() {
+        val konto = Konto(compose.activity)
+        konto.willkommenFertig()
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        kalender.beispielHinweis = false
+        var liste by androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                if (!liste) {
+                    de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm(
+                        kalender = kalender, darfSchreiben = true, meldung = null, onMeldungWeg = {},
+                        onNeuerTermin = {}, onBearbeiten = {}, onFamilie = {}, onEinstellungen = {},
+                        familie = "Familie Sonnenschein",
+                    )
+                } else {
+                    androidx.compose.material3.Surface(Modifier.fillMaxSize()) {
+                        androidx.compose.foundation.layout.Column(
+                            Modifier.padding(20.dp),
+                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                        ) {
+                            androidx.compose.material3.Text("Deine Familien", style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+                            de.gamingdoodz.familienzeit.ui.familie.FamilienZeile(
+                                de.gamingdoodz.familienzeit.konto.Familien.Eintrag(0, "Familie Sonnenschein", true, de.gamingdoodz.familienzeit.konto.Rolle.ERSTELLER), {},
+                            )
+                            de.gamingdoodz.familienzeit.ui.familie.FamilienZeile(
+                                de.gamingdoodz.familienzeit.konto.Familien.Eintrag(1, "Familie Müller", false, de.gamingdoodz.familienzeit.konto.Rolle.ERWACHSENER), {},
+                            )
+                            de.gamingdoodz.familienzeit.ui.familie.WeitereFamilieKarte(onClick = {})
+                        }
+                    }
+                }
+            }
+        }
+        warten()
+        foto("15_mehrere_familien_hell")
+        liste = true
+        warten()
+        foto("15_familien_wechseln_hell")
     }
 
     @Test fun papierkorbHell() = papierkorb(dunkel = false)

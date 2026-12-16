@@ -12,6 +12,7 @@ import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Zustandsmelder
+import de.gamingdoodz.familienzeit.konto.Familien
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.Rolle
 import de.gamingdoodz.familienzeit.konto.Server
@@ -24,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -131,6 +133,51 @@ class AbgleichTest {
     private fun speichern(g: Geraet, t: Termin): Termin = runBlocking { g.kalender.terminSpeichern(t) }
 
     // ---------------------------------------------------------------------------------------------
+
+    /** Weitere Familie auf demselben Handy: eigenes Konto, eigene Daten, ein Code holt beide zurück, Löschen nimmt beide mit. */
+    @Test fun weitereFamilieAufDemselbenHandy() {
+        val (a, _) = familie()
+        val f = Geraet("f${System.nanoTime()}")
+        runBlocking { f.konto.familieGruenden("Freunde", "Fritz") }
+        warte("F hat Familie") { f.abgleichen() && f.kalender.daten.personen.any { it.nutzer == f.konto.nutzerId } }
+        speichern(f, Termin("", "Grillen bei Fritz", tag))
+        assertTrue(f.abgleichen())
+
+        val familien = Familien(a.ctx)
+        val w = runBlocking { familien.neuerPlatz() }
+        assertEquals(1, w.platz)
+        Thread.sleep(3_300)
+        val code = runBlocking { f.konto.einladen(Rolle.ERWACHSENER) }.code
+        runBlocking { w.beitreten(code, "Anna") }
+        familien.aufnehmen(w.platz)
+        assertEquals(f.konto.familieId, w.familieId)
+        assertTrue("Eigene Familie bleibt", a.konto.hatFamilie && a.konto.familieId != w.familieId)
+        assertNotEquals(a.konto.nutzerId, w.nutzerId)
+        assertEquals(a.konto.code, w.code)
+
+        // Eigene Datenbank: Termine der Freunde nur dort
+        val wk = Kalender(a.ctx, w, a.scope)
+        warte("Termine der Freunde kommen an") { runBlocking { wk.abgleichen(vonHand = true) } && wk.daten.termine.any { it.titel == "Grillen bei Fritz" } }
+        a.abgleichen()
+        assertNull(a.termin("Grillen bei Fritz"))
+
+        // Neues Handy: der eine Code holt beide Familien
+        val n = Geraet("n${System.nanoTime()}")
+        val neu = Familien(n.ctx)
+        runBlocking { neu.haupt.wiederherstellen(a.konto.code!!) }
+        assertEquals(a.konto.familieId, neu.haupt.familieId)
+        assertTrue(neu.neustart)
+        assertEquals(listOf(0, 1), neu.plaetze)
+        assertEquals(f.konto.familieId, neu.konto(1).familieId)
+        assertEquals("Freunde", neu.konto(1).familienName)
+
+        // Alles löschen: beide Konten weg, F hat nur noch sich selbst
+        Thread.sleep(3_300)
+        assertTrue(runBlocking { neu.allesLoeschen() })
+        Thread.sleep(3_300)
+        runBlocking { f.konto.mitgliederLaden() }
+        assertEquals(1, f.konto.mitglieder.size)
+    }
 
     @Test fun terminKommtBeimAnderenAn() {
         val (a, b) = familie()

@@ -215,7 +215,17 @@ s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":lesbar,"pruefen":True}
 s,_=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn+"A"*16}); check("falscher Code löscht nicht", s==400)
 s,_=req("POST","/api/familienzeit/konto-loeschen",{"code":"ABC"}); check("kurzer Code abgelehnt", s==400)
 s,_=req("POST","/api/collections/users/auth-refresh",None,O); check("Konto noch da", s==200)
+# Weitere Familie auf demselben Handy: Konto aus dem Hauptpasswort abgeleitet (wie Ableitung.kt / lib.js)
+import hmac, hashlib
+roh1=hmac.new(pw.encode(),b"familie-1",hashlib.sha256).digest(); z1="".join(Z[x%32] for x in roh1[:24])
+time.sleep(3.2)
+req("POST","/api/collections/users/records",{"email":z1[:8].lower()+"@geraet.invalid","password":z1[8:],"passwordConfirm":z1[8:],"name":"Opa"})
+s,d=req("POST","/api/collections/users/auth-with-password",{"identity":z1[:8].lower()+"@geraet.invalid","password":z1[8:]}); W=d["token"]; wid=d["record"]["id"]
+s,fw=req("POST","/api/collections/families/records",{"name":"Freunde","owner":wid},W); check("weitere Familie mit abgeleitetem Konto", s==200)
+time.sleep(1)
+s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn+pw,"pruefen":True}); check("Löschen prüfen zeigt weitere Familie", s==200 and d.get("weitere")==[{"familie":"Freunde","ersteller":True}])
 s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn+pw}); check("Löschen im Web", s==200 and d.get("geloescht") is True)
+s,_=req("GET",f"/api/collections/families/records/{fw['id']}",None,C); check("weitere Familie auch weg", s==404)
 time.sleep(3.2)
 s,_=req("POST","/api/collections/users/auth-with-password",{"identity":kenn.lower()+"@geraet.invalid","password":pw}); check("Konto weg", s==400)
 s,_=req("GET",f"/api/collections/families/records/{fo['id']}",None,C); check("Familie weg", s==404)
