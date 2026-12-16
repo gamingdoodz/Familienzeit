@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.daten
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbole
 import org.json.JSONObject
 
 /** Eine wichtige Info der Familie (`infos` auf dem Server): Kinderarzt, Kita, WLAN, Notiz. */
@@ -60,12 +61,12 @@ object Infos {
     private fun nurZiffern(t: String) = t.filter { it.isDigit() }
 
     /** Bild zur Info: gewähltes Symbol, Emoji im Titel, nach Stichwort, sonst eine Pinnnadel. */
-    fun bild(i: Info): String = i.symbol.ifBlank { null } ?: Bildwahl.emoji(i.titel) ?: stichwort(i.titel + " " + i.notiz.take(40))
+    fun bild(i: Info): String = i.symbol.ifBlank { null } ?: Bildwahl.emoji(i.titel)?.takeIf { Bildsymbole.kennt(it) } ?: stichwort(i.titel + " " + i.notiz.take(40))
 
     fun titelOhneBild(i: Info): String = Bildwahl.ohneEmoji(i.titel).ifBlank { i.titel }
 
     private val STICHWOERTER = listOf(
-        "kinderarzt" to "🧸", "zahnarzt" to "🦷", "kieferorth" to "🦷", "tierarzt" to "🐾", "arzt" to "🩺", "praxis" to "🩺",
+        "kinderarzt" to "🩺", "zahnarzt" to "🦷", "kieferorth" to "🦷", "tierarzt" to "🐾", "arzt" to "🩺", "praxis" to "🩺",
         "klinik" to "🏥", "krankenhaus" to "🏥", "apotheke" to "💊", "hebamme" to "🤱", "kita" to "🧸", "kindergarten" to "🧸",
         "krippe" to "🧸", "tagesmutter" to "🧸", "hort" to "🏫", "schule" to "🏫", "lehrer" to "🏫", "babysitter" to "👧",
         "oma" to "👵", "opa" to "👴", "wlan" to "📶", "wifi" to "📶", "internet" to "📶", "kasse" to "💳", "versicherung" to "📄",

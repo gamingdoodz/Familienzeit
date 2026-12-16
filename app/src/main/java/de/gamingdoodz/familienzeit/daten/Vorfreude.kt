@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.daten
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbole
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -119,7 +120,7 @@ object Bildwahl {
     /** Bild für einen Termin: Emoji im Titel, sonst das der passenden Vorlage, sonst nach Stichwort. */
     fun fuer(termin: Termin, vorlagen: List<Vorlage> = emptyList()): String {
         if (termin.geburtstagVon != null) return "🎂"
-        emoji(termin.titel)?.let { return it }
+        emoji(termin.titel)?.takeIf { Bildsymbole.kennt(it) }?.let { return it }
         val name = ohneEmoji(termin.titel).lowercase()
         vorlagen.firstOrNull { it.titel.trim().lowercase() == name && it.symbol.isNotBlank() }?.let { return it.symbol }
         return Vorlagen.symbolFuer(termin.titel)

@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einkauf
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -252,7 +253,7 @@ fun EinkaufInhalt(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.animateItem().fillMaxWidth().padding(start = 4.dp, top = 18.dp),
                         ) {
-                            Text("✅", fontSize = 20.sp)
+                            Bildsymbol("✅", groesse = 22.dp, farbe = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 "Im Wagen · ${erledigt.size}",
@@ -493,7 +494,7 @@ private fun VorschlagKnopf(v: Vorschlag, mitGrund: Boolean, onClick: () -> Unit)
 @Composable
 private fun AbteilungKopf(a: Abteilung, anzahl: Int, modifier: Modifier = Modifier) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp)) {
-        Text(a.zeichen, fontSize = 20.sp)
+        Bildsymbol(a.zeichen, groesse = 22.dp, farbe = MaterialTheme.colorScheme.tertiary)
         Spacer(Modifier.width(10.dp))
         Text(
             a.name,
@@ -604,7 +605,7 @@ private fun Geschafft(modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f), MaterialTheme.shapes.large)
             .padding(20.dp),
     ) {
-        Text("🎉", fontSize = 40.sp)
+        Bildsymbol("🎉", groesse = 48.dp, farbe = MaterialTheme.colorScheme.tertiary)
         Text("Alles im Wagen!", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
     }
 }
@@ -616,7 +617,7 @@ private fun Leer(darfSchreiben: Boolean, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.Center,
         modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        Text("🛒", fontSize = 56.sp)
+        Bildsymbol("🛒", groesse = 64.dp, farbe = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.size(12.dp))
         Text("Die Liste ist leer", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.size(6.dp))
@@ -666,7 +667,8 @@ private fun Bearbeiten(artikel: Artikel, onSpeichern: (Artikel) -> Unit, onLoesc
                         FilterChip(
                             selected = ab.schluessel == abteilung,
                             onClick = { abteilung = ab.schluessel },
-                            label = { Text("${ab.zeichen} ${ab.name}", maxLines = 1) },
+                            label = { Text(ab.name, maxLines = 1) },
+                            leadingIcon = { Bildsymbol(ab.zeichen, groesse = 18.dp) },
                             shape = CircleShape,
                         )
                     }

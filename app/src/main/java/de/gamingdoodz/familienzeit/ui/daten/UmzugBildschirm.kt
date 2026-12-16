@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.daten
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbole
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -384,6 +386,8 @@ private fun AppZeichen(a: Umzug.App, groesse: Int) {
     ) {
         if (a.zeichen.isEmpty()) {
             Icon(Symbole.Heute, contentDescription = null, tint = Color.White, modifier = Modifier.size((groesse * 0.5f).dp))
+        } else if (Bildsymbole.istBild(a.zeichen)) {
+            Bildsymbol(a.zeichen, groesse = (groesse * 0.55f).dp, farbe = Color.White)
         } else {
             Text(
                 a.zeichen,
@@ -424,7 +428,7 @@ private fun Was(app: Umzug.App, auswahl: Set<Umzug.Teil>, onAuswahl: (Set<Umzug.
                         .toggleable(value = an, role = Role.Checkbox, onValueChange = haptik.schalterMit { onAuswahl(if (it) auswahl + t else auswahl - t) }),
                 ) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(t.zeichen, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clearAndSetSemantics {})
+                        Bildsymbol(t.zeichen, groesse = 30.dp, farbe = MaterialTheme.colorScheme.primary, modifier = Modifier.clearAndSetSemantics {})
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(t.titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -484,7 +488,7 @@ private fun Teil(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // Kopf: „🛒 Einkaufsliste aus Cozi“ und welcher Schritt
+            // Kopf: „Einkaufsliste aus Cozi“ mit Symbol und welcher Schritt
             Column {
                 if (s.teile.size > 1) {
                     Text(
@@ -493,12 +497,16 @@ private fun Teil(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-                Text(
-                    "${teil.zeichen} ${teil.titel}" + if (s.zielWahl) "" else " aus ${app.name}",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.semantics { heading() },
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Bildsymbol(teil.zeichen, groesse = 30.dp, farbe = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        teil.titel + if (s.zielWahl) "" else " aus ${app.name}",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
             }
             if (s.zielWahl) {
                 // Geteilter Text: wohin damit?
@@ -508,7 +516,8 @@ private fun Teil(
                         FilterChip(
                             selected = teil == z,
                             onClick = { haptik.tippen(); s.teile = listOf(z) },
-                            label = { Text("${z.zeichen} ${z.titel}", style = MaterialTheme.typography.titleSmall) },
+                            label = { Text(z.titel, style = MaterialTheme.typography.titleSmall) },
+                            leadingIcon = { Bildsymbol(z.zeichen, groesse = 20.dp) },
                             shape = MaterialTheme.shapes.extraLarge,
                             modifier = Modifier.heightIn(min = 48.dp),
                         )
@@ -687,9 +696,9 @@ private fun Ende(laeuft: Boolean, onRueckgaengig: () -> Unit, onFertig: () -> Un
     val groesse = remember { Animatable(0.4f) }
     LaunchedEffect(Unit) { groesse.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 300f)) }
     val zeilen = buildList {
-        if (s.termine > 0) add("📅 " + if (s.termine == 1) "1 Termin" else "${s.termine} Termine")
-        if (s.einkaufIds.isNotEmpty()) add("🛒 " + if (s.einkaufIds.size == 1) "1 Sache auf der Einkaufsliste" else "${s.einkaufIds.size} Sachen auf der Einkaufsliste")
-        if (s.aufgabenIds.isNotEmpty()) add("✅ " + if (s.aufgabenIds.size == 1) "1 Aufgabe" else "${s.aufgabenIds.size} Aufgaben")
+        if (s.termine > 0) add(if (s.termine == 1) "1 Termin" else "${s.termine} Termine")
+        if (s.einkaufIds.isNotEmpty()) add(if (s.einkaufIds.size == 1) "1 Sache auf der Einkaufsliste" else "${s.einkaufIds.size} Sachen auf der Einkaufsliste")
+        if (s.aufgabenIds.isNotEmpty()) add(if (s.aufgabenIds.size == 1) "1 Aufgabe" else "${s.aufgabenIds.size} Aufgaben")
     }
     Mitte(
         Symbole.Haken,

@@ -115,7 +115,7 @@ fun Seitenspalte(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("👈", style = MaterialTheme.typography.displaySmall)
+                    Icon(Symbole.Zurueck, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp))
                     Spacer(Modifier.size(12.dp))
                     Text(
                         "Tippe links auf einen Termin, dann steht er hier.",
@@ -126,7 +126,7 @@ fun Seitenspalte(
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    Kopf("Demnächst") {}
+                    Kopf("Als Nächstes") {}
                     ListenSeite(heute = heute, jetzt = jetzt, daten = daten, onTermin = onTermin, unten = 24.dp, grund = grund)
                 }
             }

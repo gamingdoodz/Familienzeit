@@ -108,6 +108,8 @@ import de.gamingdoodz.familienzeit.ui.konto.KontoSymbole
 import de.gamingdoodz.familienzeit.ui.konto.RollenSchild
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbole
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
 import kotlinx.coroutines.Dispatchers
@@ -145,7 +147,7 @@ fun PersonBildschirm(
     var farbe by rememberSaveable {
         mutableStateOf(alt?.farbe ?: PersonFarben.indices.firstOrNull { i -> andere.none { it.farbe == i } } ?: 0)
     }
-    var symbol by rememberSaveable { mutableStateOf(alt?.symbol ?: "🧒") }
+    var symbol by rememberSaveable { mutableStateOf(alt?.symbol?.takeIf { Bildsymbole.kennt(it) } ?: "⭐") }
     var geburtstag by rememberSaveable { mutableStateOf(alt?.geburtstag?.toEpochDay()) }
     // Foto: neues JPEG, oder altes entfernen
     var neuesFoto by remember { mutableStateOf<ByteArray?>(null) }
@@ -159,7 +161,7 @@ fun PersonBildschirm(
         mutableStateOf(
             when {
                 alt?.foto != null -> BildArt.FOTO
-                alt != null && alt.symbol.isBlank() -> BildArt.BUCHSTABE
+                alt != null && alt.istBuchstabe -> BildArt.BUCHSTABE
                 else -> BildArt.SYMBOL
             },
         )
@@ -642,7 +644,7 @@ private fun GrossesBild(name: String, art: BildArt, symbol: String, foto: ImageB
                 is String -> if (i.startsWith("#")) {
                     Text(i.drop(1), color = farbe, fontWeight = FontWeight.Bold, fontSize = (groesse.value * 0.42f).sp)
                 } else {
-                    Text(i, fontSize = (groesse.value * 0.5f).sp)
+                    Bildsymbol(i, groesse = groesse * 0.5f, farbe = farbe)
                 }
             }
         }
@@ -716,7 +718,7 @@ private fun SymbolAuswahl(gewaehlt: String, farbe: Color, aktiv: Boolean, onWahl
                                 .then(if (an) Modifier.border(2.dp, farbe, CircleShape) else Modifier)
                                 .clickable(enabled = aktiv) { onWahl(s) }
                                 .semantics { selected = an },
-                        ) { Text(s, fontSize = 22.sp) }
+                        ) { Bildsymbol(s, groesse = 26.dp, farbe = if (an) farbe else MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.ui.graphics.compositeOver
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
@@ -146,7 +147,6 @@ private fun VorfreudeKarte(v: Vorfreude, daten: Kalenderdaten, onClick: () -> Un
 fun VorfreudeRing(bild: String, fortschritt: Float, farbe: Color, groesse: Dp, staerke: Dp = 3.5.dp) {
     val wert = remember { Animatable(0f) }
     LaunchedEffect(fortschritt) { wert.animateTo(fortschritt, Bewegung.weich(Bewegung.DAUER * 3)) }
-    val dichte = LocalDensity.current
     Box(contentAlignment = Alignment.Center, modifier = Modifier.size(groesse)) {
         Canvas(Modifier.size(groesse)) {
             val s = staerke.toPx()
@@ -156,7 +156,7 @@ fun VorfreudeRing(bild: String, fortschritt: Float, farbe: Color, groesse: Dp, s
             drawArc(farbe.copy(alpha = 0.18f), 0f, 360f, false, ecke, innen, style = stift)
             drawArc(farbe, -90f, 360f * wert.value, false, ecke, innen, style = stift)
         }
-        Text(bild, fontSize = with(dichte) { (groesse * 0.46f).toSp() })
+        Bildsymbol(bild, groesse = groesse * 0.5f, farbe = farbe)
     }
 }
 

@@ -304,7 +304,7 @@ fun TermineInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
         Spacer(GlanceModifier.height(4.dp))
         val tage = i.tage.map { t -> t.copy(termine = t.termine.filter { !it.vorbei }) }.filter { it.termine.isNotEmpty() }
         val eintraege = buildList {
-            if (tage.isEmpty()) add(Eintrag.Leer("Die nächsten 4 Wochen sind frei 🌿", null))
+            if (tage.isEmpty()) add(Eintrag.Leer("Die nächsten 4 Wochen sind frei", null))
             tage.forEach { tag ->
                 add(Eintrag.Tag(tag))
                 tag.termine.forEach { add(Eintrag.Termin(it)) }
@@ -361,11 +361,7 @@ private fun PersonZeile(p: PersonNaechstes, f: WidgetFarben, kompakt: Boolean) {
         ) {
             val rund = if (kompakt) 32.dp else 38.dp
             Box(modifier = GlanceModifier.size(rund).flaeche(f.karte, Form.KREIS), contentAlignment = Alignment.Center) {
-                Text(
-                    text = p.zeichen,
-                    maxLines = 1,
-                    style = TextStyle(color = f.person(p.farbe), fontSize = if (kompakt) 15.sp else 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
-                )
+                WBild(p.zeichen, if (kompakt) 20.dp else 24.dp, f.person(p.farbe))
             }
             Spacer(GlanceModifier.width(10.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
@@ -376,7 +372,7 @@ private fun PersonZeile(p: PersonNaechstes, f: WidgetFarben, kompakt: Boolean) {
                 )
                 Text(
                     text = when {
-                        t == null -> "Diese Woche frei 🌿"
+                        t == null -> "Diese Woche frei"
                         kompakt -> "${p.wann} · ${t.zeit}"
                         else -> "${p.name} · ${p.wann} · ${t.zeit}"
                     },
@@ -423,7 +419,7 @@ fun PlanerInhalt(p: WidgetPlaner, f: WidgetFarben) {
             p.spalten.forEach { s ->
                 Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(modifier = GlanceModifier.size(if (kompakt) 26.dp else 30.dp).flaeche(f.personFlaeche(s.farbe), Form.KREIS), contentAlignment = Alignment.Center) {
-                        Text(s.zeichen, maxLines = 1, style = TextStyle(color = f.person(s.farbe), fontSize = if (kompakt) 13.sp else 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
+                        WBild(s.zeichen, if (kompakt) 16.dp else 19.dp, f.person(s.farbe))
                     }
                     if (!kompakt || p.spalten.size <= 4) {
                         Text(s.name, maxLines = 1, style = TextStyle(color = f.textLeise, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))

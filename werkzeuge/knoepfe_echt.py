@@ -196,7 +196,7 @@ for _ in range(3):
 def zeit_texte():
     # Uhrzeiten und Daten (ab 22 Uhr endet der Termin morgen: dann ändert sich das Ende-Datum, nicht nur die Uhrzeit)
     return [t for n in baum().iter("node") for t in (n.get("text", ""), n.get("content-desc", ""))
-            if t and re.search(r"\d\d:\d\d|\d{1,2}\.\s?\w", t) and not t.startswith("2 Std")]
+            if t and re.search(r"\d{1,2}:\d\d|\d{1,2}\.\s?\w", t) and not t.startswith("2 Std")]
 zeiten = zeit_texte()
 tippe(r"^2 Std\.$")
 zeiten2 = zeit_texte()

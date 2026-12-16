@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.sprache
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -492,12 +493,15 @@ private fun Vorschau(r: Sprachsatz.Ergebnis, daten: Kalenderdaten, heute: LocalD
                 }
                 r.vorlage?.let { v ->
                     Surface(shape = MaterialTheme.shapes.extraLarge, color = schema.secondaryContainer) {
-                        Text(
-                            "${v.zeichen}  Vorlage „${v.titel}“",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = schema.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+                            Bildsymbol(v.zeichen, groesse = 18.dp, farbe = schema.onSecondaryContainer)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Vorlage „${v.titel}“",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = schema.onSecondaryContainer,
+                            )
+                        }
                     }
                 }
                 VorschauZeile(Symbole.Uhr, wannText(t, heute))

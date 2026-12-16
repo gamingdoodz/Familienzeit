@@ -420,7 +420,7 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
                     // 29. Februar: in anderen Jahren am 28., wie in der App
                     val regel = if (g.monthValue == 2 && g.dayOfMonth == 29) "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1" else "FREQ=YEARLY"
                     m["geburtstag-${p.id}"] = Eintrag(
-                        titel = "Geburtstag ${p.name} 🎂",
+                        titel = "Geburtstag ${p.name}",
                         beginn = beginn,
                         ende = null,
                         dauer = "P1D",

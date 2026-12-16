@@ -1,58 +1,24 @@
 package de.gamingdoodz.familienzeit.ui.konto
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 
-/** Symbole für Konto und Familie (Material-Formen, selbst gezeichnet wie in ui/symbole). */
+/** Kurznamen, alle Symbole kommen aus [Symbole]. */
 object KontoSymbole {
-    val Bearbeiten by lazy {
-        symbol("M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z")
-    }
-    val Kopieren by lazy {
-        symbol("M16,1H4c-1.1,0 -2,0.9 -2,2v14h2V3h12V1zM19,5H8c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h11c1.1,0 2,-0.9 2,-2V7c0,-1.1 -0.9,-2 -2,-2zM19,21H8V7h11v14z")
-    }
-    val Teilen by lazy {
-        symbol("M18,16.08c-0.76,0 -1.44,0.3 -1.96,0.77L8.91,12.7c0.05,-0.23 0.09,-0.46 0.09,-0.7s-0.04,-0.47 -0.09,-0.7l7.05,-4.11c0.54,0.5 1.25,0.81 2.04,0.81 1.66,0 3,-1.34 3,-3s-1.34,-3 -3,-3 -3,1.34 -3,3c0,0.24 0.04,0.47 0.09,0.7L8.04,9.81C7.5,9.31 6.79,9 6,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3c0.79,0 1.5,-0.31 2.04,-0.81l7.12,4.16c-0.05,0.21 -0.08,0.43 -0.08,0.65 0,1.61 1.31,2.92 2.92,2.92 1.61,0 2.92,-1.31 2.92,-2.92s-1.31,-2.92 -2.92,-2.92z")
-    }
-    val Schluessel by lazy {
-        symbol("M12.65,10C11.83,7.67 9.61,6 7,6c-3.31,0 -6,2.69 -6,6s2.69,6 6,6c2.61,0 4.83,-1.67 5.65,-4H17v4h4v-4h2v-4H12.65zM7,14c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2 2,0.9 2,2 -0.9,2 -2,2z")
-    }
-    val PersonPlus by lazy {
-        symbol("M15,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zM6,10V7H4v3H1v2h3v3h2v-3h3v-2H6zM15,14c-2.67,0 -8,1.34 -8,4v2h16v-2c0,-2.66 -5.33,-4 -8,-4z")
-    }
-    val Haken by lazy { symbol("M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z") }
-    val Weiter by lazy { symbol("M10,6L8.59,7.41 13.17,12l-4.58,4.59L10,18l6,-6z") }
-    val Krone by lazy { symbol("M5,16L3,5l5.5,5L12,4l3.5,6L21,5l-2,11H5zM19,19c0,0.6 -0.4,1 -1,1H6c-0.6,0 -1,-0.4 -1,-1v-1h14v1z") }
-    val Verlassen by lazy {
-        symbol("M10.09,15.59L11.5,17l5,-5 -5,-5 -1.41,1.41L12.67,11H3v2h9.67l-2.58,2.59zM19,3H5c-1.11,0 -2,0.9 -2,2v4h2V5h14v14H5v-4H3v4c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2z")
-    }
-    val Loeschen by lazy { symbol("M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z") }
-    val Einfuegen by lazy {
-        symbol("M19,2h-4.18C14.4,0.84 13.3,0 12,0c-1.3,0 -2.4,0.84 -2.82,2H5c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2zM12,2c0.55,0 1,0.45 1,1s-0.45,1 -1,1 -1,-0.45 -1,-1 0.45,-1 1,-1zM19,20H5V4h2v3h10V4h2v16z")
-    }
-    val WhatsApp by lazy {
-        symbol("M12.04,2C6.58,2 2.13,6.45 2.13,11.91c0,1.75 0.46,3.45 1.32,4.95L2.05,22l5.25,-1.38c1.45,0.79 3.08,1.21 4.74,1.21 5.46,0 9.91,-4.45 9.91,-9.91C21.95,6.45 17.5,2 12.04,2zM16.92,15.97c-0.21,0.58 -1.21,1.11 -1.68,1.18 -0.43,0.06 -0.97,0.09 -1.56,-0.1 -0.36,-0.11 -0.82,-0.27 -1.41,-0.52 -2.48,-1.07 -4.1,-3.57 -4.22,-3.74 -0.12,-0.17 -1.01,-1.34 -1.01,-2.56 0,-1.22 0.64,-1.82 0.87,-2.07 0.23,-0.25 0.5,-0.31 0.66,-0.31 0.17,0 0.33,0 0.48,0.01 0.15,0.01 0.36,-0.06 0.56,0.43 0.21,0.5 0.71,1.73 0.77,1.85 0.06,0.12 0.1,0.27 0.02,0.43 -0.08,0.17 -0.12,0.27 -0.25,0.41 -0.12,0.15 -0.26,0.33 -0.37,0.44 -0.12,0.12 -0.25,0.26 -0.11,0.5 0.15,0.25 0.64,1.06 1.38,1.72 0.95,0.85 1.75,1.11 2,1.23 0.25,0.12 0.39,0.1 0.54,-0.06 0.15,-0.17 0.62,-0.72 0.79,-0.97 0.17,-0.25 0.33,-0.21 0.56,-0.12 0.23,0.08 1.45,0.69 1.7,0.81 0.25,0.12 0.41,0.19 0.48,0.29 0.06,0.1 0.06,0.6 -0.15,1.18z")
-    }
-    val Link by lazy {
-        symbol("M3.9,12c0,-1.71 1.39,-3.1 3.1,-3.1h4V7H7c-2.76,0 -5,2.24 -5,5s2.24,5 5,5h4v-1.9H7c-1.71,0 -3.1,-1.39 -3.1,-3.1zM8,13h8v-2H8v2zM17,7h-4v1.9h4c1.71,0 3.1,1.39 3.1,3.1s-1.39,3.1 -3.1,3.1h-4V17h4c2.76,0 5,-2.24 5,-5s-2.24,-5 -5,-5z")
-    }
-    val Uhr by lazy {
-        symbol("M11.99,2C6.47,2 2,6.48 2,12s4.47,10 9.99,10C17.52,22 22,17.52 22,12S17.52,2 11.99,2zM12,20c-4.42,0 -8,-3.58 -8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8zM12.5,7H11v6l5.25,3.15 0.75,-1.23 -4.5,-2.67z")
-    }
-    val Schliessen by lazy {
-        symbol("M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z")
-    }
-    val Neu by lazy {
-        symbol("M17.65,6.35C16.2,4.9 14.21,4 12,4c-4.42,0 -7.99,3.58 -7.99,8s3.57,8 7.99,8c3.73,0 6.84,-2.55 7.73,-6h-2.08c-0.82,2.33 -3.04,4 -5.65,4 -3.31,0 -6,-2.69 -6,-6s2.69,-6 6,-6c1.66,0 3.14,0.69 4.22,1.78L13,11h7V4l-2.35,2.35z")
-    }
-    val Wolke by lazy {
-        symbol("M19.35,10.04C18.67,6.59 15.64,4 12,4 9.11,4 6.6,5.64 5.35,8.04 2.34,8.36 0,10.91 0,14c0,3.31 2.69,6 6,6h13c2.76,0 5,-2.24 5,-5 0,-2.64 -2.05,-4.78 -4.65,-4.96z")
-    }
+    val Bearbeiten get() = Symbole.Bearbeiten
+    val Kopieren get() = Symbole.Kopieren
+    val Teilen get() = Symbole.Teilen
+    val Schluessel get() = Symbole.Schluessel
+    val PersonPlus get() = Symbole.PersonPlus
+    val Haken get() = Symbole.Haken
+    val Weiter get() = Symbole.Weiter
+    val Krone get() = Symbole.Krone
+    val Verlassen get() = Symbole.Verlassen
+    val Loeschen get() = Symbole.Loeschen
+    val Einfuegen get() = Symbole.Einfuegen
+    val WhatsApp get() = Symbole.WhatsApp
+    val Link get() = Symbole.Link
+    val Uhr get() = Symbole.Uhr
+    val Schliessen get() = Symbole.Schliessen
+    val Neu get() = Symbole.Neu
+    val Wolke get() = Symbole.Wolke
 }
-
-private fun symbol(pfad: String): ImageVector =
-    ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
-        .addPath(pathData = addPathNodes(pfad), fill = SolidColor(Color.Black)).build()

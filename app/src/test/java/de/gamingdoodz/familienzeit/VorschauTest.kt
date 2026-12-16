@@ -20,7 +20,7 @@ class VorschauTest {
 
     @Test fun geburtstage() {
         val h = Vorschau.hinweise(listOf(lena, oma, papa), emptyList(), emptyList(), emptyList(), heute, null)
-        assertEquals(listOf("🎂 Morgen hat Lena Geburtstag und wird 7", "🎁 In einer Woche hat Oma Geburtstag. Schon ein Geschenk?"), h.map { it.zeile })
+        assertEquals(listOf("Morgen hat Lena Geburtstag und wird 7", "In einer Woche hat Oma Geburtstag. Schon ein Geschenk?"), h.map { it.zeile })
         assertEquals("Morgen hat Lena Geburtstag und wird 7", Vorschau.titel(h))
     }
 
@@ -33,16 +33,16 @@ class VorschauTest {
             Aufgabe("5", "Kita-Formular", listOf("lena"), tag = heute.plusDays(1)),
         )
         val h = Vorschau.hinweise(listOf(lena.copy(geburtstag = null), papa), a, listOf(Haken("h", "3", "lena", heute)), emptyList(), heute, "papa")
-        assertEquals(listOf("✅ Heute noch offen: Müll rausbringen", "📋 Morgen fällig: Geschenk kaufen"), h.map { it.zeile })
+        assertEquals(listOf("Heute noch offen: Müll rausbringen", "Morgen fällig: Geschenk kaufen"), h.map { it.zeile })
         assertEquals("Für morgen", Vorschau.titel(h))
     }
 
     @Test fun essen() {
         val alt = Gericht("1", heute.minusDays(3), titel = "Suppe")
         var h = Vorschau.hinweise(emptyList(), emptyList(), emptyList(), listOf(alt), heute, null)
-        assertEquals(listOf("🍽️ Für die neue Woche ist noch kein Essen geplant"), h.map { it.zeile })
+        assertEquals(listOf("Für die neue Woche ist noch kein Essen geplant"), h.map { it.zeile })
         h = Vorschau.hinweise(emptyList(), emptyList(), emptyList(), listOf(alt, Gericht("2", heute.plusDays(1), titel = "🍕 Pizza")), heute, null)
-        assertEquals(listOf("🍽️ Morgen gibt es Pizza"), h.map { it.zeile })
+        assertEquals(listOf("Morgen gibt es Pizza"), h.map { it.zeile })
         // Wer den Essensplan nie benutzt, bekommt keinen Hinweis
         assertTrue(Vorschau.hinweise(emptyList(), emptyList(), emptyList(), emptyList(), heute, null).isEmpty())
     }

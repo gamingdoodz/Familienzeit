@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.infos
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -201,7 +202,7 @@ fun InfosInhalt(
             if (frage.isBlank()) {
                 item(key = "notruf_kopf") {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 14.dp)) {
-                        Text("🚨", fontSize = 20.sp)
+                        Icon(Symbole.Sirene, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(24.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(
                             "Notruf",
@@ -264,7 +265,7 @@ private fun InfoKarte(i: Info, darfSchreiben: Boolean, onAnrufen: (String) -> Un
             .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(Infos.bild(i), fontSize = 28.sp)
+            Bildsymbol(Infos.bild(i), groesse = 30.dp, farbe = schema.primary)
             Spacer(Modifier.width(12.dp))
             Text(
                 Infos.titelOhneBild(i),
@@ -273,7 +274,7 @@ private fun InfoKarte(i: Info, darfSchreiben: Boolean, onAnrufen: (String) -> Un
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            if (i.oben) Text("📌", fontSize = 16.sp, modifier = Modifier.padding(horizontal = 4.dp))
+            if (i.oben) Icon(Symbole.Pin, contentDescription = "Oben angeheftet", tint = schema.tertiary, modifier = Modifier.padding(horizontal = 4.dp).size(18.dp))
             if (darfSchreiben) {
                 IconButton(onClick = onBearbeiten) {
                     Icon(Symbole.Stift, contentDescription = "${Infos.titelOhneBild(i)} ändern", tint = schema.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -285,7 +286,7 @@ private fun InfoKarte(i: Info, darfSchreiben: Boolean, onAnrufen: (String) -> Un
                 onClick = { onAnrufen(nummer) },
                 modifier = Modifier.padding(top = 4.dp, end = 12.dp).heightIn(min = 48.dp).semantics { contentDescription = "${i.telefon} anrufen" },
             ) {
-                Text("📞", fontSize = 18.sp)
+                Icon(Symbole.Telefon, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(i.telefon.trim(), style = MaterialTheme.typography.titleMedium, maxLines = 1)
             }
@@ -313,7 +314,7 @@ private fun NotrufZeile(n: Notruf, onAnrufen: (String) -> Unit) {
             .background(schema.errorContainer.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
             .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
     ) {
-        Text(n.bild, fontSize = 24.sp)
+        Bildsymbol(n.bild, groesse = 26.dp, farbe = schema.error)
         Spacer(Modifier.width(12.dp))
         Text(n.titel, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         TextButton(
@@ -330,7 +331,7 @@ private fun Leer(darfSchreiben: Boolean, onVorschlag: (String) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
     ) {
-        Text("📌", fontSize = 56.sp)
+        Icon(Symbole.Pin, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp))
         Spacer(Modifier.size(10.dp))
         Text("Noch keine Infos", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.size(6.dp))
@@ -350,7 +351,8 @@ private fun Leer(darfSchreiben: Boolean, onVorschlag: (String) -> Unit) {
                 Infos.VORSCHLAEGE.forEach { v ->
                     SuggestionChip(
                         onClick = { onVorschlag(v) },
-                        label = { Text("${Infos.bild(Info("", v))} $v", maxLines = 1) },
+                        label = { Text(v, maxLines = 1) },
+                        icon = { Bildsymbol(Infos.bild(Info("", v)), groesse = 18.dp) },
                         shape = CircleShape,
                     )
                 }
