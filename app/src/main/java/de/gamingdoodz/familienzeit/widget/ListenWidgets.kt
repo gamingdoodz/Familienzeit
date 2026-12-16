@@ -131,10 +131,6 @@ private fun ArtikelZeile(a: WidgetArtikel, f: WidgetFarben, kompakt: Boolean, da
         ) {
             Abhaken(a.erledigt, f.primaer, f, if (kompakt) 22.dp else 26.dp)
             Spacer(GlanceModifier.width(10.dp))
-            if (!kompakt) {
-                Text(text = a.bild, maxLines = 1, style = TextStyle(fontSize = 15.sp))
-                Spacer(GlanceModifier.width(8.dp))
-            }
             Text(
                 text = a.titel,
                 maxLines = 1,
@@ -401,13 +397,14 @@ private fun CountdownBreit(c: WidgetCountdown, f: WidgetFarben) {
         }
         Spacer(GlanceModifier.width(14.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
+            // Große Zahl rechts zeigt die Tage, oben dann nur das Datum (sonst „Morgen“, „Heute“ …)
+            val mitZahl = c.tage > 1 && !c.laeuft
             Text(
-                text = c.text.uppercase(),
+                text = (if (mitZahl) c.datum else "${c.text} · ${c.datum}").uppercase(),
                 maxLines = 1,
                 style = TextStyle(color = f.primaer, fontSize = 13.sp, fontWeight = FontWeight.Bold),
             )
             Text(text = c.titel, maxLines = 1, style = TextStyle(color = f.text, fontSize = 20.sp, fontWeight = FontWeight.Bold))
-            Text(text = c.datum, maxLines = 1, style = TextStyle(color = f.textLeise, fontSize = 13.sp))
             Spacer(GlanceModifier.height(8.dp))
             LinearProgressIndicator(
                 progress = if (c.laeuft || c.tage == 0) 1f else c.fortschritt,

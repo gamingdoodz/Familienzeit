@@ -137,7 +137,7 @@ data class WidgetCountdown(
                     tage = v.tage,
                     laeuft = v.laeuft,
                     text = Countdown.text(v),
-                    datum = DATUM.format(v.tag).replace("..", "."),
+                    datum = DATUM.format(v.tag).replace(".,", ","),
                     fortschritt = v.fortschritt.coerceIn(0f, 1f),
                     farbe = v.termin.personen.firstOrNull()?.let { daten.person(it)?.farbe }
                         ?: v.termin.geburtstagVon?.let { daten.person(it)?.farbe } ?: -1,
