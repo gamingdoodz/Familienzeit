@@ -314,5 +314,11 @@ fun teilen(context: Context, text: String) {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
     }
-    context.startActivity(Intent.createChooser(senden, null))
+    // FamilienZeit selbst nicht anbieten (es kann geteilten Text übernehmen)
+    context.startActivity(
+        Intent.createChooser(senden, null).putExtra(
+            Intent.EXTRA_EXCLUDE_COMPONENTS,
+            arrayOf(android.content.ComponentName(context, de.gamingdoodz.familienzeit.MainActivity::class.java)),
+        ),
+    )
 }

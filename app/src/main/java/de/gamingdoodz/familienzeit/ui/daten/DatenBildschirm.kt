@@ -5,6 +5,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.ui.text.font.FontWeight
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,7 +81,7 @@ import java.time.format.DateTimeFormatter
  * tägliche Sicherung ansehen und mit einem Tipp zurückholen.
  */
 @Composable
-fun DatenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, onImport: (ImportQuelle) -> Unit) {
+fun DatenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, onImport: (ImportQuelle) -> Unit, onImportieren: () -> Unit) {
     val context = LocalContext.current
     val app = context.applicationContext as FamilienZeit
     val sicherung = app.sicherung
@@ -98,9 +101,6 @@ fun DatenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
 
     LaunchedEffect(Unit) { sicherung.laden() }
 
-    val dateiWaehlen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) onImport(ImportQuelle.Datei(uri))
-    }
     val sicherungWaehlen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -125,8 +125,7 @@ fun DatenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
         staende = sicherung.staende,
         leiste = leiste,
         onZurueck = onZurueck,
-        onHandy = { onImport(ImportQuelle.Handy) },
-        onDatei = { dateiWaehlen.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics", "application/octet-stream", "text/plain")) },
+        onImportieren = onImportieren,
         onExport = { exportOffen = true },
         onZurueckholen = { stand ->
             scope.launch {
@@ -195,8 +194,7 @@ fun DatenInhalt(
     darfSchreiben: Boolean,
     staende: List<Sicherung.Stand>,
     onZurueck: () -> Unit,
-    onHandy: () -> Unit,
-    onDatei: () -> Unit,
+    onImportieren: () -> Unit,
     onExport: () -> Unit,
     onZurueckholen: (Sicherung.Stand) -> Unit,
     onJetztSichern: () -> Unit,
@@ -224,15 +222,7 @@ fun DatenInhalt(
         ) {
             Kopf()
             if (darfSchreiben) {
-                Ueberschrift("Termine holen")
-                Eintrag(Symbole.Heute, "Aus Kalendern auf dem Handy", "Google, Samsung, Outlook und alle anderen", onHandy)
-                Eintrag(Symbole.Notiz, "Aus einer Kalenderdatei", "Datei mit der Endung .ics, z. B. von Cozi, TimeTree, FamilyWall, Outlook oder Apple", onDatei)
-                Text(
-                    "Tipp: In den meisten Kalender-Apps heißt es „Exportieren“ oder „Kalender teilen“. Die Datei kannst du auch direkt mit FamilienZeit öffnen.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
+                ImportKnopf(onImportieren)
             }
             Ueberschrift("Termine weitergeben")
             Eintrag(
@@ -275,6 +265,28 @@ private fun Kopf() {
                         color = schema.onPrimaryContainer,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Der eine Knopf zum Importieren: führt Schritt für Schritt durch den Umzug aus einer anderen App. */
+@Composable
+private fun ImportKnopf(onClick: () -> Unit) {
+    val form = MaterialTheme.shapes.extraLarge
+    Surface(onClick = onClick, shape = form, color = kartenFarbe(), modifier = Modifier.fillMaxWidth().padding(top = 6.dp).weicherSchatten(form)) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Symbole.Weiter, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Importieren", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    "Termine, Einkaufsliste und Aufgaben aus FamilyWall, Cozi, Google, Bring! und anderen",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
