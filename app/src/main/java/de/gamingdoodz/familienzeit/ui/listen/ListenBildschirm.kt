@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
@@ -30,22 +31,30 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
 /** Die Listen der Familie, unten als Reiter. Der runde Knopf über dem Plus führt hierher. */
-enum class Liste(val titel: String, val bild: String) {
-    EINKAUF("Einkauf", "🛒"),
-    AUFGABEN("Aufgaben", "✅"),
-    ESSEN("Essen", "🍽️"),
-    INFOS("Infos", "📌"),
+enum class Liste(val titel: String, val bild: String, val funktion: Funktion) {
+    EINKAUF("Einkauf", "🛒", Funktion.EINKAUF),
+    AUFGABEN("Aufgaben", "✅", Funktion.AUFGABEN),
+    ESSEN("Essen", "🍽️", Funktion.ESSEN),
+    INFOS("Infos", "📌", Funktion.INFOS),
+    ;
+
+    companion object {
+        /** Die eingeschalteten Listen, in der Reihenfolge der Reiter. */
+        fun an(funktionen: Set<Funktion>): List<Liste> = entries.filter { it.funktion in funktionen }
+    }
 }
 
 /**
  * Rahmen für die Listen: oben der jeweilige Bildschirm, unten die Reiter.
  * [inhalt] zeichnet die gewählte Liste, [zahl] die offene Anzahl je Liste (für die kleine Zahl am Reiter).
+ * [listen] sind die eingeschalteten; bei nur einer gibt es keine Reiter.
  */
 @Composable
 fun ListenRahmen(
     liste: Liste,
     onListe: (Liste) -> Unit,
     zahl: (Liste) -> Int,
+    listen: List<Liste> = Liste.entries,
     inhalt: @Composable (Liste) -> Unit,
 ) {
     val haptik = rememberHaptik()
@@ -58,12 +67,12 @@ fun ListenRahmen(
                 modifier = Modifier.fillMaxSize(),
             ) { l -> inhalt(l) }
         }
-        NavigationBar(
+        if (listen.size > 1) NavigationBar(
             containerColor = kartenFarbe(),
             tonalElevation = 0.dp,
             modifier = Modifier.weicherSchatten(RectangleShape, 12.dp),
         ) {
-            Liste.entries.forEach { l ->
+            listen.forEach { l ->
                 val n = zahl(l)
                 NavigationBarItem(
                     selected = liste == l,

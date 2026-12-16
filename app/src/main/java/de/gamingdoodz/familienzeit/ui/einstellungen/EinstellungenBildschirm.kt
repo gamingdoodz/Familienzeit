@@ -180,6 +180,7 @@ fun EinstellungenBildschirm(
                 modifier = Modifier.clickable(onClick = onGoogle),
             )
             }
+            Gruppe { FunktionsEinstellungen(einstellungen) { Ueberschrift(it) } }
             Gruppe { KinderEinstellungen(einstellungen, onKinder, onWand) { Ueberschrift(it) } }
             Gruppe { FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) } }
             Gruppe { BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) } }
