@@ -41,6 +41,10 @@ import de.gamingdoodz.familienzeit.ui.daten.DatenBildschirm
 import de.gamingdoodz.familienzeit.ui.daten.ImportBildschirm
 import de.gamingdoodz.familienzeit.ui.daten.ImportQuelle
 import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
+import de.gamingdoodz.familienzeit.ui.daten.UmzugBildschirm
+import de.gamingdoodz.familienzeit.ui.daten.UmzugStand
+import de.gamingdoodz.familienzeit.daten.KalenderLink
+import de.gamingdoodz.familienzeit.daten.Textliste
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
 import de.gamingdoodz.familienzeit.ui.einstellungen.PinAbfrage
 import de.gamingdoodz.familienzeit.ui.kalender.Ansicht
@@ -215,6 +219,22 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         Uebergabe.datei = null
         if (navigator.aktuell == Ziel.IMPORT) navigator.zurueck()
         oeffneImport(ImportQuelle.Datei(uri))
+    }
+    // Text an FamilienZeit geteilt: Kalendertext oder -Link übernehmen, sonst als Liste in den Umzugs-Assistenten
+    LaunchedEffect(Uebergabe.text) {
+        val text = Uebergabe.text ?: return@LaunchedEffect
+        Uebergabe.text = null
+        if (navigator.aktuell == Ziel.IMPORT) navigator.zurueck()
+        val link = KalenderLink.finden(text)
+        when {
+            Textliste.istKalender(text) -> oeffneImport(ImportQuelle.Text(text))
+            // Nur ein Kalender-Link (evtl. mit kurzem Begleittext)
+            link != null && text.length < link.length + 80 -> oeffneImport(ImportQuelle.Link(link))
+            else -> {
+                UmzugStand.mitText(text)
+                navigator.geheZu(Ziel.UMZUG)
+            }
+        }
     }
     zusaetzlich?.let { code ->
         ZusaetzlichBeitreten(
@@ -392,13 +412,17 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             })
             Ziel.VORLAGE -> VorlageBearbeitenBildschirm(kalender, vorlageId, onZurueck = navigator::zurueck)
             Ziel.PAPIERKORB -> PapierkorbBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
-            Ziel.DATEN -> DatenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onImport = oeffneImport)
+            Ziel.DATEN -> DatenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onImport = oeffneImport, onImportieren = {
+                UmzugStand.neu()
+                navigator.geheZu(Ziel.UMZUG)
+            })
+            Ziel.UMZUG -> UmzugBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onImport = oeffneImport)
             Ziel.IMPORT -> {
                 val q = importQuelle
                 if (q == null) {
                     LaunchedEffect(Unit) { navigator.zurueck() }
                 } else {
-                    ImportBildschirm(kalender, konto.darfSchreiben, q, onFertig = navigator::zurueck)
+                    ImportBildschirm(kalender, konto.darfSchreiben, q, onFertig = navigator::zurueck, onUebernommen = UmzugStand::termineFertig)
                 }
             }
             Ziel.WILLKOMMEN -> {

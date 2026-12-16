@@ -82,6 +82,12 @@
                 <data android:mimeType="text/x-vcalendar" />
                 <data android:mimeType="application/ics" />
             </intent-filter>
+            <!-- Liste (Einkauf, Aufgaben) oder Kalender-Link aus einer anderen App an FamilienZeit teilen: Umzug -->
+            <intent-filter android:label="@string/teilen_uebernehmen">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <!-- Der eine Wecker für Erinnerungen und Morgenübersicht -->
