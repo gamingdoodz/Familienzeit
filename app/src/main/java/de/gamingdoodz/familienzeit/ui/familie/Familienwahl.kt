@@ -118,7 +118,7 @@ fun FamilienZeile(eintrag: Familien.Eintrag, onClick: () -> Unit, modifier: Modi
             },
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Bild(eintrag.name, "familie-${eintrag.platz}", 44.dp)
+            Bild(eintrag.name.removePrefix("Familie ").ifBlank { eintrag.name }, "familie-${eintrag.platz}", 44.dp)
             Spacer(Modifier.size(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(eintrag.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
