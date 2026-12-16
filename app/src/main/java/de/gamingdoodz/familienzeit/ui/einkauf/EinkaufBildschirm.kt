@@ -60,6 +60,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -207,19 +210,22 @@ fun EinkaufInhalt(
     val offen = gruppen.sumOf { it.second.size }
     val ideen = vorschlaege ?: remember(liste) { Gewohnheiten.vorschlaege(Gedaechtnis.LEER, liste, LocalDate.now()) }
     var bearbeiten by remember { mutableStateOf<Artikel?>(null) }
+    // Plus in der Leiste: ins Feld oben springen, Tastatur kommt
+    val fokus = remember { FocusRequester() }
+    plusInLeiste("Etwas eintragen", aktiv = darfSchreiben) { runCatching { fokus.requestFocus() } }
 
     Scaffold(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
                 Kopf(offen, erledigt.size, onZurueck)
-                if (darfSchreiben) Eingabe(onEintragen, ergaenzen)
+                if (darfSchreiben) Eingabe(onEintragen, ergaenzen, fokus)
             }
         },
     ) { innen ->
         Box(Modifier.padding(innen).imePadding().fillMaxSize()) {
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
@@ -308,7 +314,11 @@ private fun Kopf(offen: Int, erledigt: Int, onZurueck: (() -> Unit)?) {
 /** Großes Feld oben: tippen, Enter oder Plus. Mehrere Sachen mit Komma. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Eingabe(onEintragen: (String) -> Unit, ergaenzen: (String) -> List<Vorschlag>) {
+private fun Eingabe(
+    onEintragen: (String) -> Unit,
+    ergaenzen: (String) -> List<Vorschlag>,
+    fokus: FocusRequester = remember { FocusRequester() },
+) {
     var text by remember { mutableStateOf("") }
     val schema = MaterialTheme.colorScheme
     val haptik = rememberHaptik()
@@ -336,6 +346,7 @@ private fun Eingabe(onEintragen: (String) -> Unit, ergaenzen: (String) -> List<V
             keyboardActions = KeyboardActions(onDone = { los() }),
             modifier = Modifier
                 .weight(1f)
+                .focusRequester(fokus)
                 .heightIn(min = 56.dp)
                 .weicherSchatten(CircleShape, 4.dp)
                 .semantics { contentDescription = "Was fehlt?" },
