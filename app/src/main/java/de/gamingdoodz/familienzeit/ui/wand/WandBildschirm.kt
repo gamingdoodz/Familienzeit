@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.wand
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -179,7 +180,7 @@ private fun Kopf(heute: LocalDate, uhr: LocalTime, onZurueck: () -> Unit) {
 @Composable
 private fun Titel(bild: String, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-        Text(bild, fontSize = 24.sp)
+        Bildsymbol(bild, groesse = 28.dp, farbe = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
     }
@@ -245,7 +246,7 @@ private fun LazyListScope.naechsteTage(daten: Kalenderdaten, essen: List<Gericht
                     modifier = Modifier.semantics { heading() },
                 )
                 daten.besondereAm(tag)?.let { b ->
-                    (b.feiertag ?: b.ferien)?.let { Text("🎉 $it", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary) }
+                    (b.feiertag ?: b.ferien)?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary) }
                 }
                 if (termine.isEmpty() && gerichte.isEmpty()) {
                     Text("Frei", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -268,7 +269,7 @@ private fun EssenZeile(gerichte: List<Gericht>, gross: Boolean) {
             .padding(horizontal = 12.dp, vertical = if (gross) 12.dp else 8.dp)
             .semantics(mergeDescendants = true) { contentDescription = "Essen: $text" },
     ) {
-        Text(Essen.bild(gerichte.first()), fontSize = if (gross) 28.sp else 20.sp)
+        Bildsymbol(Essen.bild(gerichte.first()), groesse = if (gross) 30.dp else 24.dp, farbe = MaterialTheme.colorScheme.onSecondaryContainer)
         Spacer(Modifier.width(10.dp))
         Text(
             text,

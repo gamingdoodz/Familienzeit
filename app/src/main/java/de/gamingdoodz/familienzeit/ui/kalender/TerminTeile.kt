@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
@@ -133,7 +134,7 @@ fun PersonBild(person: Person, groesse: Dp = 32.dp, modifier: Modifier = Modifie
                 fontSize = with(dichte) { (groesse * 0.42f).toSp() },
             )
         } else {
-            Text(person.zeichen, fontSize = with(dichte) { (groesse * 0.48f).toSp() })
+            Bildsymbol(person.zeichen, groesse = groesse * 0.56f, farbe = farbe)
         }
         Box(Modifier.matchParentSize().border(ring, farbe, CircleShape))
     }

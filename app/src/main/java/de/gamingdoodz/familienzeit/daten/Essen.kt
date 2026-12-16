@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.daten
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbole
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -76,7 +77,7 @@ object Essen {
     fun anzahlZutaten(g: Gericht): Int = Einkauf.eingabe(g.zutaten).size
 
     /** Bild zum Gericht: Emoji im Titel, sonst nach Stichwort, sonst das der Mahlzeit. */
-    fun bild(g: Gericht): String = Bildwahl.emoji(g.titel) ?: stichwort(g.titel) ?: g.mahlzeit.bild
+    fun bild(g: Gericht): String = Bildwahl.emoji(g.titel)?.takeIf { Bildsymbole.kennt(it) } ?: stichwort(g.titel) ?: g.mahlzeit.bild
 
     fun titelOhneBild(g: Gericht): String = Bildwahl.ohneEmoji(g.titel).ifBlank { g.titel }
 

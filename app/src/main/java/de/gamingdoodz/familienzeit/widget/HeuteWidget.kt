@@ -54,7 +54,7 @@ fun HeuteInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
         val morgen = i.morgen
         val eintraege = buildList {
             if (noch.isEmpty()) {
-                add(Eintrag.Leer(if (heute.termine.isEmpty()) "Heute ist nichts geplant ☀️" else "Für heute ist alles geschafft 🌙", i.heute))
+                add(Eintrag.Leer(if (heute.termine.isEmpty()) "Heute ist nichts geplant" else "Für heute ist alles geschafft", i.heute))
             }
             noch.forEach { add(Eintrag.Termin(it)) }
             if (morgen != null && morgen.termine.isNotEmpty()) {

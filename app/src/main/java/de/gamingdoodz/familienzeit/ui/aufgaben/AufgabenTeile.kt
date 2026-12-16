@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
+import de.gamingdoodz.familienzeit.ui.symbole.SternZahl
+import de.gamingdoodz.familienzeit.ui.symbole.Sterne
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -76,8 +79,6 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.temporal.TemporalAdjusters
 
-/** Sterne als Text: "⭐⭐". */
-fun sterneText(n: Int): String = "⭐".repeat(n.coerceIn(0, 5))
 
 /** Beschreibung unter dem Titel: wann, wie oft. */
 private fun unterzeile(p: Pflicht, heute: LocalDate): String = buildList {
@@ -158,7 +159,7 @@ fun AufgabeZeile(
                 if (erledigt) Icon(Symbole.Haken, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(k * 0.66f).scale(groesse))
             }
             Spacer(Modifier.width(12.dp))
-            Text(Aufgaben.bild(p.aufgabe), fontSize = if (gross) 34.sp else 24.sp)
+            Bildsymbol(Aufgaben.bild(p.aufgabe), groesse = if (gross) 36.dp else 28.dp, farbe = if (erledigt) schema.onSurfaceVariant else grund ?: schema.primary)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -182,11 +183,7 @@ fun AufgabeZeile(
             }
             if (p.aufgabe.sterne > 0) {
                 Spacer(Modifier.width(6.dp))
-                Text(
-                    if (p.aufgabe.sterne <= 3) sterneText(p.aufgabe.sterne) else "⭐${p.aufgabe.sterne}",
-                    fontSize = if (gross) 20.sp else 15.sp,
-                    maxLines = 1,
-                )
+                Sterne(p.aufgabe.sterne, if (gross) 22.dp else 16.dp)
             }
             if (person != null && zeigePerson) {
                 Spacer(Modifier.width(8.dp))
@@ -249,7 +246,7 @@ fun PersonWahl(person: Person?, name: String, sterne: Int?, an: Boolean, groesse
             modifier = Modifier.widthIn(max = 76.dp),
         )
         if (sterne != null && sterne > 0) {
-            Text("⭐ $sterne", style = MaterialTheme.typography.labelMedium, color = schema.onSurfaceVariant, maxLines = 1)
+            SternZahl(sterne, 14.dp, textFarbe = schema.onSurfaceVariant, stil = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -308,7 +305,8 @@ fun AufgabeBearbeiten(
                         VORSCHLAEGE.forEach { v ->
                             SuggestionChip(
                                 onClick = { titel = v },
-                                label = { Text("${Aufgaben.bild(Aufgabe("", v))} $v", maxLines = 1) },
+                                label = { Text(v, maxLines = 1) },
+                                icon = { Bildsymbol(Aufgaben.bild(Aufgabe("", v)), groesse = 18.dp) },
                                 shape = CircleShape,
                             )
                         }
@@ -378,7 +376,7 @@ fun AufgabeBearbeiten(
                         FilterChip(
                             selected = sterne == n,
                             onClick = { sterne = n },
-                            label = { Text(if (n == 0) "Keine" else sterneText(n), maxLines = 1) },
+                            label = { if (n == 0) Text("Keine", maxLines = 1) else Sterne(n, 18.dp) },
                             shape = CircleShape,
                             modifier = Modifier.semantics { contentDescription = if (n == 0) "Keine Sterne" else if (n == 1) "1 Stern" else "$n Sterne" },
                         )

@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.daten
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbole
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.DayOfWeek
@@ -201,7 +202,7 @@ object Aufgaben {
     private val WOCHENTAGE = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
     /** Bild für die Aufgabe: Emoji im Titel, sonst nach Stichwort. */
-    fun bild(a: Aufgabe): String = Bildwahl.emoji(a.titel) ?: stichwortBild(a.titel)
+    fun bild(a: Aufgabe): String = Bildwahl.emoji(a.titel)?.takeIf { Bildsymbole.kennt(it) } ?: stichwortBild(a.titel)
 
     /** Titel ohne Emoji (das steht schon im Bild). */
     fun titelOhneBild(a: Aufgabe): String = Bildwahl.ohneEmoji(a.titel).ifBlank { a.titel }

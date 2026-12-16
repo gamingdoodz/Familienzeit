@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.vorlagen
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -197,8 +198,8 @@ private fun Einleitung(leer: Boolean) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.clearAndSetSemantics {}) {
-                    Text("🤸", style = MaterialTheme.typography.displaySmall)
-                    Text("🧸", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 34.dp, top = 30.dp))
+                    Bildsymbol("🤸", groesse = 44.dp, farbe = schema.onPrimaryContainer)
+                    Bildsymbol("⚽", groesse = 30.dp, farbe = schema.tertiary, modifier = Modifier.padding(start = 34.dp, top = 30.dp))
                 }
             }
         }

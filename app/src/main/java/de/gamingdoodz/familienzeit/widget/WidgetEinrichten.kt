@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.widget
 
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
+import de.gamingdoodz.familienzeit.ui.symbole.ZeichenBild
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.graphics.Color as AndroidColor
@@ -33,6 +36,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -275,7 +279,7 @@ private fun WahlKarte(bild: String, titel: String, text: String, gewaehlt: Boole
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(46.dp).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f), MaterialTheme.shapes.medium),
         ) {
-            Text(bild, fontSize = 24.sp)
+            Bildsymbol(bild, groesse = 26.dp, farbe = MaterialTheme.colorScheme.primary)
         }
         Spacer(Modifier.size(14.dp))
         Column(Modifier.weight(1f)) {
@@ -288,7 +292,7 @@ private fun WahlKarte(bild: String, titel: String, text: String, gewaehlt: Boole
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(26.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
             ) {
-                Text("✓", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Icon(Symbole.Haken, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
             }
         }
     }
@@ -314,7 +318,7 @@ private fun PersonWahl(zeichen: String, name: String, farbe: Int?, gewaehlt: Boo
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(36.dp).background(personFarbe.copy(alpha = 0.18f), CircleShape),
         ) {
-            Text(zeichen, fontSize = 18.sp, color = personFarbe, fontWeight = FontWeight.Bold)
+            ZeichenBild(zeichen, groesse = 20.dp, farbe = personFarbe, schriftFaktor = 0.6f)
         }
         Spacer(Modifier.size(8.dp))
         Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = if (gewaehlt) FontWeight.Bold else FontWeight.Medium)

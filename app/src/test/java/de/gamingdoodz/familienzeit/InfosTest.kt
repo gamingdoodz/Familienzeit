@@ -29,7 +29,7 @@ class InfosTest {
     }
 
     @Test fun bilder() {
-        assertEquals("🧸", Infos.bild(Info("", "Kinderarzt")))
+        assertEquals("🩺", Infos.bild(Info("", "Kinderarzt")))
         assertEquals("🦷", Infos.bild(Info("", "Zahnarzt Dr. X")))
         assertEquals("🩺", Infos.bild(Info("", "Hausarzt")))
         assertEquals("📶", Infos.bild(Info("", "WLAN")))
