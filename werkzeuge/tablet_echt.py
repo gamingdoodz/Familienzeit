@@ -31,6 +31,17 @@ def baum():
 def knoten(muster):
     rx = re.compile(muster)
     wurzel = baum()
+    # Frisch gestarteter Emulator: „Pixel Launcher isn't responding“ verdeckt alles, einfach weiter warten lassen
+    for n in wurzel.iter("node"):
+        if re.search(r"isn.t responding|reagiert nicht", n.get("text", "")):
+            for w in wurzel.iter("node"):
+                if re.fullmatch(r"Wait|Warten", w.get("text", "")):
+                    x, y = mitte(w)
+                    adb("shell", "input", "tap", str(x), str(y))
+                    time.sleep(2)
+                    wurzel = baum()
+                    break
+            break
     eltern = {k: e for e in wurzel.iter() for k in e}
     for n in wurzel.iter("node"):
         if rx.search(n.get("text", "")) or rx.search(n.get("content-desc", "")):
@@ -94,6 +105,8 @@ def drehen(quer):
 
 
 print("[tablet] Bildschirm:", adb("shell", "wm", "size").strip(), adb("shell", "wm", "density").strip())
+time.sleep(20)  # Emulator erst zur Ruhe kommen lassen (Launcher hängt sonst gern)
+adb("shell", "am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS")
 adb("shell", "pm", "clear", PAKET)
 adb("shell", "pm", "grant", PAKET, "android.permission.POST_NOTIFICATIONS")
 drehen(quer=True)
