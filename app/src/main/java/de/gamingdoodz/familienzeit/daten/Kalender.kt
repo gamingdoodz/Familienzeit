@@ -48,6 +48,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     private val fotos = Fotos(context, konto, db)
     private val speicher = context.getSharedPreferences(Familien.name("kalender", konto.platz), Context.MODE_PRIVATE)
     private val sperre = Mutex()
+    /** Einkaufs-Gewohnheiten der Familie, nur auf diesem Handy (siehe [Gewohnheiten]). */
+    private val gewohnheitenSpeicher = context.getSharedPreferences(Familien.name("einkauf_gewohnheiten", konto.platz), Context.MODE_PRIVATE)
 
     var daten by mutableStateOf(Kalenderdaten.LEER)
         private set
@@ -71,6 +73,10 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     /** Gemeinsame Einkaufsliste der Familie (offen und abgehakt). */
     var einkauf by mutableStateOf<List<Artikel>>(emptyList())
         private set
+    /** Was die Einkaufsliste aus den Gewohnheiten gelernt hat (frühere Käufe, gewählte Abteilungen). */
+    var einkaufGedaechtnis by mutableStateOf(Gedaechtnis.LEER)
+        private set
+    private var gedaechtnisGeladen = false
     /** Aufgaben und Ämtchen der Familie. */
     var aufgaben by mutableStateOf<List<Aufgabe>>(emptyList())
         private set
@@ -220,7 +226,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                         wieder += erledigt.titel
                     }
                     else -> {
-                        val a = Artikel(neueId(), titel, menge, Einkauf.abteilungFuer(titel).schluessel)
+                        val a = Artikel(neueId(), titel, menge, Gewohnheiten.abteilung(einkaufGedaechtnis, titel))
                         speichern(Abgleich.EINKAUF, a.id, Einkauf.felder(a))
                         neu += titel
                     }
@@ -231,7 +237,19 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     }
 
     /** Abhaken oder wieder auf die Liste. */
-    suspend fun einkaufAbhaken(id: String, erledigt: Boolean) = schreiben(kinderErlaubt = konto.darfAbhaken) {
+    suspend fun einkaufAbhaken(id: String, erledigt: Boolean) {
+        // Vor dem Speichern merken: so zählt der Kauf für heute, nicht für den Tag der letzten Server-Änderung
+        if (konto.darfSchreiben || konto.darfAbhaken) {
+            val heute = LocalDate.now()
+            gedaechtnisSetzen(
+                if (erledigt) einkauf.firstOrNull { it.id == id }?.let { Gewohnheiten.gekauft(einkaufGedaechtnis, it, heute) } ?: einkaufGedaechtnis
+                else Gewohnheiten.nichtGekauft(einkaufGedaechtnis, id, heute),
+            )
+        }
+        einkaufSpeichernAbhaken(id, erledigt)
+    }
+
+    private suspend fun einkaufSpeichernAbhaken(id: String, erledigt: Boolean) = schreiben(kinderErlaubt = konto.darfAbhaken) {
         if (db.eintrag(Abgleich.EINKAUF, id) != null) db.lokalAendern(Abgleich.EINKAUF, id, JSONObject().put("done", erledigt))
     }
 
@@ -253,6 +271,19 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     /** Entfernte Sachen zurückholen (Rückgängig), mit neuer id. */
     suspend fun einkaufZurueck(liste: List<Artikel>) = schreiben {
         liste.forEach { a -> val n = a.copy(id = neueId()); db.lokalAnlegen(Abgleich.EINKAUF, n.id, Einkauf.felder(n)) }
+    }
+
+    /** Kluge Vorschläge für die Liste: wieder fällig, Zutaten aus dem Essensplan, oft gekauft. */
+    fun einkaufVorschlaege(mitEssen: Boolean, heute: LocalDate = LocalDate.now()): Einkaufsvorschlaege =
+        Gewohnheiten.vorschlaege(einkaufGedaechtnis, einkauf, heute, if (mitEssen) essen else emptyList())
+
+    /** Ergänzen beim Tippen aus eigenen Käufen und gängigen Sachen. */
+    fun einkaufErgaenzen(text: String): List<Vorschlag> = Gewohnheiten.ergaenzen(einkaufGedaechtnis, einkauf, text)
+
+    private fun gedaechtnisSetzen(neu: Gedaechtnis) {
+        if (neu == einkaufGedaechtnis) return
+        einkaufGedaechtnis = neu
+        gewohnheitenSpeicher.edit().putString(GEDAECHTNIS, Gewohnheiten.alsJson(neu)).apply()
     }
 
     // ---------------- Aufgaben und Ämtchen ----------------
@@ -541,12 +572,14 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                     if (vorher != null) {
                         db.leeren()
                         fotos.leeren()
+                        gewohnheitenSpeicher.edit().clear().apply()
                     }
                     speicher.edit().putString(DATEN_FAMILIE, fam).apply()
                 }
                 letzterAbruf = 0
                 zuletzt = null
                 speicher.edit().remove(ZULETZT).apply()
+                if (vorher != null) einkaufGedaechtnis = Gedaechtnis.LEER
             }
             neuLaden()
             if (fam != null) abgleichen()
@@ -569,6 +602,11 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         }
         wartend = anzahl
         einkauf = withContext(Dispatchers.IO) { db.alle(Abgleich.EINKAUF).mapNotNull { runCatching { Einkauf.artikel(it) }.getOrNull() } }
+        if (!gedaechtnisGeladen) {
+            einkaufGedaechtnis = withContext(Dispatchers.IO) { Gewohnheiten.ausJson(gewohnheitenSpeicher.getString(GEDAECHTNIS, null)) }
+            gedaechtnisGeladen = true
+        }
+        gedaechtnisSetzen(Gewohnheiten.merken(einkaufGedaechtnis, einkauf, LocalDate.now()))
         aufgaben = withContext(Dispatchers.IO) { db.alle(Abgleich.AUFGABEN).mapNotNull { runCatching { Aufgaben.aufgabe(it) }.getOrNull() } }
         haken = withContext(Dispatchers.IO) { db.alle(Abgleich.HAKEN).mapNotNull { runCatching { Aufgaben.haken(it) }.getOrNull() } }
         essen = withContext(Dispatchers.IO) { db.alle(Abgleich.ESSEN).mapNotNull { runCatching { Essen.gericht(it) }.getOrNull() } }
@@ -599,6 +637,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     companion object {
         private const val ZULETZT = "zuletzt"
         private const val DATEN_FAMILIE = "daten_familie"
+        private const val GEDAECHTNIS = "gedaechtnis"
         private const val ZEICHEN = "abcdefghijklmnopqrstuvwxyz0123456789"
         private val zufall = SecureRandom()
 

@@ -337,7 +337,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                     emptyList()
                                 },
                             )
-                            Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = null, darfAbhaken = konto.darfAbhaken)
+                            Liste.EINKAUF -> EinkaufBildschirm(
+                                kalender, konto.darfSchreiben, onZurueck = null, darfAbhaken = konto.darfAbhaken,
+                                essen = einstellungen.an(Funktion.ESSEN),
+                            )
                             Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
                             Liste.ESSEN -> EssenBildschirm(
                                 kalender, konto.darfSchreiben, onZurueck = null,
