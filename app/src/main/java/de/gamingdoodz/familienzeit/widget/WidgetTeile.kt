@@ -78,6 +78,22 @@ internal object Ziele {
 
     fun neu(context: Context, tag: LocalDate): Action =
         actionStartActivity(app(context, "neu/$tag").putExtra(MainActivity.NEU, tag.toString()))
+
+    const val EINKAUF = "einkauf"
+    const val AUFGABEN = "aufgaben"
+
+    /** Einkaufsliste oder Aufgaben in der App öffnen. */
+    fun liste(context: Context, liste: String): Action =
+        actionStartActivity(app(context, "liste/$liste").putExtra(MainActivity.LISTE, liste))
+
+    fun countdown(context: Context, c: WidgetCountdown): Action {
+        val id = c.terminId ?: return tag(context, c.tag)
+        return actionStartActivity(
+            app(context, "termin/$id/${c.tag}")
+                .putExtra(MainActivity.TERMIN, id)
+                .putExtra(MainActivity.TAG, c.tag.toString()),
+        )
+    }
 }
 
 /** Grundfläche eines Widgets, mit den runden Ecken des Startbildschirms. */
@@ -99,6 +115,7 @@ internal fun Kopf(
     kompakt: Boolean,
     obenFarbe: ColorProvider? = null,
     rechts: (@Composable () -> Unit)? = null,
+    plusText: String = "Neuer Termin",
 ) {
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = GlanceModifier.defaultWeight().clickable(klick)) {
@@ -121,20 +138,20 @@ internal fun Kopf(
         }
         if (plus != null) {
             Spacer(GlanceModifier.width(8.dp))
-            PlusKnopf(f, plus, if (kompakt) 38.dp else 46.dp)
+            PlusKnopf(f, plus, if (kompakt) 38.dp else 46.dp, plusText)
         }
     }
 }
 
 @Composable
-internal fun PlusKnopf(f: WidgetFarben, klick: Action, groesse: Dp) {
+internal fun PlusKnopf(f: WidgetFarben, klick: Action, groesse: Dp, text: String = "Neuer Termin") {
     Box(
         modifier = GlanceModifier.size(groesse).flaeche(f.primaer, Form.KREIS).clickable(klick),
         contentAlignment = Alignment.Center,
     ) {
         Image(
             provider = ImageProvider(R.drawable.widget_plus),
-            contentDescription = "Neuer Termin",
+            contentDescription = text,
             modifier = GlanceModifier.size(groesse / 2),
             colorFilter = ColorFilter.tint(f.aufPrimaer),
         )

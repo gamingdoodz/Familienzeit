@@ -82,8 +82,13 @@ class WidgetEinrichten : ComponentActivity() {
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, nr))
         val app = application as FamilienZeit
         WidgetWahl.laden(this)
-        val art = Widgets.artVon(this, nr)
-        val standard = (art?.widget?.invoke() as? KalenderWidget)?.let { standardVon(it) } ?: Ansicht.WOCHE
+        val widget = Widgets.artVon(this, nr)?.widget?.invoke()
+        val standard = (widget as? KalenderWidget)?.let { standardVon(it) } ?: Ansicht.WOCHE
+        val art = when (widget) {
+            is AufgabenWidget -> EinrichtArt.AUFGABEN
+            is CountdownWidget -> EinrichtArt.COUNTDOWN
+            else -> EinrichtArt.KALENDER
+        }
         enableEdgeToEdge()
         setContent {
             val dunkel = when (app.einstellungen.darstellung) {
@@ -103,8 +108,14 @@ class WidgetEinrichten : ComponentActivity() {
                 }
                 val scope = rememberCoroutineScope()
                 Einrichten(
-                    start = WidgetWahl.von(nr).let { it.copy(ansicht = it.ansicht ?: standard) },
+                    art = art,
+                    start = WidgetWahl.von(nr).let { if (art == EinrichtArt.KALENDER) it.copy(ansicht = it.ansicht ?: standard) else it },
                     personen = if (geladen && !app.kalender.daten.beispiel) app.kalender.daten.personen else emptyList(),
+                    countdowns = if (geladen) {
+                        WidgetCountdown.alle(app.kalender.daten, java.time.LocalDate.now(), app.einstellungen.geburtstagCountdown)
+                    } else {
+                        emptyList()
+                    },
                     onFertig = { wahl ->
                         WidgetWahl.setzen(this, nr, wahl.copy(versatz = 0))
                         scope.launch {
@@ -129,12 +140,26 @@ class WidgetEinrichten : ComponentActivity() {
     }
 }
 
+/** Was sich am Widget einstellen lässt. */
+enum class EinrichtArt { KALENDER, AUFGABEN, COUNTDOWN }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun Einrichten(start: Wahl, personen: List<Person>, onFertig: (Wahl) -> Unit) {
+fun Einrichten(
+    art: EinrichtArt = EinrichtArt.KALENDER,
+    start: Wahl,
+    personen: List<Person>,
+    countdowns: List<WidgetCountdown> = emptyList(),
+    onFertig: (Wahl) -> Unit,
+) {
     var wahl by remember { mutableStateOf(start) }
     val haptik = rememberHaptik()
     val ansicht = wahl.ansicht ?: Ansicht.WOCHE
+    val mitPerson = when (art) {
+        EinrichtArt.KALENDER -> ansicht.mitPerson
+        EinrichtArt.AUFGABEN -> true
+        EinrichtArt.COUNTDOWN -> false
+    }
     Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Column(
@@ -142,21 +167,56 @@ fun Einrichten(start: Wahl, personen: List<Person>, onFertig: (Wahl) -> Unit) {
             ) {
                 Spacer(Modifier.height(20.dp))
                 Text("WIDGET", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text("Was soll es zeigen?", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    when (art) {
+                        EinrichtArt.KALENDER -> "Was soll es zeigen?"
+                        EinrichtArt.AUFGABEN -> "Wessen Aufgaben?"
+                        EinrichtArt.COUNTDOWN -> "Welcher Countdown?"
+                    },
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                )
                 Spacer(Modifier.height(16.dp))
-                Ansicht.entries.forEach { a ->
-                    AnsichtKarte(a, gewaehlt = a == ansicht) {
+                if (art == EinrichtArt.KALENDER) {
+                    Ansicht.entries.forEach { a ->
+                        WahlKarte(a.bild, a.titel, a.text, gewaehlt = a == ansicht) {
+                            haptik.tippen()
+                            wahl = wahl.copy(ansicht = a)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
+                }
+                if (art == EinrichtArt.COUNTDOWN) {
+                    val bekannt = countdowns.any { it.schluessel == wahl.countdown }
+                    WahlKarte("⏳", "Immer der nächste", "Zeigt automatisch, was als Nächstes kommt", gewaehlt = !bekannt) {
                         haptik.tippen()
-                        wahl = wahl.copy(ansicht = a)
+                        wahl = wahl.copy(countdown = null)
                     }
                     Spacer(Modifier.height(10.dp))
+                    countdowns.forEach { c ->
+                        WahlKarte(c.bild, c.titel, "${c.text} · ${c.datum}", gewaehlt = c.schluessel == wahl.countdown) {
+                            haptik.tippen()
+                            wahl = wahl.copy(countdown = c.schluessel)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    if (countdowns.isEmpty()) {
+                        Text(
+                            "Noch kein Countdown. Im Termin „Tage bis dahin zählen“ einschalten, dann erscheint er hier.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-                if (ansicht.mitPerson && personen.isNotEmpty()) {
-                    Spacer(Modifier.height(14.dp))
-                    Text("Für wen?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
+                if (mitPerson && personen.isNotEmpty()) {
+                    if (art == EinrichtArt.KALENDER) {
+                        Spacer(Modifier.height(14.dp))
+                        Text("Für wen?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                    }
                     Text(
-                        "Bei einer Person zeigt das Widget nur ihre Termine und die für alle.",
+                        if (art == EinrichtArt.AUFGABEN) "Bei einer Person zeigt das Widget nur ihre Aufgaben und die für alle. Praktisch für das Handy oder Tablet der Kinder."
+                        else "Bei einer Person zeigt das Widget nur ihre Termine und die für alle.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -196,7 +256,7 @@ fun Einrichten(start: Wahl, personen: List<Person>, onFertig: (Wahl) -> Unit) {
 }
 
 @Composable
-private fun AnsichtKarte(a: Ansicht, gewaehlt: Boolean, onClick: () -> Unit) {
+private fun WahlKarte(bild: String, titel: String, text: String, gewaehlt: Boolean, onClick: () -> Unit) {
     val form = MaterialTheme.shapes.large
     val rand by animateColorAsState(if (gewaehlt) MaterialTheme.colorScheme.primary else Color.Transparent, label = "rand")
     Row(
@@ -214,12 +274,12 @@ private fun AnsichtKarte(a: Ansicht, gewaehlt: Boolean, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(46.dp).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f), MaterialTheme.shapes.medium),
         ) {
-            Text(a.bild, fontSize = 24.sp)
+            Text(bild, fontSize = 24.sp)
         }
         Spacer(Modifier.size(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(a.titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(a.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (gewaehlt) {
             Spacer(Modifier.size(8.dp))

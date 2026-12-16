@@ -25,6 +25,11 @@ import de.gamingdoodz.familienzeit.widget.FamilieInhalt
 import de.gamingdoodz.familienzeit.widget.WidgetMonat
 import de.gamingdoodz.familienzeit.widget.WidgetFamilie
 import java.time.YearMonth
+import de.gamingdoodz.familienzeit.widget.AufgabenInhalt
+import de.gamingdoodz.familienzeit.widget.AusInhalt
+import de.gamingdoodz.familienzeit.widget.CountdownInhalt
+import de.gamingdoodz.familienzeit.widget.EinkaufInhalt
+import de.gamingdoodz.familienzeit.widget.WidgetQuelle
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,6 +72,21 @@ class WidgetBilder {
         bild("w9_woche_lena_${name(d)}", DpSize(330.dp, 360.dp), d) { WocheInhalt(inhalt(person = "lena"), f, scrollen = false) }
     }
 
+    @Test fun listenHell() = listen(Darstellung.HELL)
+
+    @Test fun listenDunkel() = listen(Darstellung.DUNKEL)
+
+    /** Einkaufsliste, Aufgaben mit Sternen, Countdown (groß, flach und klein). */
+    private fun listen(d: Darstellung) {
+        val f = WidgetFarben(d)
+        bild("w10_einkauf_${name(d)}", DpSize(300.dp, 330.dp), d) { EinkaufInhalt(WidgetQuelle.beispielEinkauf(), f, scrollen = false) }
+        bild("w11_aufgaben_${name(d)}", DpSize(300.dp, 330.dp), d) { AufgabenInhalt(WidgetQuelle.beispielAufgaben(), f, scrollen = false) }
+        bild("w12_countdown_${name(d)}", DpSize(320.dp, 300.dp), d) { CountdownInhalt(WidgetQuelle.beispielCountdowns(), f) }
+        bild("w13_countdown_flach_${name(d)}", DpSize(320.dp, 120.dp), d) { CountdownInhalt(WidgetQuelle.beispielCountdowns(), f) }
+        bild("w14_countdown_klein_${name(d)}", DpSize(150.dp, 170.dp), d) { CountdownInhalt(WidgetQuelle.beispielCountdowns(), f) }
+        bild("w15_einkauf_aus_${name(d)}", DpSize(220.dp, 180.dp), d) { AusInhalt("🛒", "Einkaufsliste", f) }
+    }
+
     private fun heute(d: Darstellung) {
         val f = WidgetFarben(d)
         bild("w1_heute_${name(d)}", DpSize(330.dp, 300.dp), d) { HeuteInhalt(inhalt(), f, scrollen = false) }
@@ -87,6 +107,9 @@ class WidgetBilder {
         bild("vorschau_monat", DpSize(320.dp, 320.dp), null) { MonatInhalt(monat(), f, darfSchreiben = true, versatz = 0) }
         bild("vorschau_termine", DpSize(290.dp, 320.dp), null) { TermineInhalt(inhalt(anzahl = 28), f, scrollen = false) }
         bild("vorschau_familie", DpSize(290.dp, 270.dp), null) { FamilieInhalt(familie(), inhalt(), f, scrollen = false) }
+        bild("vorschau_einkauf", DpSize(270.dp, 290.dp), null) { EinkaufInhalt(WidgetQuelle.beispielEinkauf(), f, scrollen = false) }
+        bild("vorschau_aufgaben", DpSize(270.dp, 290.dp), null) { AufgabenInhalt(WidgetQuelle.beispielAufgaben(), f, scrollen = false) }
+        bild("vorschau_countdown", DpSize(300.dp, 130.dp), null) { CountdownInhalt(WidgetQuelle.beispielCountdowns(), f) }
     }
 
     private fun name(d: Darstellung) = if (d == Darstellung.DUNKEL) "dunkel" else "hell"

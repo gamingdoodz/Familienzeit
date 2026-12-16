@@ -119,6 +119,14 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     var suchPersonen by rememberSaveable { mutableStateOf("") }
     // Zuletzt gewählte Liste (Kinder starten bei ihren Aufgaben)
     var liste by rememberSaveable { mutableStateOf(if (konto.darfSchreiben) Liste.EINKAUF else Liste.AUFGABEN) }
+    // Einkaufs- oder Aufgaben-Widget: gleich die Liste zeigen
+    LaunchedEffect(kalender.oeffneListe) {
+        val name = kalender.oeffneListe ?: return@LaunchedEffect
+        kalender.oeffneListe = null
+        if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
+        Liste.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { liste = it }
+        navigator.geheZu(Ziel.EINKAUF)
+    }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)

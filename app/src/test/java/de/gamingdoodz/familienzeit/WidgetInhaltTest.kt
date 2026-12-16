@@ -119,4 +119,47 @@ class WidgetInhaltTest {
         assertEquals("Heute", l[0].wann)
         assertEquals("Kita", l[1].termin?.titel)
     }
+
+    @Test fun einkaufFuersWidget() {
+        val l = listOf(
+            de.gamingdoodz.familienzeit.daten.Artikel("1", "Zahnpasta", abteilung = "drogerie"),
+            de.gamingdoodz.familienzeit.daten.Artikel("2", "Bananen", abteilung = "obst"),
+            de.gamingdoodz.familienzeit.daten.Artikel("3", "Milch", "2 l", abteilung = "kuehl", erledigt = true),
+        )
+        val e = de.gamingdoodz.familienzeit.widget.WidgetEinkauf.erstellen(l, darfSchreiben = true)
+        // Laden-Reihenfolge: Obst vor Drogerie; Abgehaktes darunter zum Zurückholen
+        assertEquals(listOf("Bananen", "Zahnpasta"), e.offen.map { it.titel })
+        assertEquals(listOf("Milch"), e.zuletzt.map { it.titel })
+    }
+
+    @Test fun aufgabenFuersWidget() {
+        val a = listOf(
+            de.gamingdoodz.familienzeit.daten.Aufgabe("z", "Zimmer aufräumen", listOf("lena"), takt = de.gamingdoodz.familienzeit.daten.AufgabenTakt.TAEGLICH, sterne = 2),
+            de.gamingdoodz.familienzeit.daten.Aufgabe("m", "Müll", listOf("papa"), takt = de.gamingdoodz.familienzeit.daten.AufgabenTakt.TAEGLICH),
+        )
+        val h = listOf(de.gamingdoodz.familienzeit.daten.Haken("h", "z", "lena", montag, 2))
+        val w = de.gamingdoodz.familienzeit.widget.WidgetAufgaben.erstellen(daten, a, h, montag)
+        assertEquals(1, w.offen)
+        assertEquals("Müll", w.zeilen.first().titel) // Offene zuerst
+        assertEquals(listOf("Lena" to 2), w.sterne.map { it.name to it.sterne })
+        val nurLena = de.gamingdoodz.familienzeit.widget.WidgetAufgaben.erstellen(daten, a, h, montag, person = "lena")
+        assertEquals(listOf("Zimmer aufräumen"), nurLena.zeilen.map { it.titel })
+        val p = de.gamingdoodz.familienzeit.widget.WidgetAufgaben.pflicht(daten, a, h, montag, w.zeilen.first().schluessel)
+        assertEquals("m", p?.aufgabe?.id)
+    }
+
+    @Test fun countdownFuersWidget() {
+        val d = Kalenderdaten(
+            listOf(lena, papa),
+            listOf(Termin("ostsee", "Urlaub Ostsee 🏖️", montag.plusDays(5), ende = montag.plusDays(9), countdown = true)),
+        )
+        val alle = de.gamingdoodz.familienzeit.widget.WidgetCountdown.alle(d, montag)
+        // Lenas Geburtstag morgen zählt von selbst, dann der Urlaub
+        assertEquals(listOf("g:lena", "ostsee"), alle.map { it.schluessel })
+        assertEquals("Noch 5 Tage", alle[1].text)
+        assertEquals("🏖️", alle[1].bild)
+        assertEquals(listOf("ostsee"), de.gamingdoodz.familienzeit.widget.WidgetCountdown.fuerWidget(alle, "ostsee").map { it.schluessel })
+        // Gewählter Countdown ist vorbei: alle zeigen
+        assertEquals(2, de.gamingdoodz.familienzeit.widget.WidgetCountdown.fuerWidget(alle, "weg").size)
+    }
 }

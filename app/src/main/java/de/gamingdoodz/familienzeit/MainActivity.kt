@@ -99,6 +99,11 @@ class MainActivity : ComponentActivity() {
             if (id != null || tag != null) (application as FamilienZeit).kalender.oeffnen = id.orEmpty() to tag
             return
         }
+        // Einkaufsliste oder Aufgaben-Widget: die Liste öffnen
+        intent?.getStringExtra(LISTE)?.let {
+            (application as FamilienZeit).kalender.oeffneListe = it
+            return
+        }
         val termin = intent?.getStringExtra(TERMIN)
         val tag = intent?.getStringExtra(TAG)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         // Plus-Knopf im Widget: gleich einen neuen Termin anlegen
@@ -120,5 +125,7 @@ class MainActivity : ComponentActivity() {
         const val TAG = "tag"
         /** Neuer Termin an diesem Tag (Plus-Knopf im Widget). */
         const val NEU = "neu"
+        /** Liste öffnen ("einkauf", "aufgaben"), aus den Widgets. */
+        const val LISTE = "liste"
     }
 }
