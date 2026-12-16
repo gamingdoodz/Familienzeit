@@ -36,10 +36,18 @@ import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
 import de.gamingdoodz.familienzeit.ui.einstellungen.ErlaubnisEinmalAnfragen
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufBildschirm
+import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenBildschirm
+import de.gamingdoodz.familienzeit.ui.essen.EssenBildschirm
+import de.gamingdoodz.familienzeit.ui.infos.InfosBildschirm
+import de.gamingdoodz.familienzeit.ui.listen.Liste
+import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
+import de.gamingdoodz.familienzeit.daten.Aufgaben
+import java.time.LocalDate
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
 import de.gamingdoodz.familienzeit.ui.kinder.KinderBildschirm
+import de.gamingdoodz.familienzeit.ui.wand.WandBildschirm
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.WillkommenBildschirm
 import de.gamingdoodz.familienzeit.ui.termin.Auftrag
@@ -81,7 +89,11 @@ fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto, kalender: Kalend
 private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
     // Auf Wunsch (zum Beispiel Tablet der Kinder) gleich die Kinderansicht, mit dem Kalender dahinter
     val navigator = rememberNavigator(
-        if (einstellungen.kinderStart) listOf(Ziel.KALENDER, Ziel.KINDER) else listOf(Ziel.KALENDER),
+        when {
+            einstellungen.wandStart -> listOf(Ziel.KALENDER, Ziel.WAND)
+            einstellungen.kinderStart -> listOf(Ziel.KALENDER, Ziel.KINDER)
+            else -> listOf(Ziel.KALENDER)
+        },
     )
     // Termin anlegen oder bearbeiten: was genau, und die Rückmeldung danach (mit Rückgängig)
     var auftrag by rememberSaveable(stateSaver = Auftrag.Saver) { mutableStateOf<Auftrag?>(null) }
@@ -104,6 +116,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Suche: bleibt stehen, solange man von dort aus einen Termin bearbeitet
     var suchText by rememberSaveable { mutableStateOf("") }
     var suchPersonen by rememberSaveable { mutableStateOf("") }
+    // Zuletzt gewählte Liste (Kinder starten bei ihren Aufgaben)
+    var liste by rememberSaveable { mutableStateOf(if (konto.darfSchreiben) Liste.EINKAUF else Liste.AUFGABEN) }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)
@@ -195,8 +209,29 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onZurueck = navigator::zurueck,
                 onBearbeiten = oeffneTermin,
             )
-            Ziel.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+            Ziel.EINKAUF -> {
+                val ids = kalender.daten.personen.map { it.id }.toSet()
+                ListenRahmen(
+                    liste = liste,
+                    onListe = { liste = it },
+                    zahl = { l ->
+                        when (l) {
+                            Liste.EINKAUF -> kalender.einkauf.count { !it.erledigt }
+                            Liste.AUFGABEN -> Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = ids).offenHeute
+                            Liste.ESSEN, Liste.INFOS -> 0
+                        }
+                    },
+                ) { l ->
+                    when (l) {
+                        Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+                        Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+                        Liste.ESSEN -> EssenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onZurEinkaufsliste = { liste = Liste.EINKAUF })
+                        Liste.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+                    }
+                }
+            }
             Ziel.KINDER -> KinderBildschirm(kalender, einstellungen, onZurueck = navigator::zurueck)
+            Ziel.WAND -> WandBildschirm(kalender, onZurueck = navigator::zurueck)
             Ziel.TERMIN -> {
                 val a = auftrag
                 if (a == null) {
@@ -231,6 +266,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 vorlagen = kalender.daten.vorlagen.size,
                 onVorlagen = { navigator.geheZu(Ziel.VORLAGEN) },
                 onKinder = { navigator.geheZu(Ziel.KINDER) },
+                onWand = { navigator.geheZu(Ziel.WAND) },
                 onDaten = { navigator.geheZu(Ziel.DATEN) },
                 onGoogle = { navigator.geheZu(Ziel.GOOGLE) },
             )

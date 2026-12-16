@@ -17,7 +17,7 @@ import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 
 /** Kinderansicht und Countdown: gelten nur für dieses Handy. */
 @Composable
-fun KinderEinstellungen(einstellungen: Einstellungen, onKinder: () -> Unit, ueberschrift: @Composable (String) -> Unit) {
+fun KinderEinstellungen(einstellungen: Einstellungen, onKinder: () -> Unit, onWand: () -> Unit = {}, ueberschrift: @Composable (String) -> Unit) {
     ueberschrift("Kinderansicht und Countdown")
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -32,6 +32,20 @@ fun KinderEinstellungen(einstellungen: Einstellungen, onKinder: () -> Unit, uebe
         "Gut für das Handy oder Tablet der Kinder",
         einstellungen.kinderStart,
         einstellungen::setzeKinderStart,
+    )
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text("Wandmodus") },
+        supportingContent = { Text("Für ein altes Tablet an der Wand: große Uhr, heute, Aufgaben, Essen und die nächsten Tage") },
+        leadingContent = { Kachel(Symbole.Heute) },
+        trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
+        modifier = Modifier.clickable(role = Role.Button, onClick = onWand),
+    )
+    Schalter(
+        "Mit Wandmodus starten",
+        "Das Tablet zeigt nach dem Öffnen gleich den Wandmodus",
+        einstellungen.wandStart,
+        einstellungen::setzeWandStart,
     )
     Schalter(
         "Countdown im Kalender",
