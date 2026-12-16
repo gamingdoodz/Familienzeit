@@ -42,7 +42,7 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
             snapshotFlow {
                 listOf(
                     kalender.daten, app.konto.darfSchreiben, app.einstellungen.darstellung,
-                    kalender.einkauf, kalender.aufgaben, kalender.haken, app.einstellungen.aus, app.einstellungen.geburtstagCountdown,
+                    kalender.einkauf, kalender.aufgaben, kalender.haken, app.einstellungen.aus, app.einstellungen.geburtstagCountdown, app.einstellungen.wochenstart,
                 )
             }
                 .distinctUntilChanged()

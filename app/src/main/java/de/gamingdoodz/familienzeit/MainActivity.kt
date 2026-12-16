@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = stil, navigationBarStyle = stil)
                 onDispose { }
             }
-            FamilienZeitTheme(dunkel = dunkel, hintergrundFarben = einstellungen.hintergrundFarben) {
+            FamilienZeitTheme(dunkel = dunkel, hintergrundFarben = einstellungen.hintergrundFarben, schrift = einstellungen.schrift.faktor) {
                 // Ohne Dehn-Effekt am Listenende: auf Samsung (und manch anderem Gerät) hört er teils nicht auf,
                 // dann hält Compose die Liste für „in Bewegung“ und schluckt jeden Tipp auf Knöpfe darin.
                 androidx.compose.runtime.CompositionLocalProvider(

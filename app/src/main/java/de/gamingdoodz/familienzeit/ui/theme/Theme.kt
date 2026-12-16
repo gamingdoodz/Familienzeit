@@ -8,6 +8,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 /** Farben vom Hintergrundbild gibt es erst ab Android 12. */
 val hintergrundFarbenMoeglich: Boolean
@@ -17,6 +19,8 @@ val hintergrundFarbenMoeglich: Boolean
 fun FamilienZeitTheme(
     dunkel: Boolean,
     hintergrundFarben: Boolean = false,
+    /** Schriftgröße der App zusätzlich zur Handy-Einstellung (1 = wie Handy). */
+    schrift: Float = 1f,
     content: @Composable () -> Unit,
 ) {
     val farben = if (hintergrundFarben && hintergrundFarbenMoeglich) {
@@ -33,6 +37,11 @@ fun FamilienZeitTheme(
         shapes = FamilienFormen,
     ) {
         // Text ohne eigene Farbe soll auch außerhalb von Flächen (z. B. Willkommen) lesbar sein, gerade im Dunkeln.
-        CompositionLocalProvider(LocalContentColor provides farben.onSurface, content = content)
+        val dichte = LocalDensity.current
+        CompositionLocalProvider(
+            LocalContentColor provides farben.onSurface,
+            LocalDensity provides if (schrift == 1f) dichte else Density(dichte.density, dichte.fontScale * schrift),
+            content = content,
+        )
     }
 }

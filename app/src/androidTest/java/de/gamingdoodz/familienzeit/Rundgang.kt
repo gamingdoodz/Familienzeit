@@ -16,6 +16,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -49,6 +50,8 @@ class Rundgang {
 
     private fun tippe(matcher: SemanticsMatcher) {
         warte(matcher)
+        // Liegt der Knopf unterhalb des sichtbaren Bereichs (z. B. weiter unten in den Einstellungen), erst hinscrollen
+        runCatching { compose.onAllNodes(matcher).onFirst().performScrollTo() }
         compose.onAllNodes(matcher).onFirst().performClick()
         compose.waitForIdle()
     }

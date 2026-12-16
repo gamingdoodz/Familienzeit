@@ -202,10 +202,34 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
     ) {
         UhrzeitZeile(Symbole.Sonne, einstellungen.morgenZeit) { uhrzeitWaehlen = MORGEN }
     }
+    Schalter(
+        titel = "Ruhezeit",
+        text = if (einstellungen.ruhe) {
+            "Von ${uhrzeit(einstellungen.ruheVon)} bis ${uhrzeit(einstellungen.ruheBis)} Uhr kommt alles still, ohne Ton und Vibration"
+        } else {
+            "Zum Beispiel nachts: Benachrichtigungen kommen still, ohne Ton und Vibration"
+        },
+        an = einstellungen.ruhe,
+        onAendern = einstellungen::setzeRuhe,
+    )
+    AnimatedVisibility(
+        visible = einstellungen.ruhe,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        Column {
+            UhrzeitZeile(Symbole.Mond, einstellungen.ruheVon, titel = "Ab") { uhrzeitWaehlen = RUHE_VON }
+            UhrzeitZeile(Symbole.Sonne, einstellungen.ruheBis, titel = "Bis") { uhrzeitWaehlen = RUHE_BIS }
+        }
+    }
 
     uhrzeitWaehlen?.let { welche ->
-        val abends = welche == ABEND
-        val minuten = if (abends) einstellungen.abendZeit else einstellungen.morgenZeit
+        val minuten = when (welche) {
+            ABEND -> einstellungen.abendZeit
+            RUHE_VON -> einstellungen.ruheVon
+            RUHE_BIS -> einstellungen.ruheBis
+            else -> einstellungen.morgenZeit
+        }
         val zustand = rememberTimePickerState(
             initialHour = minuten / 60,
             initialMinute = minuten % 60,
@@ -213,12 +237,26 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
         )
         AlertDialog(
             onDismissRequest = { uhrzeitWaehlen = null },
-            title = { Text(if (abends) "Abend-Hinweis um" else "Morgenübersicht um") },
+            title = {
+                Text(
+                    when (welche) {
+                        ABEND -> "Abend-Hinweis um"
+                        RUHE_VON -> "Ruhezeit ab"
+                        RUHE_BIS -> "Ruhezeit bis"
+                        else -> "Morgenübersicht um"
+                    },
+                )
+            },
             text = { TimePicker(state = zustand) },
             confirmButton = {
                 TextButton(onClick = {
                     val neu = zustand.hour * 60 + zustand.minute
-                    if (abends) einstellungen.setzeAbendZeit(neu) else einstellungen.setzeMorgenZeit(neu)
+                    when (welche) {
+                        ABEND -> einstellungen.setzeAbendZeit(neu)
+                        RUHE_VON -> einstellungen.setzeRuheVon(neu)
+                        RUHE_BIS -> einstellungen.setzeRuheBis(neu)
+                        else -> einstellungen.setzeMorgenZeit(neu)
+                    }
                     uhrzeitWaehlen = null
                 }) { Text("Fertig") }
             },
@@ -229,10 +267,10 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
 
 /** Eingerückte Zeile „Uhrzeit“ unter einem Schalter, Tippen öffnet die Uhr. */
 @Composable
-private fun UhrzeitZeile(symbol: androidx.compose.ui.graphics.vector.ImageVector, minuten: Int, onClick: () -> Unit) {
+private fun UhrzeitZeile(symbol: androidx.compose.ui.graphics.vector.ImageVector, minuten: Int, titel: String = "Uhrzeit", onClick: () -> Unit) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Uhrzeit") },
+        headlineContent = { Text(titel) },
         leadingContent = { Kachel(symbol) },
         trailingContent = {
             Text(
@@ -249,6 +287,8 @@ private fun UhrzeitZeile(symbol: androidx.compose.ui.graphics.vector.ImageVector
 
 private const val MORGEN = "morgen"
 private const val ABEND = "abend"
+private const val RUHE_VON = "ruhe_von"
+private const val RUHE_BIS = "ruhe_bis"
 
 private fun uhrzeit(minuten: Int): String = "%d:%02d".format(minuten / 60, minuten % 60)
 

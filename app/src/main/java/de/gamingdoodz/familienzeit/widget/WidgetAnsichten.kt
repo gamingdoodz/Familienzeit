@@ -40,12 +40,16 @@ data class WidgetMonat(
         private val DE = Locale.GERMAN
         private val MONAT = DateTimeFormatter.ofPattern("LLLL", DE)
         private val MONAT_JAHR = DateTimeFormatter.ofPattern("LLLL yyyy", DE)
-        val WOCHENTAGE = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+        private val KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+
+        /** Wochentage in der eingestellten Reihenfolge (Montag oder Sonntag zuerst) mit Wochenende ja/nein. */
+        val WOCHENTAGE: List<Pair<String, Boolean>>
+            get() = de.gamingdoodz.familienzeit.daten.Woche.tage().map { KURZ[it.value - 1] to (it == DayOfWeek.SATURDAY || it == DayOfWeek.SUNDAY) }
 
         fun erstellen(daten: Kalenderdaten, monat: YearMonth, heute: LocalDate, person: String? = null): WidgetMonat {
             val p = person?.let { daten.person(it) }
-            val start = monat.atDay(1).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-            val ende = monat.atEndOfMonth().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
+            val start = de.gamingdoodz.familienzeit.daten.Woche.beginn(monat.atDay(1))
+            val ende = monat.atEndOfMonth().with(TemporalAdjusters.nextOrSame(de.gamingdoodz.familienzeit.daten.Woche.ende))
             val tage = generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(ende) }.map { tag ->
                 val termine = daten.am(tag).filter { WidgetInhalt.gehoertZu(it, p?.id) }
                 val b = daten.besondereAm(tag)
