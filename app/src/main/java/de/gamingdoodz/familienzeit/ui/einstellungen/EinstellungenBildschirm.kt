@@ -115,6 +115,7 @@ fun EinstellungenBildschirm(
                     }
                 }
             }
+            SchriftEinstellung(einstellungen)
             if (hintergrundFarbenMoeglich) {
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -129,6 +130,7 @@ fun EinstellungenBildschirm(
                 )
             }
             }
+            Gruppe { KalenderEinstellungen(einstellungen) { Ueberschrift(it) } }
             Gruppe {
             Ueberschrift("Termine")
             ListItem(
@@ -182,6 +184,7 @@ fun EinstellungenBildschirm(
             }
             Gruppe { FunktionsEinstellungen(einstellungen) { Ueberschrift(it) } }
             Gruppe { KinderEinstellungen(einstellungen, onKinder, onWand) { Ueberschrift(it) } }
+            Gruppe { KinderschutzEinstellungen(konto) { Ueberschrift(it) } }
             Gruppe { FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) } }
             Gruppe { BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) } }
             Gruppe {

@@ -1,10 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.time.temporal.TemporalAdjusters
 import java.time.temporal.WeekFields
 import java.util.Locale
 
@@ -18,7 +16,11 @@ object Zeitraum {
     private val monatTitel = DateTimeFormatter.ofPattern("LLLL yyyy", DEUTSCH)
     private val monatKurz = DateTimeFormatter.ofPattern("MMMM", DEUTSCH)
 
-    fun montag(tag: LocalDate): LocalDate = tag.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    /** Erster Tag der Woche von [tag] (Montag oder Sonntag, siehe Einstellungen). */
+    fun montag(tag: LocalDate): LocalDate = de.gamingdoodz.familienzeit.daten.Woche.beginn(tag)
+
+    /** Kalenderwoche einer Woche, die am [start] beginnt (bei Sonntag zählt der Montag danach). */
+    fun kw(start: LocalDate): Int = start.plusDays(1).get(WeekFields.ISO.weekOfWeekBasedYear())
     fun monat(tag: LocalDate): YearMonth = YearMonth.from(tag)
 
     fun titel(ansicht: Ansicht, heute: LocalDate, versatz: Int): String = when (ansicht) {
@@ -33,7 +35,7 @@ object Zeitraum {
         }
         Ansicht.WOCHE, Ansicht.PLANER -> {
             val montag = montag(heute).plusWeeks(versatz.toLong())
-            val kw = montag.get(WeekFields.ISO.weekOfWeekBasedYear())
+            val kw = kw(montag)
             "KW $kw · ${monatKurz.format(montag.plusDays(3))}"
         }
         Ansicht.MONAT -> monatTitel.format(monat(heute).plusMonths(versatz.toLong()))
@@ -59,7 +61,7 @@ object Zeitraum {
         }
         Ansicht.WOCHE, Ansicht.PLANER -> {
             val montag = montag(heute).plusWeeks(versatz.toLong())
-            val kw = montag.get(WeekFields.ISO.weekOfWeekBasedYear())
+            val kw = kw(montag)
             val sonntag = montag.plusDays(6)
             // kurz halten, die Zeile teilt sich den Platz mit der Werkzeugleiste
             val oben = when (versatz) {

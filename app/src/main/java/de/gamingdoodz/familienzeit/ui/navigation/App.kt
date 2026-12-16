@@ -42,6 +42,8 @@ import de.gamingdoodz.familienzeit.ui.daten.ImportBildschirm
 import de.gamingdoodz.familienzeit.ui.daten.ImportQuelle
 import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
+import de.gamingdoodz.familienzeit.ui.einstellungen.PinAbfrage
+import de.gamingdoodz.familienzeit.ui.kalender.Ansicht
 import de.gamingdoodz.familienzeit.ui.einstellungen.ErlaubnisEinmalAnfragen
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufBildschirm
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenBildschirm
@@ -179,6 +181,20 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     LaunchedEffect(konto.hatFamilie) { if (!konto.hatFamilie) familien.nachVerlust(context as? android.app.Activity) }
     // Einladungslink geöffnet: ohne Familie gleich zum Beitreten, sonst als weitere Familie anbieten.
     var zusaetzlich by remember { mutableStateOf<String?>(null) }
+    // Kinderschutz: Einstellungen und Familie (Mitglieder, Familie löschen) erst nach der PIN
+    var pinFuer by remember { mutableStateOf<Ziel?>(null) }
+    val geschuetzt = { ziel: Ziel -> if (konto.kinderschutz) pinFuer = ziel else navigator.geheZu(ziel) }
+    val oeffneEinstellungen = { geschuetzt(Ziel.EINSTELLUNGEN) }
+    pinFuer?.let { ziel ->
+        PinAbfrage(
+            konto,
+            onRichtig = {
+                pinFuer = null
+                navigator.geheZu(ziel)
+            },
+            onAbbrechen = { pinFuer = null },
+        )
+    }
     LaunchedEffect(konto.offeneEinladung) {
         if (konto.offeneEinladung == null || navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
         if (konto.hatFamilie) {
@@ -280,8 +296,9 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 onNeuerTermin = { tag -> oeffneTermin(Auftrag(null, tag)) },
                                 onBearbeiten = oeffneTermin,
                                 onMeldung = { meldung = it },
-                                onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
-                                onEinstellungen = { navigator.geheZu(Ziel.EINSTELLUNGEN) },
+                                onFamilie = { geschuetzt(Ziel.FAMILIE) },
+                                onEinstellungen = oeffneEinstellungen,
+                                startAnsicht = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht } ?: Ansicht.WOCHE,
                                 onSuche = {
                                     suchText = ""
                                     suchPersonen = ""
@@ -300,7 +317,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                     emptyList()
                                 },
                             )
-                            Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
+                            Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = null, darfAbhaken = konto.darfAbhaken)
                             Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
                             Liste.ESSEN -> EssenBildschirm(
                                 kalender, konto.darfSchreiben, onZurueck = null,

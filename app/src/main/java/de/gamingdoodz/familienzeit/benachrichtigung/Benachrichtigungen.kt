@@ -206,6 +206,7 @@ class Benachrichtigungen(
         val zeilen = listOfNotNull(familieVon(quelle), Texte.personen(t, d), Texte.bringtHolt(t, d), t.ort, t.notiz)
         val farbe = d.personenVon(t).firstOrNull()?.let { PersonFarben[it.farbe.mod(PersonFarben.size)].hell.toArgb() }
         val b = NotificationCompat.Builder(context, KANAL_ERINNERUNG)
+            .setSilent(einstellungen.istRuhezeit())
             .setSmallIcon(R.drawable.ic_benachrichtigung)
             .setContentTitle(t.titel.ifBlank { "Termin" })
             .setContentText(Texte.wann(t, jetzt, zone))
@@ -316,6 +317,7 @@ class Benachrichtigungen(
         zeilen.take(7).forEach { stil.addLine(it) }
         if (zeilen.size > 7) stil.setSummaryText("und ${zeilen.size - 7} weitere")
         val b = NotificationCompat.Builder(context, KANAL_MORGEN)
+            .setSilent(einstellungen.istRuhezeit())
             .setSmallIcon(R.drawable.ic_benachrichtigung)
             .setContentTitle(titel)
             .setContentText(zeilen.firstOrNull() ?: "Schönen Tag!")
@@ -364,6 +366,7 @@ class Benachrichtigungen(
         val stil = NotificationCompat.InboxStyle().setBigContentTitle(titel)
         zeilen.take(7).forEach { stil.addLine(it) }
         val b = NotificationCompat.Builder(context, KANAL_ABEND)
+            .setSilent(einstellungen.istRuhezeit())
             .setSmallIcon(R.drawable.ic_benachrichtigung)
             .setContentTitle(titel)
             .setContentText(zeilen.firstOrNull() ?: hinweise.first().zeile)
@@ -437,6 +440,7 @@ class Benachrichtigungen(
         speicher.edit().putString(OFFENE_AENDERUNGEN, JSONArray(behalten).toString()).apply()
 
         val b = NotificationCompat.Builder(context, KANAL_AENDERUNG)
+            .setSilent(einstellungen.istRuhezeit())
             .setSmallIcon(R.drawable.ic_benachrichtigung)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setAutoCancel(true)

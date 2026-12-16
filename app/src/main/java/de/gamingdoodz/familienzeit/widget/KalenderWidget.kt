@@ -176,13 +176,13 @@ fun MonatInhalt(m: WidgetMonat, f: WidgetFarben, darfSchreiben: Boolean, versatz
         Spacer(GlanceModifier.height(if (kompakt) 4.dp else 8.dp))
         // Wochentage
         Row(modifier = GlanceModifier.fillMaxWidth()) {
-            WidgetMonat.WOCHENTAGE.forEachIndexed { n, w ->
+            WidgetMonat.WOCHENTAGE.forEach { (w, wochenende) ->
                 Text(
                     text = w,
                     maxLines = 1,
                     modifier = GlanceModifier.defaultWeight(),
                     style = TextStyle(
-                        color = if (n >= 5) f.akzent else f.textLeise,
+                        color = if (wochenende) f.akzent else f.textLeise,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,

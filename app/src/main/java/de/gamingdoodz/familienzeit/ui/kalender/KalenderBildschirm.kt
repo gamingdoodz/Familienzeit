@@ -138,14 +138,15 @@ fun KalenderBildschirm(
     onKinder: () -> Unit = {},
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
+    /** Ansicht beim Öffnen (Einstellungen → Kalender, Standard Woche). */
+    startAnsicht: Ansicht = Ansicht.WOCHE,
     /** Name der angezeigten Familie, wenn es auf dem Handy mehrere gibt (sonst null: dann kein Wechsel oben). */
     familie: String? = null,
     onFamilienwahl: () -> Unit = {},
     /** Andere Familien auf dem Handy, deren Termine mit angezeigt werden (gemeinsame Ansicht), sonst leer. */
     fremde: List<de.gamingdoodz.familienzeit.daten.Gemeinsam.Fremd> = emptyList(),
 ) {
-    // Start ist immer die Woche.
-    var ansicht by rememberSaveable { mutableStateOf(Ansicht.WOCHE) }
+    var ansicht by rememberSaveable { mutableStateOf(startAnsicht) }
     // Datum und Uhrzeit (Jetzt-Linie, Vergangenes), jede halbe Minute neu. Bleibt die App über Mitternacht offen,
     // springt „Heute“ mit (sonst zeigte sie am nächsten Morgen noch den Vortag als heute).
     val uhr by produceState(LocalDateTime.now().withSecond(0).withNano(0)) {

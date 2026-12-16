@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.BesondereTage
@@ -89,6 +90,28 @@ class HandyBilder {
         compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Wichtige Infos")); warten()
         foto("h_15_funktionen")
+    }
+
+    @Test fun neueEinstellungen() {
+        starten()
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Bei ganztägigen Terminen")); warten()
+        foto("h_16_kalender_einstellungen")
+        compose.onAllNodes(hasText("Ruhezeit") and hasClickAction()).onFirst().apply { performScrollTo() }.tippen(); warten()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Bis")); warten()
+        foto("h_17_ruhezeit")
+        compose.onAllNodes(hasText("Kinderschutz") and hasClickAction()).onFirst().apply { performScrollTo() }; warten()
+        foto("h_18_kinderschutz")
+        compose.onAllNodes(hasText("Kinderschutz") and hasClickAction()).onFirst().tippen(); warten()
+        foto("h_19_pin")
+    }
+
+    @Test fun schriftSehrGross() {
+        Einstellungen(compose.activity).setzeSchrift(de.gamingdoodz.familienzeit.einstellungen.Schriftgroesse.SEHR_GROSS)
+        Einstellungen(compose.activity).setzeWochenstart(java.time.DayOfWeek.SUNDAY)
+        starten()
+        foto("h_20_schrift_gross_sonntag")
+        de.gamingdoodz.familienzeit.daten.Woche.start = java.time.DayOfWeek.MONDAY
     }
 
     @Test fun familie() {
@@ -180,9 +203,10 @@ class HandyBilder {
         val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
         kalender.besondereSetzen(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
         Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val einstellungen = Einstellungen(compose.activity)
         compose.setContent {
-            FamilienZeitTheme(dunkel = false) {
-                FamilienZeitApp(Einstellungen(compose.activity), konto, kalender)
+            FamilienZeitTheme(dunkel = false, schrift = einstellungen.schrift.faktor) {
+                FamilienZeitApp(einstellungen, konto, kalender)
             }
         }
         warten()

@@ -5,7 +5,6 @@ import org.json.JSONObject
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import java.time.temporal.TemporalAdjusters
 
 /** Wie oft eine Aufgabe dran ist. Wert wie auf dem Server (`tasks.repeat`). */
 enum class AufgabenTakt(val wert: String, val text: String) {
@@ -167,10 +166,10 @@ object Aufgaben {
         )
     }
 
-    /** Montag der Woche von [tag]. */
-    fun wochenbeginn(tag: LocalDate): LocalDate = tag.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    /** Erster Tag der Woche von [tag] (Montag, oder Sonntag wenn so eingestellt). */
+    fun wochenbeginn(tag: LocalDate): LocalDate = Woche.beginn(tag)
 
-    /** Sterne je Person in der Woche von [heute] (Montag bis Sonntag). Nur Personen mit Sternen. */
+    /** Sterne je Person in der Woche von [heute] (eine ganze Woche). Nur Personen mit Sternen. */
     fun sterneDerWoche(haken: List<Haken>, heute: LocalDate): Map<String, Int> {
         val von = wochenbeginn(heute)
         val bis = von.plusDays(6)

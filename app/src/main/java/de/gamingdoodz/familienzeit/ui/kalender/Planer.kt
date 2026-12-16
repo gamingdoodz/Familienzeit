@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.zIndex
-import java.time.temporal.WeekFields
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -170,7 +169,7 @@ fun PlanerSeite(
 private fun WochenTrenner(montag: LocalDate, heute: LocalDate) {
     val schema = MaterialTheme.colorScheme
     val sonntag = montag.plusDays(6)
-    val kw = montag.get(WeekFields.ISO.weekOfWeekBasedYear())
+    val kw = Zeitraum.kw(montag)
     val spanne = if (montag.month == sonntag.month) nurTag.format(montag) + " – " + tagMonat.format(sonntag)
     else tagMonat.format(montag) + " – " + tagMonat.format(sonntag)
     val wann = when (Zeitraum.montag(heute)) {
