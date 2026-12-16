@@ -37,7 +37,7 @@ class Konto(
     /** Hauptkonto, wenn dies ein Konto für eine weitere Familie ist (dessen Code gilt für alle). */
     private val haupt: Konto? = null,
 ) {
-    private val speicher = context.getSharedPreferences(Familien.name("konto", platz), Context.MODE_PRIVATE)
+    private val speicher: android.content.SharedPreferences = context.getSharedPreferences(Familien.name("konto", platz), Context.MODE_PRIVATE)
     private val sperre = Mutex()
     /**
      * Token vom Server. Bleibt auf dem Handy gespeichert (gilt einige Tage), damit nicht jeder App-Start und jedes
