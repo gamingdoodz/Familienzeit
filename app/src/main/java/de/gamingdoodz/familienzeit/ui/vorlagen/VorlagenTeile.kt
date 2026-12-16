@@ -118,11 +118,13 @@ fun VorlagenLeiste(
     alsVorlageMoeglich: Boolean,
     onWahl: (Vorlage) -> Unit,
     onAlsVorlage: () -> Unit,
+    /** Zusätzlich vorn: Termine vom Foto übernehmen. */
+    onFoto: (() -> Unit)? = null,
 ) {
-    if (vorlagen.isEmpty() && !alsVorlageMoeglich) return
+    if (vorlagen.isEmpty() && !alsVorlageMoeglich && onFoto == null) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            if (vorlagen.isEmpty()) "Vorlagen" else "Schnell ausfüllen",
+            if (vorlagen.isEmpty() && onFoto == null) "Vorlagen" else "Schnell ausfüllen",
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp),
@@ -132,6 +134,7 @@ fun VorlagenLeiste(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (onFoto != null) FotoChip(onFoto)
             vorlagen.forEach { v -> VorlagenChip(v, personen, an = v.id == gewaehlt) { onWahl(v) } }
             AnimatedVisibility(
                 visible = alsVorlageMoeglich,
@@ -155,6 +158,26 @@ fun VorlagenLeiste(
                     }
                 }
             }
+        }
+    }
+}
+
+/** „Vom Foto“: Terminkarte, Brief oder Kalender abfotografieren. */
+@Composable
+private fun FotoChip(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.heightIn(min = 48.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp),
+        ) {
+            Icon(de.gamingdoodz.familienzeit.ui.personen.PersonenSymbole.Kamera, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Vom Foto", style = MaterialTheme.typography.titleSmall)
         }
     }
 }
