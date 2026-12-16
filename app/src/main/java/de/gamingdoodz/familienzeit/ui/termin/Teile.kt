@@ -232,7 +232,8 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
     ZeitZeile(
         "Ende",
         datum(t.ende),
-        t.bis?.let { uhrzeit.format(it) },
+        // Ende um Mitternacht als „24:00“, sonst stünde dort 0:00 am selben Tag (sieht aus wie vor dem Beginn)
+        t.bis?.let { if (it == java.time.LocalTime.MIDNIGHT) "24:00" else uhrzeit.format(it) },
         onDatum = { dialog = Wahl.ENDE_TAG },
         onZeit = { dialog = Wahl.ENDE_ZEIT },
     )

@@ -30,6 +30,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -75,8 +78,10 @@ fun Hauptrahmen(
 ) {
     val haptik = rememberHaptik()
     val wechseln: (Liste?) -> Unit = { b -> if (bereich != b) haptik.tippen(); onBereich(b) }
+    // Plus fest in der Leiste: der sichtbare Bereich trägt ein, was er tut (ohne Leiste zeigt jeder Bereich seinen eigenen)
+    val platz = remember { PlusPlatz() }
     val anzeige: @Composable (Modifier) -> Unit = { m ->
-        Box(m) {
+        Box(m) { CompositionLocalProvider(LocalPlusPlatz provides (if (listen.isNotEmpty()) platz else null)) {
             AnimatedContent(
                 targetState = bereich,
                 transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
@@ -86,12 +91,12 @@ fun Hauptrahmen(
                 // Listen auf dem Tablet mittig und nicht über die ganze Breite gezogen; der Kalender nutzt alles
                 if (b == null) inhalt(null) else MittigBegrenzt { inhalt(b) }
             }
-        }
+        } }
     }
     // Tablet, Foldable, Querformat: Leiste seitlich, damit der Kalender die ganze Höhe hat
     if (fenster().gross && listen.isNotEmpty()) {
         Row(Modifier.fillMaxSize()) {
-            SeitenLeiste(bereich, listen, zahl, wechseln)
+            SeitenLeiste(bereich, listen, zahl, platz.aktion, wechseln)
             anzeige(Modifier.weight(1f).fillMaxHeight())
         }
         return
@@ -121,7 +126,12 @@ fun Hauptrahmen(
                 label = { schrift("Kalender") },
                 colors = farben,
             )
-            listen.forEach { l ->
+            // Plus in der Mitte der Leiste (bei fünf Bereichen nach Einkauf)
+            val plusNach = (1 + listen.size) / 2 - 1
+            listen.forEachIndexed { i, l ->
+                if (i == plusNach) platz.aktion?.let { a ->
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { RunderPlus(a) }
+                }
                 val n = zahl(l)
                 NavigationBarItem(
                     selected = bereich == l,
@@ -138,9 +148,11 @@ fun Hauptrahmen(
 
 /** Seitliche Leiste fürs Tablet: dieselben Bereiche wie unten auf dem Handy, mittig in der Höhe. */
 @Composable
-private fun SeitenLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> Int, wechseln: (Liste?) -> Unit) {
+private fun SeitenLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> Int, plus: PlusAktion?, wechseln: (Liste?) -> Unit) {
     NavigationRail(
         containerColor = kartenFarbe(),
+        // Plus oben in der Leiste, wie bei Material üblich: verdeckt nichts im Kalender
+        header = { plus?.let { RunderPlus(it, Modifier.padding(top = 12.dp)) } },
         modifier = Modifier.fillMaxHeight().weicherSchatten(RectangleShape, 12.dp).width(96.dp),
     ) {
         val farben = NavigationRailItemDefaults.colors(

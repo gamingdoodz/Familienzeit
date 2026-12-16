@@ -2,6 +2,10 @@ package de.gamingdoodz.familienzeit.ui.kalender
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -79,8 +83,10 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
-// Platz unten, damit die Knopfleiste (64 dp + Rand) den letzten Eintrag nie verdeckt
-val PlatzFuerKnopf = 150.dp
+// Platz unten unter dem letzten Eintrag. Sitzt der Plus in der Leiste, verdeckt nichts die Liste: wenig Abstand.
+// Ohne Leiste schwebt der Plus rechts unten (60 dp + Rand): dann so viel Platz, dass der letzte Eintrag frei bleibt.
+val PlatzFuerKnopf: Dp
+    @Composable get() = if (de.gamingdoodz.familienzeit.ui.listen.LocalPlusPlatz.current != null) 32.dp else 150.dp
 private val tagLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Zeitraum.DEUTSCH)
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
 
@@ -360,21 +366,63 @@ private fun TagKarte(
  * damit nichts sie verdeckt (Plus- und Einkaufsknopf) und kein Scrollen oder Dehn-Effekt Tipps schluckt.
  */
 @Composable
-fun Blaettern(zurueck: String, weiter: String, onBlaettern: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Blaettern(
+    zurueck: String,
+    weiter: String,
+    onBlaettern: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    kurzZurueck: String = zurueck,
+    kurzWeiter: String = weiter,
+    onHeute: (() -> Unit)? = null,
+) {
     BegrenzteSchrift(1.3f) {
         Row(
             modifier.fillMaxWidth().padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = { onBlaettern(-1) }, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
+            // Weggeblättert: „Heute“ in der Mitte, die Seiten kürzer, damit nichts abgeschnitten wird
+            val z = if (onHeute != null) kurzZurueck else zurueck
+            val w = if (onHeute != null) kurzWeiter else weiter
+            TextButton(
+                onClick = { onBlaettern(-1) },
+                modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp).clearAndSetSemantics {
+                    contentDescription = zurueck; role = Role.Button; onClick { onBlaettern(-1); true }
+                },
+            ) {
                 Icon(Symbole.Weiter, null, Modifier.size(20.dp).graphicsLayer { rotationZ = 180f })
                 Spacer(Modifier.width(4.dp))
-                Text(zurueck, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(z, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.width(8.dp))
-            TextButton(onClick = { onBlaettern(1) }, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
-                Text(weiter, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            AnimatedVisibility(
+                visible = onHeute != null,
+                enter = fadeIn(Bewegung.weich()) + scaleIn(Bewegung.weich()),
+                exit = fadeOut(Bewegung.weich()) + scaleOut(Bewegung.weich()),
+            ) {
+                val haptik = rememberHaptik()
+                val letztes = remember { mutableStateOf(onHeute) }
+                if (onHeute != null) letztes.value = onHeute
+                Surface(
+                    onClick = { haptik.tippen(); letztes.value?.invoke() },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 4.dp).heightIn(min = 48.dp).padding(vertical = 4.dp),
+                ) {
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Heute", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                }
+            }
+            TextButton(
+                onClick = { onBlaettern(1) },
+                modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp).clearAndSetSemantics {
+                    contentDescription = weiter; role = Role.Button; onClick { onBlaettern(1); true }
+                },
+            ) {
+                Text(w, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(4.dp))
                 Icon(Symbole.Weiter, null, Modifier.size(20.dp))
             }
