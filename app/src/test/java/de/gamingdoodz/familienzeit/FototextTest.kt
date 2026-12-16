@@ -212,4 +212,25 @@ class FototextTest {
         val e = Fototext.lesen("2027-03-01 Kita geschlossen\n02.03.27 Elterncafé", heute)
         assertEquals(listOf(d(2027, 3, 1), d(2027, 3, 2)), e.funde.map { it.beginn })
     }
+
+    // ---------- Echte Ergebnisse der Texterkennung vom Emulator (FotoErkennung) ----------
+
+    @Test fun muellUeberschriftDarueber() {
+        val e = Fototext.lesen("Abfuhrkalender 2027\nRestmüll:\n07.01., 21.01., 04.02., 18.02.\nBiotonne:\n14.01., 28.01., 11.02.\nGelber Sack:\n08.01., 22.01., 05.02.\nPapier:\n19.01., 16.02.", heute)
+        assertEquals(12, e.funde.size)
+        assertEquals(4, e.funde.count { it.titel == "Restmüll" })
+        assertEquals(3, e.funde.count { it.titel == "Biotonne" })
+        assertEquals(3, e.funde.count { it.titel == "Gelber Sack" })
+        assertEquals(2, e.funde.count { it.titel == "Papier" })
+    }
+
+    @Test fun handschriftLesefehler() {
+        val e = Fototext.lesen("Termine Januar\nZahnarzt Cena 14.01. 15:30 lhr\nElternabend 21.1. un 1? hr\nOma Geburtstag 3.2.\nTurnen Ben Di 16 hr", heute)
+        assertEquals(listOf("Zahnarzt Cena", "Elternabend", "Oma Geburtstag"), e.funde.map { it.titel })
+        assertEquals(u(15, 30), e.funde[0].von)
+        val k = Fototext.lesen("Zahnrzł Lena 14.01. 15:50 Ukr  uhr\neternabend 21.1. wm 19 ubr", heute)
+        assertEquals("Zahnrzł Lena", k.funde[0].titel)
+        assertEquals(u(19), k.funde[1].von)
+        assertEquals("eternabend", k.funde[1].titel)
+    }
 }

@@ -102,6 +102,9 @@ object Fototext {
             m.groupValues[1] + "." + m.groupValues[2] + "." + (m.groupValues[4])
         }
         t = t.replace(Regex("(\\d{1,2}) ?: ?(\\d{2})\\b"), "$1:$2")
+        // Handschrift: „Uhr“ wird oft als „lhr“, „Ukr“, „Vhr“, „ubr“, „hr“ gelesen, „um“ als „un“/„wm“
+        t = t.replace(Regex("(?<=\\d) ?\\b(?:[uUvVlIyY][hkbHKB]r|[hH]r)\\b"), " Uhr")
+        t = t.replace(Regex("\\b(?:un|wm|vm)\\b(?= \\d)"), "um")
         return t
     }
 
@@ -261,7 +264,7 @@ object Fototext {
     // ---------------- Titel ----------------
 
     private val WT_ALLEIN = Regex("(?<![a-zäöüß])$WT(?![a-zäöüß])", RegexOption.IGNORE_CASE)
-    private val FUELLWORT = Regex("^(?:am|den|um|ab|von|bis|vom|und|bzw|ca|uhr|h|termin|datum|zeit|wann|beginn|start|kw ?\\d*)\\.?$", RegexOption.IGNORE_CASE)
+    private val FUELLWORT = Regex("^(?:am|den|um|ab|von|bis|vom|und|bzw|ca|uhr|hr|h|termin|datum|zeit|wann|beginn|start|kw ?\\d*)\\.?$", RegexOption.IGNORE_CASE)
 
     /** Datum, Uhrzeit, Wochentage und Füllwörter aus einem Textstück entfernen. */
     private fun titelAus(text: String, weg: List<IntRange>): String {
@@ -270,7 +273,7 @@ object Fototext {
         var t = WT_ALLEIN.replace(sb.toString(), " ")
         // Füllwörter nur am Rand („am“, „um“, „Uhr“), in der Mitte bleiben sie („nach den Ferien“)
         val woerter = t.split(' ').filter { it.isNotBlank() }.toMutableList()
-        fun fuell(w: String) = w.trim(',', ':', ';', '-', '.').isEmpty() || FUELLWORT.matches(w.trim(',', ':', ';'))
+        fun fuell(w: String) = w.trim(',', ':', ';', '-', '.').isEmpty() || FUELLWORT.matches(w.trim(',', ':', ';')) || '?' in w
         while (woerter.isNotEmpty() && fuell(woerter.first())) woerter.removeAt(0)
         while (woerter.isNotEmpty() && fuell(woerter.last())) woerter.removeAt(woerter.lastIndex)
         t = woerter.joinToString(" ")
@@ -373,6 +376,7 @@ object Fototext {
     private fun liste(gelesen: List<Pair<Reihe, List<Datum>>>, mitTagen: List<TagZeile>): List<Fund> {
         val funde = mutableListOf<Pair<Int, Fund>>()
         var ueberschrift: String? = null
+        var ueberschriftZeile = -1
         gelesen.forEachIndexed { i, (r, daten) ->
             val t = r.text
             if (daten.isEmpty()) {
@@ -381,7 +385,10 @@ object Fototext {
                     funde += i to Fund(tz.titel, tz.tag, tz.tag, tz.zeit?.von, tz.zeit?.bis, quelle = tz.text)
                 } else {
                     val k = titelAus(t, emptyList())
-                    if (k.length in 3..60 && k.count { it.isLetter() } >= 3 && !NICHT_TITEL.containsMatchIn(k) && MONATS_UEBERSCHRIFT.find(t.trim()) == null) ueberschrift = k
+                    if (k.length in 3..60 && k.count { it.isLetter() } >= 3 && !NICHT_TITEL.containsMatchIn(k) && MONATS_UEBERSCHRIFT.find(t.trim()) == null) {
+                        ueberschrift = k
+                        ueberschriftZeile = i
+                    }
                 }
                 return@forEachIndexed
             }
@@ -390,9 +397,10 @@ object Fototext {
             var titel = titelAus(t, weg)
             var ohne = false
             if (titel.length < 2) {
-                // Titel steht vielleicht in der nächsten Zeile ohne Datum
+                // Titel steht direkt darüber („Restmüll:“), sonst vielleicht in der nächsten Zeile ohne Datum
+                val darueber = ueberschrift?.takeIf { ueberschriftZeile == i - 1 && (gelesen[i - 1].first.text.trimEnd().endsWith(":") || gelesen.getOrNull(i + 1)?.second?.isNotEmpty() != false) }
                 val naechste = gelesen.getOrNull(i + 1)?.takeIf { it.second.isEmpty() && mitTagen.none { tz -> tz.index == i + 1 } }?.first?.text
-                titel = naechste?.let { titelAus(it, emptyList()) }?.takeIf { it.length >= 3 && zeitenIn(it, emptyList()).isEmpty() }
+                titel = darueber ?: naechste?.let { titelAus(it, emptyList()) }?.takeIf { it.length >= 3 && zeitenIn(it, emptyList()).isEmpty() }
                     ?: ueberschrift ?: "Termin".also { ohne = true }
             }
             val zeit = zeiten.firstOrNull()
