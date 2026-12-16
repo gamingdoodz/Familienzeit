@@ -1,8 +1,8 @@
 /// <reference path="../pb_data/types.d.ts" />
 // Sparsamer Abgleich: ein Aufruf liefert alle Änderungen der eigenen Familie seit dem letzten Stand.
-// GET /api/familienzeit/abgleich?p=<stand>&e=<stand>&t=<stand>&s=<stand>&a=<stand>&l=<stand>&g=<stand>
-//   p = persons, e = events, t = templates, s = shopping (Einkaufsliste), a = tasks (Aufgaben), l = task_log (Haken), g = tombstones (Löschliste); leer = alles (g: nichts, erst ab jetzt)
-// Antwort: { ich: {family, role, state}, lage, jetzt, mehr, persons: [...], events: [...], templates: [...], shopping: [...], tasks: [...], task_log: [...], tombstones: [...] }
+// GET /api/familienzeit/abgleich?p=<stand>&e=<stand>&t=<stand>&s=<stand>&a=<stand>&l=<stand>&m=<stand>&i=<stand>&g=<stand>
+//   p = persons, e = events, t = templates, s = shopping (Einkaufsliste), a = tasks (Aufgaben), l = task_log (Haken), m = meals (Essensplan), i = infos (Wichtige Infos), g = tombstones (Löschliste); leer = alles (g: nichts, erst ab jetzt)
+// Antwort: { ich: {family, role, state}, lage, jetzt, mehr, persons: [...], events: [...], templates: [...], shopping: [...], tasks: [...], task_log: [...], meals: [...], infos: [...], tombstones: [...] }
 // "mehr" = es gibt noch mehr, gleich noch mal mit den neuen Ständen fragen (höchstens 300 je Sammlung pro Aufruf).
 routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   const lib = require(`${__hooks}/lib.js`)
@@ -14,13 +14,13 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
     lage: lib.lage(e.app),
     jetzt: lib.zeit(),
     mehr: false,
-    persons: [], events: [], templates: [], shopping: [], tasks: [], task_log: [], tombstones: [],
+    persons: [], events: [], templates: [], shopping: [], tasks: [], task_log: [], meals: [], infos: [], tombstones: [],
   }
   e.response.header().set("Cache-Control", "no-store")
   if (!fam) return e.json(200, antwort)
   try { antwort.ich.state = e.app.findRecordById("families", fam).getString("state") } catch (_) {}
   const sauber = (s) => /^[0-9TZ:. \-]{0,30}$/.test(s) ? s : ""
-  for (const [coll, k] of [["persons", "p"], ["events", "e"], ["templates", "t"], ["shopping", "s"], ["tasks", "a"], ["task_log", "l"], ["tombstones", "g"]]) {
+  for (const [coll, k] of [["persons", "p"], ["events", "e"], ["templates", "t"], ["shopping", "s"], ["tasks", "a"], ["task_log", "l"], ["meals", "m"], ["infos", "i"], ["tombstones", "g"]]) {
     const seit = sauber(String(q.get(k) || ""))
     if (coll === "tombstones" && !seit) continue // erster Abgleich: Gelöschtes ist ohnehin nicht dabei
     const filter = seit ? "family = {:f} && updated >= {:s}" : "family = {:f}"

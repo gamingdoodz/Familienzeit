@@ -20,6 +20,7 @@ import de.gamingdoodz.familienzeit.MainActivity
 import de.gamingdoodz.familienzeit.R
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.Vorschau
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
@@ -69,12 +70,13 @@ class Benachrichtigungen(
                     einstellungen.erinnerungen, einstellungen.nurMeine, einstellungen.aenderungen,
                     einstellungen.morgen, einstellungen.morgenZeit,
                     spiegel?.an == true,
+                    einstellungen.abend,
                 )
             }.collect { s ->
                 if (!s.geladen) return@collect
                 runCatching { aenderungenPruefen() }
                 runCatching { planen() }
-                runCatching { NachsehenArbeit.einrichten(context, s.familie != null && (s.erinnerungen || s.aenderungen || s.morgen || s.spiegel)) }
+                runCatching { NachsehenArbeit.einrichten(context, s.familie != null && (s.erinnerungen || s.aenderungen || s.morgen || s.spiegel || s.abend)) }
             }
         }
     }
@@ -84,6 +86,7 @@ class Benachrichtigungen(
         val erinnerungen: Boolean, val nurMeine: Boolean, val aenderungen: Boolean, val morgen: Boolean, val morgenZeit: Int,
         /** Spiegelung in den Google Kalender: braucht das Nachsehen im Hintergrund auch. */
         val spiegel: Boolean = false,
+        val abend: Boolean = false,
     )
 
     /** Darf die App überhaupt Benachrichtigungen zeigen? */
@@ -118,6 +121,7 @@ class Benachrichtigungen(
             Erinnerungsplan.naechste(d, maxOf(jetzt, erinnertBis()), zone = zone, filter = filter(d))?.let(kandidaten::add)
         }
         naechsterMorgen(jetzt)?.let(kandidaten::add)
+        naechsterAbend(jetzt)?.let(kandidaten::add)
         schlummern().minOfOrNull { it.zeit }?.let(kandidaten::add)
         // Sicherheitshalber zweimal am Tag nachrechnen (z. B. wenn Erinnerungen weiter als 14 Tage voraus liegen)
         kandidaten += jetzt.plus(Duration.ofHours(12))
@@ -165,6 +169,7 @@ class Benachrichtigungen(
             if (faellig.isNotEmpty()) schlummernSpeichern(rest)
 
             morgenPruefen(d, jetzt)
+            runCatching { abendPruefen(d, jetzt) }
         }
         planen()
     }
@@ -290,6 +295,50 @@ class Benachrichtigungen(
         NotificationManagerCompat.from(context).notify(ID_MORGEN, b.build())
     }
 
+    // ---------------- Abends: was morgen wichtig ist ----------------
+
+    private fun abendZeit(tag: LocalDate): Instant = tag.atTime(ABEND_UHRZEIT).atZone(zone).toInstant()
+
+    private fun naechsterAbend(jetzt: Instant): Instant? {
+        if (!einstellungen.abend || konto.familieId == null) return null
+        val heute = jetzt.atZone(zone).toLocalDate()
+        val schonGezeigt = speicher.getString(ABEND_GEZEIGT, null) == heute.toString()
+        return if (!schonGezeigt && abendZeit(heute).isAfter(jetzt)) abendZeit(heute) else abendZeit(heute.plusDays(1))
+    }
+
+    private fun abendPruefen(d: Kalenderdaten, jetzt: Instant) {
+        if (!einstellungen.abend || konto.familieId == null) return
+        val heute = jetzt.atZone(zone).toLocalDate()
+        if (speicher.getString(ABEND_GEZEIGT, null) == heute.toString()) return
+        val zeit = abendZeit(heute)
+        // Nur rund um 18 Uhr, nicht mitten in der Nacht nachholen
+        if (jetzt.plusSeconds(30).isBefore(zeit) || jetzt.isAfter(zeit.plus(Duration.ofHours(3)))) return
+        speicher.edit().putString(ABEND_GEZEIGT, heute.toString()).apply()
+        abendZeigen(d, heute)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun abendZeigen(d: Kalenderdaten, heute: LocalDate) {
+        if (!erlaubt()) return
+        val k = kalender ?: return
+        val ich = d.personen.firstOrNull { it.nutzer != null && it.nutzer == konto.nutzerId }?.id
+        val hinweise = Vorschau.hinweise(d.personen, k.aufgaben, k.haken, k.essen, heute, ich)
+        if (hinweise.isEmpty()) return
+        val titel = Vorschau.titel(hinweise)
+        val zeilen = hinweise.filter { it.text != titel }.map { it.zeile }
+        val stil = NotificationCompat.InboxStyle().setBigContentTitle(titel)
+        zeilen.take(7).forEach { stil.addLine(it) }
+        val b = NotificationCompat.Builder(context, KANAL_ABEND)
+            .setSmallIcon(R.drawable.ic_benachrichtigung)
+            .setContentTitle(titel)
+            .setContentText(zeilen.firstOrNull() ?: hinweise.first().zeile)
+            .setStyle(stil)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setContentIntent(oeffnen(null, heute.plusDays(1), ID_ABEND))
+        NotificationManagerCompat.from(context).notify(ID_ABEND, b.build())
+    }
+
     // ---------------- Änderungen anderer ----------------
 
     /**
@@ -379,6 +428,8 @@ class Benachrichtigungen(
                     .apply { description = "Wenn jemand einen Termin einträgt, ändert oder löscht" },
                 NotificationChannel(KANAL_MORGEN, "Morgenübersicht", NotificationManager.IMPORTANCE_LOW)
                     .apply { description = "Morgens eine kurze Übersicht des Tages" },
+                NotificationChannel(KANAL_ABEND, "Für morgen", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "Abends kurz, was morgen wichtig ist: Geburtstage, Aufgaben, Essen" },
             ),
         )
     }
@@ -387,8 +438,12 @@ class Benachrichtigungen(
         const val KANAL_ERINNERUNG = "erinnerungen"
         const val KANAL_AENDERUNG = "aenderungen"
         const val KANAL_MORGEN = "morgen"
+        const val KANAL_ABEND = "abend"
         private const val ID_AENDERUNGEN = 2
         private const val ID_MORGEN = 3
+        private const val ID_ABEND = 4
+        private val ABEND_UHRZEIT: java.time.LocalTime = java.time.LocalTime.of(18, 0)
+        private const val ABEND_GEZEIGT = "abend_gezeigt"
 
         private const val ERINNERT_BIS = "erinnert_bis"
         private const val SCHLUMMERN = "schlummern"

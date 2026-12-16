@@ -503,7 +503,7 @@ fun KalenderBildschirm(
     }
 }
 
-/** Kleiner runder Knopf zu den Listen (Einkauf, Aufgaben), mit Zahl der offenen Sachen. */
+/** Kleiner runder Knopf zu den Listen (Einkauf, Aufgaben, Essen), mit Zahl der offenen Sachen. */
 @Composable
 private fun EinkaufKnopf(offen: Int, onClick: () -> Unit) {
     val haptik = rememberHaptik()
@@ -517,7 +517,7 @@ private fun EinkaufKnopf(offen: Int, onClick: () -> Unit) {
                 .clip(CircleShape)
                 .background(kartenFarbe())
                 .clickable(role = Role.Button, onClickLabel = "Listen öffnen") { haptik.tippen(); onClick() }
-                .semantics { contentDescription = if (offen > 0) "Einkauf und Aufgaben, $offen offen" else "Einkauf und Aufgaben" },
+                .semantics { contentDescription = if (offen > 0) "Listen: Einkauf, Aufgaben, Essen, Infos, $offen offen" else "Listen: Einkauf, Aufgaben, Essen, Infos" },
         ) {
             Icon(Symbole.Listen, contentDescription = null, tint = schema.primary, modifier = Modifier.size(24.dp))
         }

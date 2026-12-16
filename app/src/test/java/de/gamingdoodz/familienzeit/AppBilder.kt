@@ -30,6 +30,9 @@ import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufInhalt
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenInhalt
+import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
+import de.gamingdoodz.familienzeit.ui.infos.InfosInhalt
+import de.gamingdoodz.familienzeit.ui.wand.WandInhalt
 import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
@@ -267,6 +270,88 @@ class AppBilder {
             warten(1000)
             foto("17_aufgabe_neu_hell")
         }
+    }
+
+    @Test fun essenHell() = essen(dunkel = false)
+
+    @Test fun essenDunkel() = essen(dunkel = true)
+
+    /** Essensplan der Woche mit Zutaten. */
+    private fun essen(dunkel: Boolean) {
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                ListenRahmen(liste = Liste.ESSEN, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                    EssenInhalt(
+                        gerichte = beispielEssen(),
+                        montag = Aufgaben.wochenbeginn(LocalDate.now()),
+                        heute = LocalDate.now(),
+                        darfSchreiben = true,
+                        onWoche = {},
+                        onZurueck = {},
+                        onSpeichern = {},
+                        onLoeschen = {},
+                        onEinkaufen = {},
+                    )
+                }
+            }
+        }
+        warten(1500)
+        foto("18_essen_${modus(dunkel)}")
+        if (!dunkel) {
+            pruefeBedienbar("Essen")
+            compose.onAllNodes(hasClickAction() and hasContentDescription("Abend:", substring = true)).onFirst().tippen()
+            warten(1000)
+            foto("18_gericht_hell")
+        }
+    }
+
+    @Test fun infosHell() = infos(dunkel = false)
+
+    @Test fun infosDunkel() = infos(dunkel = true)
+
+    /** Wichtige Infos: Nummern zum Antippen, Notizen, Notruf. */
+    private fun infos(dunkel: Boolean) {
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                ListenRahmen(liste = Liste.INFOS, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                    InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = {}, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
+                }
+            }
+        }
+        warten(1500)
+        foto("19_infos_${modus(dunkel)}")
+        if (!dunkel) pruefeBedienbar("Infos")
+    }
+
+    @Test fun wandHell() = wand(dunkel = false, tablet = false)
+
+    @Test fun wandDunkel() = wand(dunkel = true, tablet = false)
+
+    /** Wandmodus auf einem Tablet quer (zwei Spalten). */
+    @Test
+    @Config(sdk = [36], qualifiers = "de-rDE-w1280dp-h800dp-land-mdpi")
+    fun wandTablet() = wand(dunkel = false, tablet = true)
+
+    private fun wand(dunkel: Boolean, tablet: Boolean) {
+        val (_, aufgaben, haken) = beispielAufgaben()
+        val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
+        val daten = Beispieldaten.erzeugen(LocalDate.now()).mit(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) {
+                WandInhalt(
+                    daten = daten,
+                    aufgaben = aufgaben,
+                    haken = haken,
+                    essen = beispielEssen(),
+                    jetzt = LocalDate.now().atTime(10, 0),
+                    onZurueck = {},
+                    onAbhaken = { _, _ -> },
+                )
+            }
+        }
+        warten(1500)
+        foto(if (tablet) "20_wand_tablet" else "20_wand_${modus(dunkel)}")
+        if (!dunkel && !tablet) pruefeBedienbar("Wandmodus")
     }
 
     @Test fun vorlageBearbeitenHell() = vorlageBearbeiten(dunkel = false)
@@ -543,3 +628,29 @@ internal fun beispielAufgaben(): Triple<List<de.gamingdoodz.familienzeit.daten.P
     )
     return Triple(personen, aufgaben, haken)
 }
+
+/** Beispiel-Essensplan: diese Woche, mit Zutaten, und frühere Gerichte für die Vorschläge. */
+internal fun beispielEssen(): List<de.gamingdoodz.familienzeit.daten.Gericht> {
+    val mo = Aufgaben.wochenbeginn(LocalDate.now())
+    fun g(id: String, tag: Long, titel: String, zutaten: String = "", m: de.gamingdoodz.familienzeit.daten.Mahlzeit = de.gamingdoodz.familienzeit.daten.Mahlzeit.ABEND) =
+        de.gamingdoodz.familienzeit.daten.Gericht(id, mo.plusDays(tag), m, titel, zutaten)
+    return listOf(
+        g("1", 0, "Spaghetti Bolognese", "Spaghetti, 500 g Hackfleisch, passierte Tomaten, Zwiebel"),
+        g("2", 1, "Pfannkuchen", "Mehl, Eier, Milch, Apfelmus"),
+        g("3", 2, "Gemüsesuppe", "Kartoffeln, Karotten, Lauch"),
+        g("4", 2, "Brotzeit", m = de.gamingdoodz.familienzeit.daten.Mahlzeit.MITTAG),
+        g("5", 4, "Pizza", "Pizzateig, Mozzarella, Salami"),
+        g("6", 5, "Grillen bei Oma"),
+        g("7", -7, "Fischstäbchen", "Fischstäbchen, Kartoffeln, Spinat"),
+        g("8", -14, "Spaghetti Bolognese", "Spaghetti, Hackfleisch"),
+        g("9", -6, "Chili con Carne", "Hackfleisch, Bohnen, Mais"),
+    )
+}
+
+/** Beispiel-Infos einer Familie. */
+internal fun beispielInfos(): List<de.gamingdoodz.familienzeit.daten.Info> = listOf(
+    de.gamingdoodz.familienzeit.daten.Info("1", "Kinderarzt Dr. Sommer", "0221 123456", "Mo–Fr 8–12 Uhr, Di und Do auch 15–18 Uhr\nHauptstraße 3", oben = true),
+    de.gamingdoodz.familienzeit.daten.Info("2", "Kita Sonnenschein", "0221 987654", "Gruppe Marienkäfer, Abholen bis 16:30"),
+    de.gamingdoodz.familienzeit.daten.Info("3", "WLAN", notiz = "Netz: Zuhause\nPasswort: Sonnenblume42"),
+    de.gamingdoodz.familienzeit.daten.Info("4", "Babysitter Jana", "0170 1234567"),
+)

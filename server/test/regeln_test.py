@@ -108,10 +108,27 @@ s,_=req("DELETE",f"/api/collections/task_log/records/{hb['id']}",None,K); check(
 s,_=req("DELETE",f"/api/collections/task_log/records/{hb['id']}",None,A); check("Erwachsener nimmt Haken weg", s==204)
 s,l=req("GET","/api/collections/task_log/records",None,C); check("Fremder sieht keine Haken", l.get("totalItems")==0)
 s,l=req("GET","/api/collections/tasks/records",None,C); check("Fremder sieht keine Aufgaben", l.get("totalItems")==0)
+# ---------- Essensplan ----------
+s,ml=req("POST","/api/collections/meals/records",{"family":fid,"day":"2026-12-16","slot":"abend","title":"Spaghetti","ingredients":"Nudeln, 500 g Hack"},Bt)
+check("Gericht anlegen", s==200 and ml.get("created_by")==bid)
+s,_=req("POST","/api/collections/meals/records",{"family":fid,"day":"16.12.","title":"x"},Bt); check("Gericht mit falschem Tag abgelehnt", s!=200)
+s,_=req("POST","/api/collections/meals/records",{"family":fid,"day":"2026-12-17","title":"Eis"},K); check("Kind plant kein Essen", s!=200)
+s,_=req("PATCH",f"/api/collections/meals/records/{ml['id']}",{"title":"Pizza"},K); check("Kind ändert kein Essen", s!=200)
+s,l=req("GET","/api/collections/meals/records",None,K); check("Kind sieht Essensplan", l.get("totalItems")==1)
+s,l=req("GET","/api/collections/meals/records",None,C); check("Fremder sieht keinen Essensplan", l.get("totalItems")==0)
+# ---------- Wichtige Infos ----------
+s,inf=req("POST","/api/collections/infos/records",{"family":fid,"title":"Kinderarzt","phone":"0221 123456","note":"Mo-Fr 8-12","pinned":True},A)
+check("Info anlegen", s==200 and inf.get("created_by")==aid)
+s,_=req("POST","/api/collections/infos/records",{"family":fid,"title":"x"},K); check("Kind legt keine Info an", s!=200)
+s,_=req("PATCH",f"/api/collections/infos/records/{inf['id']}",{"phone":"110"},K); check("Kind ändert keine Info", s!=200)
+s,l=req("GET","/api/collections/infos/records",None,K); check("Kind sieht Infos", l.get("totalItems")==1)
+s,l=req("GET","/api/collections/infos/records",None,C); check("Fremder sieht keine Infos", l.get("totalItems")==0)
 # ---------- Abgleich ----------
 s,ab=req("GET","/api/familienzeit/abgleich",None,K); check("Abgleich Kind sieht alles", s==200 and len(ab["events"])==1 and len(ab["persons"])==4 and ab["ich"]["family"]==fid and ab["lage"] in ("frei","sparsam","pause") and ab["mehr"]==False)
 check("Abgleich bringt Vorlagen", len(ab["templates"])==1 and ab["templates"][0]["title"]=="Turnen")
 check("Abgleich bringt Aufgaben und Haken", len(ab.get("tasks",[]))==1 and len(ab.get("task_log",[]))==1 and ab["task_log"][0]["day"]=="2026-12-14")
+check("Abgleich bringt Essensplan", len(ab.get("meals",[]))==1 and ab["meals"][0]["title"]=="Spaghetti")
+check("Abgleich bringt Infos", len(ab.get("infos",[]))==1 and ab["infos"][0]["phone"]=="0221 123456")
 check("Abgleich bringt Einkaufsliste", len(ab.get("shopping",[]))==1 and ab["shopping"][0]["title"]=="Milch")
 stand_e=ab["events"][0]["updated"]
 s,ab=req("GET","/api/familienzeit/abgleich",None,C); check("Abgleich Fremder sieht nichts", s==200 and ab["events"]==[] and all(x["family"]!=fid for x in ab["persons"]) and ab["ich"]["family"]!=fid)

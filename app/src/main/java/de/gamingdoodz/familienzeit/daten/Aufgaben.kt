@@ -210,9 +210,9 @@ object Aufgaben {
     private val STICHWOERTER = listOf(
         "zimmer" to "🧸", "aufraeum" to "🧹", "staub" to "🧹", "saug" to "🧹", "fegen" to "🧹", "wisch" to "🧽",
         "muell" to "🗑️", "abfall" to "🗑️", "tonne" to "🗑️", "papier" to "♻️", "glas" to "♻️", "pfand" to "♻️",
-        "spuel" to "🍽️", "geschirr" to "🍽️", "tisch" to "🍽️", "kochen" to "🍳", "essen" to "🍳", "backen" to "🧁",
+        "spuel" to "🍽️", "geschirr" to "🍽️", "tisch" to "🍽️", "kochen" to "🍳", "backen" to "🧁",
         "waesche" to "👕", "waschen" to "👕", "buegel" to "👕", "socken" to "🧦", "bett" to "🛏️",
-        "hund" to "🐕", "gassi" to "🐕", "katze" to "🐈", "fuetter" to "🥕", "hamster" to "🐹", "kaninchen" to "🐇",
+        "hund" to "🐕", "gassi" to "🐕", "katze" to "🐈", "fuetter" to "🐾", "hamster" to "🐹", "kaninchen" to "🐇",
         "fisch" to "🐟", "pflanze" to "🪴", "blume" to "🪴", "giess" to "🪴", "garten" to "🌱", "rasen" to "🌱",
         "hausaufgabe" to "📚", "lernen" to "📚", "lesen" to "📖", "ueben" to "🎵", "klavier" to "🎹", "gitarre" to "🎸",
         "zaehne" to "🪥", "zahn" to "🪥", "duschen" to "🚿", "baden" to "🛁", "anziehen" to "👕", "schulranzen" to "🎒",

@@ -33,6 +33,8 @@ import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 enum class Liste(val titel: String, val bild: String) {
     EINKAUF("Einkauf", "🛒"),
     AUFGABEN("Aufgaben", "✅"),
+    ESSEN("Essen", "🍽️"),
+    INFOS("Infos", "📌"),
 }
 
 /**

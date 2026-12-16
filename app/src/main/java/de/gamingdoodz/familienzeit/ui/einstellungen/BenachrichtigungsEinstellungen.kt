@@ -176,6 +176,12 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
         onAendern = einstellungen::setzeAenderungen,
     )
     Schalter(
+        titel = "Abends: was morgen ansteht",
+        text = "Um 18 Uhr kurz Bescheid: Geburtstage (auch eine Woche vorher), offene Aufgaben, Essen für morgen",
+        an = einstellungen.abend,
+        onAendern = einstellungen::setzeAbend,
+    )
+    Schalter(
         titel = "Morgenübersicht",
         text = if (einstellungen.morgen) "Jeden Morgen um ${uhrzeit(einstellungen.morgenZeit)} Uhr, was heute ansteht" else "Jeden Morgen kurz, was heute ansteht",
         an = einstellungen.morgen,
