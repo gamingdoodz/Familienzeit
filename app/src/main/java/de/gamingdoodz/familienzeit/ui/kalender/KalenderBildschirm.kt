@@ -32,6 +32,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.shrinkVertically
 import de.gamingdoodz.familienzeit.daten.Countdown
+import de.gamingdoodz.familienzeit.daten.Aufgaben
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -368,8 +369,11 @@ fun KalenderBildschirm(
                 }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // Einkaufsliste: kleiner runder Knopf über dem Plus, Zahl = was noch fehlt (Kinder sehen sie auch)
-                    EinkaufKnopf(kalender.einkauf.count { !it.erledigt }, onEinkauf)
+                    // Listen (Einkauf, Aufgaben): kleiner runder Knopf über dem Plus, Zahl = was fehlt und was heute dran ist
+                    val aufgabenHeute = remember(kalender.aufgaben, kalender.haken, kalender.daten.personen) {
+                        Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = kalender.daten.personen.map { it.id }.toSet()).offenHeute
+                    }
+                    EinkaufKnopf(kalender.einkauf.count { !it.erledigt } + aufgabenHeute, onEinkauf)
                     // Kinder dürfen nur ansehen
                     if (darfSchreiben) {
                         // Runder Plus-Knopf rechts am Rand: klein genug, dass er nichts Wichtiges verdeckt.
@@ -508,7 +512,7 @@ fun KalenderBildschirm(
     }
 }
 
-/** Kleiner runder Knopf zur Einkaufsliste, mit Zahl der offenen Sachen. */
+/** Kleiner runder Knopf zu den Listen (Einkauf, Aufgaben, Essen), mit Zahl der offenen Sachen. */
 @Composable
 private fun EinkaufKnopf(offen: Int, onClick: () -> Unit) {
     val haptik = rememberHaptik()
@@ -521,10 +525,10 @@ private fun EinkaufKnopf(offen: Int, onClick: () -> Unit) {
                 .weicherSchatten(CircleShape, 6.dp)
                 .clip(CircleShape)
                 .background(kartenFarbe())
-                .clickable(role = Role.Button, onClickLabel = "Einkaufsliste öffnen") { haptik.tippen(); onClick() }
-                .semantics { contentDescription = if (offen > 0) "Einkaufsliste, $offen offen" else "Einkaufsliste" },
+                .clickable(role = Role.Button, onClickLabel = "Listen öffnen") { haptik.tippen(); onClick() }
+                .semantics { contentDescription = if (offen > 0) "Listen: Einkauf, Aufgaben, Essen, Infos, $offen offen" else "Listen: Einkauf, Aufgaben, Essen, Infos" },
         ) {
-            Icon(Symbole.Einkauf, contentDescription = null, tint = schema.primary, modifier = Modifier.size(24.dp))
+            Icon(Symbole.Listen, contentDescription = null, tint = schema.primary, modifier = Modifier.size(24.dp))
         }
         if (offen > 0) {
             Badge(

@@ -1,0 +1,328 @@
+package de.gamingdoodz.familienzeit.ui.aufgaben
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.gamingdoodz.familienzeit.daten.Aufgabe
+import de.gamingdoodz.familienzeit.daten.Aufgaben
+import de.gamingdoodz.familienzeit.daten.Aufgabenliste
+import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Pflicht
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+/** Aufgaben und Ämtchen der Familie: anlegen (Erwachsene), abhaken (alle, auch Kinder), Sterne der Woche. */
+@Composable
+fun AufgabenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val leiste = remember { SnackbarHostState() }
+    val haptik = rememberHaptik()
+    val heute = remember { LocalDate.now() }
+    var nur by rememberSaveable { mutableStateOf<String?>(null) }
+    val personen = kalender.daten.personen
+    val ids = remember(personen) { personen.map { it.id }.toSet() }
+    val liste = remember(kalender.aufgaben, kalender.haken, nur, ids) {
+        Aufgaben.liste(kalender.aufgaben, kalender.haken, heute, nur = nur, personen = ids)
+    }
+    val sterne = remember(kalender.haken) { Aufgaben.sterneDerWoche(kalender.haken, heute) }
+
+    fun melden(text: String, rueckgaengig: (suspend () -> Unit)? = null) {
+        scope.launch {
+            leiste.currentSnackbarData?.dismiss()
+            val r = leiste.showSnackbar(
+                message = text,
+                actionLabel = if (rueckgaengig != null) "Rückgängig" else null,
+                withDismissAction = rueckgaengig != null,
+                duration = if (rueckgaengig != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+            if (r == SnackbarResult.ActionPerformed) rueckgaengig?.let { runCatching { it() } }
+        }
+    }
+
+    fun versuchen(block: suspend () -> Unit) {
+        scope.launch { runCatching { block() }.onFailure { melden(it.message ?: "Das hat nicht geklappt.") } }
+    }
+
+    AufgabenInhalt(
+        liste = liste,
+        personen = personen,
+        sterne = sterne,
+        heute = heute,
+        darfSchreiben = darfSchreiben,
+        nur = nur,
+        onNur = { nur = it },
+        leiste = leiste,
+        onZurueck = onZurueck,
+        onAbhaken = { p, an ->
+            if (an) haptik.fertig() else haptik.schalter(false)
+            versuchen {
+                kalender.aufgabeAbhaken(p, an)
+                if (an && p.aufgabe.sterne > 0) {
+                    val wer = Aufgaben.fuerHaken(p, kalender.eigenePerson())?.let { id -> personen.firstOrNull { it.id == id }?.name }
+                    melden("⭐ +${p.aufgabe.sterne}" + (wer?.let { " für $it" } ?: "") + "!")
+                }
+            }
+        },
+        onSpeichern = { a ->
+            haptik.fertig()
+            versuchen { kalender.aufgabeSpeichern(a) }
+        },
+        onLoeschen = { a ->
+            haptik.deutlich()
+            versuchen {
+                val weg = kalender.aufgabeLoeschen(a.id) ?: return@versuchen
+                melden("„${Aufgaben.titelOhneBild(a)}“ gelöscht") { kalender.aufgabenZurueck(listOf(weg)) }
+            }
+        },
+        onAufraeumen = {
+            haptik.deutlich()
+            versuchen {
+                val weg = kalender.aufgabenAufraeumen()
+                if (weg.isNotEmpty()) {
+                    melden(if (weg.size == 1) "Eine Aufgabe weggeräumt" else "${weg.size} Aufgaben weggeräumt") { kalender.aufgabenZurueck(weg) }
+                }
+            }
+        },
+    )
+}
+
+/** Der sichtbare Teil, ohne Kalender (auch für die Bilder der App). */
+@Composable
+fun AufgabenInhalt(
+    liste: Aufgabenliste,
+    personen: List<Person>,
+    sterne: Map<String, Int>,
+    heute: LocalDate,
+    darfSchreiben: Boolean,
+    nur: String?,
+    onNur: (String?) -> Unit,
+    onZurueck: () -> Unit,
+    onAbhaken: (Pflicht, Boolean) -> Unit,
+    onSpeichern: (Aufgabe) -> Unit,
+    onLoeschen: (Aufgabe) -> Unit,
+    onAufraeumen: () -> Unit,
+    leiste: SnackbarHostState = remember { SnackbarHostState() },
+) {
+    var bearbeiten by remember { mutableStateOf<Aufgabe?>(null) }
+    val haptik = rememberHaptik()
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(leiste) },
+        topBar = {
+            Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
+                Kopf(liste.offenHeute, onZurueck)
+                if (personen.size > 1 || sterne.isNotEmpty()) {
+                    PersonenFilter(personen, sterne, nur, onNur)
+                }
+            }
+        },
+        floatingActionButton = {
+            if (darfSchreiben) {
+                FloatingActionButton(
+                    onClick = { haptik.tippen(); bearbeiten = Aufgabe(id = "", titel = "", personen = listOfNotNull(nur)) },
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(64.dp).weicherSchatten(CircleShape, 8.dp),
+                ) { Icon(Symbole.Plus, contentDescription = "Neue Aufgabe", modifier = Modifier.size(30.dp)) }
+            }
+        },
+    ) { innen ->
+        AnimatedContent(
+            targetState = liste.leer,
+            transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
+            modifier = Modifier.padding(innen).fillMaxSize(),
+            label = "Aufgaben",
+        ) { leer ->
+            if (leer) {
+                Leer(darfSchreiben)
+                return@AnimatedContent
+            }
+            val zeigePerson = nur == null && personen.size > 1
+            LazyColumn(
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                fun abschnitt(key: String, bild: String, titel: String, zeilen: List<Pflicht>, ende: (@Composable () -> Unit)? = null) {
+                    if (zeilen.isEmpty()) return
+                    item(key = "k_$key") { Abschnitt(bild, titel, zeilen.size, ende, Modifier.animateItem()) }
+                    items(zeilen, key = { "${key}_${it.schluessel}" }) { p ->
+                        AufgabeZeile(
+                            p = p,
+                            personen = personen,
+                            heute = heute,
+                            zeigePerson = zeigePerson,
+                            onAbhaken = { onAbhaken(p, it) },
+                            onBearbeiten = if (darfSchreiben) ({ bearbeiten = p.aufgabe }) else null,
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
+                if (liste.heute.isNotEmpty() && liste.heute.all { it.istErledigt } && liste.ueberfaellig.isEmpty()) {
+                    item(key = "geschafft") { Geschafft(Modifier.animateItem()) }
+                }
+                abschnitt("ueber", "⏰", "Überfällig", liste.ueberfaellig)
+                abschnitt("heute", "☀️", "Heute", liste.heute)
+                abschnitt("bald", "📅", "Die nächsten Tage", liste.bald)
+                abschnitt("irgendwann", "💭", "Irgendwann", liste.irgendwann)
+                abschnitt("erledigt", "🎉", "Erledigt", liste.erledigt) {
+                    if (darfSchreiben) TextButton(onClick = onAufraeumen) { Text("Aufräumen") }
+                }
+            }
+        }
+    }
+
+    bearbeiten?.let { a ->
+        AufgabeBearbeiten(
+            aufgabe = a,
+            personen = personen,
+            heute = heute,
+            onSpeichern = { onSpeichern(it); bearbeiten = null },
+            onLoeschen = if (a.id.isNotBlank()) ({ onLoeschen(a); bearbeiten = null }) else null,
+            onAbbrechen = { bearbeiten = null },
+        )
+    }
+}
+
+@Composable
+private fun Kopf(offen: Int, onZurueck: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 16.dp, bottom = 8.dp)) {
+        IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
+        Spacer(Modifier.width(4.dp))
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+            Text(
+                when (offen) {
+                    0 -> "Heute alles erledigt"
+                    1 -> "1 Sache ist heute dran"
+                    else -> "$offen Sachen sind heute dran"
+                },
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text("Aufgaben", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Alle oder eine Person, mit den Sternen dieser Woche. */
+@Composable
+private fun PersonenFilter(personen: List<Person>, sterne: Map<String, Int>, nur: String?, onNur: (String?) -> Unit) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        item(key = "alle") { PersonWahl(null, "Alle", null, nur == null) { onNur(null) } }
+        items(personen, key = { it.id }) { p ->
+            PersonWahl(p, p.name, sterne[p.id], nur == p.id) { onNur(if (nur == p.id) null else p.id) }
+        }
+    }
+}
+
+@Composable
+private fun Abschnitt(bild: String, titel: String, anzahl: Int, ende: (@Composable () -> Unit)?, modifier: Modifier = Modifier) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(start = 4.dp, top = 12.dp)) {
+        Text(bild, fontSize = 20.sp)
+        Spacer(Modifier.width(10.dp))
+        Text(
+            titel,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.width(8.dp))
+        Text("$anzahl", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.weight(1f))
+        ende?.invoke()
+    }
+}
+
+@Composable
+private fun Geschafft(modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f), MaterialTheme.shapes.large)
+            .padding(20.dp),
+    ) {
+        Text("🏆", fontSize = 40.sp)
+        Text("Alles für heute geschafft!", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun Leer(darfSchreiben: Boolean) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) { Text("🧹", fontSize = 64.sp) }
+        Spacer(Modifier.size(12.dp))
+        Text("Noch keine Aufgaben", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Spacer(Modifier.size(6.dp))
+        Text(
+            if (darfSchreiben) {
+                "Tipp auf Plus: zum Beispiel „Zimmer aufräumen“ jeden Tag für Lena, mit Sternen. Die Kinder haken selbst ab."
+            } else {
+                "Hier stehen deine Aufgaben. Hak ab, was du geschafft hast, und sammle Sterne!"
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}

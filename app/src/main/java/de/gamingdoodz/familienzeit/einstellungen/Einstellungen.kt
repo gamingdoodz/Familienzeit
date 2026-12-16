@@ -47,6 +47,12 @@ class Einstellungen(context: Context) {
     var morgenZeit by mutableStateOf(speicher.getInt(MORGEN_ZEIT, 7 * 60))
         private set
 
+    /** Abends um 18 Uhr kurz, was morgen wichtig ist (Geburtstage, Aufgaben, Essen). */
+    var abend by mutableStateOf(speicher.getBoolean(ABEND, true))
+        private set
+
+    fun setzeAbend(wert: Boolean) { abend = wert; speicher.edit().putBoolean(ABEND, wert).apply() }
+
     // ---------------- Feiertage und Ferien ----------------
 
     /** Bundesland, solange es keine Familie gibt (mit Familie gilt das der Familie). */
@@ -82,6 +88,12 @@ class Einstellungen(context: Context) {
     fun setzeGeburtstagCountdown(wert: Boolean) { geburtstagCountdown = wert; speicher.edit().putBoolean(GEBURTSTAG_COUNTDOWN, wert).apply() }
 
     fun setzeKinderPerson(id: String) { kinderPerson = id; speicher.edit().putString(KINDER_PERSON, id).apply() }
+
+    /** Beim Öffnen gleich den Wandmodus zeigen (Tablet an der Wand). */
+    var wandStart by mutableStateOf(speicher.getBoolean(WAND_START, false))
+        private set
+
+    fun setzeWandStart(wert: Boolean) { wandStart = wert; speicher.edit().putBoolean(WAND_START, wert).apply() }
 
     fun setzeKinderStart(wert: Boolean) { kinderStart = wert; speicher.edit().putBoolean(KINDER_START, wert).apply() }
 
@@ -122,6 +134,8 @@ class Einstellungen(context: Context) {
         const val AENDERUNGEN = "aenderungen"
         const val MORGEN = "morgen"
         const val MORGEN_ZEIT = "morgen_zeit"
+        const val ABEND = "abend"
+        const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
         const val FEIERTAGE = "feiertage"
         const val FERIEN = "ferien"

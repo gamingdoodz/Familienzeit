@@ -45,6 +45,9 @@ a{color:var(--prim)}
 <li><b>Termine:</b> Titel, Zeit, Wiederholung, beteiligte Personen, wer bringt und abholt, Ort, Notiz, Erinnerungen, wer ihn zuletzt geändert hat.</li>
 <li><b>Vorlagen:</b> dieselben Angaben wie bei Terminen, nur ohne Datum, dazu ein Symbol.</li>
 <li><b>Einkaufsliste:</b> was eingetragen ist, Menge, ob es abgehakt ist und wer es eingetragen hat. Abgehaktes wird nach 30 Tagen gelöscht.</li>
+<li><b>Aufgaben:</b> Titel, für wen, Tag, Wiederholung, Sterne, wer sie wann erledigt hat und wer sie eingetragen hat. Erledigt-Einträge werden nach gut einem Jahr gelöscht.</li>
+<li><b>Essensplan:</b> Tag, Mahlzeit, Gericht und Zutaten, wer es eingetragen hat. Nach gut einem Jahr gelöscht.</li>
+<li><b>Wichtige Infos:</b> was ihr dort eintragt, zum Beispiel Kinderarzt mit Telefonnummer oder Notizen, und wer es eingetragen hat.</li>
 <li><b>Einladungen:</b> Einladungscodes gelten einmal und höchstens 48 Stunden.</li>
 </ul>
 <p>Zweck ist allein die Funktion des Kalenders (Art. 6 Abs. 1 lit. b DSGVO). Nur Mitglieder deiner Familie können diese Daten sehen. Kinder können sie nur ansehen, nicht ändern.</p>

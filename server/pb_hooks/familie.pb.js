@@ -62,16 +62,43 @@ onRecordUpdateRequest((e) => {
   e.next()
 }, "events", "templates")
 
-// Einkaufsliste: wer etwas eingetragen hat, setzt der Server
+// Einkaufsliste, Aufgaben und Haken: wer etwas eingetragen hat, setzt der Server
 onRecordCreateRequest((e) => {
   e.record.set("created_by", e.auth ? e.auth.id : "")
   e.next()
-}, "shopping")
+}, "shopping", "tasks", "task_log", "meals", "infos")
 
 onRecordUpdateRequest((e) => {
   e.record.set("created_by", e.record.original().getString("created_by"))
   e.next()
-}, "shopping")
+}, "shopping", "tasks", "meals", "infos")
+
+// Aufgaben: Personen müssen zur Familie gehören
+onRecordCreateRequest((e) => {
+  require(`${__hooks}/lib.js`).pruefePersonen(e.app, e.record)
+  e.next()
+}, "tasks")
+
+onRecordUpdateRequest((e) => {
+  require(`${__hooks}/lib.js`).pruefePersonen(e.app, e.record)
+  e.next()
+}, "tasks")
+
+// Haken: Person aus der Familie, Sterne nimmt der Server von der Aufgabe (niemand schummelt sich Sterne)
+onRecordCreateRequest((e) => {
+  const fam = e.record.getString("family")
+  let t = null
+  try { t = e.app.findRecordById("tasks", e.record.getString("task")) } catch (_) {}
+  if (!t || t.getString("family") !== fam) throw new BadRequestError("Aufgabe gehört nicht zu dieser Familie.")
+  const pid = e.record.getString("person")
+  if (pid) {
+    let p = null
+    try { p = e.app.findRecordById("persons", pid) } catch (_) {}
+    if (!p || p.getString("family") !== fam) e.record.set("person", "")
+  }
+  e.record.set("stars", t.getInt("stars"))
+  e.next()
+}, "task_log")
 
 // Personen: verknüpftes Konto muss in derselben Familie sein
 onRecordCreateRequest((e) => {
@@ -108,7 +135,7 @@ onRecordAfterDeleteSuccess((e) => {
     }
   } catch (_) {}
   e.next()
-}, "persons", "events", "templates", "shopping")
+}, "persons", "events", "templates", "shopping", "tasks", "task_log", "meals", "infos")
 
 // ---------- Einladungen: Code und 48 Stunden setzt der Server ----------
 onRecordCreateRequest((e) => {
@@ -206,6 +233,10 @@ cronAdd("familienzeit_aufraeumen", "17 3 * * *", () => {
   loeschen("invites", `expires < '${lib.zeit(-7 * tag)}'`)
   // Einkaufsliste: Abgehaktes bleibt 30 Tage (zum schnellen Wieder-Eintragen), dann weg
   loeschen("shopping", `done = true && updated < '${lib.zeit(-30 * tag)}'`)
+  // Haken älter als ein Jahr braucht niemand mehr (Sterne zählen nur die Woche)
+  loeschen("task_log", `created < '${lib.zeit(-400 * tag)}'`)
+  // Essensplan: nach gut einem Jahr weg (Lieblingsgerichte bleiben, solange sie gekocht werden)
+  loeschen("meals", `day < '${lib.zeit(-400 * tag).slice(0, 10)}'`)
   loeschen("tombstones", `created < '${lib.zeit(-90 * tag)}'`)
 })
 

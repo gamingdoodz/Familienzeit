@@ -70,6 +70,18 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     /** Gemeinsame Einkaufsliste der Familie (offen und abgehakt). */
     var einkauf by mutableStateOf<List<Artikel>>(emptyList())
         private set
+    /** Aufgaben und Ämtchen der Familie. */
+    var aufgaben by mutableStateOf<List<Aufgabe>>(emptyList())
+        private set
+    /** Erledigt-Einträge (wer hat wann welche Aufgabe abgehakt). */
+    var haken by mutableStateOf<List<Haken>>(emptyList())
+        private set
+    /** Essensplan der Familie (alle Tage, auch vergangene, für die Lieblingsgerichte). */
+    var essen by mutableStateOf<List<Gericht>>(emptyList())
+        private set
+    /** Wichtige Infos der Familie (Kinderarzt, Kita, WLAN …). */
+    var infos by mutableStateOf<List<Info>>(emptyList())
+        private set
     /** Feiertage und Ferien (setzt der [Feriendienst]). */
     var besondere: BesondereTage = BesondereTage.KEINE
         private set
@@ -239,6 +251,111 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         liste.forEach { a -> val n = a.copy(id = neueId()); db.lokalAnlegen(Abgleich.EINKAUF, n.id, Einkauf.felder(n)) }
     }
 
+    // ---------------- Aufgaben und Ämtchen ----------------
+
+    /** Die eigene Person (Mitglied mit App), falls es eine gibt. */
+    fun eigenePerson(): String? = konto.nutzerId?.let { n -> daten.personen.firstOrNull { it.nutzer == n }?.id }
+
+    /** Aufgabe anlegen oder ändern (leere id = neu). In der Beispielfamilie ohne Personen. */
+    suspend fun aufgabeSpeichern(a: Aufgabe): Aufgabe = schreiben {
+        val ids = if (daten.beispiel) emptySet() else daten.personen.map { it.id }.toSet()
+        val neu = a.copy(id = a.id.ifBlank { neueId() }, titel = a.titel.trim().take(120), personen = a.personen.filter { it in ids })
+        speichern(Abgleich.AUFGABEN, neu.id, Aufgaben.felder(neu))
+        neu
+    }
+
+    /** Aufgabe löschen (mit ihren Haken). Gibt beides zurück, für Rückgängig. */
+    suspend fun aufgabeLoeschen(id: String): Pair<Aufgabe, List<Haken>>? = schreiben {
+        val a = aufgaben.firstOrNull { it.id == id } ?: return@schreiben null
+        val h = haken.filter { it.aufgabe == id }
+        h.forEach { db.lokalLoeschen(Abgleich.HAKEN, it.id) }
+        db.lokalLoeschen(Abgleich.AUFGABEN, id)
+        a to h
+    }
+
+    /** Gelöschte Aufgaben zurückholen (Rückgängig): neue ids, Haken zeigen auf die neue Aufgabe. */
+    suspend fun aufgabenZurueck(liste: List<Pair<Aufgabe, List<Haken>>>) = schreiben {
+        for ((a, hs) in liste) {
+            val n = a.copy(id = neueId())
+            db.lokalAnlegen(Abgleich.AUFGABEN, n.id, Aufgaben.felder(n))
+            hs.forEach { h -> val k = h.copy(id = neueId(), aufgabe = n.id); db.lokalAnlegen(Abgleich.HAKEN, k.id, Aufgaben.felder(k)) }
+        }
+    }
+
+    /** Abhaken oder Haken zurücknehmen. Dürfen auch Kinder. */
+    suspend fun aufgabeAbhaken(p: Pflicht, erledigt: Boolean) = schreiben(kinderErlaubt = true) {
+        if (erledigt) {
+            if (p.erledigt != null) return@schreiben
+            val h = Haken(
+                id = neueId(),
+                aufgabe = p.aufgabe.id,
+                person = Aufgaben.fuerHaken(p, if (daten.beispiel) null else eigenePerson()),
+                tag = Aufgaben.hakenTag(p, LocalDate.now()),
+                sterne = p.aufgabe.sterne,
+            )
+            db.lokalAnlegen(Abgleich.HAKEN, h.id, Aufgaben.felder(h))
+        } else {
+            p.erledigt?.let { db.lokalLoeschen(Abgleich.HAKEN, it.id) }
+        }
+        Unit
+    }
+
+    /** Erledigte einmalige Aufgaben wegräumen. Gibt sie zurück (für Rückgängig). */
+    suspend fun aufgabenAufraeumen(): List<Pair<Aufgabe, List<Haken>>> = schreiben {
+        val liste = Aufgaben.liste(aufgaben, haken, LocalDate.now(), personen = daten.personen.map { it.id }.toSet())
+        // nur Aufgaben, bei denen alle Zeilen erledigt sind
+        val offen = (liste.ueberfaellig + liste.heute + liste.bald + liste.irgendwann).map { it.aufgabe.id }.toSet()
+        val weg = liste.erledigt.map { it.aufgabe }.distinctBy { it.id }.filter { it.id !in offen }
+        weg.map { a ->
+            val h = haken.filter { it.aufgabe == a.id }
+            h.forEach { db.lokalLoeschen(Abgleich.HAKEN, it.id) }
+            db.lokalLoeschen(Abgleich.AUFGABEN, a.id)
+            a to h
+        }
+    }
+
+    // ---------------- Essensplan ----------------
+
+    /** Gericht anlegen oder ändern (leere id = neu). */
+    suspend fun gerichtSpeichern(g: Gericht): Gericht = schreiben {
+        val neu = g.copy(id = g.id.ifBlank { neueId() }, titel = g.titel.trim().take(120))
+        speichern(Abgleich.ESSEN, neu.id, Essen.felder(neu))
+        neu
+    }
+
+    /** Gericht löschen. Gibt es zurück (für Rückgängig). */
+    suspend fun gerichtLoeschen(id: String): Gericht? = schreiben {
+        val g = essen.firstOrNull { it.id == id } ?: return@schreiben null
+        db.lokalLoeschen(Abgleich.ESSEN, id)
+        g
+    }
+
+    suspend fun gerichtZurueck(g: Gericht) = schreiben {
+        val n = g.copy(id = neueId())
+        db.lokalAnlegen(Abgleich.ESSEN, n.id, Essen.felder(n))
+    }
+
+    // ---------------- Wichtige Infos ----------------
+
+    /** Info anlegen oder ändern (leere id = neu). */
+    suspend fun infoSpeichern(i: Info): Info = schreiben {
+        val neu = i.copy(id = i.id.ifBlank { neueId() }, titel = i.titel.trim().take(120))
+        speichern(Abgleich.INFOS, neu.id, Infos.felder(neu))
+        neu
+    }
+
+    /** Info löschen. Gibt sie zurück (für Rückgängig). */
+    suspend fun infoLoeschen(id: String): Info? = schreiben {
+        val i = infos.firstOrNull { it.id == id } ?: return@schreiben null
+        db.lokalLoeschen(Abgleich.INFOS, id)
+        i
+    }
+
+    suspend fun infoZurueck(i: Info) = schreiben {
+        val n = i.copy(id = neueId())
+        db.lokalAnlegen(Abgleich.INFOS, n.id, Infos.felder(n))
+    }
+
     suspend fun personLoeschen(id: String) = schreiben {
         db.lokalLoeschen(Abgleich.PERSONEN, id)
         fotos.entfernen(id)
@@ -277,8 +394,8 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         if (geaendert.length() > 0) db.lokalAendern(coll, id, geaendert)
     }
 
-    private suspend fun <T> schreiben(block: () -> T): T {
-        if (!konto.darfSchreiben) throw ServerFehler(403, "Kinder dürfen nur ansehen.")
+    private suspend fun <T> schreiben(kinderErlaubt: Boolean = false, block: () -> T): T {
+        if (!konto.darfSchreiben && !kinderErlaubt) throw ServerFehler(403, "Kinder dürfen nur ansehen.")
         val ergebnis = withContext(Dispatchers.IO) { block() }
         neuLaden()
         bald()
@@ -404,6 +521,10 @@ class Kalender(private val context: Context, private val konto: Konto, private v
         }
         wartend = anzahl
         einkauf = withContext(Dispatchers.IO) { db.alle(Abgleich.EINKAUF).mapNotNull { runCatching { Einkauf.artikel(it) }.getOrNull() } }
+        aufgaben = withContext(Dispatchers.IO) { db.alle(Abgleich.AUFGABEN).mapNotNull { runCatching { Aufgaben.aufgabe(it) }.getOrNull() } }
+        haken = withContext(Dispatchers.IO) { db.alle(Abgleich.HAKEN).mapNotNull { runCatching { Aufgaben.haken(it) }.getOrNull() } }
+        essen = withContext(Dispatchers.IO) { db.alle(Abgleich.ESSEN).mapNotNull { runCatching { Essen.gericht(it) }.getOrNull() } }
+        infos = withContext(Dispatchers.IO) { db.alle(Abgleich.INFOS).mapNotNull { runCatching { Infos.info(it) }.getOrNull() } }
         daten = if (konto.familieId == null && leer) {
             // Noch keine Familie: Beispielfamilie zum Umsehen
             Beispieldaten.erzeugen(LocalDate.now())
