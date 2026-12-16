@@ -62,7 +62,7 @@ import java.time.LocalDate
 
 /** Aufgaben und Ämtchen der Familie: anlegen (Erwachsene), abhaken (alle, auch Kinder), Sterne der Woche. */
 @Composable
-fun AufgabenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit) {
+fun AufgabenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -> Unit)?) {
     val scope = rememberCoroutineScope()
     val leiste = remember { SnackbarHostState() }
     val haptik = rememberHaptik()
@@ -145,7 +145,7 @@ fun AufgabenInhalt(
     darfSchreiben: Boolean,
     nur: String?,
     onNur: (String?) -> Unit,
-    onZurueck: () -> Unit,
+    onZurueck: (() -> Unit)?,
     onAbhaken: (Pflicht, Boolean) -> Unit,
     onSpeichern: (Aufgabe) -> Unit,
     onLoeschen: (Aufgabe) -> Unit,
@@ -235,10 +235,15 @@ fun AufgabenInhalt(
 }
 
 @Composable
-private fun Kopf(offen: Int, onZurueck: () -> Unit) {
+private fun Kopf(offen: Int, onZurueck: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 16.dp, bottom = 8.dp)) {
-        IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
-        Spacer(Modifier.width(4.dp))
+        // Ohne Zurück-Pfeil, wenn die Liste ein Bereich der unteren Leiste ist
+        if (onZurueck != null) {
+            IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
+            Spacer(Modifier.width(4.dp))
+        } else {
+            Spacer(Modifier.width(16.dp))
+        }
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(
                 when (offen) {

@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
@@ -41,7 +42,7 @@ import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenBildschirm
 import de.gamingdoodz.familienzeit.ui.essen.EssenBildschirm
 import de.gamingdoodz.familienzeit.ui.infos.InfosBildschirm
 import de.gamingdoodz.familienzeit.ui.listen.Liste
-import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
+import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import java.time.LocalDate
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
@@ -117,15 +118,18 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Suche: bleibt stehen, solange man von dort aus einen Termin bearbeitet
     var suchText by rememberSaveable { mutableStateOf("") }
     var suchPersonen by rememberSaveable { mutableStateOf("") }
-    // Zuletzt gewählte Liste (Kinder starten bei ihren Aufgaben)
-    var liste by rememberSaveable { mutableStateOf(if (konto.darfSchreiben) Liste.EINKAUF else Liste.AUFGABEN) }
-    // Einkaufs- oder Aufgaben-Widget: gleich die Liste zeigen
+    // Bereich der unteren Leiste: null = Kalender, sonst eine Liste
+    var bereich by rememberSaveable { mutableStateOf<Liste?>(null) }
+    val bereiche = rememberSaveableStateHolder()
+    // Einkaufs- oder Aufgaben-Widget: gleich diesen Bereich zeigen
     LaunchedEffect(kalender.oeffneListe) {
         val name = kalender.oeffneListe ?: return@LaunchedEffect
         kalender.oeffneListe = null
         if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
-        Liste.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { liste = it }
-        navigator.geheZu(Ziel.EINKAUF)
+        Liste.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?.takeIf { it in Liste.an(einstellungen.funktionen) }
+            ?.let { bereich = it }
+        while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
     }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
@@ -160,6 +164,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Sobald es eine Familie gibt, einmal um Erlaubnis für Benachrichtigungen bitten
     ErlaubnisEinmalAnfragen(aktiv = konto.hatFamilie)
     BackHandler(enabled = navigator.kannZurueck && navigator.aktuell != Ziel.WILLKOMMEN) { navigator.zurueck() }
+    // In einer Liste führt Zurück erst zum Kalender
+    BackHandler(enabled = navigator.aktuell == Ziel.KALENDER && bereich != null) { bereich = null }
 
     AnimatedContent(
         targetState = navigator.aktuell,
@@ -187,27 +193,56 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         label = "Bildschirm",
     ) { ziel ->
         when (ziel) {
-            Ziel.KALENDER -> KalenderBildschirm(
-                kalender = kalender,
-                darfSchreiben = konto.darfSchreiben,
-                meldung = meldung,
-                onMeldungWeg = { meldung = null },
-                onNeuerTermin = { tag -> oeffneTermin(Auftrag(null, tag)) },
-                onBearbeiten = oeffneTermin,
-                onMeldung = { meldung = it },
-                onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
-                onEinstellungen = { navigator.geheZu(Ziel.EINSTELLUNGEN) },
-                onSuche = {
-                    suchText = ""
-                    suchPersonen = ""
-                    navigator.geheZu(Ziel.SUCHE)
-                },
-                onKinder = { navigator.geheZu(Ziel.KINDER) },
-                onEinkauf = { navigator.geheZu(Ziel.EINKAUF) },
-                funktionen = einstellungen.funktionen,
-                countdown = einstellungen.countdownZeigen,
-                geburtstagCountdown = einstellungen.geburtstagCountdown,
-            )
+            // Hauptseite: unten Kalender und die eingeschalteten Listen. Zustand jedes Bereichs bleibt erhalten
+            // (Ansicht, Blätterstand), auch wenn man zwischendurch einen Termin öffnet.
+            Ziel.KALENDER -> {
+                val ids = kalender.daten.personen.map { it.id }.toSet()
+                val listen = Liste.an(einstellungen.funktionen)
+                val aktiv = bereich?.takeIf { it in listen }
+                Hauptrahmen(
+                    bereich = aktiv,
+                    listen = listen,
+                    onBereich = { bereich = it },
+                    zahl = { l ->
+                        when (l) {
+                            Liste.EINKAUF -> kalender.einkauf.count { !it.erledigt }
+                            Liste.AUFGABEN -> Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = ids).offenHeute
+                            Liste.ESSEN, Liste.INFOS -> 0
+                        }
+                    },
+                ) { b ->
+                    bereiche.SaveableStateProvider(b?.name ?: "kalender") {
+                        when (b) {
+                            null -> KalenderBildschirm(
+                                kalender = kalender,
+                                darfSchreiben = konto.darfSchreiben,
+                                meldung = meldung,
+                                onMeldungWeg = { meldung = null },
+                                onNeuerTermin = { tag -> oeffneTermin(Auftrag(null, tag)) },
+                                onBearbeiten = oeffneTermin,
+                                onMeldung = { meldung = it },
+                                onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
+                                onEinstellungen = { navigator.geheZu(Ziel.EINSTELLUNGEN) },
+                                onSuche = {
+                                    suchText = ""
+                                    suchPersonen = ""
+                                    navigator.geheZu(Ziel.SUCHE)
+                                },
+                                onKinder = { navigator.geheZu(Ziel.KINDER) },
+                                countdown = einstellungen.countdownZeigen,
+                                geburtstagCountdown = einstellungen.geburtstagCountdown,
+                            )
+                            Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
+                            Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
+                            Liste.ESSEN -> EssenBildschirm(
+                                kalender, konto.darfSchreiben, onZurueck = null,
+                                einkauf = einstellungen.an(Funktion.EINKAUF), onZurEinkaufsliste = { bereich = Liste.EINKAUF },
+                            )
+                            Liste.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
+                        }
+                    }
+                }
+            }
             Ziel.SUCHE -> SucheBildschirm(
                 kalender,
                 darfSchreiben = konto.darfSchreiben,
@@ -219,34 +254,6 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onZurueck = navigator::zurueck,
                 onBearbeiten = oeffneTermin,
             )
-            Ziel.EINKAUF -> {
-                val ids = kalender.daten.personen.map { it.id }.toSet()
-                val listen = Liste.an(einstellungen.funktionen)
-                if (listen.isEmpty()) {
-                    LaunchedEffect(Unit) { navigator.zurueck() }
-                } else ListenRahmen(
-                    liste = if (liste in listen) liste else listen.first(),
-                    listen = listen,
-                    onListe = { liste = it },
-                    zahl = { l ->
-                        when (l) {
-                            Liste.EINKAUF -> kalender.einkauf.count { !it.erledigt }
-                            Liste.AUFGABEN -> Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = ids).offenHeute
-                            Liste.ESSEN, Liste.INFOS -> 0
-                        }
-                    },
-                ) { l ->
-                    when (l) {
-                        Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
-                        Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
-                        Liste.ESSEN -> EssenBildschirm(
-                            kalender, konto.darfSchreiben, onZurueck = navigator::zurueck,
-                            einkauf = einstellungen.an(Funktion.EINKAUF), onZurEinkaufsliste = { liste = Liste.EINKAUF },
-                        )
-                        Liste.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
-                    }
-                }
-            }
             Ziel.KINDER -> KinderBildschirm(kalender, einstellungen, onZurueck = navigator::zurueck)
             Ziel.WAND -> WandBildschirm(kalender, einstellungen.funktionen, onZurueck = navigator::zurueck)
             Ziel.TERMIN -> {
