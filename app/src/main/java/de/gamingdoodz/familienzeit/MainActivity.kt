@@ -97,6 +97,14 @@ class MainActivity : ComponentActivity() {
 
     // Kalenderdatei (.ics) mit FamilienZeit geöffnet oder an FamilienZeit geteilt: Termine übernehmen
     private fun dateiAus(intent: Intent?) {
+        // Text geteilt (Liste aus Bring!, Notizen, WhatsApp … oder ein Kalender-Link)
+        if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("text/plain") == true) {
+            val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(100_000)
+            if (!text.isNullOrBlank()) {
+                Uebergabe.text = text
+                return
+            }
+        }
         val uri = when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" || it.scheme == "file" }
             Intent.ACTION_SEND -> androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java)

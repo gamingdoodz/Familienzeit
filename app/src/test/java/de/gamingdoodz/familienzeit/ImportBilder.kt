@@ -71,7 +71,7 @@ class ImportBilder {
             Sicherung.Stand(File("b"), jetzt.minus(Duration.ofHours(27)), 139, 5, Sicherung.AUTOMATISCH),
             Sicherung.Stand(File("c"), jetzt.minus(Duration.ofDays(2)), 98, 5, Sicherung.VOR_IMPORT),
         )
-        schritt = { DatenInhalt(bsp, true, staende, {}, {}, {}, {}, {}, {}, {}, {}) }
+        schritt = { DatenInhalt(bsp, true, staende, {}, {}, {}, {}, {}, {}, {}) }
         warten(1500)
         foto("12_import_$m")
         if (!dunkel) pruefeBedienbar("Import und Sicherung")

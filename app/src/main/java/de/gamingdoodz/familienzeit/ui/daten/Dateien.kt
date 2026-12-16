@@ -32,7 +32,11 @@ object Dateien {
             } catch (_: ActivityNotFoundException) {
             }
         }
-        context.startActivity(Intent.createChooser(senden, null))
+        // FamilienZeit selbst nicht anbieten (es kann geteilten Text übernehmen)
+        context.startActivity(
+            Intent.createChooser(senden, null)
+                .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MainActivity::class.java))),
+        )
     }
 
     /** Datei mit [inhalt] im Cache anlegen und über die Android-Auswahl teilen (Mail, Drive, Messenger …). */

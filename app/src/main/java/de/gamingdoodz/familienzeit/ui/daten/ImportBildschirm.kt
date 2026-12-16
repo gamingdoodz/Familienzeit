@@ -80,6 +80,7 @@ import de.gamingdoodz.familienzeit.daten.FremderTermin
 import de.gamingdoodz.familienzeit.daten.HandyKalender
 import de.gamingdoodz.familienzeit.daten.Ics
 import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.KalenderLink
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Sicherung
 import de.gamingdoodz.familienzeit.daten.Termin
@@ -97,6 +98,9 @@ import java.time.format.DateTimeFormatter
 /** Eine Kalenderdatei, die mit FamilienZeit geöffnet wurde (aus Mail, WhatsApp, Dateien …). */
 object Uebergabe {
     var datei by mutableStateOf<Uri?>(null)
+
+    /** Text, der an FamilienZeit geteilt wurde (Liste aus einer anderen App, Kalender-Link oder Kalendertext). */
+    var text by mutableStateOf<String?>(null)
 }
 
 /** Woher die Termine kommen. */
@@ -106,6 +110,12 @@ sealed interface ImportQuelle {
 
     /** ICS-Datei (gewählt oder mit FamilienZeit geöffnet). */
     data class Datei(val uri: Uri) : ImportQuelle
+
+    /** Kalender-Link einer anderen App (FamilyWall, Cozi, iCloud …), wird einmal abgeholt. */
+    data class Link(val url: String, val name: String? = null) : ImportQuelle
+
+    /** Kalendertext, z. B. an FamilienZeit geteilt. */
+    data class Text(val ics: String) : ImportQuelle
 }
 
 internal enum class ImportSchritt { ERLAUBNIS, KALENDER, LADEN, VORSCHAU, FERTIG, FEHLER }
@@ -115,7 +125,14 @@ private const val HOECHSTENS = 3000
 
 /** Termine übernehmen: Quelle wählen, Vorschau mit Für-wen, übernehmen, bei Bedarf rückgängig. */
 @Composable
-fun ImportBildschirm(kalender: Kalender, darfSchreiben: Boolean, quelle: ImportQuelle, onFertig: () -> Unit) {
+fun ImportBildschirm(
+    kalender: Kalender,
+    darfSchreiben: Boolean,
+    quelle: ImportQuelle,
+    onFertig: () -> Unit,
+    /** So viele Termine wurden übernommen (0 nach Rückgängig), für den Umzugs-Assistenten. */
+    onUebernommen: (Int) -> Unit = {},
+) {
     val context = LocalContext.current
     val app = context.applicationContext as FamilienZeit
     val handy = remember { HandyKalender(context) }
@@ -150,15 +167,30 @@ fun ImportBildschirm(kalender: Kalender, darfSchreiben: Boolean, quelle: ImportQ
     LaunchedEffect(quelle) {
         when (quelle) {
             ImportQuelle.Handy -> if (handy.erlaubt) kalenderLaden()
-            is ImportQuelle.Datei -> {
-                val text = Dateien.lesen(context, quelle.uri)
+            else -> {
+                var text: String? = null
+                var ohneText = "Die Datei ließ sich nicht öffnen."
+                when (quelle) {
+                    is ImportQuelle.Datei -> text = Dateien.lesen(context, quelle.uri)
+                    is ImportQuelle.Text -> text = quelle.ics
+                    is ImportQuelle.Link -> text = withContext(Dispatchers.IO) {
+                        runCatching { KalenderLink.laden(quelle.url) }
+                            .onFailure { ohneText = (it as? KalenderLink.Fehler)?.satz ?: "Der Kalender ließ sich nicht holen." }
+                            .getOrNull()
+                    }
+                    ImportQuelle.Handy -> Unit
+                }
                 val datei = text?.let { t -> withContext(Dispatchers.Default) { runCatching { Ics.lesen(t) }.getOrNull() } }
                 if (datei == null || datei.termine.isEmpty()) {
-                    fehler = if (text == null) "Die Datei ließ sich nicht öffnen." else "In der Datei sind keine Termine. Ist es eine Kalenderdatei (.ics)?"
+                    fehler = when {
+                        text == null -> ohneText
+                        quelle is ImportQuelle.Link && datei != null -> "Der Kalender ist leer."
+                        else -> "Darin sind keine Termine. Ist es eine Kalenderdatei (.ics)?"
+                    }
                     schritt = ImportSchritt.FEHLER
                 } else {
                     fremde = datei.termine
-                    name = datei.name ?: "Kalenderdatei"
+                    name = (quelle as? ImportQuelle.Link)?.name ?: datei.name ?: "Kalenderdatei"
                     schritt = ImportSchritt.VORSCHAU
                 }
             }
@@ -216,6 +248,7 @@ fun ImportBildschirm(kalender: Kalender, darfSchreiben: Boolean, quelle: ImportQ
                     kalender.mehrereSpeichern(emptyList(), e.termine.take(HOECHSTENS))
                 }.onSuccess {
                     uebernommen = it
+                    onUebernommen(it.size)
                     schritt = ImportSchritt.FERTIG
                 }.onFailure {
                     fehler = it.message ?: "Das hat nicht geklappt."
@@ -229,6 +262,7 @@ fun ImportBildschirm(kalender: Kalender, darfSchreiben: Boolean, quelle: ImportQ
             laeuft = true
             scope.launch {
                 runCatching { kalender.mehrereLoeschen(uebernommen.map { it.id }) }
+                onUebernommen(0)
                 laeuft = false
                 onFertig()
             }
@@ -268,7 +302,17 @@ internal fun ImportInhalt(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (quelle is ImportQuelle.Handy) "Vom Handy holen" else "Datei übernehmen", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    Text(
+                        when (quelle) {
+                            ImportQuelle.Handy -> "Vom Handy holen"
+                            is ImportQuelle.Link -> "Kalender übernehmen"
+                            else -> "Datei übernehmen"
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = {
                     if (schritt != ImportSchritt.FERTIG) {
                         IconButton(onClick = onFertig) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
@@ -316,7 +360,7 @@ internal fun ImportInhalt(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
                         Spacer(Modifier.height(16.dp))
-                        Text("Termine werden gelesen …", style = MaterialTheme.typography.bodyLarge)
+                        Text(if (quelle is ImportQuelle.Link) "Kalender wird abgeholt …" else "Termine werden gelesen …", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 s == ImportSchritt.KALENDER -> KalenderWahl(quellen, gewaehlt, onWaehlen, onKalenderWeiter)

@@ -135,7 +135,7 @@ class HandyBilder {
         val (personen, liste) = beispielEinkauf()
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = {}, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {})
+                EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = {}, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(liste))
             }
         }
         warten(1500)
