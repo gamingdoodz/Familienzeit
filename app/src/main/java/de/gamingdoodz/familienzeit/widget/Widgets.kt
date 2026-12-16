@@ -7,7 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.compose.runtime.snapshotFlow
+import android.appwidget.AppWidgetManager
+import androidx.glance.GlanceId
+import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import kotlin.reflect.KClass
 import androidx.glance.appwidget.updateAll
 import de.gamingdoodz.familienzeit.Absturzprotokoll
 import de.gamingdoodz.familienzeit.FamilienZeit
@@ -51,32 +56,57 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
         scope.launch {
             runCatching {
                 val m = GlanceAppWidgetManager(app)
-                val a = m.setWidgetPreviews(HeuteEmpfaenger::class)
-                val b = m.setWidgetPreviews(WocheEmpfaenger::class)
-                if (a == GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_SUCCESS &&
-                    b == GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_SUCCESS
-                ) {
+                val alle = ALLE.map { m.setWidgetPreviews(it.empfaenger) }
+                if (alle.all { it == GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_SUCCESS }) {
                     speicher.edit().putLong(VORSCHAU, version).apply()
                 }
             }
         }
     }
 
+    /** Ein Widget-Typ: Empfänger (steht im Manifest) und das Widget selbst. */
+    class Art(val empfaenger: KClass<out GlanceAppWidgetReceiver>, val widget: () -> GlanceAppWidget) {
+        val klasse: Class<out GlanceAppWidget> by lazy { widget()::class.java }
+    }
+
     companion object {
         private const val VORSCHAU = "vorschau_version"
+
+        /** Alle Widgets der App. Neue hier eintragen. */
+        val ALLE = listOf(
+            Art(HeuteEmpfaenger::class) { HeuteWidget() },
+            Art(WocheEmpfaenger::class) { WocheWidget() },
+            Art(MonatEmpfaenger::class) { MonatWidget() },
+            Art(TermineEmpfaenger::class) { TermineWidget() },
+            Art(FamilieEmpfaenger::class) { FamilieWidget() },
+        )
 
         /** Alle Widgets neu zeichnen (nur wenn welche auf dem Startbildschirm liegen). */
         suspend fun aktualisieren(context: Context) {
             val m = GlanceAppWidgetManager(context)
-            val heute = m.getGlanceIds(HeuteWidget::class.java)
-            val woche = m.getGlanceIds(WocheWidget::class.java)
-            if (heute.isEmpty() && woche.isEmpty()) {
+            val belegt = ALLE.filter { m.getGlanceIds(it.klasse).isNotEmpty() }
+            if (belegt.isEmpty()) {
                 WidgetWecker.abbrechen(context)
                 return
             }
-            if (heute.isNotEmpty()) HeuteWidget().updateAll(context)
-            if (woche.isNotEmpty()) WocheWidget().updateAll(context)
+            belegt.forEach { it.widget().updateAll(context) }
             WidgetWecker.planen(context)
+        }
+
+        /** Nur dieses eine Widget neu zeichnen (nach Blättern oder Einrichten). */
+        suspend fun neuZeichnen(context: Context, id: GlanceId) {
+            artVon(context, id)?.widget?.invoke()?.update(context, id)
+        }
+
+        /** Welcher Widget-Typ hinter der id steckt (über den Empfänger im Manifest). */
+        fun artVon(context: Context, id: GlanceId): Art? {
+            val nr = GlanceAppWidgetManager(context).getAppWidgetId(id)
+            return artVon(context, nr)
+        }
+
+        fun artVon(context: Context, nr: Int): Art? {
+            val name = AppWidgetManager.getInstance(context).getAppWidgetInfo(nr)?.provider?.className ?: return null
+            return ALLE.firstOrNull { it.empfaenger.java.name == name }
         }
     }
 }

@@ -33,7 +33,11 @@ data class Mitglied(val id: String, val name: String, val rolle: Rolle?)
 class Konto(context: Context) {
     private val speicher = context.getSharedPreferences("konto", Context.MODE_PRIVATE)
     private val sperre = Mutex()
-    private var token: String? = null
+    /**
+     * Token vom Server. Bleibt auf dem Handy gespeichert (gilt einige Tage), damit nicht jeder App-Start und jedes
+     * Nachsehen im Hintergrund neu mit Passwort anmelden muss (das kostet am Server viel Rechenzeit).
+     */
+    private var token: String? = speicher.getString(TOKEN, null)?.takeIf { Token.gueltig(it) }
 
     var nutzerId by mutableStateOf(speicher.getString(NUTZER, null))
         private set
@@ -120,9 +124,17 @@ class Konto(context: Context) {
 
     // ---------------- Ablauf ----------------
 
-    /** Beim App-Start: Konto anlegen oder anmelden und Familie auffrischen. Ohne Netz still. */
+    /**
+     * Beim App-Start: Konto anlegen oder anmelden und Familie auffrischen. Ohne Netz still.
+     * Sparsam: Mitglieder höchstens alle 12 Stunden (der Familie-Bildschirm lädt sie ohnehin frisch,
+     * einen Wechsel der Familie oder Rolle meldet der Abgleich).
+     */
     suspend fun start() {
-        runCatching { anmelden(); if (hatFamilie) mitgliederLaden() }
+        runCatching {
+            anmelden()
+            val her = System.currentTimeMillis() - speicher.getLong(MITGLIEDER_ZEIT, 0L)
+            if (hatFamilie && (her > 12 * 3_600_000L || her < 0)) mitgliederLaden()
+        }
     }
 
     /** Sorgt für ein gültiges Konto und gibt den Token zurück. */
@@ -136,7 +148,7 @@ class Konto(context: Context) {
     }
 
     private suspend fun anmeldenOhneSperre(): String {
-        token?.let { return it }
+        token?.takeIf { Token.gueltig(it) }?.let { return it }
         var kennung = speicher.getString(KENNUNG, null)
         var passwort = speicher.getString(PASSWORT, null)
         if (kennung == null || passwort == null) {
@@ -173,7 +185,7 @@ class Konto(context: Context) {
             throw e
         }
         val t = antwort.getString("token")
-        token = t
+        tokenMerken(t)
         uebernehmen(antwort.getJSONObject("record"))
         return t
     }
@@ -185,7 +197,7 @@ class Konto(context: Context) {
             Server.anfrage(methode, pfad, inhalt, t)
         } catch (e: ServerFehler) {
             if (e.status != 401) throw e
-            token = null
+            tokenMerken(null)
             Server.anfrage(methode, pfad, inhalt, anmelden())
         }
     }
@@ -197,13 +209,18 @@ class Konto(context: Context) {
             Server.hochladen(pfad, feld, dateiname, mime, inhalt, t)
         } catch (e: ServerFehler) {
             if (e.status != 401) throw e
-            token = null
+            tokenMerken(null)
             Server.hochladen(pfad, feld, dateiname, mime, inhalt, anmelden())
         }
     }
 
     /** Anfrage mit dem Gerätekonto, z. B. für den Abgleich. */
     suspend fun anfrage(methode: String, pfad: String, inhalt: JSONObject? = null): JSONObject = mitToken(methode, pfad, inhalt)
+
+    private fun tokenMerken(t: String?) {
+        token = t
+        speicher.edit().putString(TOKEN, t).apply()
+    }
 
     private fun uebernehmen(nutzer: JSONObject) {
         val vorher = familieId
@@ -271,6 +288,7 @@ class Konto(context: Context) {
             val m = liste.getJSONObject(i)
             Mitglied(m.getString("id"), m.optString("name"), Rolle.aus(m.optString("role")))
         }.sortedWith(compareBy({ it.rolle?.ordinal ?: 9 }, { it.name.lowercase() }))
+        speicher.edit().putLong(MITGLIEDER_ZEIT, System.currentTimeMillis()).apply()
         speichern()
     }
 
@@ -419,7 +437,7 @@ class Konto(context: Context) {
         }
         sperre.withLock {
             speicher.edit().putString(KENNUNG, kennung).putString(PASSWORT, passwort).commit()
-            token = antwort.getString("token")
+            tokenMerken(antwort.getString("token"))
             uebernehmen(antwort.getJSONObject("record"))
         }
         hinweis = null
@@ -443,5 +461,7 @@ class Konto(context: Context) {
         const val PIN = "pin"
         const val MITGLIEDER = "mitglieder"
         const val WILLKOMMEN = "willkommen"
+        const val TOKEN = "token"
+        const val MITGLIEDER_ZEIT = "mitglieder_zeit"
     }
 }

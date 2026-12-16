@@ -96,7 +96,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Widgets für den Startbildschirm: Heute und Woche -->
+        <!-- Widgets für den Startbildschirm: Heute, Woche, Monat, Nächste Termine, Wer hat was -->
         <receiver
             android:name=".widget.HeuteEmpfaenger"
             android:exported="true"
@@ -119,6 +119,50 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_woche" />
         </receiver>
+        <receiver
+            android:name=".widget.MonatEmpfaenger"
+            android:exported="true"
+            android:label="@string/widget_monat_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_monat" />
+        </receiver>
+        <receiver
+            android:name=".widget.TermineEmpfaenger"
+            android:exported="true"
+            android:label="@string/widget_termine_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_termine" />
+        </receiver>
+        <receiver
+            android:name=".widget.FamilieEmpfaenger"
+            android:exported="true"
+            android:label="@string/widget_familie_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_familie" />
+        </receiver>
+        <!-- Widget einrichten (Ansicht, für wen): beim Ablegen und über „Einstellungen“ am Widget -->
+        <activity
+            android:name=".widget.WidgetEinrichten"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:label="Widget einrichten">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <!-- Widgets neu zeichnen, wenn ein Termin beginnt/endet oder ein neuer Tag anfängt (weckt das Handy nicht) -->
         <receiver
             android:name=".widget.WidgetWecker"
