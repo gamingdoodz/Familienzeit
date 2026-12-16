@@ -89,6 +89,7 @@ $("form").onsubmit=function(ev){
     var t="Konto „"+(d.name||"ohne Namen")+"“ wird gelöscht.";
     if(d.familie&&d.ersteller)t+=" Du hast die Familie „"+d.familie+"“ gegründet: Sie wird mit allen Terminen gelöscht"+(d.mitglieder>1?", auch für die anderen "+(d.mitglieder-1)+" Mitglieder":"")+".";
     else if(d.familie)t+=" Die Familie „"+d.familie+"“ und ihre Termine bleiben für die anderen erhalten.";
+    (d.weitere||[]).forEach(function(w){t+=w.ersteller?" Deine weitere Familie „"+w.familie+"“ hast du gegründet: Sie wird auch gelöscht.":" Aus der weiteren Familie „"+w.familie+"“ wirst du entfernt.";});
     $("was").textContent=t+" Das lässt sich nicht rückgängig machen.";
     zeige("form",false);zeige("bestaetigen",true);$("loeschen").focus();
   },function(e){fehler(e.message)}).then(function(){$("pruefen").disabled=false});

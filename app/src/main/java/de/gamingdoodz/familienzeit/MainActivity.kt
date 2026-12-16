@@ -23,6 +23,9 @@ import java.time.LocalDate
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Erinnerung oder Hinweis aus einer anderen Familie auf diesem Handy: erst dorthin wechseln
+        if (savedInstanceState == null && andereFamilie(intent)) return
+        intent?.getStringExtra(HINWEIS)?.let { (application as FamilienZeit).konto.hinweis = it }
         val einstellungen = (application as FamilienZeit).einstellungen
         val konto = (application as FamilienZeit).konto
         // Gerätekonto still anlegen bzw. anmelden und Familie auffrischen (ohne Netz passiert nichts).
@@ -62,6 +65,17 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         (application as FamilienZeit).kalender.vordergrund()
         (application as FamilienZeit).benachrichtigungen.gesehen()
+        // Weitere Familien: in der gemeinsamen Ansicht wie die eigene abgleichen, sonst höchstens alle 30 Minuten
+        // still auffrischen (für Erinnerungen)
+        val zusammen = (application as FamilienZeit).einstellungen.familienZusammen
+        for (k in (application as FamilienZeit).weitere) {
+            if (zusammen) {
+                k.vordergrund()
+                continue
+            }
+            val alt = k.zuletzt?.let { java.time.Duration.between(it, java.time.Instant.now()).toMinutes() >= 30 } ?: true
+            if (alt) lifecycleScope.launch { runCatching { k.abgleichen() } }
+        }
         // Einmal am Tag still sichern (nur auf dem Handy, kostet keinen Server)
         lifecycleScope.launch { runCatching { (application as FamilienZeit).sicherung.automatisch() } }
     }
@@ -69,11 +83,13 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         (application as FamilienZeit).kalender.hintergrund()
+        (application as FamilienZeit).weitere.forEach { it.hintergrund() }
     }
 
     // App läuft schon und ein Einladungslink wird geöffnet
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (andereFamilie(intent)) return
         einladungAus(intent)
         terminAus(intent)
         dateiAus(intent)
@@ -99,6 +115,11 @@ class MainActivity : ComponentActivity() {
             if (id != null || tag != null) (application as FamilienZeit).kalender.oeffnen = id.orEmpty() to tag
             return
         }
+        // Einkaufsliste oder Aufgaben-Widget: die Liste öffnen
+        intent?.getStringExtra(LISTE)?.let {
+            (application as FamilienZeit).kalender.oeffneListe = it
+            return
+        }
         val termin = intent?.getStringExtra(TERMIN)
         val tag = intent?.getStringExtra(TAG)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         // Plus-Knopf im Widget: gleich einen neuen Termin anlegen
@@ -108,6 +129,36 @@ class MainActivity : ComponentActivity() {
         }
         if (termin == null && tag == null) return
         (application as FamilienZeit).kalender.oeffnen = termin.orEmpty() to tag
+    }
+
+    /**
+     * Gehört der Termin aus [intent] zu einer anderen Familie auf diesem Handy, dorthin wechseln (App startet neu)
+     * und den Termin dort öffnen. Gibt true zurück, wenn gewechselt wird.
+     */
+    private fun andereFamilie(intent: Intent?): Boolean {
+        intent ?: return false
+        val familien = (application as FamilienZeit).familien
+        val vomKalender = intent.action == CalendarContract.ACTION_HANDLE_CUSTOM_EVENT
+        val uri = intent.getStringExtra(CalendarContract.EXTRA_CUSTOM_APP_URI)
+        val platz = when {
+            vomKalender -> Spiegel.platzAus(uri)
+            intent.hasExtra(PLATZ) -> intent.getIntExtra(PLATZ, familien.aktiv)
+            else -> return false
+        }
+        if (platz == familien.aktiv || platz !in familien.plaetze || !familien.konto(platz).hatFamilie) return false
+        val weiter = Intent()
+        if (vomKalender) {
+            Spiegel.terminAus(uri)?.let { weiter.putExtra(TERMIN, it) }
+            val beginn = intent.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0L)
+            if (beginn > 0) {
+                weiter.putExtra(TAG, java.time.Instant.ofEpochMilli(beginn).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString())
+            }
+        } else {
+            intent.getStringExtra(TERMIN)?.let { weiter.putExtra(TERMIN, it) }
+            intent.getStringExtra(TAG)?.let { weiter.putExtra(TAG, it) }
+        }
+        familien.wechseln(platz, extras = weiter, activity = this)
+        return true
     }
 
     private fun einladungAus(intent: Intent?) {
@@ -120,5 +171,13 @@ class MainActivity : ComponentActivity() {
         const val TAG = "tag"
         /** Neuer Termin an diesem Tag (Plus-Knopf im Widget). */
         const val NEU = "neu"
+        /** Liste öffnen ("einkauf", "aufgaben"), aus den Widgets. */
+        const val LISTE = "liste"
+        /** Familie (Platz auf diesem Handy), zu der ein Termin aus einer Benachrichtigung gehört. */
+        const val PLATZ = "platz"
+        /** Nach dem Wechsel der Familie gesetzt. */
+        const val GEWECHSELT = "gewechselt"
+        /** Hinweis, den die App nach dem Wechsel zeigt (z. B. „Du bist nicht mehr in der Familie.“). */
+        const val HINWEIS = "hinweis"
     }
 }

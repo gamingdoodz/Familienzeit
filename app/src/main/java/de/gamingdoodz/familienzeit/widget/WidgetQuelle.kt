@@ -9,6 +9,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.LocalDateTime
+import de.gamingdoodz.familienzeit.daten.Artikel
+import de.gamingdoodz.familienzeit.daten.Aufgabe
+import de.gamingdoodz.familienzeit.daten.Aufgaben
+import de.gamingdoodz.familienzeit.daten.AufgabenTakt
+import de.gamingdoodz.familienzeit.daten.Einkauf
+import de.gamingdoodz.familienzeit.daten.Haken
+import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import java.time.YearMonth
 
 /** Liest für die Widgets den Kalender der App (dieselben Daten, kein eigener Serveraufruf). */
@@ -34,6 +41,22 @@ internal class WidgetQuelle private constructor(private val app: FamilienZeit) {
     @Composable
     fun darfSchreiben(): Boolean = app.konto.darfSchreiben
 
+    /** Ist die Funktion in den Einstellungen eingeschaltet? */
+    @Composable
+    fun an(f: Funktion): Boolean = app.einstellungen.an(f)
+
+    @Composable
+    fun einkauf(): WidgetEinkauf = WidgetEinkauf.erstellen(app.kalender.einkauf, app.konto.darfSchreiben)
+
+    @Composable
+    fun aufgaben(person: String?): WidgetAufgaben =
+        WidgetAufgaben.erstellen(app.kalender.daten, app.kalender.aufgaben, app.kalender.haken, LocalDate.now(), person)
+
+    /** Gewählter Countdown, sonst alle kommenden (der nächste zuerst). */
+    @Composable
+    fun countdowns(gewaehlt: String?): List<WidgetCountdown> =
+        WidgetCountdown.fuerWidget(WidgetCountdown.alle(app.kalender.daten, LocalDate.now(), app.einstellungen.geburtstagCountdown), gewaehlt)
+
     @Composable
     fun farben(): WidgetFarben = WidgetFarben(app.einstellungen.darstellung)
 
@@ -57,9 +80,38 @@ internal class WidgetQuelle private constructor(private val app: FamilienZeit) {
             return WidgetMonat.erstellen(Beispieldaten.erzeugen(heute), YearMonth.from(heute), heute)
         }
 
+        fun beispielEinkauf(): WidgetEinkauf {
+            val l = listOf("Milch" to "2 l", "Brot" to "", "Bananen" to "", "Käse" to "", "Nudeln" to "500 g", "Zahnpasta" to "")
+                .mapIndexed { n, (t, m) -> Artikel("b$n", t, m, Einkauf.abteilungFuer(t).schluessel) } +
+                Artikel("bx", "Eier", "10", Einkauf.KUEHL.schluessel, erledigt = true)
+            return WidgetEinkauf.erstellen(l, darfSchreiben = true)
+        }
+
+        fun beispielAufgaben(): WidgetAufgaben {
+            val heute = LocalDate.now()
+            val daten = Beispieldaten.erzeugen(heute)
+            val a = listOf(
+                Aufgabe("a1", "Zimmer aufräumen", listOf("lena"), takt = AufgabenTakt.TAEGLICH, sterne = 2),
+                Aufgabe("a2", "Tisch decken", listOf("max"), takt = AufgabenTakt.TAEGLICH, sterne = 1),
+                Aufgabe("a3", "Zähne putzen", listOf("lena", "max"), takt = AufgabenTakt.TAEGLICH, sterne = 1),
+                Aufgabe("a4", "Müll rausbringen", listOf("papa"), takt = AufgabenTakt.TAEGLICH),
+            )
+            val h = listOf(
+                Haken("h1", "a3", "lena", heute, 1),
+                Haken("h2", "a1", "lena", heute.minusDays(1), 2),
+                Haken("h3", "a2", "max", heute.minusDays(1), 1),
+            ).filter { Aufgaben.wochenbeginn(it.tag) == Aufgaben.wochenbeginn(heute) }
+            return WidgetAufgaben.erstellen(daten, a, h, heute)
+        }
+
+        fun beispielCountdowns(): List<WidgetCountdown> {
+            val heute = LocalDate.now()
+            return WidgetCountdown.alle(Beispieldaten.erzeugen(heute), heute)
+        }
+
         fun beispielPlaner(): WidgetPlaner {
             val jetzt = LocalDate.now().atTime(10, 0)
-            return WidgetPlaner.erstellen(Beispieldaten.erzeugen(jetzt.toLocalDate()), jetzt, darfSchreiben = true)
+            return WidgetPlaner.erstellen(Beispieldaten.erzeugen(jetzt.toLocalDate()), jetzt, darfSchreiben = true).copy(beispiel = false)
         }
 
         fun beispielFamilie(): List<PersonNaechstes> {

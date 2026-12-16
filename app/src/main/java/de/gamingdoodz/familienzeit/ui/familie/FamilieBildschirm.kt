@@ -97,7 +97,9 @@ fun FamilieBildschirm(
     onWillkommen: (Schritt) -> Unit,
     onEinladen: () -> Unit,
     onPerson: (String) -> Unit,
+    onWeitere: () -> Unit = {},
 ) {
+    val familien = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
     val laden = rememberAktion()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -186,6 +188,22 @@ fun FamilieBildschirm(
                             onClick = { gewaehlt = m },
                             modifier = Modifier.animateItem(),
                         )
+                    }
+                    // Mehrere Familien auf einem Handy (z. B. die eigene und die von Freunden)
+                    if (familien.mehrere) {
+                        item { Abschnitt("Deine Familien") }
+                        items(familien.liste(), key = { "f" + it.platz }) { e ->
+                            FamilienZeile(e, onClick = { Wechsel.starten(familien, e.platz) }, modifier = Modifier.animateItem())
+                        }
+                        item(key = "zusammen") {
+                            val einstellungen = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).einstellungen
+                            ZusammenSchalter(einstellungen.familienZusammen, einstellungen::setzeFamilienZusammen)
+                        }
+                    }
+                    if (familien.weitereMoeglich) {
+                        item(key = "weitere") {
+                            WeitereFamilieKarte(onClick = onWeitere, modifier = Modifier.padding(top = if (familien.mehrere) 0.dp else 16.dp))
+                        }
                     }
                     item {
                         OutlinedButton(

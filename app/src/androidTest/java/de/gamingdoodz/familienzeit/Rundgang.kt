@@ -90,7 +90,7 @@ class Rundgang {
         assertEquals("Familie Emulator", app.konto.familienName)
 
         // ---------- Ansichten ----------
-        for (ansicht in listOf("Tag", "Planer", "Monat", "Liste", "Woche")) tippe(hasText(ansicht) and isSelectable())
+        for (ansicht in listOf("Tag", "Planer", "Monat", "Alle", "Woche")) tippe(hasText(ansicht) and isSelectable())
 
         // ---------- Termin anlegen ----------
         tippe(symbol("Neuer Termin"))
@@ -101,7 +101,7 @@ class Rundgang {
         compose.waitUntil(30_000) { app.kalender.wartend == 0 && app.kalender.daten.termine.any { it.titel == "Emulator-Termin" } }
 
         // Details öffnen und wieder schließen (in der Liste, kurz vor Mitternacht liegt der Termin schon in der nächsten Woche)
-        tippe(hasText("Liste") and isSelectable())
+        tippe(hasText("Alle") and isSelectable())
         tippe(hasContentDescription("Emulator-Termin", substring = true) and hasClickAction())
         warte(knopf("Bearbeiten"))
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)

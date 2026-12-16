@@ -93,6 +93,64 @@ jobs:
         if: failure()
         run: grep -iE "error|warn" /tmp/pb.log | tail -40 || true
 
+  tablet:
+    name: Tablet quer und hochkant
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: KVM für den Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: App bauen
+        run: ./gradlew --no-daemon assembleDebug
+
+      # Ohne Server: Beispielfamilie zum Umsehen reicht, hier geht es um Aufbau und Drehen
+      - name: Tablet-Prüfung
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_tablet
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: mkdir -p ausgabe-emulator && adb install -r app/build/outputs/apk/debug/app-debug.apk && timeout 900 python3 werkzeuge/tablet_echt.py
+
+      - name: Ergebnisse
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: Tablet-${{ github.run_number }}
+          path: ausgabe-emulator/
+
+      # Bildschirmfotos im Zweig tablet-pr-<Nr> (bzw. tablet), zum Ansehen auf GitHub
+      - name: Bilder in Zweig ablegen
+        if: always()
+        run: |
+          ZIEL="tablet"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then ZIEL="tablet-pr-${{ github.event.number }}"; fi
+          mkdir -p /tmp/tb && cp ausgabe-emulator/*.png /tmp/tb/ 2>/dev/null || exit 0
+          cd /tmp/tb
+          git init -q -b "$ZIEL"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Tablet von ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$ZIEL"
+
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 60

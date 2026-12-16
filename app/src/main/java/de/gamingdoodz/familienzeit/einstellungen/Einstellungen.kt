@@ -208,6 +208,12 @@ class Einstellungen(context: Context) {
     var kinderStart by mutableStateOf(speicher.getBoolean(KINDER_START, false))
         private set
 
+    /** Mehrere Familien auf dem Handy: Termine der anderen im Kalender mit zeigen (eigene Farbe, nur ansehen). */
+    var familienZusammen by mutableStateOf(speicher.getBoolean(FAMILIEN_ZUSAMMEN, true))
+        private set
+
+    fun setzeFamilienZusammen(wert: Boolean) { familienZusammen = wert; speicher.edit().putBoolean(FAMILIEN_ZUSAMMEN, wert).apply() }
+
     fun setzeCountdownZeigen(wert: Boolean) { countdownZeigen = wert; speicher.edit().putBoolean(COUNTDOWN, wert).apply() }
 
     fun setzeGeburtstagCountdown(wert: Boolean) { geburtstagCountdown = wert; speicher.edit().putBoolean(GEBURTSTAG_COUNTDOWN, wert).apply() }
@@ -274,6 +280,7 @@ class Einstellungen(context: Context) {
         const val BUNDESLAND = "bundesland"
         const val FEIERTAGE = "feiertage"
         const val FERIEN = "ferien"
+        const val FAMILIEN_ZUSAMMEN = "familien_zusammen"
         const val COUNTDOWN = "countdown"
         const val GEBURTSTAG_COUNTDOWN = "geburtstag_countdown"
         const val KINDER_PERSON = "kinder_person"

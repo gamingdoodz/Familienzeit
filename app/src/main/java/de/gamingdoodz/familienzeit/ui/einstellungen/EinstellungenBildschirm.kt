@@ -282,6 +282,7 @@ private const val LOESCHEN = "loeschen"
 @Composable
 private fun KontoDialoge(konto: Konto, dialog: String?, onSchliessen: () -> Unit) {
     val context = LocalContext.current
+    val familien = (context.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
     when (dialog) {
         NAME -> {
             val a = rememberAktion()
@@ -289,7 +290,8 @@ private fun KontoDialoge(konto: Konto, dialog: String?, onSchliessen: () -> Unit
                 titel = "Dein Name",
                 alt = konto.name,
                 aktion = a,
-                onSpeichern = { neu -> a.starte(onSchliessen) { konto.nameAendern(neu) } },
+                // Der eigene Name gilt in allen Familien auf diesem Handy
+                onSpeichern = { neu -> a.starte(onSchliessen) { familien.nameAendern(neu) } },
                 onAbbrechen = onSchliessen,
             )
         }
@@ -304,16 +306,23 @@ private fun KontoDialoge(konto: Konto, dialog: String?, onSchliessen: () -> Unit
             val a = rememberAktion()
             Bestaetigen(
                 titel = "Konto und Daten löschen?",
-                text = if (konto.istErsteller) {
-                    "Du hast ${konto.familienName} gegründet. Die ganze Familie mit allen Terminen wird für alle gelöscht. " +
-                        "Das lässt sich nicht rückgängig machen."
-                } else {
-                    "Dein Konto wird vom Server gelöscht. Das lässt sich nicht rückgängig machen."
+                text = run {
+                    // Alle Familien auf diesem Handy: gegründete verschwinden für alle
+                    val eintraege = familien.liste()
+                    val gegruendet = eintraege.filter { it.rolle == de.gamingdoodz.familienzeit.konto.Rolle.ERSTELLER }.map { it.name }
+                    val weg = if (gegruendet.isEmpty()) "" else
+                        "Du hast ${gegruendet.joinToString(" und ")} gegründet. Diese Familie wird mit allen Terminen für alle gelöscht. "
+                    val alle = if (eintraege.size > 1) "Du verlässt dabei alle ${eintraege.size} Familien. " else ""
+                    "Dein Konto wird vom Server gelöscht. " + weg + alle + "Das lässt sich nicht rückgängig machen."
                 },
                 knopf = "Endgültig löschen",
                 aktion = a,
                 symbol = KontoSymbole.Loeschen,
-                onJa = { a.starte(onSchliessen) { konto.kontoLoeschen() } },
+                onJa = {
+                    a.starte(onSchliessen) {
+                        if (familien.allesLoeschen()) familien.wechseln(0, activity = context as? android.app.Activity)
+                    }
+                },
                 onAbbrechen = onSchliessen,
             )
         }

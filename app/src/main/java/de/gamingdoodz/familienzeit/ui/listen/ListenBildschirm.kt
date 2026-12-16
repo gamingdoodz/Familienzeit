@@ -5,11 +5,25 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import de.gamingdoodz.familienzeit.ui.theme.MittigBegrenzt
+import de.gamingdoodz.familienzeit.ui.theme.fenster
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Badge
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -24,13 +38,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
-/** Die Listen der Familie, unten als Reiter. Der runde Knopf über dem Plus führt hierher. */
+/** Die Listen der Familie, unten in der Hauptleiste neben dem Kalender. */
 enum class Liste(val titel: String, val bild: String, val funktion: Funktion) {
     EINKAUF("Einkauf", "🛒", Funktion.EINKAUF),
     AUFGABEN("Aufgaben", "✅", Funktion.AUFGABEN),
@@ -45,58 +60,133 @@ enum class Liste(val titel: String, val bild: String, val funktion: Funktion) {
 }
 
 /**
- * Rahmen für die Listen: oben der jeweilige Bildschirm, unten die Reiter.
- * [inhalt] zeichnet die gewählte Liste, [zahl] die offene Anzahl je Liste (für die kleine Zahl am Reiter).
- * [listen] sind die eingeschalteten; bei nur einer gibt es keine Reiter.
+ * Hauptrahmen der App: oben der gewählte Bereich, unten die Leiste mit Kalender und den Listen
+ * (wie bei den bekannten Familien-Apps: alles Wichtige mit einem Tipp, nichts versteckt).
+ * [bereich] null = Kalender. [zahl] ist die offene Anzahl je Liste (kleine Zahl am Reiter).
+ * [listen] sind die eingeschalteten; ist keine an, gibt es keine Leiste.
  */
 @Composable
-fun ListenRahmen(
-    liste: Liste,
-    onListe: (Liste) -> Unit,
+fun Hauptrahmen(
+    bereich: Liste?,
+    onBereich: (Liste?) -> Unit,
     zahl: (Liste) -> Int,
     listen: List<Liste> = Liste.entries,
-    inhalt: @Composable (Liste) -> Unit,
+    inhalt: @Composable (Liste?) -> Unit,
 ) {
     val haptik = rememberHaptik()
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+    val wechseln: (Liste?) -> Unit = { b -> if (bereich != b) haptik.tippen(); onBereich(b) }
+    val anzeige: @Composable (Modifier) -> Unit = { m ->
+        Box(m) {
             AnimatedContent(
-                targetState = liste,
+                targetState = bereich,
                 transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
-                label = "Liste",
+                label = "Bereich",
                 modifier = Modifier.fillMaxSize(),
-            ) { l -> inhalt(l) }
+            ) { b ->
+                // Listen auf dem Tablet mittig und nicht über die ganze Breite gezogen; der Kalender nutzt alles
+                if (b == null) inhalt(null) else MittigBegrenzt { inhalt(b) }
+            }
         }
-        if (listen.size > 1) NavigationBar(
+    }
+    // Tablet, Foldable, Querformat: Leiste seitlich, damit der Kalender die ganze Höhe hat
+    if (fenster().gross && listen.isNotEmpty()) {
+        Row(Modifier.fillMaxSize()) {
+            SeitenLeiste(bereich, listen, zahl, wechseln)
+            anzeige(Modifier.weight(1f).fillMaxHeight())
+        }
+        return
+    }
+    Column(Modifier.fillMaxSize()) {
+        // Die Leiste unten hält schon Abstand zur Gestenleiste des Handys; darüber nicht noch einmal
+        val unten = if (listen.isNotEmpty()) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+        anzeige(Modifier.weight(1f).fillMaxWidth().then(unten))
+        if (listen.isNotEmpty()) NavigationBar(
             containerColor = kartenFarbe(),
             tonalElevation = 0.dp,
             modifier = Modifier.weicherSchatten(RectangleShape, 12.dp),
         ) {
+            val farben = NavigationBarItemDefaults.colors(
+                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                selectedIconColor = MaterialTheme.colorScheme.primary,
+            )
+            val schrift: @Composable (String) -> Unit = { t ->
+                // Fünf Reiter auf 384 dp: etwas kleinere Schrift, die nur wenig mitwächst, damit „Aufgaben“ ganz passt
+                BegrenzteSchrift(1.1f) { Text(t, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) }
+            }
+            NavigationBarItem(
+                selected = bereich == null,
+                onClick = { wechseln(null) },
+                icon = { Icon(Symbole.Heute, contentDescription = null) },
+                label = { schrift("Kalender") },
+                colors = farben,
+            )
             listen.forEach { l ->
                 val n = zahl(l)
                 NavigationBarItem(
-                    selected = liste == l,
-                    onClick = { if (liste != l) haptik.tippen(); onListe(l) },
-                    icon = {
-                        Box {
-                            Text(l.bild, fontSize = 22.sp)
-                            if (n > 0) {
-                                Badge(
-                                    containerColor = MaterialTheme.colorScheme.tertiary,
-                                    contentColor = MaterialTheme.colorScheme.onTertiary,
-                                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-4).dp),
-                                ) { Text(if (n > 99) "99+" else "$n", style = MaterialTheme.typography.labelSmall) }
-                            }
-                        }
-                    },
-                    label = { BegrenzteSchrift(1.3f) { Text(l.titel, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) } },
-                    colors = NavigationBarItemDefaults.colors(
-                        indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                    ),
+                    selected = bereich == l,
+                    onClick = { wechseln(l) },
+                    icon = { ListenSymbol(l, n) },
+                    label = { schrift(l.titel) },
+                    colors = farben,
                     modifier = Modifier.semantics { contentDescription = if (n > 0) "${l.titel}, $n offen" else l.titel },
                 )
             }
+        }
+    }
+}
+
+/** Seitliche Leiste fürs Tablet: dieselben Bereiche wie unten auf dem Handy, mittig in der Höhe. */
+@Composable
+private fun SeitenLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> Int, wechseln: (Liste?) -> Unit) {
+    NavigationRail(
+        containerColor = kartenFarbe(),
+        modifier = Modifier.fillMaxHeight().weicherSchatten(RectangleShape, 12.dp).width(96.dp),
+    ) {
+        val farben = NavigationRailItemDefaults.colors(
+            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedTextColor = MaterialTheme.colorScheme.primary,
+            selectedIconColor = MaterialTheme.colorScheme.primary,
+        )
+        val schrift: @Composable (String) -> Unit = { t ->
+            BegrenzteSchrift(1.2f) { Text(t, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) }
+        }
+        Spacer(Modifier.weight(1f))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            NavigationRailItem(
+                selected = bereich == null,
+                onClick = { wechseln(null) },
+                icon = { Icon(Symbole.Heute, contentDescription = null) },
+                label = { schrift("Kalender") },
+                colors = farben,
+            )
+            listen.forEach { l ->
+                val n = zahl(l)
+                NavigationRailItem(
+                    selected = bereich == l,
+                    onClick = { wechseln(l) },
+                    icon = { ListenSymbol(l, n) },
+                    label = { schrift(l.titel) },
+                    colors = farben,
+                    modifier = Modifier.semantics { contentDescription = if (n > 0) "${l.titel}, $n offen" else l.titel },
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+/** Bild der Liste mit kleiner Zahl der offenen Sachen. */
+@Composable
+private fun ListenSymbol(l: Liste, n: Int) {
+    Box {
+        Text(l.bild, fontSize = 22.sp)
+        if (n > 0) {
+            Badge(
+                containerColor = MaterialTheme.colorScheme.tertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiary,
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-4).dp),
+            ) { Text(if (n > 99) "99+" else "$n", style = MaterialTheme.typography.labelSmall) }
         }
     }
 }

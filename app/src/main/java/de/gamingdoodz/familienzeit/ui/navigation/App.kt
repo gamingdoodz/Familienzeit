@@ -11,6 +11,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
@@ -29,6 +31,11 @@ import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.FamilienZeit
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import de.gamingdoodz.familienzeit.ui.familie.FamilienBlatt
+import de.gamingdoodz.familienzeit.ui.familie.Wechsel
+import de.gamingdoodz.familienzeit.ui.familie.WechselSchleier
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.daten.DatenBildschirm
 import de.gamingdoodz.familienzeit.ui.daten.ImportBildschirm
@@ -43,7 +50,7 @@ import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenBildschirm
 import de.gamingdoodz.familienzeit.ui.essen.EssenBildschirm
 import de.gamingdoodz.familienzeit.ui.infos.InfosBildschirm
 import de.gamingdoodz.familienzeit.ui.listen.Liste
-import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
+import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import java.time.LocalDate
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
@@ -64,9 +71,21 @@ import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.suche.SucheBildschirm
 import de.gamingdoodz.familienzeit.ui.suche.Suchfrage
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.theme.LeseBreite
+import de.gamingdoodz.familienzeit.ui.theme.MittigBegrenzt
 
 @Composable
 fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
+    val familien = (LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
+    Box(Modifier.fillMaxSize()) {
+        StartOderKalender(einstellungen, konto, kalender)
+        // Wechsel zu einer anderen Familie: kurzer ruhiger Übergang, dann Neustart
+        WechselSchleier(familien)
+    }
+}
+
+@Composable
+private fun StartOderKalender(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
     // Erster Start: Begrüßung statt Kalender. Danach nie wieder von selbst.
     AnimatedContent(
         targetState = konto.willkommenErledigt,
@@ -119,14 +138,49 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Suche: bleibt stehen, solange man von dort aus einen Termin bearbeitet
     var suchText by rememberSaveable { mutableStateOf("") }
     var suchPersonen by rememberSaveable { mutableStateOf("") }
-    // Zuletzt gewählte Liste (Kinder starten bei ihren Aufgaben)
-    var liste by rememberSaveable { mutableStateOf(if (konto.darfSchreiben) Liste.EINKAUF else Liste.AUFGABEN) }
+    // Bereich der unteren Leiste: null = Kalender, sonst eine Liste
+    var bereich by rememberSaveable { mutableStateOf<Liste?>(null) }
+    val bereiche = rememberSaveableStateHolder()
+    // Einkaufs- oder Aufgaben-Widget: gleich diesen Bereich zeigen
+    LaunchedEffect(kalender.oeffneListe) {
+        val name = kalender.oeffneListe ?: return@LaunchedEffect
+        kalender.oeffneListe = null
+        if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
+        Liste.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?.takeIf { it in Liste.an(einstellungen.funktionen) }
+            ?.let { bereich = it }
+        while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
+    }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)
     }
-    // Einladungslink geöffnet: ohne Familie gleich zum Beitreten, sonst kurzer Hinweis.
-    var schonInFamilie by remember { mutableStateOf(false) }
+    // Weitere Familie auf diesem Handy: eigenes Konto für Gründen/Beitreten, zählt erst mit Familie
+    val context = LocalContext.current
+    val app = context.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit
+    val familien = app.familien
+    val scope = rememberCoroutineScope()
+    var weitereKonto by remember { mutableStateOf<Konto?>(null) }
+    var weitereFehler by remember { mutableStateOf<String?>(null) }
+    var familienBlatt by remember { mutableStateOf(false) }
+    val starteWeitere = { schritt: Schritt, code: String? ->
+        scope.launch {
+            try {
+                val neu = familien.neuerPlatz()
+                code?.let { neu.offeneEinladung = it }
+                weitereKonto = neu
+                zeigeWillkommen(schritt)
+            } catch (e: Exception) {
+                weitereFehler = e.message ?: "Das hat nicht geklappt."
+            }
+        }
+        Unit
+    }
+    weitereKonto?.let { w -> LaunchedEffect(w.hatFamilie) { if (w.hatFamilie) familien.aufnehmen(w.platz) } }
+    // Angezeigte Familie verlassen oder entfernt: zu einer anderen wechseln, wenn es eine gibt
+    LaunchedEffect(konto.hatFamilie) { if (!konto.hatFamilie) familien.nachVerlust(context as? android.app.Activity) }
+    // Einladungslink geöffnet: ohne Familie gleich zum Beitreten, sonst als weitere Familie anbieten.
+    var zusaetzlich by remember { mutableStateOf<String?>(null) }
     // Kinderschutz: Einstellungen und Familie (Mitglieder, Familie löschen) erst nach der PIN
     var pinFuer by remember { mutableStateOf<Ziel?>(null) }
     val geschuetzt = { ziel: Ziel -> if (konto.kinderschutz) pinFuer = ziel else navigator.geheZu(ziel) }
@@ -144,8 +198,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     LaunchedEffect(konto.offeneEinladung) {
         if (konto.offeneEinladung == null || navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
         if (konto.hatFamilie) {
+            zusaetzlich = konto.offeneEinladung
             konto.offeneEinladung = null
-            schonInFamilie = true
         } else {
             zeigeWillkommen(Schritt.BEITRETEN)
         }
@@ -162,12 +216,30 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         if (navigator.aktuell == Ziel.IMPORT) navigator.zurueck()
         oeffneImport(ImportQuelle.Datei(uri))
     }
-    if (schonInFamilie) {
-        SchonInFamilie(konto.familienName) { schonInFamilie = false }
+    zusaetzlich?.let { code ->
+        ZusaetzlichBeitreten(
+            familie = konto.familienName,
+            moeglich = familien.weitereMoeglich,
+            onJa = { zusaetzlich = null; starteWeitere(Schritt.BEITRETEN, code) },
+            onNein = { zusaetzlich = null },
+        )
+    }
+    if (familienBlatt) {
+        FamilienBlatt(familien, onWeitere = { starteWeitere(Schritt.START, null) }, onSchliessen = { familienBlatt = false })
+    }
+    weitereFehler?.let { text ->
+        AlertDialog(
+            onDismissRequest = { weitereFehler = null },
+            title = { Text("Gerade nicht möglich") },
+            text = { Text(text) },
+            confirmButton = { TextButton(onClick = { weitereFehler = null }) { Text("OK") } },
+        )
     }
     // Sobald es eine Familie gibt, einmal um Erlaubnis für Benachrichtigungen bitten
     ErlaubnisEinmalAnfragen(aktiv = konto.hatFamilie)
     BackHandler(enabled = navigator.kannZurueck && navigator.aktuell != Ziel.WILLKOMMEN) { navigator.zurueck() }
+    // In einer Liste führt Zurück erst zum Kalender
+    BackHandler(enabled = navigator.aktuell == Ziel.KALENDER && bereich != null) { bereich = null }
 
     AnimatedContent(
         targetState = navigator.aktuell,
@@ -194,29 +266,68 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         },
         label = "Bildschirm",
     ) { ziel ->
+        Rahmen(ziel) {
         when (ziel) {
-            Ziel.KALENDER -> KalenderBildschirm(
-                kalender = kalender,
-                darfSchreiben = konto.darfSchreiben,
-                meldung = meldung,
-                onMeldungWeg = { meldung = null },
-                onNeuerTermin = { tag -> oeffneTermin(Auftrag(null, tag)) },
-                onBearbeiten = oeffneTermin,
-                onMeldung = { meldung = it },
-                onFamilie = { geschuetzt(Ziel.FAMILIE) },
-                onEinstellungen = oeffneEinstellungen,
-                startAnsicht = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht } ?: Ansicht.WOCHE,
-                onSuche = {
-                    suchText = ""
-                    suchPersonen = ""
-                    navigator.geheZu(Ziel.SUCHE)
-                },
-                onKinder = { navigator.geheZu(Ziel.KINDER) },
-                onEinkauf = { navigator.geheZu(Ziel.EINKAUF) },
-                funktionen = einstellungen.funktionen,
-                countdown = einstellungen.countdownZeigen,
-                geburtstagCountdown = einstellungen.geburtstagCountdown,
-            )
+            // Hauptseite: unten Kalender und die eingeschalteten Listen. Zustand jedes Bereichs bleibt erhalten
+            // (Ansicht, Blätterstand), auch wenn man zwischendurch einen Termin öffnet.
+            Ziel.KALENDER -> {
+                val ids = kalender.daten.personen.map { it.id }.toSet()
+                val listen = Liste.an(einstellungen.funktionen)
+                val aktiv = bereich?.takeIf { it in listen }
+                Hauptrahmen(
+                    bereich = aktiv,
+                    listen = listen,
+                    onBereich = { bereich = it },
+                    zahl = { l ->
+                        when (l) {
+                            Liste.EINKAUF -> kalender.einkauf.count { !it.erledigt }
+                            Liste.AUFGABEN -> Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = ids).offenHeute
+                            Liste.ESSEN, Liste.INFOS -> 0
+                        }
+                    },
+                ) { b ->
+                    bereiche.SaveableStateProvider(b?.name ?: "kalender") {
+                        when (b) {
+                            null -> KalenderBildschirm(
+                                kalender = kalender,
+                                darfSchreiben = konto.darfSchreiben,
+                                meldung = meldung,
+                                onMeldungWeg = { meldung = null },
+                                onNeuerTermin = { tag -> oeffneTermin(Auftrag(null, tag)) },
+                                onBearbeiten = oeffneTermin,
+                                onMeldung = { meldung = it },
+                                onFamilie = { geschuetzt(Ziel.FAMILIE) },
+                                onEinstellungen = oeffneEinstellungen,
+                                startAnsicht = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht } ?: Ansicht.WOCHE,
+                                onSuche = {
+                                    suchText = ""
+                                    suchPersonen = ""
+                                    navigator.geheZu(Ziel.SUCHE)
+                                },
+                                onKinder = { navigator.geheZu(Ziel.KINDER) },
+                                countdown = einstellungen.countdownZeigen,
+                                geburtstagCountdown = einstellungen.geburtstagCountdown,
+                                familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
+                                onFamilienwahl = { familienBlatt = true },
+                                fremde = if (einstellungen.familienZusammen) {
+                                    app.weitere.filter { it.konto.familieId != null }.map {
+                                        de.gamingdoodz.familienzeit.daten.Gemeinsam.Fremd(it.konto.platz, it.konto.familienName, it.daten)
+                                    }
+                                } else {
+                                    emptyList()
+                                },
+                            )
+                            Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = null, darfAbhaken = konto.darfAbhaken)
+                            Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
+                            Liste.ESSEN -> EssenBildschirm(
+                                kalender, konto.darfSchreiben, onZurueck = null,
+                                einkauf = einstellungen.an(Funktion.EINKAUF), onZurEinkaufsliste = { bereich = Liste.EINKAUF },
+                            )
+                            Liste.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
+                        }
+                    }
+                }
+            }
             Ziel.SUCHE -> SucheBildschirm(
                 kalender,
                 darfSchreiben = konto.darfSchreiben,
@@ -228,34 +339,6 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onZurueck = navigator::zurueck,
                 onBearbeiten = oeffneTermin,
             )
-            Ziel.EINKAUF -> {
-                val ids = kalender.daten.personen.map { it.id }.toSet()
-                val listen = Liste.an(einstellungen.funktionen)
-                if (listen.isEmpty()) {
-                    LaunchedEffect(Unit) { navigator.zurueck() }
-                } else ListenRahmen(
-                    liste = if (liste in listen) liste else listen.first(),
-                    listen = listen,
-                    onListe = { liste = it },
-                    zahl = { l ->
-                        when (l) {
-                            Liste.EINKAUF -> kalender.einkauf.count { !it.erledigt }
-                            Liste.AUFGABEN -> Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = ids).offenHeute
-                            Liste.ESSEN, Liste.INFOS -> 0
-                        }
-                    },
-                ) { l ->
-                    when (l) {
-                        Liste.EINKAUF -> EinkaufBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, darfAbhaken = konto.darfAbhaken)
-                        Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
-                        Liste.ESSEN -> EssenBildschirm(
-                            kalender, konto.darfSchreiben, onZurueck = navigator::zurueck,
-                            einkauf = einstellungen.an(Funktion.EINKAUF), onZurEinkaufsliste = { liste = Liste.EINKAUF },
-                        )
-                        Liste.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
-                    }
-                }
-            }
             Ziel.KINDER -> KinderBildschirm(kalender, einstellungen, onZurueck = navigator::zurueck)
             Ziel.WAND -> WandBildschirm(kalender, einstellungen.funktionen, onZurueck = navigator::zurueck)
             Ziel.TERMIN -> {
@@ -279,6 +362,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     personId = id
                     navigator.geheZu(Ziel.PERSON)
                 },
+                onWeitere = { starteWeitere(Schritt.START, null) },
             )
             Ziel.PERSON -> PersonBildschirm(kalender, konto, personId, onZurueck = navigator::zurueck)
             Ziel.EINLADEN -> EinladenBildschirm(konto, onZurueck = navigator::zurueck)
@@ -317,27 +401,65 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     ImportBildschirm(kalender, konto.darfSchreiben, q, onFertig = navigator::zurueck)
                 }
             }
-            Ziel.WILLKOMMEN -> WillkommenBildschirm(
-                konto,
-                start = willkommenStart,
-                onFertig = navigator::zurueck,
-                onAbbrechen = navigator::zurueck,
-            )
+            Ziel.WILLKOMMEN -> {
+                val w = weitereKonto
+                if (w == null) {
+                    WillkommenBildschirm(
+                        konto,
+                        start = willkommenStart,
+                        onFertig = navigator::zurueck,
+                        onAbbrechen = navigator::zurueck,
+                    )
+                } else {
+                    // Weitere Familie: nach dem Gründen/Beitreten gleich dorthin wechseln
+                    WillkommenBildschirm(
+                        w,
+                        start = willkommenStart,
+                        weitere = true,
+                        onFertig = {
+                            familien.aufnehmen(w.platz)
+                            Wechsel.starten(familien, w.platz)
+                        },
+                        onAbbrechen = {
+                            weitereKonto = null
+                            scope.launch { familien.verwerfen(w.platz) }
+                            navigator.zurueck()
+                        },
+                    )
+                }
+            }
+        }
         }
     }
 }
 
+/**
+ * Tablet und Foldable: Formulare und Einstellungen mittig und höchstens [LeseBreite] breit,
+ * statt über den ganzen Bildschirm gezogen. Kalender, Kinderansicht und Wandmodus nutzen die ganze Breite.
+ */
 @Composable
-private fun SchonInFamilie(familie: String, onOk: () -> Unit) {
+private fun Rahmen(ziel: Ziel, inhalt: @Composable () -> Unit) {
+    if (ziel == Ziel.KALENDER || ziel == Ziel.KINDER || ziel == Ziel.WAND) inhalt() else MittigBegrenzt(inhalt = inhalt)
+}
+
+@Composable
+private fun ZusaetzlichBeitreten(familie: String, moeglich: Boolean, onJa: () -> Unit, onNein: () -> Unit) {
     AlertDialog(
-        onDismissRequest = onOk,
-        title = { Text("Du bist schon in einer Familie") },
+        onDismissRequest = onNein,
+        title = { Text(if (moeglich) "Weitere Familie beitreten?" else "Schon genug Familien") },
         text = {
             Text(
-                "Du bist in ${familie.ifBlank { "einer Familie" }}. Man kann nur in einer Familie sein. " +
-                    "Wenn du wechseln willst, verlasse sie zuerst unter Familie und öffne den Link dann noch mal.",
+                if (moeglich) {
+                    "Du bist schon in ${familie.ifBlank { "einer Familie" }}. Du kannst trotzdem beitreten, zum Beispiel " +
+                        "der Familie von Freunden. Deine Familie bleibt, du wechselst einfach zwischen euren Kalendern."
+                } else {
+                    "Auf diesem Handy sind schon 5 Familien. Verlasse zuerst eine unter Familie."
+                },
             )
         },
-        confirmButton = { TextButton(onClick = onOk) { Text("Verstanden") } },
+        confirmButton = {
+            if (moeglich) TextButton(onClick = onJa) { Text("Beitreten") } else TextButton(onClick = onNein) { Text("Verstanden") }
+        },
+        dismissButton = { if (moeglich) TextButton(onClick = onNein) { Text("Abbrechen") } },
     )
 }

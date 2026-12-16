@@ -96,7 +96,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Widgets für den Startbildschirm: Heute, Woche, Monat, Nächste Termine, Wer hat was -->
+        <!-- Widgets für den Startbildschirm: Kalender (Heute, Woche, Monat, Nächste Termine, Wer hat was, Planer), Einkaufsliste, Aufgaben, Countdown -->
         <receiver
             android:name=".widget.HeuteEmpfaenger"
             android:exported="true"
@@ -162,6 +162,39 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_planer" />
+        </receiver>
+        <receiver
+            android:name=".widget.EinkaufEmpfaenger"
+            android:exported="true"
+            android:label="@string/widget_einkauf_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_einkauf" />
+        </receiver>
+        <receiver
+            android:name=".widget.AufgabenEmpfaenger"
+            android:exported="true"
+            android:label="@string/widget_aufgaben_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_aufgaben" />
+        </receiver>
+        <receiver
+            android:name=".widget.CountdownEmpfaenger"
+            android:exported="true"
+            android:label="@string/widget_countdown_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_countdown" />
         </receiver>
         <!-- Widget einrichten (Ansicht, für wen): beim Ablegen und über „Einstellungen“ am Widget -->
         <activity

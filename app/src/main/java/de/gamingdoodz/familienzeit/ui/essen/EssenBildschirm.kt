@@ -79,7 +79,7 @@ private val MONATE = listOf("Januar", "Februar", "März", "April", "Mai", "Juni"
 
 /** Essensplan der Woche: was gibt es wann, Zutaten mit einem Tipp auf die Einkaufsliste. */
 @Composable
-fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, einkauf: Boolean = true, onZurEinkaufsliste: () -> Unit = {}) {
+fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -> Unit)?, einkauf: Boolean = true, onZurEinkaufsliste: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     val leiste = remember { SnackbarHostState() }
     val haptik = rememberHaptik()
@@ -147,7 +147,7 @@ fun EssenInhalt(
     heute: LocalDate,
     darfSchreiben: Boolean,
     onWoche: (LocalDate) -> Unit,
-    onZurueck: () -> Unit,
+    onZurueck: (() -> Unit)?,
     onSpeichern: (Gericht) -> Unit,
     onLoeschen: (Gericht) -> Unit,
     /** Null, wenn die Einkaufsliste ausgeschaltet ist: dann keine Einkaufen-Knöpfe. */
@@ -212,7 +212,7 @@ fun EssenInhalt(
 }
 
 @Composable
-private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Unit, onZurueck: () -> Unit) {
+private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Unit, onZurueck: (() -> Unit)?) {
     val sonntag = montag.plusDays(6)
     val diese = Aufgaben.wochenbeginn(heute)
     val zeitraum = if (montag.month == sonntag.month) {
@@ -222,8 +222,13 @@ private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Un
     }
     Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 8.dp, bottom = 4.dp)) {
-            IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
-            Spacer(Modifier.width(4.dp))
+            // Ohne Zurück-Pfeil, wenn die Liste ein Bereich der unteren Leiste ist
+            if (onZurueck != null) {
+                IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
+                Spacer(Modifier.width(4.dp))
+            } else {
+                Spacer(Modifier.width(16.dp))
+            }
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
                 Text(
                     when (montag) {

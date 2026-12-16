@@ -55,6 +55,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import de.gamingdoodz.familienzeit.ui.theme.fenster
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Besonderes
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
@@ -221,6 +227,23 @@ fun WochenSeite(
     val tage = remember(montag) { (0L..6L).map { montag.plusDays(it) } }
     // In der aktuellen Woche so weit scrollen, dass heute sicher sichtbar ist (zwei Tage davor bleiben im Blick).
     val heuteNr = tage.indexOf(heute)
+    // Tablet und Foldable: Tage nebeneinander in Spalten (Mo Di / Mi Do …), so passt die ganze Woche auf einen Blick
+    if (fenster().gross) {
+        val raster = rememberLazyGridState(initialFirstVisibleItemIndex = if (heuteNr > 3) heuteNr - 2 else 0)
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(330.dp),
+            state = raster,
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = PlatzFuerKnopf),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            itemsIndexed(tage, key = { _, t -> t.toEpochDay() }) { i, tag ->
+                TagKarte(tag, heute, jetzt, daten, onTag, onTermin, Modifier.erscheinen(i))
+            }
+        }
+        return
+    }
     val liste = rememberLazyListState(initialFirstVisibleItemIndex = if (heuteNr > 2) heuteNr - 2 else 0)
     LazyColumn(
         state = liste,
@@ -556,6 +579,8 @@ fun ListenSeite(
     jetzt: LocalTime,
     daten: Kalenderdaten,
     onTermin: (Termin) -> Unit,
+    unten: Dp = PlatzFuerKnopf,
+    grund: Color = MaterialTheme.colorScheme.surface,
 ) {
     // Kommende Termine. Mehrtägige nur am ersten Tag (oder heute, wenn sie schon laufen).
     // Dazu Feiertage und der Beginn von Ferien (laufende Ferien heute).
@@ -574,7 +599,7 @@ fun ListenSeite(
         return
     }
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = PlatzFuerKnopf),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = unten),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -594,7 +619,7 @@ fun ListenSeite(
                 }
             }
             stickyHeader(key = "t${tag.toEpochDay()}") {
-                Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                Surface(color = grund, modifier = Modifier.fillMaxWidth()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier

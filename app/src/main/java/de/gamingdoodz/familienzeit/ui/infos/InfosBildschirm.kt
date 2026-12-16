@@ -77,7 +77,7 @@ import kotlinx.coroutines.launch
 
 /** Wichtige Infos der Familie: Telefonnummern (Tippen ruft an), Notizen, Notrufnummern. */
 @Composable
-fun InfosBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit) {
+fun InfosBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -> Unit)?) {
     val scope = rememberCoroutineScope()
     val leiste = remember { SnackbarHostState() }
     val haptik = rememberHaptik()
@@ -127,7 +127,7 @@ fun InfosBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
 fun InfosInhalt(
     infos: List<Info>,
     darfSchreiben: Boolean,
-    onZurueck: () -> Unit,
+    onZurueck: (() -> Unit)?,
     onAnrufen: (String) -> Unit,
     onSpeichern: (Info) -> Unit,
     onLoeschen: (Info) -> Unit,
@@ -143,8 +143,13 @@ fun InfosInhalt(
         topBar = {
             Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 16.dp, bottom = 8.dp)) {
-                    IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
-                    Spacer(Modifier.width(4.dp))
+                    // Ohne Zurück-Pfeil, wenn die Liste ein Bereich der unteren Leiste ist
+                    if (onZurueck != null) {
+                        IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
+                        Spacer(Modifier.width(4.dp))
+                    } else {
+                        Spacer(Modifier.width(16.dp))
+                    }
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
                         Text(
                             "Alles Wichtige an einem Ort",

@@ -90,7 +90,7 @@ import kotlinx.coroutines.launch
 
 /** Gemeinsame Einkaufsliste: eintragen, abhaken, aufräumen. Alle in der Familie sehen dieselbe Liste. */
 @Composable
-fun EinkaufBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, darfAbhaken: Boolean = darfSchreiben) {
+fun EinkaufBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -> Unit)?, darfAbhaken: Boolean = darfSchreiben) {
     val scope = rememberCoroutineScope()
     val leiste = remember { SnackbarHostState() }
     val haptik = rememberHaptik()
@@ -168,7 +168,7 @@ fun EinkaufInhalt(
     liste: List<Artikel>,
     personen: List<Person>,
     darfSchreiben: Boolean,
-    onZurueck: () -> Unit,
+    onZurueck: (() -> Unit)?,
     onEintragen: (String) -> Unit,
     onAbhaken: (Artikel, Boolean) -> Unit,
     onAendern: (Artikel) -> Unit,
@@ -273,10 +273,15 @@ fun EinkaufInhalt(
 }
 
 @Composable
-private fun Kopf(offen: Int, erledigt: Int, onZurueck: () -> Unit) {
+private fun Kopf(offen: Int, erledigt: Int, onZurueck: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 16.dp, bottom = 8.dp)) {
-        IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
-        Spacer(Modifier.width(4.dp))
+        // Ohne Zurück-Pfeil, wenn die Liste ein Bereich der unteren Leiste ist
+        if (onZurueck != null) {
+            IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
+            Spacer(Modifier.width(4.dp))
+        } else {
+            Spacer(Modifier.width(16.dp))
+        }
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(
                 when {

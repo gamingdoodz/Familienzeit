@@ -63,8 +63,32 @@ function esc(t) {
 // Personenfarben wie in der App (PersonFarben, helle Fassung), in dieser Reihenfolge vergeben
 const FARBEN = ["#D32F2F", "#E65100", "#B28704", "#2E7D32", "#00838F", "#1565C0", "#6A1B9A", "#C2185B", "#6D4C41", "#546E7A"]
 
+// Weitere Familien auf einem Handy: deren Konten sind aus dem Passwort des Hauptkontos abgeleitet
+// (gleiche Rechnung wie Ableitung.kt in der App): HMAC-SHA256 über "familie-<nr>", je Byte ein Code-Zeichen.
+const WEITERE_PLAETZE = 4
+function weitererZugang(passwort, nr) {
+  const hex = $security.hs256("familie-" + nr, passwort)
+  let text = ""
+  for (let i = 0; i < 24; i++) text += CODE_ZEICHEN[parseInt(hex.substr(i * 2, 2), 16) % CODE_ZEICHEN.length]
+  return { kennung: text.slice(0, 8), passwort: text.slice(8) }
+}
+
+// Konten der weiteren Familien zum Hauptpasswort (nur die, die es gibt und deren Passwort stimmt).
+function weitereKonten(app, passwort) {
+  const liste = []
+  for (let nr = 1; nr <= WEITERE_PLAETZE; nr++) {
+    const z = weitererZugang(passwort, nr)
+    let u = null
+    try { u = app.findAuthRecordByEmail("users", z.kennung.toLowerCase() + "@geraet.invalid") } catch (_) {}
+    if (u && u.validatePassword(z.passwort)) liste.push(u)
+  }
+  return liste
+}
+
 module.exports = {
   CODE_ZEICHEN,
+  weitererZugang,
+  weitereKonten,
   STIL,
   esc,
   FARBEN,

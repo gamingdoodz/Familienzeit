@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit.daten
 
 import android.content.Context
+import de.gamingdoodz.familienzeit.konto.Familien
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.Server
 import de.gamingdoodz.familienzeit.konto.ServerFehler
@@ -18,8 +19,8 @@ import java.io.File
  * Auf dem Server sind Fotos geschützt: Abruf nur mit kurzem Datei-Token der eigenen Familie.
  */
 class Fotos(context: Context, private val konto: Konto, private val db: Datenbank) {
-    private val ordner = File(context.filesDir, "fotos")
-    private val speicher = context.getSharedPreferences("fotos", Context.MODE_PRIVATE)
+    private val ordner = File(context.filesDir, Familien.name("fotos", konto.platz))
+    private val speicher = context.getSharedPreferences(Familien.name("fotos", konto.platz), Context.MODE_PRIVATE)
 
     fun datei(id: String): File? = File(ordner, "$id.jpg").takeIf { it.isFile }
 

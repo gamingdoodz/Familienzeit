@@ -59,17 +59,31 @@ private val datumKurz = DateTimeFormatter.ofPattern("EE d. MMM", Zeitraum.DEUTSC
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit, onBearbeiten: ((Auftrag) -> Unit)? = null) {
-    val context = LocalContext.current
-    var serieFragen by remember { mutableStateOf(false) }
-    val serienStart = daten.termin(termin.id)?.beginn ?: termin.beginn
-    val personen = daten.personenVon(termin)
-    val farben = farbenVon(personen)
     ModalBottomSheet(
         onDismissRequest = onSchliessen,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        TerminDetailsInhalt(termin, daten, onBearbeiten, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp))
+    }
+}
+
+/** Inhalt der Termin-Details: im Blatt von unten (Handy) oder in der Spalte neben dem Kalender (Tablet). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TerminDetailsInhalt(termin: Termin, daten: Kalenderdaten, onBearbeiten: ((Auftrag) -> Unit)?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    // Termin einer anderen Familie (gemeinsame Ansicht): nur ansehen, ändern geht dort
+    val fremd = termin.familie
+    @Suppress("NAME_SHADOWING")
+    val onBearbeiten = if (fremd != null) null else onBearbeiten
+    // Neuer Termin in der Spalte: Frage nach der Serie zurücksetzen
+    var serieFragen by remember(termin.id, termin.beginn) { mutableStateOf(false) }
+    val serienStart = daten.termin(termin.id)?.beginn ?: termin.beginn
+    val personen = daten.personenVon(termin)
+    val farben = farbenVon(personen)
+    run {
         Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+            modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(Modifier.height(IntrinsicSize.Min)) {
@@ -129,6 +143,19 @@ fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit
             }
             // Weitergeben per WhatsApp, Teilen oder als Kalendereintrag
             TerminTeilenKnoepfe(termin, daten)
+            if (fremd != null) {
+                val familien = (context.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
+                val name = daten.person(de.gamingdoodz.familienzeit.daten.Gemeinsam.personId(fremd))?.name ?: "der anderen Familie"
+                Text(
+                    "Aus $name. Ändern geht nur dort.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(
+                    onClick = { de.gamingdoodz.familienzeit.ui.familie.Wechsel.starten(familien, fremd, termin.id) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) { Text("Zu $name wechseln") }
+            }
             if (onBearbeiten != null && termin.geburtstagVon == null) {
                 AnimatedContent(targetState = serieFragen, label = "Bearbeiten") { fragen ->
                     if (!fragen) {

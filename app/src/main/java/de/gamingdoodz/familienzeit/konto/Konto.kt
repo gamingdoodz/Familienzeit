@@ -30,8 +30,14 @@ data class Mitglied(val id: String, val name: String, val rolle: Rolle?)
  * der Wiederherstellungscode holt das Konto auf ein neues Handy. Familie und Rolle setzt nur der Server.
  * Das Wichtigste wird zwischengespeichert, damit die App auch offline sofort Bescheid weiß.
  */
-class Konto(context: Context) {
-    private val speicher = context.getSharedPreferences("konto", Context.MODE_PRIVATE)
+class Konto(
+    context: Context,
+    /** 0 = Hauptkonto (mit dem Wiederherstellungscode), ab 1 = Konto für eine weitere Familie, siehe [Familien]. */
+    val platz: Int = 0,
+    /** Hauptkonto, wenn dies ein Konto für eine weitere Familie ist (dessen Code gilt für alle). */
+    private val haupt: Konto? = null,
+) {
+    private val speicher: android.content.SharedPreferences = context.getSharedPreferences(Familien.name("konto", platz), Context.MODE_PRIVATE)
     private val sperre = Mutex()
     /**
      * Token vom Server. Bleibt auf dem Handy gespeichert (gilt einige Tage), damit nicht jeder App-Start und jedes
@@ -108,9 +114,10 @@ class Konto(context: Context) {
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
-    /** Wiederherstellungscode in Vierergruppen, oder null wenn noch kein Konto angelegt ist. */
+    /** Wiederherstellungscode in Vierergruppen, oder null wenn noch kein Konto angelegt ist. Gilt für alle Familien. */
     val code: String?
         get() {
+            if (haupt != null) return haupt.code
             val k = speicher.getString(KENNUNG, null) ?: return null
             val p = speicher.getString(PASSWORT, null) ?: return null
             if (nutzerId == null) return null
@@ -151,6 +158,7 @@ class Konto(context: Context) {
         token?.takeIf { Token.gueltig(it) }?.let { return it }
         var kennung = speicher.getString(KENNUNG, null)
         var passwort = speicher.getString(PASSWORT, null)
+        if (platz > 0) return anmeldenWeitere(kennung, passwort)
         if (kennung == null || passwort == null) {
             // Neues Gerätekonto. Kennung belegt? Dann einfach eine neue.
             for (versuch in 0..2) {
@@ -189,6 +197,72 @@ class Konto(context: Context) {
         uebernehmen(antwort.getJSONObject("record"))
         return t
     }
+
+    /**
+     * Konto einer weiteren Familie: Zugang ist abgeleitet ([Ableitung]) und steht schon in den Einstellungen.
+     * Gibt es das Konto am Server noch nicht, wird es jetzt mit genau diesem Zugang angelegt.
+     */
+    private suspend fun anmeldenWeitere(kennung: String?, passwort: String?): String {
+        if (kennung == null || passwort == null) throw ServerFehler(400, "Kein Zugang für diese Familie.")
+        val anmeldung = JSONObject().put("identity", Wiederherstellungscode.email(kennung)).put("password", passwort)
+        val antwort = try {
+            Server.anfrage("POST", "/api/collections/users/auth-with-password", anmeldung)
+        } catch (e: ServerFehler) {
+            if (e.status != 400) throw e
+            Server.anfrage(
+                "POST", "/api/collections/users/records",
+                JSONObject()
+                    .put("email", Wiederherstellungscode.email(kennung))
+                    .put("password", passwort)
+                    .put("passwordConfirm", passwort)
+                    .put("name", name),
+            )
+            Server.anfrage("POST", "/api/collections/users/auth-with-password", anmeldung)
+        }
+        val t = antwort.getString("token")
+        tokenMerken(t)
+        uebernehmen(antwort.getJSONObject("record"))
+        return t
+    }
+
+    /** Nur anmelden, nie anlegen (zum Suchen weiterer Familien). false = Konto gibt es nicht. */
+    internal suspend fun nurAnmelden(): Boolean {
+        val k = speicher.getString(KENNUNG, null) ?: return false
+        val p = speicher.getString(PASSWORT, null) ?: return false
+        val antwort = try {
+            Server.anfrage(
+                "POST", "/api/collections/users/auth-with-password",
+                JSONObject().put("identity", Wiederherstellungscode.email(k)).put("password", p),
+            )
+        } catch (e: ServerFehler) {
+            if (e.status == 400) return false
+            throw e
+        }
+        tokenMerken(antwort.getString("token"))
+        uebernehmen(antwort.getJSONObject("record"))
+        return true
+    }
+
+    /** Für [Familien]: Zugang einer weiteren Familie setzen (vor der ersten Anmeldung). */
+    internal fun zugangSetzen(kennung: String, passwort: String, meinName: String) {
+        speicher.edit().clear()
+            .putString(KENNUNG, kennung).putString(PASSWORT, passwort)
+            .putString(NAME, meinName).putBoolean(WILLKOMMEN, true)
+            .commit()
+        token = null
+        name = meinName
+        willkommenErledigt = true
+    }
+
+    /** Passwort des Hauptkontos (für die abgeleiteten Zugänge), null solange es noch kein Konto gibt. */
+    internal suspend fun hauptPasswort(): String? {
+        if (platz != 0) return null
+        runCatching { anmelden() }
+        return speicher.getString(PASSWORT, null)
+    }
+
+    /** Anmelden, ohne etwas zu ändern (z. B. vor dem Ableiten). Ohne Netz still. */
+    suspend fun bereit(): Boolean = runCatching { anmelden(); true }.getOrDefault(false)
 
     /** Anfrage mit Token. Ist er abgelaufen, einmal neu anmelden. */
     private suspend fun mitToken(methode: String, pfad: String, inhalt: JSONObject? = null): JSONObject {
@@ -410,7 +484,11 @@ class Konto(context: Context) {
     /** Konto und alle Daten auf dem Server löschen. Beim Ersteller verschwindet die ganze Familie. */
     suspend fun kontoLoeschen() {
         val id = idNachAnmeldung()
-        mitToken("DELETE", "/api/collections/users/records/$id")
+        try {
+            mitToken("DELETE", "/api/collections/users/records/$id")
+        } catch (e: ServerFehler) {
+            if (e.status != 404) throw e
+        }
         vergessen()
         name = ""
         willkommenErledigt = false
@@ -442,7 +520,12 @@ class Konto(context: Context) {
         }
         hinweis = null
         if (hatFamilie) mitgliederLaden()
+        // Weitere Familien desselben Codes mitholen
+        runCatching { nachWiederherstellen?.invoke() }
     }
+
+    /** Setzt [Familien]: nach dem Wiederherstellen die weiteren Familien suchen. */
+    internal var nachWiederherstellen: (suspend () -> Unit)? = null
 
     private suspend fun idNachAnmeldung(): String {
         anmelden()
