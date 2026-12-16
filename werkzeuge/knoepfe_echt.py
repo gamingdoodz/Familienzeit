@@ -217,6 +217,9 @@ for _ in range(3):
     if da(r"Google Kalender und Abo", 2):
         break
     wische_hoch()
+# Steht der Eintrag ganz unten am Rand, ein Stück weiter schieben, damit der Tipp sicher trifft
+adb("shell", "input", "swipe", "540", "1500", "540", "1000", "400")
+time.sleep(1)
 tippe(r"Google Kalender und Abo")
 schritt("Google Kalender und Abo öffnet", da(r"Termine spiegeln", 8))
 for _ in range(5):
