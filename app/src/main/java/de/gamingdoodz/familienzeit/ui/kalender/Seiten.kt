@@ -341,6 +341,7 @@ fun Blaettern(zurueck: String, weiter: String, onBlaettern: (Int) -> Unit, modif
     BegrenzteSchrift(1.3f) {
         Row(
             modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = { onBlaettern(-1) }, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
@@ -348,7 +349,7 @@ fun Blaettern(zurueck: String, weiter: String, onBlaettern: (Int) -> Unit, modif
                 Spacer(Modifier.width(4.dp))
                 Text(zurueck, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.weight(0.01f))
+            Spacer(Modifier.width(8.dp))
             TextButton(onClick = { onBlaettern(1) }, modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp)) {
                 Text(weiter, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(4.dp))
