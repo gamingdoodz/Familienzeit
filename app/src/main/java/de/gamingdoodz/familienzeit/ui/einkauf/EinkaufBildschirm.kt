@@ -228,7 +228,7 @@ fun EinkaufInhalt(
                 }
                 if (darfSchreiben && !ideen.leer) {
                     item(key = "vorschlaege") {
-                        VorschlaegeKarte(ideen, onEintragen, Modifier.animateItem())
+                        VorschlaegeKarte(ideen, onEintragen, kompakt = offen > 0, modifier = Modifier.animateItem())
                     }
                 }
                 if (offen == 0 && liste.isNotEmpty()) {
@@ -375,7 +375,12 @@ private fun Eingabe(onEintragen: (String) -> Unit, ergaenzen: (String) -> List<V
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun VorschlaegeKarte(ideen: Einkaufsvorschlaege, onEintragen: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun VorschlaegeKarte(ideen: Einkaufsvorschlaege, onEintragen: (String) -> Unit, kompakt: Boolean, modifier: Modifier = Modifier) {
+    // Steht schon etwas auf der Liste, bleibt die Karte klein (höchstens 8 Vorschläge), damit die Liste sichtbar bleibt
+    val faellig = ideen.faellig.take(if (kompakt) 4 else 6)
+    val essen = ideen.essen.take(if (kompakt) 4 else 6)
+    val oft = ideen.oft.take(if (kompakt) (8 - faellig.size - essen.size).coerceAtLeast(0) else 6)
+    val gerichte = essen.map { it.grund.removePrefix("für ").trim() }.filter { it.isNotBlank() }.distinct()
     val form = MaterialTheme.shapes.large
     val haptik = rememberHaptik()
     Column(
@@ -387,17 +392,27 @@ private fun VorschlaegeKarte(ideen: Einkaufsvorschlaege, onEintragen: (String) -
             .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp),
     ) {
         @Composable
-        fun Gruppe(titel: String, liste: List<Vorschlag>, mitGrund: Boolean, alle: (() -> Unit)? = null) {
+        fun Gruppe(titel: String, liste: List<Vorschlag>, mitGrund: Boolean, unter: String = "", alle: (() -> Unit)? = null) {
             if (liste.isEmpty()) return
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp)) {
-                Text(
-                    titel,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+                    Text(
+                        titel,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (unter.isNotBlank()) {
+                        Text(
+                            unter,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 if (alle != null) {
                     TextButton(onClick = alle, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text("Alle eintragen", maxLines = 1)
@@ -408,14 +423,15 @@ private fun VorschlaegeKarte(ideen: Einkaufsvorschlaege, onEintragen: (String) -
                 liste.forEach { v -> VorschlagKnopf(v, mitGrund, onClick = { haptik.tippen(); onEintragen(v.eingabe) }) }
             }
         }
-        Gruppe("Bald wieder fällig", ideen.faellig, mitGrund = true)
+        Gruppe("Bald wieder fällig", faellig, mitGrund = true)
+        // Gerichte stehen einmal unter der Überschrift statt an jeder Zutat
         Gruppe(
-            "Für den Essensplan", ideen.essen, mitGrund = true,
+            "Für den Essensplan", essen, mitGrund = false, unter = gerichte.joinToString(", "),
             alle = if (ideen.essen.size > 1) {
                 { haptik.fertig(); onEintragen(ideen.essen.joinToString(", ") { it.eingabe }) }
             } else null,
         )
-        Gruppe(if (ideen.faellig.isEmpty() && ideen.essen.isEmpty()) "Schnell dazu" else "Oft gekauft", ideen.oft, mitGrund = false)
+        Gruppe(if (faellig.isEmpty() && essen.isEmpty()) "Schnell dazu" else "Oft gekauft", oft, mitGrund = false)
     }
 }
 
