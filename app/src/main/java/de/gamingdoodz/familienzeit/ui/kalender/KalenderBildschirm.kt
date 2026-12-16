@@ -10,12 +10,16 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.ripple
 import androidx.compose.ui.draw.clip
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.graphicsLayer
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
-import de.gamingdoodz.familienzeit.einstellungen.Funktion
-import de.gamingdoodz.familienzeit.ui.listen.Liste
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -25,7 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.NavigationBarItemDefaults
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
@@ -34,7 +37,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.shrinkVertically
 import de.gamingdoodz.familienzeit.daten.Countdown
-import de.gamingdoodz.familienzeit.daten.Aufgaben
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -52,8 +54,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -114,7 +114,8 @@ enum class Ansicht(val titel: String, val symbol: ImageVector) {
     WOCHE("Woche", Symbole.Woche),
     PLANER("Planer", Symbole.Planer),
     MONAT("Monat", Symbole.Monat),
-    LISTE("Liste", Symbole.Liste),
+    // „Alle“ statt „Liste“, damit man sie nicht mit den Listen (Einkauf, Aufgaben …) verwechselt
+    LISTE("Alle", Symbole.Liste),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -131,8 +132,6 @@ fun KalenderBildschirm(
     onMeldung: (Meldung) -> Unit = {},
     onSuche: () -> Unit = {},
     onKinder: () -> Unit = {},
-    onEinkauf: () -> Unit = {},
-    funktionen: Set<Funktion> = Funktion.entries.toSet(),
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
 ) {
@@ -319,29 +318,6 @@ fun KalenderBildschirm(
                 }
             }
         },
-        bottomBar = {
-            val haptik = rememberHaptik()
-            NavigationBar(
-                containerColor = kartenFarbe(),
-                tonalElevation = 0.dp,
-                modifier = Modifier.weicherSchatten(androidx.compose.ui.graphics.RectangleShape, 12.dp),
-            ) {
-                Ansicht.entries.forEach { eintrag ->
-                    NavigationBarItem(
-                        selected = ansicht == eintrag,
-                        onClick = { if (ansicht != eintrag) haptik.tippen(); ansicht = eintrag },
-                        icon = { Icon(eintrag.symbol, contentDescription = null) },
-                        // Fünf Reiter: Schrift wächst nur begrenzt mit, damit nichts umbricht
-                        label = { BegrenzteSchrift(1.3f) { Text(eintrag.titel, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) } },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                            indicatorColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                        ),
-                    )
-                }
-            }
-        },
         floatingActionButton = {
             // Breite Leiste unten: links „Heute“ (nur wenn man weggeblättert hat), rechts Sprache und Neuer Termin.
             // Platz dazwischen lässt Tippen auf die Termine darunter durch.
@@ -372,16 +348,6 @@ fun KalenderBildschirm(
                 }
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // Listen (Einkauf, Aufgaben): kleiner runder Knopf über dem Plus, Zahl = was fehlt und was heute dran ist
-                    // Nur mit eingeschalteten Listen; die Zahl zählt nur, was an ist.
-                    if (funktionen.isNotEmpty()) {
-                        val aufgabenHeute = remember(kalender.aufgaben, kalender.haken, kalender.daten.personen, funktionen) {
-                            if (Funktion.AUFGABEN !in funktionen) 0
-                            else Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = kalender.daten.personen.map { it.id }.toSet()).offenHeute
-                        }
-                        val einkauf = if (Funktion.EINKAUF in funktionen) kalender.einkauf.count { !it.erledigt } else 0
-                        EinkaufKnopf(einkauf + aufgabenHeute, Liste.an(funktionen).joinToString(", ") { it.titel }, onEinkauf)
-                    }
                     // Kinder dürfen nur ansehen
                     if (darfSchreiben) {
                         // Runder Plus-Knopf rechts am Rand: klein genug, dass er nichts Wichtiges verdeckt.
@@ -397,6 +363,8 @@ fun KalenderBildschirm(
     ) { innen ->
         Column(Modifier.padding(innen)) {
             AbgleichLeiste(kalender, onFamilie)
+            // Ansicht wählen: sichtbare Schalter oben (unten sind die Bereiche Kalender, Einkauf, Aufgaben …)
+            Ansichtswahl(ansicht) { ansicht = it }
             // Countdowns (Urlaub, Geburtstage …) oben in Woche und Liste
             val vorfreude = remember(daten, heute, geburtstagCountdown) {
                 Countdown.kommende(daten, heute, geburtstage = geburtstagCountdown).take(10)
@@ -520,34 +488,6 @@ fun KalenderBildschirm(
     }
 }
 
-/** Kleiner runder Knopf zu den Listen (Einkauf, Aufgaben, Essen), mit Zahl der offenen Sachen. */
-@Composable
-private fun EinkaufKnopf(offen: Int, namen: String, onClick: () -> Unit) {
-    val haptik = rememberHaptik()
-    val schema = MaterialTheme.colorScheme
-    Box {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(50.dp)
-                .weicherSchatten(CircleShape, 6.dp)
-                .clip(CircleShape)
-                .background(kartenFarbe())
-                .clickable(role = Role.Button, onClickLabel = "Listen öffnen") { haptik.tippen(); onClick() }
-                .semantics { contentDescription = if (offen > 0) "Listen: $namen, $offen offen" else "Listen: $namen" },
-        ) {
-            Icon(Symbole.Listen, contentDescription = null, tint = schema.primary, modifier = Modifier.size(24.dp))
-        }
-        if (offen > 0) {
-            Badge(
-                containerColor = schema.tertiary,
-                contentColor = schema.onTertiary,
-                modifier = Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp),
-            ) { Text(if (offen > 99) "99+" else "$offen", style = MaterialTheme.typography.labelSmall) }
-        }
-    }
-}
-
 /** Runder Knopf „Neuer Termin“: gibt beim Drücken leicht nach und vibriert kurz. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -577,5 +517,50 @@ private fun PlusKnopf(onClick: () -> Unit, onLange: () -> Unit) {
             .semantics { contentDescription = "Neuer Termin" },
     ) {
         Icon(Symbole.Plus, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(30.dp))
+    }
+}
+
+/** Schalter Tag · Woche · Planer · Monat · Alle: eine runde Leiste, die gewählte Ansicht ist gefüllt. */
+@Composable
+private fun Ansichtswahl(ansicht: Ansicht, onAnsicht: (Ansicht) -> Unit) {
+    val haptik = rememberHaptik()
+    val schema = MaterialTheme.colorScheme
+    BegrenzteSchrift(1.1f) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 2.dp)
+                .clip(CircleShape)
+                .background(schema.surfaceContainer)
+                .padding(3.dp)
+                .selectableGroup(),
+        ) {
+            Ansicht.entries.forEach { eintrag ->
+                val an = eintrag == ansicht
+                val hinten by animateColorAsState(if (an) schema.primary else Color.Transparent, Bewegung.weich(), label = "Ansicht")
+                val vorne by animateColorAsState(if (an) schema.onPrimary else schema.onSurfaceVariant, Bewegung.weich(), label = "Ansicht")
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(CircleShape)
+                        .background(hinten)
+                        .selectable(selected = an, role = Role.Tab) {
+                            if (!an) haptik.tippen()
+                            onAnsicht(eintrag)
+                        },
+                ) {
+                    Text(
+                        eintrag.titel,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (an) FontWeight.Bold else FontWeight.SemiBold,
+                        color = vorne,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
     }
 }

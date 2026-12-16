@@ -27,7 +27,7 @@ import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenInhalt
 import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
 import de.gamingdoodz.familienzeit.ui.infos.InfosInhalt
 import de.gamingdoodz.familienzeit.ui.listen.Liste
-import de.gamingdoodz.familienzeit.ui.listen.ListenRahmen
+import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +62,7 @@ class HandyBilder {
     @Test fun kalender() {
         starten()
         foto("h_1_woche")
-        listOf("Planer" to "h_2_planer", "Tag" to "h_3_tag", "Monat" to "h_4_monat", "Liste" to "h_5_liste").forEach { (r, n) ->
+        listOf("Planer" to "h_2_planer", "Tag" to "h_3_tag", "Monat" to "h_4_monat", "Alle" to "h_5_liste").forEach { (r, n) ->
             compose.onNode(hasText(r) and isSelectable()).tippen(); warten()
             foto(n)
         }
@@ -113,7 +113,7 @@ class HandyBilder {
         val heute = LocalDate.now()
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                ListenRahmen(liste = Liste.AUFGABEN, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else 3 }) {
+                Hauptrahmen(bereich = Liste.AUFGABEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else 3 }) {
                     AufgabenInhalt(
                         liste = Aufgaben.liste(aufgaben, haken, heute),
                         personen = personen,
@@ -122,7 +122,7 @@ class HandyBilder {
                         darfSchreiben = true,
                         nur = null,
                         onNur = {},
-                        onZurueck = {},
+                        onZurueck = null,
                         onAbhaken = { _, _ -> },
                         onSpeichern = {},
                         onLoeschen = {},
@@ -141,14 +141,14 @@ class HandyBilder {
     @Test fun essen() {
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                ListenRahmen(liste = Liste.ESSEN, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                Hauptrahmen(bereich = Liste.ESSEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
                     EssenInhalt(
                         gerichte = beispielEssen(),
                         montag = Aufgaben.wochenbeginn(LocalDate.now()),
                         heute = LocalDate.now(),
                         darfSchreiben = true,
                         onWoche = {},
-                        onZurueck = {},
+                        onZurueck = null,
                         onSpeichern = {},
                         onLoeschen = {},
                         onEinkaufen = {},
@@ -163,8 +163,8 @@ class HandyBilder {
     @Test fun infos() {
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                ListenRahmen(liste = Liste.INFOS, onListe = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
-                    InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = {}, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
+                Hauptrahmen(bereich = Liste.INFOS, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                    InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = null, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
                 }
             }
         }
