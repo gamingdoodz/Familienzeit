@@ -92,6 +92,9 @@ class Kalender(private val context: Context, private val konto: Konto, private v
     /** Neuen Termin an diesem Tag anlegen (Plus-Knopf im Widget). */
     var neuAnlegen by mutableStateOf<LocalDate?>(null)
 
+    /** Aus einem Widget: diese Liste öffnen ("einkauf", "aufgaben"). */
+    var oeffneListe by mutableStateOf<String?>(null)
+
     /** App ist gerade sichtbar (dann keine Hinweise über Änderungen). */
     val sichtbar: Boolean get() = vordergrund != null
 

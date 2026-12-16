@@ -67,6 +67,7 @@ abstract class KalenderWidget(private val standard: Ansicht) : GlanceAppWidget()
                 Ansicht.MONAT -> MonatInhalt(quelle.monat(wahl.versatz, person), f, quelle.darfSchreiben(), wahl.versatz)
                 Ansicht.TERMINE -> TermineInhalt(quelle.inhalt(person, TERMINE_TAGE), f)
                 Ansicht.FAMILIE -> FamilieInhalt(quelle.familie(), quelle.inhalt(), f)
+                Ansicht.PLANER -> PlanerInhalt(quelle.planer(), f)
             }
         }
     }
@@ -85,6 +86,7 @@ abstract class KalenderWidget(private val standard: Ansicht) : GlanceAppWidget()
             Ansicht.MONAT -> DpSize(320.dp, 320.dp)
             Ansicht.TERMINE -> DpSize(280.dp, 300.dp)
             Ansicht.FAMILIE -> DpSize(280.dp, 260.dp)
+            Ansicht.PLANER -> DpSize(330.dp, 360.dp)
         }
     }
 }
@@ -118,6 +120,13 @@ class FamilieEmpfaenger : KalenderEmpfaenger() {
     override val glanceAppWidget: GlanceAppWidget = FamilieWidget()
 }
 
+/** Widget "Planer": Tage als Zeilen, jede Person eine Spalte. */
+class PlanerWidget : KalenderWidget(Ansicht.PLANER)
+
+class PlanerEmpfaenger : KalenderEmpfaenger() {
+    override val glanceAppWidget: GlanceAppWidget = PlanerWidget()
+}
+
 /** Bilder für die Widget-Auswahl. */
 @Composable
 internal fun Vorschau(a: Ansicht, f: WidgetFarben) {
@@ -127,6 +136,7 @@ internal fun Vorschau(a: Ansicht, f: WidgetFarben) {
         Ansicht.MONAT -> MonatInhalt(WidgetQuelle.beispielMonat(), f, darfSchreiben = true, versatz = 0)
         Ansicht.TERMINE -> TermineInhalt(WidgetQuelle.beispiel(KalenderWidget.TERMINE_TAGE), f)
         Ansicht.FAMILIE -> FamilieInhalt(WidgetQuelle.beispielFamilie(), WidgetQuelle.beispiel(), f)
+        Ansicht.PLANER -> PlanerInhalt(WidgetQuelle.beispielPlaner(), f)
     }
 }
 
@@ -387,4 +397,90 @@ private fun PersonZeile(p: PersonNaechstes, f: WidgetFarben, kompakt: Boolean) {
         }
         Spacer(GlanceModifier.height(6.dp))
     }
+}
+
+// ---------------------------------------------------------------- Planer
+
+@Composable
+fun PlanerInhalt(p: WidgetPlaner, f: WidgetFarben) {
+    val context = LocalContext.current
+    val groesse = LocalSize.current
+    val kompakt = groesse.width < 300.dp
+    val tagBreite = if (kompakt) 34.dp else 42.dp
+    WidgetRahmen(f) {
+        Kopf(
+            oben = if (p.beispiel) "Planer · Beispiel" else "Planer",
+            titel = WidgetInhalt.erstellenZeitraum(p.tage),
+            f = f,
+            klick = Ziele.kalender(context),
+            plus = if (p.darfSchreiben) Ziele.neu(context, p.heute) else null,
+            kompakt = kompakt,
+        )
+        Spacer(GlanceModifier.height(8.dp))
+        // Köpfe der Spalten: Bild der Person, darunter der Name
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(GlanceModifier.width(tagBreite))
+            p.spalten.forEach { s ->
+                Column(modifier = GlanceModifier.defaultWeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(modifier = GlanceModifier.size(if (kompakt) 26.dp else 30.dp).flaeche(f.personFlaeche(s.farbe), Form.KREIS), contentAlignment = Alignment.Center) {
+                        Text(s.zeichen, maxLines = 1, style = TextStyle(color = f.person(s.farbe), fontSize = if (kompakt) 13.sp else 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
+                    }
+                    if (!kompakt || p.spalten.size <= 4) {
+                        Text(s.name, maxLines = 1, style = TextStyle(color = f.textLeise, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
+                    }
+                }
+            }
+        }
+        Spacer(GlanceModifier.height(4.dp))
+        val kopf = if (kompakt) 120f else 140f
+        val zeile = (groesse.height.value - kopf) / p.tage.size.coerceAtLeast(1)
+        val proZelle = if (zeile >= 70f) 2 else 1
+        Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
+            p.tage.forEachIndexed { n, tag ->
+                val istHeute = tag.tag == p.heute
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth().defaultWeight()
+                        .then(if (istHeute) GlanceModifier.flaeche(f.karteJetzt, Form.KLEIN) else GlanceModifier),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = GlanceModifier.width(tagBreite).clickable(Ziele.tag(context, tag.tag)),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(tag.kurz, maxLines = 1, style = TextStyle(color = if (istHeute) f.aufKarteJetzt else if (tag.schulfrei) f.akzent else f.textLeise, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
+                        Text(tag.tag.dayOfMonth.toString(), maxLines = 1, style = TextStyle(color = if (istHeute) f.aufKarteJetzt else if (tag.schulfrei) f.akzent else f.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
+                    }
+                    p.spalten.forEachIndexed { s, spalte ->
+                        val termine = p.zellen[n][s]
+                        Column(
+                            modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(horizontal = 1.5.dp, vertical = 2.dp)
+                                .clickable(termine.firstOrNull()?.let { Ziele.termin(context, it) } ?: Ziele.tag(context, tag.tag)),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            termine.take(proZelle).forEach { t -> PlanerPille(t, spalte.farbe, f, kompakt) }
+                            if (termine.size > proZelle) {
+                                Text("+${termine.size - proZelle}", maxLines = 1, style = TextStyle(color = f.textLeise, fontSize = 10.sp, fontWeight = FontWeight.Bold))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanerPille(t: WidgetTermin, farbe: Int, f: WidgetFarben, kompakt: Boolean) {
+    val uhr = t.zeit.substringBefore(" ").takeIf { it.contains(':') }
+    Box(
+        modifier = GlanceModifier.fillMaxWidth().flaeche(f.personFlaeche(farbe), Form.KLEIN).padding(horizontal = 4.dp, vertical = 2.dp)
+            .semantics { contentDescription = t.beschreibung },
+    ) {
+        Text(
+            text = if (uhr != null && !kompakt) "${uhr.removeSuffix(":00")} ${t.titel}" else t.titel,
+            maxLines = 1,
+            style = TextStyle(color = f.text, fontSize = if (kompakt) 10.sp else 11.sp, fontWeight = FontWeight.Medium),
+        )
+    }
+    Spacer(GlanceModifier.height(2.dp))
 }
