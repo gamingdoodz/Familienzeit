@@ -118,6 +118,11 @@ class TabletBilder {
                 FamilienZeitApp(Einstellungen(compose.activity), konto, kalender)
             }
         }
+        // Termine laden im Hintergrund (echter Thread): warten, bis sie da sind
+        for (i in 0 until 50) {
+            if (kalender.geladen && kalender.daten.termine.isNotEmpty()) break
+            Thread.sleep(100); warten(100)
+        }
         warten()
     }
 
