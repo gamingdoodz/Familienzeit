@@ -82,7 +82,7 @@ fun BundeslandHinweis(einstellungen: Einstellungen, konto: Konto) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = { haptik.tippen(); einstellungen.setzeBundeslandHinweisWeg() }) { Text("Nicht nötig") }
-                Button(onClick = { haptik.tippen(); waehlen = true }) { Text("Bundesland wählen", maxLines = 1, softWrap = false) }
+                Button(onClick = { haptik.tippen(); waehlen = true }) { Text("Wählen") }
             }
         }
     }
