@@ -116,6 +116,7 @@ private val WOCHENTAG_KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
  * Eine Aufgabe auf der Liste: großer runder Haken, Bild, Titel fett, darunter wann und wie oft,
  * rechts Sterne und wer. [gross] = kindgerecht für die Kinderansicht.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AufgabeZeile(
     p: Pflicht,
@@ -194,11 +195,9 @@ fun AufgabeZeile(
                 )
                 // Sterne stehen unter dem Titel, damit der Titel rechts genug Platz hat (nichts abgeschnitten)
                 if ((unter.isNotBlank() || p.aufgabe.sterne > 0) && !gross) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (p.aufgabe.sterne > 0) {
-                            Sterne(p.aufgabe.sterne, 16.dp)
-                            if (unter.isNotBlank()) Spacer(Modifier.width(6.dp))
-                        }
+                    // Passt der Text nicht neben die Sterne, rutscht er ganz darunter (statt schmal umzubrechen)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                        if (p.aufgabe.sterne > 0) Sterne(p.aufgabe.sterne, 16.dp)
                         if (unter.isNotBlank()) {
                             Text(
                                 unter,
