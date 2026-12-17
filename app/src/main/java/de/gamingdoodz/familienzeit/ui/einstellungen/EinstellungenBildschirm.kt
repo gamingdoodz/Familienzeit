@@ -164,7 +164,7 @@ private fun Uebersicht(
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text(konto.name.ifBlank { "Dein Konto" }, style = MaterialTheme.typography.titleMedium) },
-            supportingContent = { Text("Name, Wiederherstellungscode, neues Handy") },
+            supportingContent = { Text("Name und Wiederherstellungscode") },
             leadingContent = { Bild(konto.name.ifBlank { "?" }, konto.nutzerId ?: "ich", 48.dp) },
             trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
             modifier = Modifier.padding(top = 6.dp).clickable(role = Role.Button) { onSeite(Seite.KONTO) },
@@ -175,19 +175,19 @@ private fun Uebersicht(
         Eintrag(Symbole.Sonne, "Aussehen", "${einstellungen.darstellung.titel} · Schrift ${einstellungen.schrift.titel}") { onSeite(Seite.AUSSEHEN) }
         val start = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht }?.titel ?: "Woche"
         val wochenstart = if (einstellungen.wochenstart == java.time.DayOfWeek.SUNDAY) "Sonntag" else "Montag"
-        Eintrag(Symbole.Kalender, "Kalender", "Start: $start · Woche ab $wochenstart · Feiertage, Countdown") { onSeite(Seite.KALENDER) }
+        Eintrag(Symbole.Kalender, "Kalender", "$start · ab $wochenstart · Feiertage") { onSeite(Seite.KALENDER) }
         val glocke = when {
             !einstellungen.erinnerungen && !einstellungen.aenderungen && !einstellungen.morgen && !einstellungen.abend -> "Alles aus"
-            einstellungen.ruhe -> "Erinnerungen, Hinweise · Ruhezeit an"
-            else -> "Erinnerungen, Hinweise, Tagesübersicht"
+            einstellungen.ruhe -> "Ruhezeit an"
+            else -> "Erinnerungen und Hinweise"
         }
         Eintrag(Symbole.Glocke, "Benachrichtigungen", glocke) { onSeite(Seite.BENACHRICHTIGUNGEN) }
     }
     Gruppe {
         Ueberschrift("Familie")
         val an = einstellungen.funktionen.size
-        Eintrag(Symbole.Listen, "Funktionen", if (an == Funktion.entries.size) "Einkauf, Aufgaben, Essen, Infos: alle an" else "$an von ${Funktion.entries.size} an") { onSeite(Seite.FUNKTIONEN) }
-        Eintrag(Symbole.Wand, "Kinder und Wand", "Kinderansicht, Wandmodus für Tablet oder großen Bildschirm") { onSeite(Seite.KINDER) }
+        Eintrag(Symbole.Listen, "Funktionen", if (an == Funktion.entries.size) "Alle an" else "$an von ${Funktion.entries.size} an") { onSeite(Seite.FUNKTIONEN) }
+        Eintrag(Symbole.Wand, "Kinder und Wand", "Kinderansicht, Wandmodus") { onSeite(Seite.KINDER) }
         KinderschutzEinstellungen(konto) {}
     }
     Gruppe {
@@ -196,7 +196,7 @@ private fun Uebersicht(
             Symbole.Vorlage,
             "Vorlagen",
             when (vorlagen) {
-                0 -> "Häufige Termine mit einem Tipp eintragen"
+                0 -> "Häufige Termine mit einem Tipp"
                 1 -> "1 Vorlage"
                 else -> "$vorlagen Vorlagen"
             },
@@ -206,14 +206,14 @@ private fun Uebersicht(
             Symbole.Loeschen,
             "Papierkorb",
             when (papierkorb) {
-                0 -> "Leer. Gelöschtes bleibt 30 Tage hier."
+                0 -> "Leer"
                 1 -> "1 gelöschter Termin"
                 else -> "$papierkorb gelöschte Termine"
             },
             onPapierkorb,
         )
-        Eintrag(Symbole.Wiederholen, "Import, Export und Sicherung", "Aus anderen Apps umziehen, sichern", onDaten)
-        Eintrag(Symbole.Heute, "Google Kalender und Abo", "Für Assistant, Gemini, Alexa, Auto", onGoogle)
+        Eintrag(Symbole.Wiederholen, "Import, Export und Sicherung", "Umziehen und sichern", onDaten)
+        Eintrag(Symbole.Heute, "Google Kalender und Abo", "Für Assistant, Alexa, Auto", onGoogle)
     }
     Gruppe {
         ListItem(
