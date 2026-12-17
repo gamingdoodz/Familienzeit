@@ -223,6 +223,14 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_countdown" />
         </receiver>
+        <!-- Sofort-Hinweise ohne Firebase: Wecksignal von ntfy (oder anderem UnifiedPush-Verteiler) -->
+        <service
+            android:name=".benachrichtigung.SofortDienst"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
         <!-- Widget einrichten (Ansicht, für wen): beim Ablegen und über „Einstellungen“ am Widget -->
         <activity
             android:name=".widget.WidgetEinrichten"

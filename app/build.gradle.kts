@@ -104,6 +104,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.work.runtime) // Abgleich im Hintergrund, wenn Änderungen warten
+    implementation(libs.unifiedpush) // Sofort-Hinweise ohne Firebase (Wecksignal über ntfy o. ä.)
     implementation(libs.androidx.glance.appwidget) // Widgets für den Startbildschirm
     implementation(libs.zxing.core) // QR-Code für Einladungen
     implementation(libs.code.scanner) // QR-Code scannen (Einladung, Bildschirm koppeln): Play-Dienste, keine Kamera-Berechtigung

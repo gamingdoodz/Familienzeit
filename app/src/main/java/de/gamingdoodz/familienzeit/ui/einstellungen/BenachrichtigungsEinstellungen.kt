@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import de.gamingdoodz.familienzeit.FamilienZeit
+import de.gamingdoodz.familienzeit.benachrichtigung.Sofort
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 
@@ -176,6 +178,13 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
         an = einstellungen.aenderungen,
         onAendern = einstellungen::setzeAenderungen,
     )
+    AnimatedVisibility(
+        visible = einstellungen.aenderungen,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        SofortZeile()
+    }
     Schalter(
         titel = "Geburtstage",
         text = "Am Geburtstag um 9 Uhr, mit Knopf „Gruß senden“ für eine schöne Karte",
@@ -288,6 +297,40 @@ private fun UhrzeitZeile(symbol: androidx.compose.ui.graphics.vector.ImageVector
         modifier = Modifier
             .clickable(onClickLabel = "Uhrzeit ändern", onClick = onClick)
             .padding(start = 16.dp),
+    )
+}
+
+/** Kommen Hinweise sofort (ntfy) oder etwa alle 15 Minuten? Mit Knopf, ntfy zu holen. */
+@Composable
+private fun SofortZeile() {
+    val context = LocalContext.current
+    val sofort = (context.applicationContext as? FamilienZeit)?.sofort ?: return
+    // Zurück aus dem Play Store: ist ntfy jetzt da?
+    LifecycleResumeEffect(Unit) {
+        runCatching { sofort.nochmal() }
+        onPauseOrDispose { }
+    }
+    val stand = sofort.stand
+    val (titel, text) = when (stand) {
+        Sofort.Stand.AN -> "Kommt sofort" to "Über die App ntfy, in wenigen Sekunden. Dabei geht nur ein leeres Signal ohne Inhalt raus."
+        Sofort.Stand.VERBINDET -> "Wird verbunden …" to "ntfy ist da, die Verbindung wird eingerichtet."
+        else -> "Kommt nach etwa 15 Minuten" to "Damit es sofort kommt: die kostenlose App ntfy installieren. Mehr ist nicht nötig, FamilienZeit findet sie von selbst."
+    }
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = { Kachel(if (stand == Sofort.Stand.AN) Symbole.Glocke else Symbole.Sanduhr) },
+        headlineContent = { Text(titel) },
+        supportingContent = {
+            Column {
+                Text(text)
+                if (stand == Sofort.Stand.KEIN_BOTE) {
+                    TextButton(onClick = { Sofort.ntfyHolen(context) }, modifier = Modifier.padding(top = 4.dp)) {
+                        Text("ntfy im Play Store")
+                    }
+                }
+            }
+        },
+        modifier = Modifier.padding(start = 16.dp),
     )
 }
 

@@ -29,6 +29,7 @@ class FamilienZeit : Application() {
         konto
         einstellungen
         spiegel
+        sofort
         // Auch ohne Bildschirm (Wecker, Hintergrund) Zustandsänderungen weitergeben
         Zustandsmelder.starten(scope)
     }
@@ -38,6 +39,8 @@ class FamilienZeit : Application() {
     val konto: Konto by lazy { familien.aktivesKonto }
     val einstellungen: Einstellungen by lazy { Einstellungen(this) }
     val benachrichtigungen: Benachrichtigungen by lazy { Benachrichtigungen(this, konto, einstellungen, scope) }
+    /** Sofort-Hinweise über ntfy (UnifiedPush), ohne Firebase. */
+    val sofort: de.gamingdoodz.familienzeit.benachrichtigung.Sofort by lazy { de.gamingdoodz.familienzeit.benachrichtigung.Sofort(this, scope) }
     /** Feiertage und Ferien. */
     val feriendienst: Feriendienst by lazy { Feriendienst(this, konto, einstellungen, scope) }
     /** Widgets auf dem Startbildschirm. */

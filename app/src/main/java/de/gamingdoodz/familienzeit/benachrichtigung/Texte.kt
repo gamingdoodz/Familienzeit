@@ -14,6 +14,7 @@ object Texte {
     private val DEUTSCH = Locale.GERMANY
     private val UHR = DateTimeFormatter.ofPattern("H:mm", DEUTSCH)
     private val DATUM = DateTimeFormatter.ofPattern("EEE, d. MMM", DEUTSCH)
+    private val DATUM_LANG = DateTimeFormatter.ofPattern("EEEE, d. MMM", DEUTSCH)
 
     fun uhrzeit(t: Termin): String = when {
         t.ganztaegig && t.mehrtaegig -> "bis ${t.ende.format(DATUM)}"
@@ -28,6 +29,12 @@ object Texte {
         heute.plusDays(1) -> "morgen"
         heute.minusDays(1) -> "gestern"
         else -> tag.format(DATUM)
+    }
+
+    /** "heute", "morgen" oder "Freitag, 19. Dez." (für Hinweise, wo Platz ist) */
+    fun tagLang(tag: LocalDate, heute: LocalDate): String = when (tag) {
+        heute, heute.plusDays(1), heute.minusDays(1) -> tag(tag, heute)
+        else -> tag.format(DATUM_LANG)
     }
 
     /** Wann der Termin ist, aus Sicht von [jetzt]: "in 15 Minuten", "jetzt", "morgen um 9:00 Uhr". */

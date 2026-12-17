@@ -34,12 +34,14 @@ jobs:
           cp -r server /tmp/srv && mkdir -p /tmp/srv/aussensicherung /tmp/aussen
           printf '%s' test-abruf | sha256sum | cut -d' ' -f1 > /tmp/srv/aussensicherung/abruf.sha256
           echo verschluesselt > /tmp/aussen/sicherung.p7m
-          ./pocketbase serve --http=127.0.0.1:8399 --dir=/tmp/pb_data --hooksDir=/tmp/srv/pb_hooks --migrationsDir=/tmp/srv/pb_migrations > pb.log 2>&1 &
+          FZ_WECKER_TEST=1 ./pocketbase serve --http=127.0.0.1:8399 --dir=/tmp/pb_data --hooksDir=/tmp/srv/pb_hooks --migrationsDir=/tmp/srv/pb_migrations > pb.log 2>&1 &
           for i in $(seq 30); do curl -sf http://127.0.0.1:8399/api/health >/dev/null && break; sleep 1; done
       - name: Zugriffsregeln testen
         env:
           ABRUF_TEST: test-abruf
         run: python3 server/test/regeln_test.py
+      - name: Sofort-Hinweise testen
+        run: python3 server/test/wecker_test.py
       - name: Protokoll
         if: always()
         run: grep -iE "error|warn" pb.log | tail -30 || true
