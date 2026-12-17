@@ -67,23 +67,47 @@ object Geheimfelder {
         return aus
     }
 
-    /** Eintrag vom Server lesbar machen. Ohne Schlüssel oder bei Kaputtem bleibt das Feld leer. */
-    fun auf(coll: String, json: JSONObject, k: ByteArray?): JSONObject {
+    /**
+     * Eintrag vom Server lesbar machen. Ohne Schlüssel oder bei Kaputtem bleibt das Feld leer. [alte] sind frühere
+     * Familienschlüssel (vor einem Schlüsselwechsel) für Felder, die noch nicht neu verschlüsselt sind.
+     */
+    fun auf(coll: String, json: JSONObject, k: ByteArray?, alte: List<ByteArray> = emptyList()): JSONObject {
         val id = json.optString("id")
         val aus = JSONObject(json.toString())
+        val schluessel = listOfNotNull(k) + alte
         for (f in textfelder(coll)) {
             val wert = aus.optString(f)
             if (!Verschluesselung.istVerschluesselt(wert)) continue
-            aus.put(f, k?.let { Verschluesselung.entschluesseln(it, Verschluesselung.aad(coll, id, f), wert) } ?: "")
+            aus.put(f, oeffnen(schluessel, Verschluesselung.aad(coll, id, f), wert) ?: "")
         }
         val geheim = aus.optString(GEHEIM)
         aus.remove(GEHEIM)
         if (geheim.isNotEmpty() && k != null) {
-            val text = Verschluesselung.entschluesseln(k, Verschluesselung.aad(coll, id, GEHEIM), geheim)
+            val text = oeffnen(schluessel, Verschluesselung.aad(coll, id, GEHEIM), geheim)
             val buendel = text?.let { runCatching { JSONObject(it) }.getOrNull() }
             if (buendel != null) for (f in buendel.keys()) aus.put(f, buendel.get(f))
         }
         return aus
+    }
+
+    /**
+     * Liegt etwas dieses Server-Eintrags noch mit einem alten Schlüssel verschlüsselt? (Dann mit dem neuen neu senden.)
+     * Nur wenn ein alter Schlüssel es öffnet: Unlesbares wird nicht überschrieben.
+     */
+    fun veraltet(coll: String, json: JSONObject, k: ByteArray, alte: List<ByteArray>): Boolean {
+        if (alte.isEmpty()) return false
+        val id = json.optString("id")
+        val felder = textfelder(coll).map { it to json.optString(it) } + (GEHEIM to json.optString(GEHEIM))
+        return felder.any { (f, wert) ->
+            Verschluesselung.istVerschluesselt(wert) &&
+                Verschluesselung.entschluesseln(k, Verschluesselung.aad(coll, id, f), wert) == null &&
+                oeffnen(alte, Verschluesselung.aad(coll, id, f), wert) != null
+        }
+    }
+
+    private fun oeffnen(schluessel: List<ByteArray>, aad: String, wert: String): String? {
+        for (s in schluessel) Verschluesselung.entschluesseln(s, aad, wert)?.let { return it }
+        return null
     }
 
     /** Ist etwas Geschütztes dieses Server-Eintrags noch lesbar gespeichert? (Dann neu verschlüsselt senden.) */

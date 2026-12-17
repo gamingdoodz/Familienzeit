@@ -111,18 +111,25 @@ class HandyBilder {
     @Test fun funktionen() {
         starten()
         compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Wichtige Infos")); warten()
+        compose.onAllNodes(hasText("Funktionen") and hasClickAction()).onFirst().tippen(); warten()
         foto("h_15_funktionen")
     }
 
     @Test fun neueEinstellungen() {
         starten()
         compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.onAllNodes(hasText("Kalender") and hasClickAction()).onFirst().tippen(); warten()
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Bei ganztägigen Terminen")); warten()
         foto("h_16_kalender_einstellungen")
+        compose.onNodeWithContentDescription("Zurück").tippen(); warten()
+        compose.onAllNodes(hasText("Kinder und Wand") and hasClickAction()).onFirst().tippen(); warten()
+        foto("h_21_kinder_und_wand")
+        compose.onNodeWithContentDescription("Zurück").tippen(); warten()
+        compose.onAllNodes(hasText("Benachrichtigungen") and hasClickAction()).onFirst().tippen(); warten()
         compose.onAllNodes(hasText("Ruhezeit") and hasClickAction()).onFirst().apply { performScrollTo() }.tippen(); warten()
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Bis")); warten()
         foto("h_17_ruhezeit")
+        compose.onNodeWithContentDescription("Zurück").tippen(); warten()
         compose.onAllNodes(hasText("Kinderschutz") and hasClickAction()).onFirst().apply { performScrollTo() }; warten()
         foto("h_18_kinderschutz")
         compose.onAllNodes(hasText("Kinderschutz") and hasClickAction()).onFirst().tippen(); warten()

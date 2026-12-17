@@ -21,4 +21,6 @@ object KontoSymbole {
     val Schliessen get() = Symbole.Schliessen
     val Neu get() = Symbole.Neu
     val Wolke get() = Symbole.Wolke
+    val QrCode get() = Symbole.QrCode
+    val Scannen get() = Symbole.Scannen
 }
