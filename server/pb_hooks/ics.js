@@ -178,7 +178,7 @@ module.exports = {
     const grenze = lib.zeit(-365 * 24 * 3600 * 1000)
     const recs = e.app.findRecordsByFilter(
       "events",
-      "family = {:f} && deleted_at = '' && (end_at >= {:g} || (repeat != '' && (repeat_until = '' || repeat_until >= {:g})))",
+      "family = {:f} && deleted_at = '' && sicht = '' && (end_at >= {:g} || (repeat != '' && (repeat_until = '' || repeat_until >= {:g})))",
       "start_at", 5000, 0, { f: fam, g: grenze },
     )
     const termine = []

@@ -72,6 +72,9 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     var beispielHinweis by mutableStateOf(true)
     var lage by mutableStateOf(Lage.FREI)
         private set
+    /** Der Server kann „Wer sieht das?“ (erst dann bietet das Formular es an, sonst sähen es doch alle). */
+    var sichtMoeglich by mutableStateOf(speicher.getBoolean(SICHT, false))
+        private set
     /** Lokale Daten sind einmal geladen (vorher ist [daten] noch leer). */
     var geladen by mutableStateOf(false)
         private set
@@ -554,6 +557,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                 val e = abgleich.holen(fam)
                 lage = e.lage
                 wartet = e.wartetAufSchluessel
+                e.sicht?.let { if (it != sichtMoeglich) { sichtMoeglich = it; speicher.edit().putBoolean(SICHT, it).apply() } }
                 if (!e.familieGeaendert && !wartet) {
                     // Beim Holen kann Neu-Verschlüsseln dazugekommen sein (Umstellung bestehender Daten): gleich los
                     if (withContext(Dispatchers.IO) { db.wartend() } > 0) abgleich.senden(fam)
@@ -658,6 +662,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
 
     companion object {
         private const val ZULETZT = "zuletzt"
+        private const val SICHT = "sicht_moeglich"
         private const val DATEN_FAMILIE = "daten_familie"
         private const val GEDAECHTNIS = "gedaechtnis"
         private const val ZEICHEN = "abcdefghijklmnopqrstuvwxyz0123456789"

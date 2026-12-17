@@ -133,6 +133,28 @@ check("Abgleich bringt Einkaufsliste", len(ab.get("shopping",[]))==1 and ab["sho
 stand_e=ab["events"][0]["updated"]
 s,ab=req("GET","/api/familienzeit/abgleich",None,C); check("Abgleich Fremder sieht nichts", s==200 and ab["events"]==[] and all(x["family"]!=fid for x in ab["persons"]) and ab["ich"]["family"]!=fid)
 s,_=req("GET","/api/familienzeit/abgleich"); check("Abgleich ohne Konto verboten", s in (401,403))
+# ---------- Wer sieht das? (private Termine) ----------
+T0={"start_at":"2026-12-20 15:00:00.000Z","end_at":"2026-12-20 16:00:00.000Z"}
+s,_=req("POST","/api/collections/events/records",{"family":fid,"title":"Fremd gesetzt","sicht":"ich","sicht_von":bid,**T0},A); check("sicht_von setzt nur der Server", s!=200)
+s,pi=req("POST","/api/collections/events/records",{"family":fid,"title":"Nur für A","sicht":"ich",**T0},A); check("Nur ich anlegen", s==200 and pi.get("sicht_von")==aid)
+s,po=req("POST","/api/collections/events/records",{"family":fid,"title":"Geschenk für Bea","sicht":"ohne","sicht_ohne":[mp[bid]["id"]],**T0},A); check("Alle außer anlegen", s==200 and po.get("sicht_ohne")==[mp[bid]["id"]])
+s,ps=req("POST","/api/collections/events/records",{"family":fid,"title":"Vor mir selbst","sicht":"ohne","sicht_ohne":[mp[aid]["id"]],**T0},A); check("vor sich selbst verbergen geht nicht", s==200 and ps.get("sicht")=="" and ps.get("sicht_ohne")==[])
+def titel(tok):
+    s,l=req("GET","/api/collections/events/records?perPage=200",None,tok); return {x["title"] for x in l.get("items",[])}
+check("A sieht beide", {"Nur für A","Geschenk für Bea"} <= titel(A))
+check("B sieht keinen", not ({"Nur für A","Geschenk für Bea"} & titel(Bt)))
+check("Kind sieht nur Alle außer Bea", "Geschenk für Bea" in titel(K) and "Nur für A" not in titel(K))
+s,_=req("GET",f"/api/collections/events/records/{po['id']}",None,Bt); check("B Einzelabruf 404", s==404)
+s,_=req("PATCH",f"/api/collections/events/records/{pi['id']}",{"title":"übernommen"},Bt); check("B ändert nicht", s==404)
+s,_=req("PATCH",f"/api/collections/events/records/{pi['id']}",{"sicht":""},Bt); check("B macht nicht öffentlich", s==404)
+s,_=req("DELETE",f"/api/collections/events/records/{po['id']}",None,Bt); check("B löscht nicht", s==404)
+time.sleep(1)
+s,ab=req("GET",f"/api/familienzeit/abgleich?e=",None,Bt)
+check("Abgleich B ohne private", s==200 and not ({"Nur für A","Geschenk für Bea"} & {x["title"] for x in ab["events"]}) and "sicht" in ab.get("kann",[]))
+check("Abgleich B: verborgen nur Kennung", {pi["id"],po["id"]} <= {x["id"] for x in ab.get("verborgen",[])} and all(set(x)=={"id","updated"} for x in ab["verborgen"]))
+s,ab=req("GET",f"/api/familienzeit/abgleich?e=",None,A); check("Abgleich A mit privaten", {"Nur für A","Geschenk für Bea"} <= {x["title"] for x in ab["events"]} and ab.get("verborgen")==[])
+s,x=req("PATCH",f"/api/collections/events/records/{po['id']}",{"sicht":"","sicht_ohne":[]},A); check("wieder für alle", s==200 and "Geschenk für Bea" in titel(Bt))
+s,x=req("PATCH",f"/api/collections/events/records/{po['id']}",{"sicht":"ich"},A); check("auf Nur ich", s==200 and x.get("sicht_von")==aid and "Geschenk für Bea" not in titel(K))
 # ---------- Abo-Links (ICS-Feed) ----------
 def feed(url, etag=None):
     r=urllib.request.Request(B+"/abo/"+url.split("/abo/")[1], headers={"If-None-Match":etag} if etag else {})
@@ -146,6 +168,7 @@ s,ics,etag,typ=feed(ab1["url"]); check("Feed ohne Konto", s==200 and ics.startsw
 check("Feed Zeitzone Winter", "DTSTART;TZID=Europe/Berlin:20261214T160000" in ics and "RRULE:FREQ=WEEKLY" in ics and "EXDATE;TZID=Europe/Berlin:20261221T160000" in ics)
 check("Feed Zeitzone Sommer", "DTSTART;TZID=Europe/Berlin:20260701T150000" in ics and "BEGIN:VTIMEZONE" in ics)
 if "20261214T160000" not in ics: print(ics)
+check("Feed ohne private Termine", "Nur für A" not in ics and "Geschenk" not in ics)
 s,_,_,_=feed(ab1["url"], etag); check("Feed unverändert 304", s==304)
 s,ab1b=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},A); check("Abo-Link bleibt gleich", ab1b.get("url")==ab1["url"])
 s,l=req("GET","/api/familienzeit/abo",None,A); check("Abo-Links auflisten", s==200 and len(l.get("abos",[]))==1)

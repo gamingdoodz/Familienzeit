@@ -78,7 +78,9 @@ object Umwandlung {
             // Nur neu verschlüsselt (Umstellung): keine Änderung, über die jemand einen Hinweis bekommen soll
             geaendertVon = if (j.optBoolean("umgestellt")) null else j.optString("updated_by").ifBlank { null },
             geaendertAm = zeit(j.optString("updated")),
-        )
+            sicht = Sicht.aus(j.optString("sicht")),
+            verborgenVor = liste(j.optJSONArray("sicht_ohne")),
+        ).let { if (it.sicht == Sicht.OHNE && it.verborgenVor.isEmpty()) it.copy(sicht = Sicht.ALLE) else it }
     }
 
     /** Felder eines Termins, wie der Server sie erwartet (ohne id, family und Zeitstempel). */
@@ -111,6 +113,8 @@ object Umwandlung {
         j.put("reminders", JSONArray(t.erinnerungen))
         j.put("countdown", t.countdown)
         j.put("deleted_at", t.geloeschtAm?.let(::text).orEmpty())
+        j.put("sicht", t.sicht.wert)
+        j.put("sicht_ohne", JSONArray(if (t.sicht == Sicht.OHNE) t.verborgenVor else emptyList()))
         return j
     }
 
