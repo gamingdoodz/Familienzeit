@@ -31,22 +31,53 @@ private fun TextStyle.groesse(
     abstand: TextUnit = 0.em,
 ) = copy(fontFamily = Nunito, fontSize = schrift, lineHeight = zeile, fontWeight = dicke, letterSpacing = abstand)
 
-internal val FamilienSchrift = Typography().run {
+internal val FamilienSchrift = schrift(Nunito, Nunito)
+
+/**
+ * Fredoka (Design „Bunt“): rund und verspielt, Lizenz SIL OFL 1.1 (assets/lizenzen/fredoka-OFL.txt).
+ * Fredoka geht nur bis Bold, ExtraBold zeigt darum Bold.
+ */
+val Fredoka = FontFamily(
+    Font(R.font.fredoka_regular, FontWeight.Normal),
+    Font(R.font.fredoka_medium, FontWeight.Medium),
+    Font(R.font.fredoka_semibold, FontWeight.SemiBold),
+    Font(R.font.fredoka_bold, FontWeight.Bold),
+    Font(R.font.fredoka_bold, FontWeight.ExtraBold),
+)
+
+/** Inter (Design „Klar“): sachlich und sehr gut lesbar, Lizenz SIL OFL 1.1 (assets/lizenzen/inter-OFL.txt). */
+val Inter = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
+    Font(R.font.inter_extrabold, FontWeight.ExtraBold),
+)
+
+internal val KinderSchrift = schrift(Fredoka, Fredoka)
+
+// Inter läuft breiter als Nunito: Überschriften und Fließtext etwas kleiner, damit nichts umbricht oder abgeschnitten wird.
+internal val KlareSchrift = schrift(Inter, Inter, koerper = 0.95f, titelFaktor = 0.88f)
+
+private fun schrift(titel: FontFamily, text: FontFamily, koerper: Float = 1f, titelFaktor: Float = 1f): Typography = Typography().run {
+    fun TextStyle.t(s: Int, z: Int, d: FontWeight, a: TextUnit = 0.em) =
+        groesse((s * titelFaktor).sp, (z * titelFaktor).sp, d, a).copy(fontFamily = titel)
+    fun TextStyle.k(s: Int, z: Int, d: FontWeight, a: TextUnit = 0.em) = groesse((s * koerper).sp, (z * koerper).sp, d, a).copy(fontFamily = text)
     copy(
-        displayLarge = displayLarge.groesse(56.sp, 64.sp, FontWeight.ExtraBold, (-0.02).em),
-        displayMedium = displayMedium.groesse(46.sp, 54.sp, FontWeight.ExtraBold, (-0.02).em),
-        displaySmall = displaySmall.groesse(38.sp, 46.sp, FontWeight.ExtraBold, (-0.015).em),
-        headlineLarge = headlineLarge.groesse(34.sp, 42.sp, FontWeight.ExtraBold, (-0.015).em),
-        headlineMedium = headlineMedium.groesse(30.sp, 38.sp, FontWeight.ExtraBold, (-0.01).em),
-        headlineSmall = headlineSmall.groesse(26.sp, 34.sp, FontWeight.Bold, (-0.005).em),
-        titleLarge = titleLarge.groesse(24.sp, 30.sp, FontWeight.Bold),
-        titleMedium = titleMedium.groesse(19.sp, 26.sp, FontWeight.Bold),
-        titleSmall = titleSmall.groesse(17.sp, 22.sp, FontWeight.Bold),
-        bodyLarge = bodyLarge.groesse(18.sp, 26.sp, FontWeight.Medium),
-        bodyMedium = bodyMedium.groesse(16.sp, 22.sp, FontWeight.Medium),
-        bodySmall = bodySmall.groesse(14.sp, 20.sp, FontWeight.Medium),
-        labelLarge = labelLarge.groesse(16.sp, 22.sp, FontWeight.Bold),
-        labelMedium = labelMedium.groesse(14.sp, 18.sp, FontWeight.SemiBold),
-        labelSmall = labelSmall.groesse(13.sp, 16.sp, FontWeight.SemiBold, 0.01.em),
+        displayLarge = displayLarge.t(56, 64, FontWeight.ExtraBold, (-0.02).em),
+        displayMedium = displayMedium.t(46, 54, FontWeight.ExtraBold, (-0.02).em),
+        displaySmall = displaySmall.t(38, 46, FontWeight.ExtraBold, (-0.015).em),
+        headlineLarge = headlineLarge.t(34, 42, FontWeight.ExtraBold, (-0.015).em),
+        headlineMedium = headlineMedium.t(30, 38, FontWeight.ExtraBold, (-0.01).em),
+        headlineSmall = headlineSmall.t(26, 34, FontWeight.Bold, (-0.005).em),
+        titleLarge = titleLarge.t(24, 30, FontWeight.Bold),
+        titleMedium = titleMedium.k(19, 26, FontWeight.Bold),
+        titleSmall = titleSmall.k(17, 22, FontWeight.Bold),
+        bodyLarge = bodyLarge.k(18, 26, FontWeight.Medium),
+        bodyMedium = bodyMedium.k(16, 22, FontWeight.Medium),
+        bodySmall = bodySmall.k(14, 20, FontWeight.Medium),
+        labelLarge = labelLarge.k(16, 22, FontWeight.Bold),
+        labelMedium = labelMedium.k(14, 18, FontWeight.SemiBold),
+        labelSmall = labelSmall.k(13, 16, FontWeight.SemiBold, 0.01.em),
     )
 }

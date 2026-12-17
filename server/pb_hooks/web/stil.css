@@ -352,3 +352,69 @@ h2.abschnitt { font-size: 1.05em; font-weight: 800; color: var(--leise); margin:
   .wand-tage { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
 @media print { .leiste, .kopf .blaettern, .kopf .knopf, .spalte { display: none } body { overflow: visible } #app { display: block; height: auto } .inhalt { overflow: visible } }
+
+/* ---------- Designs (wie in der App: Einstellungen > Design). Standard ist „Sonnig“, „Ruhig“ sind die Grundwerte oben ---------- */
+@font-face { font-family: Fredoka; src: url(fredoka_regular.ttf) format("truetype"); font-weight: 400 500; font-display: swap }
+@font-face { font-family: Fredoka; src: url(fredoka_semibold.ttf) format("truetype"); font-weight: 600; font-display: swap }
+@font-face { font-family: Fredoka; src: url(fredoka_bold.ttf) format("truetype"); font-weight: 700 900; font-display: swap }
+@font-face { font-family: Inter; src: url(inter_regular.ttf) format("truetype"); font-weight: 400 500; font-display: swap }
+@font-face { font-family: Inter; src: url(inter_semibold.ttf) format("truetype"); font-weight: 600; font-display: swap }
+@font-face { font-family: Inter; src: url(inter_bold.ttf) format("truetype"); font-weight: 700; font-display: swap }
+@font-face { font-family: Inter; src: url(inter_extrabold.ttf) format("truetype"); font-weight: 800 900; font-display: swap }
+:root { --familie: var(--prim) }
+
+:root[data-design="sonnig"] {
+  --hg: #FFF3DF; --karte: #FFFFFF; --text: #2A1E16; --leise: #5E4B3D; --blass: #8C7666; --linie: #E8D2B6;
+  --prim: #B93A24; --aufprim: #FFFFFF; --primc: #FFDAD2; --aufprimc: #3E0500; --akzent: #8F5300; --akzentc: #FFDDB3;
+  --flaeche: #FBE8CC; --flaeche2: #F7E1C1; --familie: #B7791F;
+  --schatten: 0 1px 2px rgba(138, 74, 18, .07), 0 6px 24px rgba(138, 74, 18, .10); --rund: 26px;
+}
+:root.dunkel[data-design="sonnig"] {
+  --hg: #1E1612; --karte: #2B211B; --text: #F6EBE2; --leise: #D6C2B2; --blass: #9F8C7D; --linie: #4A3B30;
+  --prim: #FF9B85; --aufprim: #5A1405; --primc: #7E2A18; --aufprimc: #FFDAD2; --akzent: #FFB95C; --akzentc: #6A3C00;
+  --flaeche: #352922; --flaeche2: #40322A; --familie: #F2C46B; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
+:root[data-design="bunt"] {
+  --hg: #FFF6E9; --karte: #FFFFFF; --text: #2B2340; --leise: #5E5470; --blass: #7D7290; --linie: #E3D5C2;
+  --prim: #6C3CE0; --aufprim: #FFFFFF; --primc: #E6DCFF; --aufprimc: #22005D; --akzent: #B04A00; --akzentc: #FFDBC6;
+  --flaeche: #FFEEDA; --flaeche2: #FFE7CC; --familie: #00838F;
+  --schatten: 0 3px 0 rgba(90, 60, 20, .10); --rund: 30px;
+}
+:root.dunkel[data-design="bunt"] {
+  --hg: #1B1530; --karte: #2A2245; --text: #F3EEFF; --leise: #C9BFE0; --blass: #9389AA; --linie: #3B3352;
+  --prim: #B79CFF; --aufprim: #2A1260; --primc: #4A3590; --aufprimc: #E9DDFF; --akzent: #FFB870; --akzentc: #6A3C00;
+  --flaeche: #332A52; --flaeche2: #3D335F; --familie: #4DD0E1; --schatten: none;
+}
+:root[data-design="klar"] {
+  --hg: #FFFFFF; --karte: #FFFFFF; --text: #17181C; --leise: #5A5D66; --blass: #8A8D96; --linie: #E3E4E8;
+  --prim: #2F5BEA; --aufprim: #FFFFFF; --primc: #E1E8FF; --aufprimc: #001552; --akzent: #A84B0C; --akzentc: #FFDBC8;
+  --flaeche: #F4F4F7; --flaeche2: #EEEEF2; --familie: #5B6170;
+  --schatten: 0 0 0 1px #E3E4E8; --rund: 12px;
+}
+:root.dunkel[data-design="klar"] {
+  --hg: #101114; --karte: #16171B; --text: #EDEEF2; --leise: #B4B7C0; --blass: #8A8D96; --linie: #2C2E35;
+  --prim: #8EA8FF; --aufprim: #0B1A4D; --primc: #22357A; --aufprimc: #DCE2FF; --akzent: #FFB68C; --akzentc: #733500;
+  --flaeche: #1A1B20; --flaeche2: #222329; --familie: #A3A8B5; --schatten: 0 0 0 1px #2C2E35;
+}
+:root[data-design="bunt"] body { font-family: Fredoka, Nunito, system-ui, sans-serif }
+:root[data-design="klar"] body { font-family: Inter, system-ui, sans-serif }
+
+/* Termine je Design: Sonnig kräftige Fläche, Bunt voll gefüllt, Klar nur Streifen */
+:root[data-design="sonnig"] .pille { border-left-width: 0; background: color-mix(in srgb, var(--f) 26%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
+:root[data-design="sonnig"] .pille:hover, :root[data-design="sonnig"] .pille.ganz { background: color-mix(in srgb, var(--f) 34%, var(--karte)) }
+:root[data-design="sonnig"] .pille .zeit, :root[data-design="sonnig"] .pille .wo { color: inherit }
+:root.dunkel[data-design="sonnig"] .pille { background: color-mix(in srgb, var(--f) 32%, var(--karte)); color: var(--text) }
+:root[data-design="sonnig"] .mbalken { border-left-width: 0; background: color-mix(in srgb, var(--f) 28%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
+:root.dunkel[data-design="sonnig"] .mbalken { background: color-mix(in srgb, var(--f) 34%, var(--karte)); color: var(--text) }
+
+:root[data-design="bunt"] .pille, :root[data-design="bunt"] .mbalken { border-left-width: 0; background: color-mix(in srgb, var(--f) 82%, #000); color: #FFFFFF; border-radius: 16px }
+:root[data-design="bunt"] .mbalken { border-radius: 8px }
+:root[data-design="bunt"] .pille:hover { background: color-mix(in srgb, var(--f) 70%, #000) }
+:root[data-design="bunt"] .pille .zeit, :root[data-design="bunt"] .pille .wo, :root[data-design="bunt"] .pille .bildsym { color: inherit }
+:root.dunkel[data-design="bunt"] .pille, :root.dunkel[data-design="bunt"] .mbalken { background: color-mix(in srgb, var(--f) 80%, var(--karte)); color: #14102A }
+
+:root[data-design="klar"] .pille { background: transparent; border-left-width: 3px; border-radius: 6px }
+:root[data-design="klar"] .pille:hover { background: var(--flaeche) }
+:root[data-design="klar"] .pille.ganz { border-left-width: 3px; background: color-mix(in srgb, var(--f) 10%, var(--karte)) }
+:root[data-design="klar"] .mbalken { background: transparent; border-radius: 3px }
+:root[data-design="klar"] .schalter, :root[data-design="klar"] .blaettern, :root[data-design="klar"] .schalter button, :root[data-design="klar"] .nav { border-radius: 10px }

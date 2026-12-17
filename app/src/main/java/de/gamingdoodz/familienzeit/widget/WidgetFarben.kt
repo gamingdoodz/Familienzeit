@@ -5,26 +5,35 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
-import de.gamingdoodz.familienzeit.ui.theme.DunklesSchema
-import de.gamingdoodz.familienzeit.ui.theme.HellesSchema
+import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
+import de.gamingdoodz.familienzeit.ui.theme.TerminStil
 
 /**
  * Farben der Widgets, dieselben wie in der App.
  * Folgt der Darstellung aus den Einstellungen: "Wie Handy" wechselt mit dem Handy zwischen Hell und Dunkel.
  */
-class WidgetFarben(private val darstellung: Darstellung) {
+class WidgetFarben(private val darstellung: Darstellung, design: Design = Design.STANDARD) {
     private fun farbe(hell: Color, dunkel: Color): ColorProvider = when (darstellung) {
         Darstellung.SYSTEM -> ColorProvider(day = hell, night = dunkel)
         Darstellung.HELL -> ColorProvider(hell)
         Darstellung.DUNKEL -> ColorProvider(dunkel)
     }
 
-    private val h = HellesSchema
-    private val d = DunklesSchema
+    private val w = design.werte
+    private val h = w.hell
+    private val d = w.dunkel
+
+    /** Wie kräftig Termine in der Personenfarbe erscheinen (wie in der App, Text bleibt dunkel bzw. hell). */
+    private val staerke = when (w.stil) {
+        TerminStil.SANFT -> 0.14f
+        TerminStil.LINIE -> 0.08f
+        TerminStil.KRAEFTIG -> 0.26f
+        TerminStil.VOLL -> 0.34f
+    }
 
     val hintergrund = farbe(h.surface, d.surfaceContainerLow)
-    val karte = farbe(Color(0xFFFFFFFF), d.surfaceContainerHigh)
+    val karte = farbe(h.surfaceContainerLowest, d.surfaceContainerHigh)
     val karteJetzt = farbe(h.primaryContainer, d.primaryContainer)
     val aufKarteJetzt = farbe(h.onPrimaryContainer, d.onPrimaryContainer)
     val text = farbe(h.onSurface, d.onSurface)
@@ -42,18 +51,18 @@ class WidgetFarben(private val darstellung: Darstellung) {
 
     /** Personenfarbe (Index in [PersonFarben]); -1 = Farbe der App. */
     fun person(index: Int): ColorProvider {
-        if (index < 0) return primaer
+        if (index < 0) return farbe(w.familieHell, w.familieDunkel)
         val p = PersonFarben[index.mod(PersonFarben.size)]
         return farbe(p.hell, p.dunkel)
     }
 
     /** Sanfte Fläche in der Personenfarbe für Terminzeilen (wie in der App). */
     fun personFlaeche(index: Int): ColorProvider {
-        if (index < 0) return karte
-        val p = PersonFarben[index.mod(PersonFarben.size)]
+        val (hell, dunkel) = if (index < 0) w.familieHell to w.familieDunkel
+        else PersonFarben[index.mod(PersonFarben.size)].let { it.hell to it.dunkel }
         return farbe(
-            p.hell.copy(alpha = 0.12f).compositeOver(Color(0xFFFFFFFF)),
-            p.dunkel.copy(alpha = 0.16f).compositeOver(d.surfaceContainerHigh),
+            hell.copy(alpha = staerke).compositeOver(h.surfaceContainerLowest),
+            dunkel.copy(alpha = staerke + 0.04f).compositeOver(d.surfaceContainerHigh),
         )
     }
 }

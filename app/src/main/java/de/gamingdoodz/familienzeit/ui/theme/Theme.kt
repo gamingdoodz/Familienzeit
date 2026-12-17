@@ -18,28 +18,30 @@ val hintergrundFarbenMoeglich: Boolean
 @Composable
 fun FamilienZeitTheme(
     dunkel: Boolean,
+    /** Gewähltes Design (Farben, Schrift, Ecken, Terminstil). */
+    design: Design = Design.STANDARD,
     hintergrundFarben: Boolean = false,
     /** Schriftgröße der App zusätzlich zur Handy-Einstellung (1 = wie Handy). */
     schrift: Float = 1f,
     content: @Composable () -> Unit,
 ) {
+    val werte = design.werte
     val farben = if (hintergrundFarben && hintergrundFarbenMoeglich) {
         val context = LocalContext.current
         if (dunkel) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else if (dunkel) {
-        DunklesSchema
     } else {
-        HellesSchema
+        werte.schema(dunkel)
     }
     MaterialTheme(
         colorScheme = farben,
-        typography = FamilienSchrift,
-        shapes = FamilienFormen,
+        typography = werte.schrift,
+        shapes = werte.formen,
     ) {
         // Text ohne eigene Farbe soll auch außerhalb von Flächen (z. B. Willkommen) lesbar sein, gerade im Dunkeln.
         val dichte = LocalDensity.current
         CompositionLocalProvider(
             LocalContentColor provides farben.onSurface,
+            LocalDesign provides werte,
             LocalDensity provides if (schrift == 1f) dichte else Density(dichte.density, dichte.fontScale * schrift),
             content = content,
         )

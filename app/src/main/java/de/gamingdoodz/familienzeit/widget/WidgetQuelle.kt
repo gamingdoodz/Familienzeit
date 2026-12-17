@@ -58,7 +58,7 @@ internal class WidgetQuelle private constructor(private val app: FamilienZeit) {
         WidgetCountdown.fuerWidget(WidgetCountdown.alle(app.kalender.daten, LocalDate.now(), app.einstellungen.geburtstagCountdown), gewaehlt)
 
     @Composable
-    fun farben(): WidgetFarben = WidgetFarben(app.einstellungen.darstellung)
+    fun farben(): WidgetFarben = WidgetFarben(app.einstellungen.darstellung, app.einstellungen.design)
 
     companion object {
         suspend fun laden(context: Context): WidgetQuelle {

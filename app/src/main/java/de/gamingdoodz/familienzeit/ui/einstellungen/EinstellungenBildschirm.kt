@@ -71,7 +71,7 @@ import de.gamingdoodz.familienzeit.ui.theme.hintergrundFarbenMoeglich
 
 /** Unterseiten der Einstellungen. Die Übersicht zeigt nur wenige, klar benannte Einträge. */
 internal enum class Seite(val titel: String) {
-    AUSSEHEN("Aussehen"),
+    AUSSEHEN("Design und Aussehen"),
     KALENDER("Kalender"),
     BENACHRICHTIGUNGEN("Benachrichtigungen"),
     FUNKTIONEN("Funktionen"),
@@ -172,7 +172,7 @@ private fun Uebersicht(
     }
     Gruppe {
         Ueberschrift("Allgemein")
-        Eintrag(Symbole.Sonne, "Aussehen", "${einstellungen.darstellung.titel} · Schrift ${einstellungen.schrift.titel}") { onSeite(Seite.AUSSEHEN) }
+        Eintrag(Symbole.Sonne, "Design und Aussehen", "Design ${einstellungen.design.titel} · ${einstellungen.darstellung.titel} · Schrift ${einstellungen.schrift.titel}") { onSeite(Seite.AUSSEHEN) }
         val start = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht }?.titel ?: "Woche"
         val wochenstart = if (einstellungen.wochenstart == java.time.DayOfWeek.SUNDAY) "Sonntag" else "Montag"
         Eintrag(Symbole.Kalender, "Kalender", "$start · ab $wochenstart · Feiertage") { onSeite(Seite.KALENDER) }
@@ -219,7 +219,7 @@ private fun Uebersicht(
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text("FamilienZeit") },
-            supportingContent = { Text("Der Familienkalender von gamingdoodz\nSymbole: Phosphor Icons (MIT) · Schrift: Nunito (SIL OFL)") },
+            supportingContent = { Text("Der Familienkalender von gamingdoodz\nSymbole: Phosphor Icons (MIT) · Schriften: Nunito, Fredoka, Inter (SIL OFL)") },
             leadingContent = { Kachel(Symbole.Herz) },
             modifier = Modifier.padding(top = 6.dp),
         )
@@ -242,6 +242,8 @@ private fun Eintrag(symbol: ImageVector, titel: String, text: String, onClick: (
 
 @Composable
 private fun AussehenEinstellungen(einstellungen: Einstellungen) {
+    Ueberschrift("Design")
+    DesignWahl(einstellungen)
     Ueberschrift("Hell oder dunkel")
     SingleChoiceSegmentedButtonRow(
         Modifier
@@ -268,7 +270,7 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text("Farben vom Hintergrundbild") },
-            supportingContent = { Text("Die App übernimmt die Farben deines Handys.") },
+            supportingContent = { Text("Die App übernimmt die Farben deines Handys statt der Farben des Designs.") },
             trailingContent = {
                 Switch(
                     checked = einstellungen.hintergrundFarben,

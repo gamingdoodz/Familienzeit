@@ -116,6 +116,9 @@ MENSCHEN = ["👧", "👦", "🧒", "👩", "👨", "🧑", "👱‍♀️", "�
 ERSATZ = "sparkle"
 
 
+# Symbole, deren zweiter Farbton ein Quadrat ist: einfarbig zeichnen (Kev fand den Fleck komisch)
+OHNE_FLECK = {"Plus", "Haken", "Schliessen"}
+
 PLUS_RUND = "M224,128a12,12,0,0,1-12,12H140v72a12,12,0,0,1-24,0V140H44a12,12,0,0,1,0-24h72V44a12,12,0,0,1,24,0v72h72A12,12,0,0,1,224,128Z"
 
 
@@ -167,6 +170,8 @@ def main():
     noetig = sorted(set(EMOJI.values()) | {ERSATZ})
     for name in noetig:
         pfade = lesen(ordner, name)
+        if name in ("check", "plus", "x"):
+            pfade = [(d, a) for d, a in pfade if a >= 1]  # ohne helles Quadrat dahinter
         zeilen = [
             '<?xml version="1.0" encoding="utf-8"?>',
             "<!-- Phosphor Icons (phosphoricons.com), MIT-Lizenz -->",
@@ -231,6 +236,9 @@ def main():
             z.append(f"    val PlusRund by lazy {{ symbol(\"PlusRund\", {kt_escape(PLUS_RUND)} to 1f) }}")
             continue
         pfade = lesen(ordner, BEDIEN[name])
+        if name in OHNE_FLECK:
+            # Hier wirkt die helle Duotone-Fläche (ein Quadrat hinter dem Strich) wie ein Fleck: nur der Strich
+            pfade = [(d, a) for d, a in pfade if a >= 1]
         teile = ", ".join(f"{kt_escape(d)} to {a:g}f" for d, a in pfade)
         z.append(f"    val {name} by lazy {{ symbol({kt_escape(name)}, {teile}) }}")
     z += [
