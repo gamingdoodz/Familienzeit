@@ -103,6 +103,8 @@ fun FamilieBildschirm(
     onWeitere: () -> Unit = {},
     /** Wichtige Infos (Kinderarzt, Kita, WLAN …): stehen hier statt unten in der Leiste. null = ausgeschaltet. */
     onInfos: (() -> Unit)? = null,
+    onKinder: () -> Unit = {},
+    onWand: () -> Unit = {},
 ) {
     val familien = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
     val laden = rememberAktion()
@@ -138,7 +140,7 @@ fun FamilieBildschirm(
             modifier = Modifier.padding(innen),
         ) { hatFamilie ->
             if (!hatFamilie) {
-                KeineFamilie(konto.hinweis, onWillkommen, onInfos)
+                KeineFamilie(konto.hinweis, onWillkommen) { AnsichtenKarte(onInfos, onKinder, onWand) }
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
@@ -171,7 +173,7 @@ fun FamilieBildschirm(
                             EinladenKarte(onClick = onEinladen)
                         }
                     }
-                    onInfos?.let { o -> item(key = "infos") { InfosKarte(o) } }
+                    item(key = "ansichten") { AnsichtenKarte(onInfos, onKinder, onWand) }
                     item(key = "tresor") {
                         @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
                         VerschluesselungZeile(konto.familieId?.let { kalender.tresor.stand(it) })
@@ -370,37 +372,46 @@ private fun EinladenKarte(onClick: () -> Unit) {
     }
 }
 
-/** Wichtige Infos der Familie: Kinderarzt, Kita, WLAN und Co. */
+/**
+ * Für alle in der Familie: wichtige Infos (Kinderarzt, Kita, WLAN), Kinderansicht und Wandmodus.
+ * Eine Karte mit klaren Zeilen statt dreier einzelner Karten.
+ */
 @Composable
-private fun InfosKarte(onClick: () -> Unit) {
+private fun AnsichtenKarte(onInfos: (() -> Unit)?, onKinder: () -> Unit, onWand: () -> Unit) {
     Surface(
-        onClick = onClick,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.large,
         modifier = Modifier
             .fillMaxWidth()
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
     ) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(48.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary,
-                ) { de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol("📌", groesse = 24.dp) }
-            }
-            Spacer(Modifier.size(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Wichtige Infos", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Kinderarzt, Kita, WLAN und Co.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(KontoSymbole.Weiter, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.padding(vertical = 6.dp)) {
+            onInfos?.let { AnsichtZeile(Symbole.Info, "Wichtige Infos", "Kinderarzt, Kita, WLAN und Co.", it) }
+            AnsichtZeile(Symbole.Kinder, "Kinderansicht", "Bilder statt Text, wie oft noch schlafen", onKinder)
+            AnsichtZeile(Symbole.Wand, "Wandmodus", "Für Tablet oder großen Bildschirm an der Wand", onWand)
         }
+    }
+}
+
+@Composable
+private fun AnsichtZeile(symbol: androidx.compose.ui.graphics.vector.ImageVector, titel: String, text: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 12.dp),
+    ) {
+        Box(
+            Modifier.size(48.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Icon(symbol, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) }
+        Spacer(Modifier.size(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(titel, style = MaterialTheme.typography.titleMedium)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(KontoSymbole.Weiter, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -553,7 +564,7 @@ private fun PersonHinzufuegen(onClick: () -> Unit, modifier: Modifier = Modifier
 // ---------------- Ohne Familie ----------------
 
 @Composable
-private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit, onInfos: (() -> Unit)?) {
+private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit, ansichten: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -582,10 +593,8 @@ private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit, onIn
             Spacer(Modifier.size(10.dp))
             Text("Ich habe eine Einladung", style = MaterialTheme.typography.titleSmall)
         }
-        onInfos?.let { o ->
-            Spacer(Modifier.height(24.dp))
-            InfosKarte(o)
-        }
+        Spacer(Modifier.height(24.dp))
+        ansichten()
     }
 }
 

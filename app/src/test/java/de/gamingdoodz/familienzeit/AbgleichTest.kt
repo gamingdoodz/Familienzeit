@@ -18,6 +18,7 @@ import de.gamingdoodz.familienzeit.konto.Rolle
 import de.gamingdoodz.familienzeit.konto.Server
 import de.gamingdoodz.familienzeit.konto.ServerFehler
 import de.gamingdoodz.familienzeit.konto.Tresor
+import de.gamingdoodz.familienzeit.konto.Verschluesselung
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -317,6 +318,39 @@ class AbgleichTest {
         b.abgleichen()
         warte("B ohne Familie und ohne Daten") { b.konto.familieId == null && b.kalender.daten.termine.none { it.titel == "Geheimtreffen" } }
         assertEquals("Du bist nicht mehr in der Familie.", b.konto.hinweis)
+    }
+
+    @Test fun nachDemEntfernenNeuerSchlüssel() {
+        val (a, b) = familie()
+        val c = beitreten(a, Rolle.ERWACHSENER, "Clara")
+        val fam = a.konto.familieId!!
+        val vorher = speichern(a, Termin("", "Vor dem Wechsel", tag, ort = "Zuhause"))
+        a.abgleichen(); b.abgleichen(); c.abgleichen()
+        val alt = b.kalender.tresor.schluessel(fam)!!
+        runBlocking { a.konto.mitgliederLaden() }
+        runBlocking { a.konto.entfernen(a.konto.mitglieder.first { it.id == b.konto.nutzerId }) }
+        // A wechselt den Schlüssel, C bekommt den neuen
+        warte("neuer Schlüssel bei A und C") {
+            a.abgleichen(); c.abgleichen()
+            val ka = a.kalender.tresor.schluessel(fam)
+            val kc = c.kalender.tresor.schluessel(fam)
+            ka != null && kc != null && !ka.contentEquals(alt) && ka.contentEquals(kc)
+        }
+        val neu = a.kalender.tresor.schluessel(fam)!!
+        assertEquals("Vor dem Wechsel", c.termin("Vor dem Wechsel")?.titel)
+        // Altes wurde mit dem neuen Schlüssel neu verschlüsselt
+        warte("neu verschlüsselt") {
+            a.abgleichen(); c.abgleichen()
+            val roh = runBlocking { a.konto.anfrage("GET", "/api/collections/events/records/${vorher.id}") }
+            Verschluesselung.entschluesseln(neu, Verschluesselung.aad("events", vorher.id, "title"), roh.getString("title")) == "Vor dem Wechsel"
+        }
+        // Neues kann der alte Schlüssel nicht lesen
+        val danach = speichern(c, Termin("", "Nach dem Wechsel", tag))
+        assertTrue(c.abgleichen())
+        assertTrue(a.abgleichen())
+        assertNotNull(a.termin("Nach dem Wechsel"))
+        val roh = runBlocking { a.konto.anfrage("GET", "/api/collections/events/records/${danach.id}") }
+        assertNull(Verschluesselung.entschluesseln(alt, Verschluesselung.aad("events", danach.id, "title"), roh.getString("title")))
     }
 
     @Test fun personGelöschtWährendAndererOfflineBearbeitet() {

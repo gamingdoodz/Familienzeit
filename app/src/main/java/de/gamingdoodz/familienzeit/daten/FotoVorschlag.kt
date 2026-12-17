@@ -10,6 +10,8 @@ data class FotoVorschlag(
     val an: Boolean,
     /** Gleicher Titel, Tag und Uhrzeit stehen schon im Kalender. */
     val schonDa: Boolean = false,
+    /** Ähnlicher Termin am selben Tag im Kalender (vielleicht derselbe), darum erst einmal abgehakt. */
+    val vielleicht: Termin? = null,
     /** Liegt in der Vergangenheit. */
     val vorbei: Boolean = false,
     /** Titel wurde nicht erkannt („Termin“), bitte ansehen. */
@@ -37,8 +39,12 @@ data class FotoVorschlag(
                 )
                 val k = Uebernahme.schluessel(t)
                 val da = schonDa.am(t.beginn).any { Uebernahme.schluessel(it.copy(beginn = t.beginn)) == k }
+                val aehnlich = if (da) null else Uebernahme.aehnlicherVorhanden(t, schonDa)
                 val vorbei = t.ende.isBefore(heute)
-                FotoVorschlag(i, t, an = !da && !vorbei, schonDa = da, vorbei = vorbei, ohneTitel = f.ohneTitel, quelle = f.quelle)
+                FotoVorschlag(
+                    i, t, an = !da && aehnlich == null && !vorbei, schonDa = da, vielleicht = aehnlich, vorbei = vorbei,
+                    ohneTitel = f.ohneTitel, quelle = f.quelle,
+                )
             }
         }
 
