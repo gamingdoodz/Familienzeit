@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.gamingdoodz.familienzeit.daten.Bundesland
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
@@ -184,7 +185,7 @@ class Konto(
             }
         }
         val antwort = try {
-            mitCodeAnmelden(kennung!!, passwort!!, speicher.getBoolean(ANMELDUNG_NEU, false))
+            mitCodeAnmelden(kennung!!, passwort!!, speicher.getBoolean(ANMELDUNG_NEU, false), zuerstAlt = true)
         } catch (e: ServerFehler) {
             // Konto gibt es auf dem Server nicht mehr (z. B. gelöscht): beim nächsten Mal neu anlegen.
             if (e.status == 400) vergessen()
@@ -230,24 +231,46 @@ class Konto(
      * ([Verschluesselung.anmeldePasswort]), nie den Code. Ältere Konten haben noch das Code-Passwort am Server:
      * dann einmal damit anmelden und auf das abgeleitete umstellen.
      */
-    private suspend fun mitCodeAnmelden(kennung: String, passwort: String, neu: Boolean): JSONObject {
+    private suspend fun mitCodeAnmelden(kennung: String, passwort: String, neu: Boolean, zuerstAlt: Boolean = false): JSONObject {
         val email = Wiederherstellungscode.email(kennung)
         val abgeleitet = Verschluesselung.anmeldePasswort(passwort)
-        try {
-            return Server.anfrage("POST", "/api/collections/users/auth-with-password", JSONObject().put("identity", email).put("password", abgeleitet))
-        } catch (e: ServerFehler) {
-            if (e.status != 400 || neu) throw e
+        suspend fun mit(pw: String) = Server.anfrage("POST", "/api/collections/users/auth-with-password", JSONObject().put("identity", email).put("password", pw))
+        if (neu) return mit(abgeleitet)
+        // Erster Start nach dem Update: das Konto hat fast sicher noch das alte Passwort. Erst das versuchen,
+        // sonst kostet ein Fehlversuch eine der wenigen Anmeldungen, die der Server in kurzer Zeit erlaubt.
+        val alt = if (zuerstAlt) {
+            try {
+                mit(passwort)
+            } catch (e: ServerFehler) {
+                if (e.status != 400) throw e
+                return mit(abgeleitet)
+            }
+        } else {
+            try {
+                return mit(abgeleitet)
+            } catch (e: ServerFehler) {
+                if (e.status != 400) throw e
+            }
+            mit(passwort)
         }
-        val alt = Server.anfrage("POST", "/api/collections/users/auth-with-password", JSONObject().put("identity", email).put("password", passwort))
-        runCatching {
+        val geaendert = runCatching {
             Server.anfrage(
                 "PATCH", "/api/collections/users/records/${alt.getJSONObject("record").getString("id")}",
                 JSONObject().put("oldPassword", passwort).put("password", abgeleitet).put("passwordConfirm", abgeleitet),
                 alt.getString("token"),
             )
-            return Server.anfrage("POST", "/api/collections/users/auth-with-password", JSONObject().put("identity", email).put("password", abgeleitet))
+        }.isSuccess
+        if (!geaendert) return alt
+        // Das Ändern macht den alten Token ungültig: neu anmelden (mit kurzer Pause wegen der Anmelde-Bremse)
+        repeat(3) { versuch ->
+            try {
+                return mit(abgeleitet)
+            } catch (e: ServerFehler) {
+                if (e.status != 429 && !e.keineVerbindung) throw e
+                delay(3_500L * (versuch + 1))
+            }
         }
-        return alt
+        return mit(abgeleitet)
     }
 
     /** Kennung und Passwort des Wiederherstellungscodes (Hauptkonto), für den Schlüssel der Wiederherstellung. */
