@@ -264,4 +264,21 @@ class MuellTest {
         assertEquals("Gelber Sack", Muellquellen.kurzerTitel("Gelber Sack"))
         assertEquals("Morgen Glas rausstellen", Muell.rausstellen(listOf("Glas")))
     }
+
+    @Test fun alteTonnenTermineErsetzen() {
+        val e = Muelleinrichtung(quelle, setOf("Papiertonne", "Restmüll"))
+        val muell = Muell.termine("fam", e, listOf(Abfuhr(heute, "Papiertonne"), Abfuhr(heute.plusDays(12), "Restmüll"), Abfuhr(heute.plusDays(28), "Papiertonne")), heute)
+        val alt = Termin("aaaaaaaaaaaaaa1", "Papiertonne in Zeitlarn", heute)
+        val altVorbei = Termin("aaaaaaaaaaaaaa2", "Papiertonne in Zeitlarn", heute.minusDays(28))
+        val andereTonne = Termin("aaaaaaaaaaaaaa3", "Gelber Sack", heute.plusDays(12))
+        val serie = Termin("aaaaaaaaaaaaaa4", "Restmüll", heute.minusDays(2), wiederholung = de.gamingdoodz.familienzeit.daten.Wiederholung.WOECHENTLICH)
+        val restaurant = Termin("aaaaaaaaaaaaaa5", "Restaurant Papier", heute)
+        val daten = Kalenderdaten(emptyList(), muell + listOf(alt, altVorbei, andereTonne, serie, restaurant))
+        val d = Muell.doppelte(daten, heute)
+        assertEquals(listOf(alt.id), d.papierkorb)
+        assertEquals(1, d.serien.size)
+        assertEquals(setOf(heute.plusDays(12)), d.serien[0].ausgelassen)
+        assertTrue(Muell.siehtNachMuellAus("Papiertonne in Zeitlarn"))
+        assertFalse(Muell.siehtNachMuellAus("Restaurant"))
+    }
 }
