@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -65,6 +66,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import android.net.Uri
+import de.gamingdoodz.familienzeit.ui.scanner.QrErgebnis
+import de.gamingdoodz.familienzeit.ui.scanner.SCANNER_FEHLT
+import de.gamingdoodz.familienzeit.ui.scanner.scanneQr
 import de.gamingdoodz.familienzeit.konto.EinladungsCode
 import de.gamingdoodz.familienzeit.konto.EinladungsVorschau
 import de.gamingdoodz.familienzeit.konto.Konto
@@ -213,7 +219,11 @@ private fun ColumnScope.Start(
     FilledTonalButton(
         onClick = onBeitreten,
         modifier = Modifier.fillMaxWidth().height(60.dp),
-    ) { Text("Ich habe einen Einladungscode", style = MaterialTheme.typography.titleSmall) }
+    ) {
+        Icon(Symbole.QrCode, contentDescription = null, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.size(10.dp))
+        Text("Ich habe eine Einladung", style = MaterialTheme.typography.titleSmall)
+    }
     Spacer(Modifier.height(20.dp))
     if (!weitere) {
         TextButton(onClick = onWiederherstellen) {
@@ -303,10 +313,31 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
     val bereit = name.isNotBlank() && code.length == EinladungsCode.LAENGE && !ungueltig
     val los = { if (bereit) aktion.starte(onErfolg) { konto.beitreten(code, name) } }
 
+    val scope = rememberCoroutineScope()
+    val scannen: () -> Unit = {
+        scope.launch {
+            when (val e = scanneQr(context)) {
+                is QrErgebnis.Gelesen -> {
+                    val gelesen = EinladungsCode.ausLink(runCatching { Uri.parse(e.text.trim()) }.getOrNull())
+                    if (gelesen != null) { code = gelesen; aktion.fehler = null } else aktion.fehler = "Das ist kein Einladungs-QR-Code von FamilienZeit."
+                }
+                QrErgebnis.NichtVerfuegbar -> aktion.fehler = SCANNER_FEHLT
+                QrErgebnis.Abgebrochen -> Unit
+            }
+        }
+    }
+
     Kopf(
         vorschau?.let { "${it.familie} beitreten" } ?: "Familie beitreten",
-        "Gib den Code ein, den du bekommen hast. Er gilt 48 Stunden.",
+        "Scanne den QR-Code oder gib den Code ein, den du bekommen hast. Er gilt 48 Stunden.",
     )
+    AnimatedVisibility(code.isEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        FilledTonalButton(onClick = scannen, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth().height(60.dp)) {
+            Icon(KontoSymbole.Scannen, contentDescription = null, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.size(10.dp))
+            Text("QR-Code scannen", style = MaterialTheme.typography.titleSmall)
+        }
+    }
     CodeKaestchen(code, { code = it; aktion.fehler = null }, onFertig = los, modifier = Modifier.fillMaxWidth())
     AnimatedVisibility(code.isEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         TextButton(onClick = { einfuegen(context)?.let { code = EinladungsCode.aus(it) } }, modifier = Modifier.padding(top = 8.dp)) {

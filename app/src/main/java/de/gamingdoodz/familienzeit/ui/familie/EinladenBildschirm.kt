@@ -1,6 +1,14 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
 import android.content.ActivityNotFoundException
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import android.content.ContextWrapper
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -343,7 +351,7 @@ private fun RollenWahl(rolle: Rolle, gewaehlt: Boolean, modifier: Modifier = Mod
 // ---------------- Die Einladung: QR-Code, Code und Frist ----------------
 
 @Composable
-private fun EinladungsKarte(einladung: Einladung?, rolle: Rolle, laeuft: Boolean) {
+internal fun EinladungsKarte(einladung: Einladung?, rolle: Rolle, laeuft: Boolean) {
     val farben = MaterialTheme.colorScheme
     Box(
         Modifier
@@ -370,12 +378,14 @@ private fun EinladungsKarte(einladung: Einladung?, rolle: Rolle, laeuft: Boolean
                     color = farben.onPrimaryContainer,
                 )
                 Spacer(Modifier.height(16.dp))
-                // QR-Code immer schwarz auf weiß, damit jede Kamera ihn liest
+                var gross by remember { mutableStateOf(false) }
+                // QR-Code immer schwarz auf weiß, damit jede Kamera ihn liest. Antippen zeigt ihn groß.
                 Box(
                     Modifier
                         .size(212.dp)
                         .clip(RoundedCornerShape(28.dp))
                         .background(Color.White)
+                        .clickable(enabled = einladung != null, onClickLabel = "QR-Code groß zeigen") { gross = true }
                         .padding(18.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -384,6 +394,16 @@ private fun EinladungsKarte(einladung: Einladung?, rolle: Rolle, laeuft: Boolean
                     } else if (laeuft) {
                         KleinerLader(farben.primary)
                     }
+                }
+                if (einladung != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Mit FamilienZeit oder der Handykamera scannen",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = farben.onPrimaryContainer.copy(alpha = 0.8f),
+                        textAlign = TextAlign.Center,
+                    )
+                    if (gross) QrGross(einladung, rolle) { gross = false }
                 }
                 Spacer(Modifier.height(18.dp))
                 CodeAnzeige(code)
@@ -454,6 +474,53 @@ private fun restText(rest: Duration): String {
     }
 }
 
+/** QR-Code bildschirmfüllend und hell, damit ein Handy daneben ihn sofort liest. */
+@Composable
+internal fun QrGross(einladung: Einladung, rolle: Rolle, onZu: () -> Unit) {
+    val context = LocalContext.current
+    Dialog(onDismissRequest = onZu, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // Bildschirm für die Zeit ganz hell, danach wieder wie vorher
+        val fenster = (LocalView.current.parent as? DialogWindowProvider)?.window ?: context.findActivity()?.window
+        DisposableEffect(fenster) {
+            val vorher = fenster?.attributes?.screenBrightness
+            fenster?.let { w -> w.attributes = w.attributes.apply { screenBrightness = 1f } }
+            onDispose { fenster?.let { w -> w.attributes = w.attributes.apply { screenBrightness = vorher ?: -1f } } }
+        }
+        Surface(
+            color = Color.White,
+            contentColor = Color.Black,
+            shape = RoundedCornerShape(32.dp),
+            modifier = Modifier.padding(20.dp).fillMaxWidth().widthIn(max = 520.dp).clickable(onClickLabel = "Schließen", onClick = onZu),
+        ) {
+            Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Einladung als ${rolle.titel}", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Mit FamilienZeit oder der Kamera scannen",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.Black.copy(alpha = 0.65f),
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(20.dp))
+                QrCode(
+                    einladung.link,
+                    Modifier.fillMaxWidth().aspectRatio(1f).semantics { contentDescription = "QR-Code der Einladung, groß" },
+                )
+                Spacer(Modifier.height(20.dp))
+                Text(einladung.lesbar, style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
+                Spacer(Modifier.height(16.dp))
+                TextButton(onClick = onZu) { Text("Fertig", color = Color(0xFF0B5F66), style = MaterialTheme.typography.titleSmall) }
+            }
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
 /** QR-Code mit runden Punkten und weichen Ecken, gut lesbar für jede Kamera. */
 @Composable
 private fun QrCode(text: String, modifier: Modifier = Modifier) {
@@ -512,7 +579,7 @@ private fun SoGehts() {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SchrittZeile(1, "Link schicken oder QR-Code mit der Kamera zeigen.")
+            SchrittZeile(1, "Link schicken oder QR-Code zeigen. Scannen geht mit FamilienZeit oder der Handykamera.")
             SchrittZeile(2, "Antippen. FamilienZeit öffnet sich, oder es gibt die App zum Laden.")
             SchrittZeile(3, "Fertig. Ab jetzt seht ihr alle denselben Kalender.")
         }
