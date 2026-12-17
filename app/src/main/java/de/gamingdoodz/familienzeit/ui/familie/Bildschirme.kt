@@ -32,10 +32,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import de.gamingdoodz.familienzeit.ui.scanner.QrErgebnis
+import de.gamingdoodz.familienzeit.ui.scanner.SCANNER_FEHLT
+import de.gamingdoodz.familienzeit.ui.scanner.scanneQr
+import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -168,7 +174,9 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
     var name by rememberSaveable { mutableStateOf("") }
     var nurAnsehen by rememberSaveable { mutableStateOf(false) }
     var fertig by remember { mutableStateOf(false) }
-    val fp = vorgabe?.second
+    var fp by rememberSaveable { mutableStateOf(vorgabe?.second) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     fun pruefen() {
         val code = BildschirmCode.aus(eingabe)?.first ?: run { aktion.fehler = "Der Code hat 8 Zeichen."; return }
@@ -195,9 +203,31 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
                     )
                     info == null -> {
                         Text(
-                            "Öffne $WEB_ADRESSE am PC, Tablet oder Wandbildschirm. Richte die Handy-Kamera auf den QR-Code oder tippe den Code hier ein.",
+                            "Öffne $WEB_ADRESSE am PC, Tablet oder Wandbildschirm. Scanne dort den QR-Code oder tippe den Code ein.",
                             style = MaterialTheme.typography.bodyLarge,
                         )
+                        OutlinedButton(
+                            enabled = !aktion.laeuft,
+                            onClick = {
+                                haptik.tippen()
+                                scope.launch {
+                                    when (val q = scanneQr(context)) {
+                                        is QrErgebnis.Gelesen -> {
+                                            val c = BildschirmCode.aus(q.text)
+                                            if (c == null) aktion.fehler = "Das ist kein Bildschirm-Code."
+                                            else { eingabe = c.first.take(4) + "-" + c.first.drop(4); fp = c.second; pruefen() }
+                                        }
+                                        QrErgebnis.NichtVerfuegbar -> aktion.fehler = SCANNER_FEHLT
+                                        QrErgebnis.Abgebrochen -> {}
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                        ) {
+                            Icon(Symbole.Scannen, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.size(8.dp))
+                            Text("QR-Code scannen")
+                        }
                         OutlinedTextField(
                             value = eingabe,
                             onValueChange = { eingabe = it.uppercase().take(9); aktion.fehler = null },

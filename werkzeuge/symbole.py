@@ -41,7 +41,7 @@ BEDIEN = {
     "Kind": "smiley", "Stern": "star", "Telefon": "phone", "Pin": "push-pin", "Sirene": "siren",
     "Herz": "heart", "Essen": "fork-knife", "Aufgaben": "check-circle", "Konfetti": "confetti",
     "Pokal": "trophy", "Kalender": "calendar-dots", "Blatt": "leaf",
-    "Wand": "monitor", "Info": "info", "Bildschirm": "monitor",
+    "Wand": "monitor", "Info": "info", "QrCode": "qr-code", "Scannen": "scan", "Bildschirm": "monitor",
 }
 
 # Emoji (ohne Variantenzeichen FE0F) -> Phosphor-Name
