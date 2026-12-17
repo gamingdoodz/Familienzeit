@@ -17,6 +17,8 @@ roborazzi = "1.82.0"
 mlkitText = "16.0.1"
 codeScanner = "16.1.0"
 camerax = "1.5.1"
+vosk = "0.3.75"
+jna = "5.18.1"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -46,6 +48,8 @@ code-scanner = { module = "com.google.android.gms:play-services-code-scanner", v
 camerax-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+vosk-android = { module = "com.alphacephei:vosk-android", version.ref = "vosk" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 
 [plugins]
