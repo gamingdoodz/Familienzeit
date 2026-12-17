@@ -1,0 +1,251 @@
+package de.gamingdoodz.familienzeit
+
+import android.Manifest
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.daten.BesondereTage
+import de.gamingdoodz.familienzeit.daten.Bundesland
+import de.gamingdoodz.familienzeit.daten.Ferientabelle
+import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
+import de.gamingdoodz.familienzeit.ui.theme.Design
+import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
+
+/**
+ * Barrierefreiheit der ganzen App: ein Rundgang durch alle Bereiche (Kalender, Termin, Suche, Familie,
+ * Einstellungen mit allen Unterseiten, Listen, Kinderansicht, Wandmodus …). Auf jeder Seite, auch weiter unten:
+ *  - alles Antippbare hat einen Namen für den Bildschirmleser (TalkBack),
+ *  - Schalter und Kästchen sagen, wofür sie sind,
+ *  - Tippflächen sind mindestens 48 x 48 dp groß,
+ *  - mit 200 % Systemschrift wird kein Text abgeschnitten (gekürzt mit „…“ ist erlaubt),
+ *  - jede Seite hat eine Überschrift, zu der TalkBack springen kann.
+ * Die großen Schriften laufen in allen vier Designs (andere Schriftarten, andere Breiten).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+class BarrierefreiheitTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @After fun schriftZurueck() = RuntimeEnvironment.setFontScale(1f)
+
+    @Test fun rundgang() = rundgang(Design.STANDARD, 1f)
+    @Test fun dunkel() = rundgang(Design.STANDARD, 1f, dunkel = true)
+    @Test fun grosseSchriftSonnig() = rundgang(Design.SONNIG, 2f)
+    @Test fun grosseSchriftRuhig() = rundgang(Design.RUHIG, 2f)
+    @Test fun grosseSchriftBunt() = rundgang(Design.BUNT, 2f)
+    @Test fun grosseSchriftKlar() = rundgang(Design.KLAR, 2f)
+
+    private val fehler = linkedSetOf<String>()
+    private var seite = ""
+    private var schrift = 1f
+
+    private fun rundgang(design: Design, schrift: Float, dunkel: Boolean = false) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        starten(design, dunkel)
+
+        // Kalender: alle Ansichten
+        listOf("Woche", "Tag", "Monat", "Planer", "Agenda").forEach { ansicht ->
+            schritt("Kalender $ansicht") { reiter(ansicht).tippen(); warten(); pruefeMitScrollen() }
+        }
+        schritt("Termin-Details") {
+            reiter("Woche").tippen(); warten()
+            compose.onAllNodes(hasClickAction() and hasContentDescription("Uhr", substring = true)).onFirst().tippen(); warten()
+            pruefeMitScrollen()
+            zurueck()
+        }
+        schritt("Neuer Termin") {
+            cd("Neuer Termin").tippen(); warten(); pruefeMitScrollen(); zurueck()
+        }
+        schritt("Suche") { cd("Suchen").tippen(); warten(); pruefe(); zurueck() }
+        schritt("Wichtige Infos") { cd("Wichtige Infos").tippen(); warten(); pruefeMitScrollen(); zurueck() }
+
+        // Familie und was darunter liegt
+        schritt("Familie") { cd("Familie").tippen(); warten(); pruefeMitScrollen() }
+        schritt("Kinderansicht") { text("Kinderansicht").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
+        schritt("Wandmodus") { text("Wandmodus").apply { performScrollTo() }.tippen(); warten(); pruefe(); zurueck() }
+        schritt("Einladen") { text("Jemanden einladen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
+        schritt("Familie verlassen") { zurueck() }
+
+        // Einstellungen mit allen Unterseiten
+        schritt("Einstellungen") { cd("Einstellungen").tippen(); warten(); pruefeMitScrollen() }
+        listOf("Design und Aussehen", "Kalender", "Benachrichtigungen", "Funktionen", "Kinder und Wand", "Konto").forEach { s ->
+            schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
+        }
+        listOf("Papierkorb", "Vorlagen", "Import, Export und Sicherung", "Google Kalender und Abo").forEach { s ->
+            schritt(s) { text(s).apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
+        }
+        schritt("Einstellungen verlassen") { zurueck() }
+
+        // Untere Leiste
+        listOf("Einkauf", "Aufgaben", "Essen").forEach { b ->
+            schritt(b) { leiste(b).tippen(); warten(1500); pruefeMitScrollen() }
+        }
+        schritt("Neue Aufgabe") { leiste("Aufgaben").tippen(); warten(); cd("Neue Aufgabe").tippen(); warten(); pruefe(); zurueck() }
+
+        val titel = "${design.titel}, Schrift ${(schrift * 100).toInt()} %${if (dunkel) ", dunkel" else ""}"
+        assertTrue("Barrierefreiheit ($titel): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
+    /** Ein Schritt des Rundgangs; klappt das Hinkommen nicht, wird das notiert und es geht weiter. */
+    private fun schritt(name: String, block: () -> Unit) {
+        seite = name
+        try {
+            block()
+        } catch (e: Throwable) {
+            fehler += "$name: nicht erreichbar (${e.javaClass.simpleName}: ${e.message?.lineSequence()?.firstOrNull()})"
+        }
+    }
+
+    /** Prüft die Seite, scrollt dann (falls es etwas zu scrollen gibt) Stück für Stück nach unten und prüft weiter. */
+    private fun pruefeMitScrollen() {
+        pruefe()
+        val scrollbar = compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes()
+            .filter { it.boundsInRoot.height > 200f }
+        if (scrollbar.isEmpty()) return
+        // Die größte scrollbare Fläche ist der Inhalt der Seite.
+        val inhalt = scrollbar.maxBy { it.boundsInRoot.width * it.boundsInRoot.height }
+        repeat(8) {
+            compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes().firstOrNull { it.id == inhalt.id } ?: return
+            compose.onNode(androidx.compose.ui.test.SemanticsMatcher("scroll ${inhalt.id}") { it.id == inhalt.id })
+                .performTouchInput { swipeUp() }
+            warten(500)
+            pruefe()
+        }
+    }
+
+    private fun pruefe() {
+        val mindestens = with(compose.density) { 48.dp.toPx() } - 1f
+        val wurzel = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val knoten = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("alle") { true }).fetchSemanticsNodes()
+            .filter { sichtbar(it, wurzel) }
+        val einzeln = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("alle") { true }, useUnmergedTree = true)
+            .fetchSemanticsNodes().filter { sichtbar(it, wurzel) }
+        if (einzeln.none { it.config.contains(SemanticsProperties.Heading) }) fehler += "$seite: keine Überschrift für TalkBack"
+        knoten.forEach { k ->
+            val name = name(k)
+            val klickbar = k.config.contains(SemanticsActions.OnClick)
+            val schalter = k.config.contains(SemanticsProperties.ToggleableState)
+            val feld = k.config.contains(SemanticsActions.SetText)
+            if ((klickbar || schalter || feld) && name.isBlank()) {
+                fehler += "$seite: ${art(k)} ohne Namen (${k.config.getOrNull(SemanticsProperties.Role) ?: "?"}, bei ${k.boundsInRoot.kurz()})"
+            }
+            if (klickbar || schalter) {
+                val flaeche = k.touchBoundsInRoot
+                val b = maxOf(flaeche.width, k.size.width.toFloat())
+                val h = maxOf(flaeche.height, k.size.height.toFloat())
+                if (b < mindestens || h < mindestens) {
+                    val dp = with(compose.density) { "${b.toDp().value.toInt()} x ${h.toDp().value.toInt()} dp" }
+                    fehler += "$seite: „${name.take(40)}“ zu klein ($dp)"
+                }
+            }
+        }
+        if (schrift > 1f) einzeln.forEach { k ->
+            val ergebnisse = mutableListOf<TextLayoutResult>()
+            k.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(ergebnisse)
+            ergebnisse.forEach { r ->
+                val gekuerzt = (0 until r.lineCount).any { r.isLineEllipsized(it) }
+                if (!gekuerzt && r.hasVisualOverflow) {
+                    fehler += "$seite: Text abgeschnitten „${r.layoutInput.text.text.take(40)}“"
+                }
+            }
+        }
+    }
+
+    private fun sichtbar(k: SemanticsNode, wurzel: Rect): Boolean {
+        val b = k.boundsInRoot
+        return b.width > 0f && b.height > 0f && b.bottom > wurzel.top && b.top < wurzel.bottom && b.right > wurzel.left && b.left < wurzel.right
+    }
+
+    private fun name(k: SemanticsNode): String =
+        (k.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+            k.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
+            listOfNotNull(k.config.getOrNull(SemanticsProperties.EditableText)?.text))
+            .joinToString(" ").trim()
+
+    private fun art(k: SemanticsNode) = when {
+        k.config.contains(SemanticsProperties.ToggleableState) -> "Schalter/Kästchen"
+        k.config.contains(SemanticsActions.SetText) -> "Eingabefeld"
+        else -> "Knopf"
+    }
+
+    private fun Rect.kurz() = "${left.toInt()},${top.toInt()}"
+
+    private fun starten(design: Design, dunkel: Boolean) {
+        val konto = Konto(compose.activity)
+        konto.willkommenFertig()
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        kalender.beispielHinweis = false
+        val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
+        kalender.besondereSetzen(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
+        Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val einstellungen = Einstellungen(compose.activity)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel, design = design) {
+                FamilienZeitApp(einstellungen, konto, kalender)
+            }
+        }
+        for (i in 0 until 50) {
+            if (kalender.geladen && kalender.daten.termine.isNotEmpty()) break
+            Thread.sleep(100); warten(100)
+        }
+        warten(1500)
+    }
+
+    private fun reiter(name: String) = compose.onNode(hasText(name) and isSelectable())
+    private fun leiste(name: String) = compose.onAllNodes(hasText(name) and isSelectable()).onFirst()
+    private fun cd(name: String) = compose.onAllNodes(hasContentDescription(name) and hasClickAction()).onFirst()
+    private fun text(name: String) = compose.onAllNodes(hasText(name) and hasClickAction()).onFirst()
+
+    private fun zurueck() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        warten()
+    }
+
+    private fun SemanticsNodeInteraction.tippen() {
+        performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    private fun warten(ms: Long = 1000) {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(ms)
+        compose.waitForIdle()
+        ShadowLooper.idleMainLooper()
+    }
+}
