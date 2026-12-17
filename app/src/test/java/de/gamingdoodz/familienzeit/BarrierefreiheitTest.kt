@@ -111,7 +111,7 @@ class BarrierefreiheitTest {
         listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto", "Über die App").forEach { s ->
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }
-        listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Google und Alexa").forEach { s ->
+        listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Andere Kalender").forEach { s ->
             schritt(s) { text(s).apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
         }
         schritt("Einstellungen verlassen") { zurueck() }
