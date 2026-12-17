@@ -88,11 +88,11 @@ import de.gamingdoodz.familienzeit.ui.theme.hintergrundFarbenMoeglich
 internal enum class Seite(val titel: String) {
     AUSSEHEN("Aussehen"),
     KALENDER("Kalender"),
-    BENACHRICHTIGUNGEN("Erinnerungen und Hinweise"),
+    BENACHRICHTIGUNGEN("Erinnerungen"),
     FUNKTIONEN("Funktionen"),
-    KINDER("Kinder"),
+    KINDER("Kinder und Wand"),
     KONTO("Konto"),
-    UEBER("Über FamilienZeit"),
+    UEBER("Über die App"),
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
