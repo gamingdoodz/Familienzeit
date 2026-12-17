@@ -120,6 +120,13 @@ def main():
         "anbieter": anbieter,
         "orte": orte,
     }
+    # Nur das Datum neu? Dann alte Datei lassen (sonst gäbe es jeden Tag eine Änderung)
+    try:
+        alt = json.load(open(ausgabe, encoding="utf-8"))
+        if alt.get("anbieter") == anbieter and alt.get("orte") == orte:
+            daten["stand"] = alt.get("stand", daten["stand"])
+    except (OSError, ValueError):
+        pass
     with open(ausgabe, "w", encoding="utf-8") as f:
         json.dump(daten, f, ensure_ascii=False, separators=(",", ":"))
     print(f"{len(anbieter)} Betriebe, {len(orte)} Orte", file=sys.stderr)

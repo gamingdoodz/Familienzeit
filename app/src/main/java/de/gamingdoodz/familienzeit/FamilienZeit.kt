@@ -4,6 +4,7 @@ import android.app.Application
 import de.gamingdoodz.familienzeit.benachrichtigung.Benachrichtigungen
 import de.gamingdoodz.familienzeit.daten.Feriendienst
 import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.Muellkalender
 import de.gamingdoodz.familienzeit.daten.Zustandsmelder
 import de.gamingdoodz.familienzeit.daten.Sicherung
 import de.gamingdoodz.familienzeit.daten.Spiegel
@@ -29,6 +30,7 @@ class FamilienZeit : Application() {
         konto
         einstellungen
         spiegel
+        muell
         // Auch ohne Bildschirm (Wecker, Hintergrund) Zustandsänderungen weitergeben
         Zustandsmelder.starten(scope)
     }
@@ -48,6 +50,7 @@ class FamilienZeit : Application() {
             feriendienst.start(it)
             widgets.start(it)
             spiegel.start(it)
+            muell.start(it)
         }
     }
     /**
@@ -61,6 +64,8 @@ class FamilienZeit : Application() {
 
     /** Termine in einen Google Kalender auf dem Handy spiegeln. */
     val spiegel: Spiegel by lazy { Spiegel(this, konto, scope) }
+    /** Müllkalender: Abholtermine automatisch eintragen und aktuell halten. */
+    val muell: Muellkalender by lazy { Muellkalender(this, konto, scope) }
     /** Tägliche Sicherung auf dem Handy und Wiederherstellen. */
     val sicherung: Sicherung by lazy { Sicherung(this, konto, kalender) }
 }

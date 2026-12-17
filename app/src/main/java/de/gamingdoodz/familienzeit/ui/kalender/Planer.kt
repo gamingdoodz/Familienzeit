@@ -350,7 +350,7 @@ private fun PlanerZeile(
 @Composable
 private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, spalte: Person?, vorbei: Boolean, onClick: () -> Unit) {
     val personen = daten.personenVon(termin)
-    val farbe = if (spalte != null) farbeVon(spalte) else farbenVon(personen).first()
+    val farbe = if (spalte != null) farbeVon(spalte) else farbenVon(termin, personen).first()
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     val tf = terminFarben(farbe, kraeftig = termin.ganztaegig, vorbei = vorbei)

@@ -66,6 +66,7 @@ import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
 import de.gamingdoodz.familienzeit.ui.kinder.KinderBildschirm
+import de.gamingdoodz.familienzeit.ui.muell.MuellBildschirm
 import de.gamingdoodz.familienzeit.ui.wand.WandBildschirm
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.WillkommenBildschirm
@@ -459,6 +460,14 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onWand = { navigator.geheZu(Ziel.WAND) },
                 onDaten = { navigator.geheZu(Ziel.DATEN) },
                 onGoogle = { navigator.geheZu(Ziel.GOOGLE) },
+                onMuell = { navigator.geheZu(Ziel.MUELL) },
+            )
+            Ziel.MUELL -> MuellBildschirm(
+                (LocalContext.current.applicationContext as FamilienZeit).muell,
+                kalender,
+                konto,
+                onZurueck = navigator::zurueck,
+                onFoto = oeffneFoto,
             )
             Ziel.GOOGLE -> GoogleKalenderBildschirm(
                 kalender,

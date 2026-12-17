@@ -733,7 +733,7 @@ private fun MonatsZelle(
 @Composable
 private fun MiniTermin(t: Termin, daten: Kalenderdaten) {
     val personen = daten.personenVon(t)
-    val farbe = farbeVon(personen.firstOrNull())
+    val farbe = farbenVon(t, personen).first()
     val geburtstag = t.geburtstagVon != null || t.titel.contains("geburtstag", ignoreCase = true)
     // Die Torte sagt schon „Geburtstag“: im engen Kästchen nur der Name
     val text = if (t.geburtstagVon != null) personen.firstOrNull()?.name ?: t.titel

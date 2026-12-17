@@ -20,6 +20,7 @@ import de.gamingdoodz.familienzeit.MainActivity
 import de.gamingdoodz.familienzeit.R
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.Muell
 import de.gamingdoodz.familienzeit.daten.Vorschau
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
@@ -127,6 +128,15 @@ class Benachrichtigungen(
         return { t -> t.personen.isEmpty() || ich in t.personen || t.bringt == ich || t.holtAb == ich }
     }
 
+    /**
+     * Welche Termine eine eigene Erinnerung bekommen. Müllabfuhr nicht, wenn der Abend-Hinweis an ist:
+     * der sagt schon „Morgen Restmüll rausstellen“ (sonst käme es doppelt).
+     */
+    private fun erinnerFilter(d: Kalenderdaten, k: Konto = konto): (Termin) -> Boolean {
+        val f = filter(d, k)
+        return { t -> f(t) && !(einstellungen.abend && Muell.ist(t)) }
+    }
+
     private fun erinnertBis(): Instant = Instant.ofEpochMilli(speicher.getLong(ERINNERT_BIS, 0L))
 
     /** Den einen Wecker auf den nächsten Zeitpunkt stellen. */
@@ -139,7 +149,7 @@ class Benachrichtigungen(
         if (einstellungen.erinnerungen) {
             for (k in alle) {
                 val d = datenVon(k) ?: continue
-                Erinnerungsplan.naechste(d, maxOf(jetzt, erinnertBis()), zone = zone, filter = filter(d, k.konto))?.let(kandidaten::add)
+                Erinnerungsplan.naechste(d, maxOf(jetzt, erinnertBis()), zone = zone, filter = erinnerFilter(d, k.konto))?.let(kandidaten::add)
             }
         }
         naechsterMorgen(jetzt)?.let(kandidaten::add)
@@ -178,7 +188,7 @@ class Benachrichtigungen(
                 val nach = maxOf(erinnertBis(), jetzt.minus(Duration.ofHours(3)))
                 for (q in alle) {
                     val d = datenVon(q) ?: continue
-                    Erinnerungsplan.zwischen(d, nach, bis, zone, filter(d, q.konto))
+                    Erinnerungsplan.zwischen(d, nach, bis, zone, erinnerFilter(d, q.konto))
                         .filter { Erinnerungsplan.beginn(it.termin, zone).plus(Duration.ofHours(1)).isAfter(jetzt) || it.termin.ganztaegig }
                         .forEach { erinnerungZeigen(it.termin, d, it.schluessel, q) }
                 }
@@ -207,6 +217,7 @@ class Benachrichtigungen(
     @SuppressLint("MissingPermission")
     private fun erinnerungZeigen(t: Termin, d: Kalenderdaten, schluessel: String, quelle: Kalender) {
         if (!erlaubt()) return
+        if (Muell.ist(t)) return muellZeigen(t, d, quelle)
         val jetzt = Instant.now()
         val id = schluessel.hashCode()
         val zeilen = listOfNotNull(familieVon(quelle), Texte.personen(t, d), Texte.bringtHolt(t, d), t.ort, t.notiz)
@@ -229,6 +240,25 @@ class Benachrichtigungen(
             val karte = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(ort)))
             b.addAction(0, "Karte", PendingIntent.getActivity(context, id + 1, karte, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         }
+        NotificationManagerCompat.from(context).notify(id, b.build())
+    }
+
+    /** Müllabfuhr: eine Benachrichtigung für alle Tonnen des Tages, „Morgen Restmüll und Papier rausstellen“. */
+    @SuppressLint("MissingPermission")
+    private fun muellZeigen(t: Termin, d: Kalenderdaten, quelle: Kalender) {
+        val tonnen = d.am(t.beginn).filter { Muell.ist(it) }.ifEmpty { listOf(t) }
+        val heute = LocalDate.now(zone)
+        val titel = Muell.rausstellen(tonnen.map { it.titel }).let { if (t.beginn == heute) it.replaceFirst("Morgen ", "Heute ") else it }
+        val id = "muell|${t.beginn}|${quelle.konto.platz}".hashCode()
+        val b = NotificationCompat.Builder(context, KANAL_ERINNERUNG)
+            .setSilent(einstellungen.istRuhezeit())
+            .setSmallIcon(R.drawable.ic_benachrichtigung)
+            .setContentTitle(titel)
+            .setContentText(listOfNotNull(familieVon(quelle), if (t.beginn == heute) "Die Abfuhr kommt heute" else "Die Abfuhr kommt morgen früh").joinToString(" · "))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(oeffnen(t.id, t.beginn, id, quelle.konto.platz))
         NotificationManagerCompat.from(context).notify(id, b.build())
     }
 
