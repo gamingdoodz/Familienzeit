@@ -124,6 +124,7 @@ def main():
         json.dump(daten, f, ensure_ascii=False, separators=(",", ":"))
     print(f"{len(anbieter)} Betriebe, {len(orte)} Orte", file=sys.stderr)
 
+    proben(anbieter, orte)
     for wort in pruefen:
         print(f"\n== Prüfung {wort}", file=sys.stderr)
         for o in orte:
@@ -133,6 +134,10 @@ def main():
                 if a["s"] == "awido":
                     strassen = holen(f"https://awido.cubefour.de/WebServices/Awido.Service.svc/secure/getGroupedStreets/{o[2]}",
                                      {"client": a["k"]})
+                    if strassen:
+                        zus = holen(f"https://awido.cubefour.de/WebServices/Awido.Service.svc/secure/getStreetAddons/{strassen[0]['key']}",
+                                    {"client": a["k"]})
+                        print(f"    Hausnummern {strassen[0]['value']}: {json.dumps(zus, ensure_ascii=False)[:300]}", file=sys.stderr)
                     print(f"    {len(strassen)} Straßen, z. B. {[s['value'] for s in strassen[:5]]}", file=sys.stderr)
                     if strassen:
                         d = holen(f"https://awido.cubefour.de/WebServices/Awido.Service.svc/secure/getData/{strassen[0]['key']}",
@@ -140,6 +145,40 @@ def main():
                         print(f"    Fraktionen: {[(f['snm'], f['nm'], f.get('clr'), f.get('icon')) for f in d['fracts']]}", file=sys.stderr)
                         print(f"    Termine: {[(c['dt'], c['fr']) for c in d['calendar'] if c.get('ad') is not None][:8]}", file=sys.stderr)
                         print(f"    Beispiel roh: {json.dumps(d['calendar'][:2], ensure_ascii=False)[:600]}", file=sys.stderr)
+
+
+def proben(anbieter, orte):
+    """Rohe Antworten je System zeigen (zum Prüfen der App-Auswertung)."""
+    def zeig(titel, wert):
+        print(f"    {titel}: {json.dumps(wert, ensure_ascii=False)[:700]}", file=sys.stderr)
+    for system, ort in (("navi", "Kummerfeld"), ("navi", "Aachen"), ("jumo", "Celle"), ("jumo", "Darmstadt")):
+        o = next((o for o in orte if anbieter[o[1]]["s"] == system and o[0] == ort), None)
+        if not o:
+            continue
+        a = anbieter[o[1]]
+        print(f"\n== Probe {system} {ort} ({a['k']}) key={o[2]}", file=sys.stderr)
+        try:
+            if system == "navi":
+                b = a["b"]
+                st = holen(f"{b}/orte/{o[2]}/strassen")
+                zeig("strassen", st[:3])
+                hn = holen(f"{b}/strassen/{st[0]['id']}")
+                zeig("strasse", hn)
+                fr = holen(f"{b}/fraktionen")
+                zeig("fraktionen", fr)
+                ziel = f"hausnummern/{hn['hausNrList'][0]['id']}" if hn.get("hausNrList") else f"strassen/{st[0]['id']}"
+                zeig("termine", holen(f"{b}/{ziel}/termine", [("fraktion", f["id"]) for f in fr])[:4])
+            else:
+                url = f"https://{a['k']}.jumomind.com/mmapp/api.php"
+                cid, area, hat = o[2].split("|")
+                if hat == "1":
+                    st = holen(url, {"r": "streets", "city_id": cid})
+                    zeig("streets", st[:3])
+                    area = st[0]["area_id"]
+                zeig("trash", holen(url, {"r": "trash", "city_id": cid, "area_id": area}))
+                zeig("dates", holen(url, {"r": "dates/0", "city_id": cid, "area_id": area, "ws": 3})[:4])
+        except Exception as e:  # noqa: BLE001
+            print(f"    Fehler: {e}", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -73,7 +73,7 @@ EMOJI = {
     "📍": "map-pin",
     # Haushalt
     "🛒": "shopping-cart-simple", "🍽️": "fork-knife", "🧹": "broom", "🧽": "spray-bottle",
-    "🗑️": "trash", "♻️": "recycle", "👕": "t-shirt", "🧦": "sock", "👟": "sneaker",
+    "🗑️": "trash", "♻️": "recycle", "📰": "newspaper", "🍾": "wine", "🛋️": "couch", "🔋": "battery-full", "🚛": "truck", "👕": "t-shirt", "🧦": "sock", "👟": "sneaker",
     "🐕": "dog", "🐶": "dog", "🐈": "cat", "🐱": "cat", "🐾": "paw-print", "🐹": "paw-print",
     "🐇": "rabbit", "🐰": "rabbit", "🐟": "fish", "🐠": "fish", "🐦": "bird", "🐮": "cow",
     "🦋": "butterfly", "🐞": "bug-beetle", "🪴": "potted-plant", "🌱": "plant", "🌿": "leaf",
