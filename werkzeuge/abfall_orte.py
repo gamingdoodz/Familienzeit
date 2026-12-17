@@ -197,6 +197,8 @@ def main():
                     except urllib.error.HTTPError as e:
                         if e.code in (401, 403, 404):
                             break
+                    except ValueError:
+                        break  # keine JSON-Antwort: altes Formular
                     except Exception as e:  # noqa: BLE001
                         print(f"  aio3 {kennung} Versuch {versuch + 1}: {e}", file=sys.stderr)
                 return a, None, aio_orte(kennung, name)
