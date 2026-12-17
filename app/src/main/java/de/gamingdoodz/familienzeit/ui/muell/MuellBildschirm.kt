@@ -184,7 +184,7 @@ fun MuellBildschirm(
         kotlinx.coroutines.delay(400)
         runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Muellquellen.strassenSuchen(o, strasseFilter) } }
             .onSuccess { strassen = it; fehler = null }
-            .onFailure { fehler = satz(it) }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it else fehler = satz(it) }
     }
 
     /** Termine für die Quelle holen und zur Auswahl der Tonnen gehen. */
