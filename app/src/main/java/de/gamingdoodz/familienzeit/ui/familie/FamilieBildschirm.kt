@@ -98,6 +98,8 @@ fun FamilieBildschirm(
     onEinladen: () -> Unit,
     onPerson: (String) -> Unit,
     onWeitere: () -> Unit = {},
+    /** Wichtige Infos (Kinderarzt, Kita, WLAN …): stehen hier statt unten in der Leiste. null = ausgeschaltet. */
+    onInfos: (() -> Unit)? = null,
 ) {
     val familien = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
     val laden = rememberAktion()
@@ -133,7 +135,7 @@ fun FamilieBildschirm(
             modifier = Modifier.padding(innen),
         ) { hatFamilie ->
             if (!hatFamilie) {
-                KeineFamilie(konto.hinweis, onWillkommen)
+                KeineFamilie(konto.hinweis, onWillkommen, onInfos)
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
@@ -166,6 +168,7 @@ fun FamilieBildschirm(
                             EinladenKarte(onClick = onEinladen)
                         }
                     }
+                    onInfos?.let { o -> item(key = "infos") { InfosKarte(o) } }
                     item { Abschnitt("Personen im Kalender") }
                     items(personen, key = { "p" + it.id }) { p ->
                         PersonZeile(
@@ -360,6 +363,40 @@ private fun EinladenKarte(onClick: () -> Unit) {
     }
 }
 
+/** Wichtige Infos der Familie: Kinderarzt, Kita, WLAN und Co. */
+@Composable
+private fun InfosKarte(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
+    ) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(48.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.primary,
+                ) { de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol("📌", groesse = 24.dp) }
+            }
+            Spacer(Modifier.size(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Wichtige Infos", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Kinderarzt, Kita, WLAN und Co.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(KontoSymbole.Weiter, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 @Composable
 private fun Abschnitt(text: String) {
     Text(
@@ -509,7 +546,7 @@ private fun PersonHinzufuegen(onClick: () -> Unit, modifier: Modifier = Modifier
 // ---------------- Ohne Familie ----------------
 
 @Composable
-private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit) {
+private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit, onInfos: (() -> Unit)?) {
     Column(
         Modifier
             .fillMaxSize()
@@ -534,6 +571,10 @@ private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit) {
             onClick = { onWillkommen(Schritt.BEITRETEN) },
             modifier = Modifier.fillMaxWidth().height(60.dp),
         ) { Text("Ich habe einen Einladungscode", style = MaterialTheme.typography.titleSmall) }
+        onInfos?.let { o ->
+            Spacer(Modifier.height(24.dp))
+            InfosKarte(o)
+        }
     }
 }
 

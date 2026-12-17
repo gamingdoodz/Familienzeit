@@ -76,8 +76,11 @@ enum class Liste(val titel: String, val bild: String, val funktion: Funktion) {
     ;
 
     companion object {
-        /** Die eingeschalteten Listen, in der Reihenfolge der Reiter. */
-        fun an(funktionen: Set<Funktion>): List<Liste> = entries.filter { it.funktion in funktionen }
+        /** Bereiche unten in der Leiste. Infos stehen unter Familie (Kevs Wahl): vier Bereiche, der Plus genau in der Mitte. */
+        val LEISTE: List<Liste> get() = entries.filter { it != INFOS }
+
+        /** Die eingeschalteten Listen der Leiste, in der Reihenfolge der Reiter. */
+        fun an(funktionen: Set<Funktion>): List<Liste> = LEISTE.filter { it.funktion in funktionen }
     }
 }
 
@@ -92,7 +95,7 @@ fun Hauptrahmen(
     bereich: Liste?,
     onBereich: (Liste?) -> Unit,
     zahl: (Liste) -> Int,
-    listen: List<Liste> = Liste.entries,
+    listen: List<Liste> = Liste.LEISTE,
     inhalt: @Composable (Liste?) -> Unit,
 ) {
     val haptik = rememberHaptik()
