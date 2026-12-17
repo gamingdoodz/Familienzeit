@@ -1,0 +1,56 @@
+name: Müllkalender-Orte
+
+# Baut einmal im Monat das Verzeichnis der Orte, für die die App den Müllkalender automatisch findet
+# (werkzeuge/abfall_orte.py, Liste der Betriebe aus github.com/mampfes/hacs_waste_collection_schedule, MIT).
+# Ergebnis server/daten/abfall-orte.json liegt der App bei. Gibt es Neues, wird die Datei gespeichert.
+on:
+  schedule:
+    - cron: "41 4 5 * *"
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["werkzeuge/abfall_orte.py", ".github/workflows/abfall.yml", "app/src/main/java/de/gamingdoodz/familienzeit/daten/Muell*.kt", "app/src/test/java/de/gamingdoodz/familienzeit/Muell*.kt"]
+
+permissions:
+  contents: write
+
+jobs:
+  orte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Liste der Betriebe holen
+        run: git clone -q --depth 1 https://github.com/mampfes/hacs_waste_collection_schedule /tmp/wcs
+      - name: Orte abfragen
+        run: python3 werkzeuge/abfall_orte.py /tmp/wcs server/daten/abfall-orte.json Munningen Wemding
+      - name: Speichern, wenn neu
+        run: |
+          if git diff --quiet -- server/daten/abfall-orte.json && git ls-files --error-unmatch server/daten/abfall-orte.json >/dev/null 2>&1; then echo "Nichts Neues."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add server/daten/abfall-orte.json
+          git commit -m "Müllkalender-Orte aktualisiert"
+          git push
+
+  echt:
+    # Echte Abfrage bei einigen Betrieben mit dem App-Code (Munningen, AbfallNavi, Jumomind)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Echte Betriebe abfragen
+        env:
+          FZ_MUELL_LIVE: "1"
+        run: |
+          set +e
+          ./gradlew --no-daemon testDebugUnitTest -PohneBilder --tests '*MuellLiveTest' --tests '*MuellTest' -i > /tmp/test.log 2>&1
+          ergebnis=$?
+          grep -E "Straßen|Abholungen|Arten:|Nächste:|FEHLER|FAILED|^e: " /tmp/test.log
+          grep -h -A5 '<failure' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -40
+          exit $ergebnis

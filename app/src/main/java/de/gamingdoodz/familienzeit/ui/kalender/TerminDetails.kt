@@ -98,7 +98,7 @@ fun TerminDetailsInhalt(
     var serieFragen by remember(termin.id, termin.beginn) { mutableStateOf(false) }
     val serienStart = daten.termin(termin.id)?.beginn ?: termin.beginn
     val personen = daten.personenVon(termin)
-    val farben = farbenVon(personen)
+    val farben = farbenVon(termin, personen)
     run {
         Column(
             modifier.fillMaxWidth(),
