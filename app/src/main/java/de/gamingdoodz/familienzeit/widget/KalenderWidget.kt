@@ -160,6 +160,7 @@ fun MonatInhalt(m: WidgetMonat, f: WidgetFarben, darfSchreiben: Boolean, versatz
                 else -> obenText(m.fuer, "Monat")
             },
             titel = m.titel,
+            titelKurz = m.titelKurz,
             f = f,
             klick = if (m.istAktuell) Ziele.kalender(context) else blaettern(0),
             plus = null,
@@ -455,7 +456,7 @@ fun PlanerInhalt(p: WidgetPlaner, f: WidgetFarben) {
         val zeile = (groesse.height.value - kopf) / tage.size
         val zweizeilig = zeile >= 40f * schrift
         val proZelle = if (zeile >= 70f * schrift) 2 else 1
-        val mitUhr = spalte >= 60f
+        val mitUhr = spalte >= 90f
         Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
             tage.forEachIndexed { n, tag ->
                 val istHeute = tag.tag == p.heute

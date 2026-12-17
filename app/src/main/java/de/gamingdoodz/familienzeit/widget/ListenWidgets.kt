@@ -129,20 +129,22 @@ private fun ArtikelZeile(a: WidgetArtikel, f: WidgetFarben, kompakt: Boolean, da
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Abhaken(a.erledigt, f.primaer, f, if (kompakt) 22.dp else 26.dp)
-            Spacer(GlanceModifier.width(10.dp))
+            val eng = LocalSize.current.width < 200.dp
+            Abhaken(a.erledigt, f.primaer, f, if (eng) 20.dp else if (kompakt) 22.dp else 26.dp)
+            Spacer(GlanceModifier.width(if (eng) 6.dp else 10.dp))
             Text(
-                text = a.titel,
-                maxLines = 2,
+                // Schmal: Menge mit in den Text, der darf umbrechen
+                text = if (eng && a.menge.isNotBlank()) "${a.titel} (${a.menge})" else a.titel,
+                maxLines = if (eng) 3 else 2,
                 modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(
                     color = if (a.erledigt) f.textLeise else f.text,
-                    fontSize = if (kompakt) 14.sp else 16.sp,
+                    fontSize = if (eng) 13.sp else if (kompakt) 14.sp else 16.sp,
                     fontWeight = if (a.erledigt) FontWeight.Normal else FontWeight.Medium,
                     textDecoration = if (a.erledigt) TextDecoration.LineThrough else TextDecoration.None,
                 ),
             )
-            if (a.menge.isNotBlank()) {
+            if (a.menge.isNotBlank() && !eng) {
                 Spacer(GlanceModifier.width(6.dp))
                 Text(text = a.menge, maxLines = 1, style = TextStyle(color = f.textLeise, fontSize = if (kompakt) 12.sp else 13.sp))
             }
@@ -284,7 +286,7 @@ private fun AufgabenZeile(z: WidgetAufgabe, f: WidgetFarben, kompakt: Boolean) {
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
                     text = z.titel,
-                    maxLines = if (eng) 3 else 2,
+                    maxLines = 3,
                     style = TextStyle(
                         color = if (z.erledigt) f.textLeise else f.text,
                         fontSize = if (eng) 13.sp else if (kompakt) 14.sp else 16.sp,
@@ -565,7 +567,7 @@ private fun CountdownZeile(c: WidgetCountdown, f: WidgetFarben, klick: Action) {
         ) {
             WBild(c.bild, 20.dp, f.person(c.farbe))
             Spacer(GlanceModifier.width(10.dp))
-            Text(c.titel, maxLines = 1, modifier = GlanceModifier.defaultWeight(), style = TextStyle(color = f.text, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+            Text(c.titel, maxLines = 2, modifier = GlanceModifier.defaultWeight(), style = TextStyle(color = f.text, fontSize = 15.sp, fontWeight = FontWeight.Medium))
             Spacer(GlanceModifier.width(6.dp))
             Text(kurz(c), maxLines = 1, style = TextStyle(color = f.primaer, fontSize = 13.sp, fontWeight = FontWeight.Bold))
         }

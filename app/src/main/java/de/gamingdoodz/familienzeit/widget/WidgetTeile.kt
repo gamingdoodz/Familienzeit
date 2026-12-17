@@ -138,7 +138,7 @@ internal fun Kopf(
     val text = if (g.width < 220.dp && titelKurz != null) titelKurz else titel
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = GlanceModifier.defaultWeight().clickable(klick)) {
-            if (oben.isNotBlank() && !niedrig) {
+            if (oben.isNotBlank() && !niedrig && !schmal) {
                 Text(
                     text = oben.uppercase(),
                     maxLines = 1,
@@ -196,12 +196,14 @@ internal fun Abschnitt(tag: WidgetTag, f: WidgetFarben, klick: Action) {
         modifier = GlanceModifier.fillMaxWidth().padding(top = 8.dp, bottom = 5.dp, start = 2.dp).clickable(klick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val schmal = LocalSize.current.width < 200.dp
+        val titel = if (schmal && tag.titel.contains(",")) "${tag.kurz}, ${tag.tag.dayOfMonth}.${tag.tag.monthValue}." else tag.titel
         Text(
-            text = tag.titel.uppercase(),
+            text = titel.uppercase(),
             maxLines = 1,
             style = TextStyle(color = if (tag.schulfrei) f.akzent else f.textLeise, fontSize = 12.sp, fontWeight = FontWeight.Bold),
         )
-        tag.besonderes?.let {
+        tag.besonderes?.takeIf { !schmal }?.let {
             Text(
                 text = "  ·  $it",
                 maxLines = 1,
@@ -287,7 +289,7 @@ internal fun ColumnScope.ZuKlein(bild: String, text: String, f: WidgetFarben, kl
             WBild(bild, 26.dp, f.primaer)
             Spacer(GlanceModifier.height(4.dp))
         }
-        Text(if (klein) "Zum Ansehen größer ziehen" else text, maxLines = 3, style = TextStyle(color = f.textLeise, fontSize = 13.sp, textAlign = androidx.glance.text.TextAlign.Center))
+        Text(if (g.width < 150.dp) "Größer ziehen" else if (klein) "Zum Ansehen größer ziehen" else text, maxLines = 4, style = TextStyle(color = f.textLeise, fontSize = 13.sp, textAlign = androidx.glance.text.TextAlign.Center))
     }
 }
 

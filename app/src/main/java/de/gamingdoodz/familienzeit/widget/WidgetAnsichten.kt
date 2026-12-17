@@ -34,6 +34,10 @@ data class WidgetMonat(
     val titel: String
         get() = if (monat.year == heute.year) MONAT.format(monat) else MONAT_JAHR.format(monat)
 
+    /** Kurz für schmale Widgets: „Dez.“ oder „1/27“. */
+    val titelKurz: String
+        get() = if (monat.year == heute.year) MONAT.format(monat).take(3) + "." else "${monat.monthValue}/${monat.year % 100}"
+
     val istAktuell: Boolean get() = monat == YearMonth.from(heute)
 
     companion object {
