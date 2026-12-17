@@ -114,7 +114,14 @@ class BarrierefreiheitTest {
         }
         // Kinderansicht und Wandmodus: nur noch unter Einstellungen → Kinder und Wand
         schritt("Kinderansicht") { text("Kinder und Wand").apply { performScrollTo() }.tippen(); warten(); text("Kinderansicht öffnen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
-        schritt("Wandmodus") { text("Wandmodus öffnen").apply { performScrollTo() }.tippen(); warten(); pruefe(); zurueck(); zurueck() }
+        schritt("Wandmodus") {
+            // Nach der Kinderansicht kann die Startseite der Einstellungen offen sein: dann Kinder und Wand wieder öffnen
+            if (compose.onAllNodes(hasText("Wandmodus öffnen")).fetchSemanticsNodes().isEmpty()) {
+                text("Kinder und Wand").apply { performScrollTo() }.tippen(); warten()
+            }
+            text("Wandmodus öffnen").apply { performScrollTo() }.tippen(); warten(); pruefe(); zurueck(); warten()
+            if (compose.onAllNodes(hasText("Wandmodus öffnen")).fetchSemanticsNodes().isNotEmpty()) zurueck()
+        }
         schritt("Einstellungen verlassen") { zurueck() }
 
         // Untere Leiste
