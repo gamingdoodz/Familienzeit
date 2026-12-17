@@ -125,6 +125,44 @@ class ImportExportTest {
         assertEquals(listOf("Neu"), e.termine.map { it.titel })
     }
 
+    @Test fun vielleichtDoppelteZumAnhaken() {
+        val tag = LocalDate.of(2026, 12, 18)
+        val vorhanden = Kalenderdaten(
+            listOf(lena),
+            listOf(
+                Termin("a", "Zahnarzt", tag, von = LocalTime.of(15, 0)),
+                Termin("b", "Fußball", tag.plusDays(1), von = LocalTime.of(10, 0)),
+                Termin("c", "Kita zu", tag.plusDays(2)),
+            ),
+        )
+        val e = lesen(
+            kalender(
+                "DTSTART;TZID=Europe/Berlin:20261218T153000\r\nSUMMARY:Zahnarzt Lena", // ähnlich, 30 Min. später
+                "DTSTART;TZID=Europe/Berlin:20261218T090000\r\nSUMMARY:zahnarzt", // gleicher Titel, andere Zeit
+                "DTSTART;TZID=Europe/Berlin:20261219T100000\r\nSUMMARY:Fussball", // ß/ss
+                "DTSTART;TZID=Europe/Berlin:20261219T180000\r\nSUMMARY:Fussballtraining", // anderes Wort, später: neu
+                "DTSTART;VALUE=DATE:20261220\r\nSUMMARY:Kita geschlossen", // anderer Titel: neu
+                "DTSTART;VALUE=DATE:20261220\r\nSUMMARY:Kita zu!", // gleicher Titel mit Satzzeichen
+                "DTSTART;TZID=Europe/Berlin:20261221T150000\r\nSUMMARY:Zahnarzt", // anderer Tag: neu
+            ),
+            vorhanden,
+        )
+        assertEquals(listOf("Fussballtraining", "Kita geschlossen", "Zahnarzt"), e.termine.map { it.titel }.sorted())
+        assertEquals(listOf("Zahnarzt Lena" to "Zahnarzt", "zahnarzt" to "Zahnarzt", "Fussball" to "Fußball", "Kita zu!" to "Kita zu"),
+            e.vielleicht.map { it.neu.titel to it.vorhanden.titel })
+        assertEquals(0, e.doppelt)
+    }
+
+    @Test fun vielleichtGleichRegeln() {
+        val tag = LocalDate.of(2027, 1, 5)
+        fun t(titel: String, von: Int? = null) = Termin("", titel, tag, von = von?.let { LocalTime.of(it, 0) })
+        assertTrue(Uebernahme.vielleichtGleich(t("Elternabend", 19), t("Elternabnd", 20))) // Tippfehler
+        assertTrue(!Uebernahme.vielleichtGleich(t("Elternabend", 19), t("Elternabend Kita", 9))) // Zeit zu weit weg
+        assertTrue(!Uebernahme.vielleichtGleich(t("Arzt", 9), t("Oma", 9)))
+        assertTrue(!Uebernahme.vielleichtGleich(t("Kino"), t("Kinder", null)))
+        assertTrue(!Uebernahme.vielleichtGleich(t("Turnen", 15), t("Turnen Halle")))
+    }
+
     @Test fun seltsameRegelnWerdenAufgeloest() {
         // Jeden 2. Dienstag im Monat, 5 Mal
         val e = lesen(kalender("DTSTART;TZID=Europe/Berlin:20261208T190000\r\nRRULE:FREQ=MONTHLY;BYDAY=2TU;COUNT=5\r\nSUMMARY:Elternabend"))
