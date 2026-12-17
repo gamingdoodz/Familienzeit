@@ -390,7 +390,11 @@ fun MuellBildschirm(
                                             }.onSuccess { n ->
                                                 haptik.tippen()
                                                 schritt = Schritt.UEBERSICHT
-                                                melden(if (n == 1) "1 Abholung eingetragen" else "$n Abholungen eingetragen")
+                                                val alt = muell.ersetzt
+                                                melden(
+                                                    (if (n == 1) "1 Abholung eingetragen" else "$n Abholungen eingetragen") +
+                                                        when (alt) { 0 -> ""; 1 -> ", 1 alter Eintrag ersetzt"; else -> ", $alt alte Einträge ersetzt" },
+                                                )
                                             }.onFailure { fehler = satz(it) }
                                             laedt = false
                                         }
