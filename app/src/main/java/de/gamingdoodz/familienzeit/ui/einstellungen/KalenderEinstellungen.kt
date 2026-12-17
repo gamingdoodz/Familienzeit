@@ -58,7 +58,7 @@ fun SchriftEinstellung(einstellungen: Einstellungen) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text("Schriftgröße", style = MaterialTheme.typography.bodyLarge)
         Text(
-            "In der App, zusätzlich zur Schrift des Handys: ${einstellungen.schrift.titel}",
+            einstellungen.schrift.titel,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
