@@ -294,7 +294,9 @@ object Muellquellen {
         val arten = Regex("<input[^>]*name=\"calendar\\[wastetype\\]\\[\\]\"[^>]*>").findAll(formular).mapNotNull { m ->
             Regex("value=\"([^\"]*)\"").find(m.value)?.groupValues?.get(1)
         }.toList()
-        val felder = listOf(
+        // Versteckte Felder des Formulars (z. B. Prüfzeichen) mitschicken; das Sitzungs-Cookie hält der CookieManager
+        val versteckt = Aio.lesen(formular).felder.toList()
+        val felder = versteckt + listOf(
             "calendar[street]" to strasse, "calendar[streetnr]" to nr,
             "calendar[datefrom]" to heute.format(f), "calendar[dateto]" to heute.plusYears(1).format(f),
         ) + arten.map { "calendar[wastetype][]" to it } + ("calendar[submit]" to "")
@@ -579,6 +581,11 @@ object Muellquellen {
     }
 
     // ---------------- Netz ----------------
+
+    init {
+        // Manche Betriebe (z. B. Stuttgart) brauchen ein Sitzungs-Cookie zwischen Formular und Abfrage
+        if (java.net.CookieHandler.getDefault() == null) java.net.CookieHandler.setDefault(java.net.CookieManager())
+    }
 
     private fun laden(url: String): String = verbinden(url, null, "", emptyMap())
 
