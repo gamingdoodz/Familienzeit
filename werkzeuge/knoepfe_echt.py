@@ -235,6 +235,7 @@ schritt(f"Länge 2 Std. ändert Ende ({zeiten} -> {zeiten2})", zeiten != zeiten2
 
 # ---------- Familie: Person ohne Handy ----------
 neu_starten()
+tippe(r"^Einstellungen$")
 tippe(r"^Familie$")
 schritt("Familie öffnet", da(r"Jemanden einladen", 10))
 bild("05-familie")
