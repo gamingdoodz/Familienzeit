@@ -3,7 +3,8 @@
 // Er sorgt nur für die Regeln:
 // - Start erst, wenn alle Mitglieder die neue App haben (öffentlicher Schlüssel am Konto), und nur einmal.
 // - Danach nimmt er geschützte Felder nur noch verschlüsselt an (423 = „erst neu abgleichen, dann verschlüsselt senden“).
-// - Eingepackte Schlüssel gehören zur Familie; wer die Familie verlässt, verliert seine.
+// - Eingepackte Schlüssel gehören zur Familie; wer die Familie verlässt, verliert seine, und die Familie bekommt
+//   einen neuen Schlüssel (tresor/wechsel).
 
 // ---------- Verschlüsselung starten: POST /api/familienzeit/tresor/start {id} → {id} ----------
 // id ist die Kennung des Familienschlüssels, den das Handy gerade erzeugt hat. War ein anderes Handy schneller,
@@ -27,6 +28,31 @@ routerAdd("POST", "/api/familienzeit/tresor/start", (e) => {
   return e.json(200, { id: ergebnis })
 }, $apis.requireAuth("users"))
 
+// ---------- Schlüssel wechseln: POST /api/familienzeit/tresor/wechsel {alt, neu} → {id} ----------
+// Nach dem Weggang eines Mitglieds (families.wechsel). Das erste Handy mit dem bisherigen Schlüssel erzeugt einen neuen;
+// alle eingepackten Schlüssel der Familie fallen weg, das Handy gibt den neuen gleich an alle Mitglieder weiter.
+// War ein anderes Handy schneller, kommt dessen Kennung zurück.
+routerAdd("POST", "/api/familienzeit/tresor/wechsel", (e) => {
+  const fam = e.auth.getString("family")
+  if (!fam) throw new BadRequestError("Keine Familie.")
+  if (e.auth.getString("role") === "kind") throw new ForbiddenError("Kinder wechseln den Schlüssel nicht.")
+  const body = e.requestInfo().body || {}
+  const alt = String(body.alt || "")
+  const neu = String(body.neu || "")
+  if (!/^[0-9a-f]{16}$/.test(alt) || !/^[0-9a-f]{16}$/.test(neu)) throw new BadRequestError("Kennung ungültig.")
+  let ergebnis = neu
+  e.app.runInTransaction((tx) => {
+    const f = tx.findRecordById("families", fam)
+    if (f.getString("schluessel") !== alt || !f.getBool("wechsel")) { ergebnis = f.getString("schluessel"); return }
+    f.set("schluessel", neu)
+    f.set("wechsel", false)
+    tx.save(f)
+    for (const r of tx.findRecordsByFilter("schluessel", "family = {:f}", "", 0, 0, { f: fam })) tx.delete(r)
+  })
+  e.response.header().set("Cache-Control", "no-store")
+  return e.json(200, { id: ergebnis })
+}, $apis.requireAuth("users"))
+
 // ---------- Eingepackte Schlüssel: nur für Mitglieder der eigenen Familie, von wem setzt der Server ----------
 onRecordCreateRequest((e) => {
   const uid = e.record.getString("user")
@@ -37,7 +63,7 @@ onRecordCreateRequest((e) => {
   e.next()
 }, "schluessel")
 
-// Familie verlassen oder entfernt: eingepackte Schlüssel weg
+// Familie verlassen oder entfernt: eingepackte Schlüssel weg, Schlüsselwechsel vormerken
 onRecordAfterUpdateSuccess((e) => {
   const alt = e.record.original().getString("family")
   if (alt && alt !== e.record.getString("family")) {
@@ -46,7 +72,14 @@ onRecordAfterUpdateSuccess((e) => {
     } catch (err) {
       console.log("Schlüssel aufräumen:", err)
     }
+    require(`${__hooks}/lib.js`).wechselVormerken(e.app, alt)
   }
+  e.next()
+}, "users")
+
+// Konto gelöscht: Familie (falls es sie noch gibt) wechselt den Schlüssel
+onRecordAfterDeleteSuccess((e) => {
+  require(`${__hooks}/lib.js`).wechselVormerken(e.app, e.record.getString("family"))
   e.next()
 }, "users")
 

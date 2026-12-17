@@ -292,6 +292,18 @@ s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); check("Stand
 # Verlassen: Schlüssel weg
 s,_=req("POST","/api/familienzeit/verlassen",None,V2)
 s,l=req("GET","/api/collections/schluessel/records?perPage=50",None,V1); check("verlassen nimmt Schlüssel mit", s==200 and all(x["user"]!=v2 for x in l["items"]))
+# Schlüsselwechsel nach dem Weggang
+s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); check("Wechsel vorgemerkt", d["tresor"].get("wechsel") is True)
+s,_=req("PATCH",f"/api/collections/families/records/{fvid}",{"wechsel":False},V1); check("Wechsel nicht direkt änderbar", s!=200)
+s,_=req("POST","/api/familienzeit/tresor/wechsel",{"alt":"0123456789abcdef","neu":"1111222233334444"},VK); check("Kind wechselt nicht", s==403)
+s,d=req("POST","/api/familienzeit/tresor/wechsel",{"alt":"ffffffffffffffff","neu":"1111222233334444"},V1); check("Wechsel nur mit aktuellem Schlüssel", s==200 and d.get("id")=="0123456789abcdef")
+s,d=req("POST","/api/familienzeit/tresor/wechsel",{"alt":"0123456789abcdef","neu":"1111222233334444"},V1); check("Schlüssel gewechselt", s==200 and d.get("id")=="1111222233334444")
+s,d=req("POST","/api/familienzeit/tresor/wechsel",{"alt":"1111222233334444","neu":"5555666677778888"},V1); check("nur einmal pro Weggang", s==200 and d.get("id")=="1111222233334444")
+s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); tl=d["tresor"]
+check("nach dem Wechsel: alte Schlüssel weg, alle brauchen den neuen", tl.get("wechsel") is False and tl.get("id")=="1111222233334444" and tl.get("meine")==[] and {f["user"] for f in tl["fehlen"]}=={v1,vk})
+s,_=req("POST","/api/familienzeit/mitglied",{"user":vk,"aktion":"entfernen"},V1)
+s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); check("Entfernen merkt Wechsel vor", d["tresor"].get("wechsel") is True)
+s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,VK); check("Entfernter sieht keine Lage mehr", "tresor" not in d or not d.get("tresor") or d["tresor"].get("id","")=="")
 # Anmelde-Passwort: abgeleitet aus dem Code (gleich wie in der App)
 Z="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 def anmelde(pw): h=hmac.new(pw.encode(),b"anmelden",hashlib.sha256).digest(); return "".join(Z[b%32] for b in h[:16])
