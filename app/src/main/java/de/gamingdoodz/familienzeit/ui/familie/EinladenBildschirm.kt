@@ -147,6 +147,7 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
             einladungen = neu
             if (angenommen != null) {
                 runCatching { konto.mitgliederLaden() }
+                runCatching { konto.neuesMitglied?.invoke() }
                 gefeiert = konto.mitglieder.firstOrNull { it.id == angenommen.benutztVon }?.name?.ifBlank { null } ?: "Jemand"
             }
         }

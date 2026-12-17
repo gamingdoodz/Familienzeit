@@ -85,10 +85,112 @@ function weitereKonten(app, passwort) {
   return liste
 }
 
+// Passwort fürs Anmelden: aus dem Passwort im Wiederherstellungscode abgeleitet (gleiche Rechnung wie
+// Verschluesselung.anmeldePasswort in der App), damit der Server den Code selbst nicht sieht.
+// Ältere Konten melden sich noch mit dem Code-Passwort an, bis die App umgestellt hat.
+function anmeldePasswort(passwort) {
+  const hex = $security.hs256("anmelden", passwort)
+  let text = ""
+  for (let i = 0; i < 16; i++) text += CODE_ZEICHEN[parseInt(hex.substr(i * 2, 2), 16) % CODE_ZEICHEN.length]
+  return text
+}
+
+function passwortStimmt(u, codePasswort) {
+  return !!u && (u.validatePassword(anmeldePasswort(codePasswort)) || u.validatePassword(codePasswort))
+}
+
+// Ende-zu-Ende-Verschlüsselung: diese Felder dürfen in verschlüsselten Familien nur verschlüsselt ("fz1:…") kommen,
+// die gebündelten (Zeiten, Geburtstag) nur leer (sie stehen verschlüsselt in "geheim"). Gleiche Liste in Geheimfelder.kt.
+const GEHEIM_TEXT = {
+  events: ["title", "location", "note"],
+  templates: ["title", "location", "note", "symbol"],
+  persons: ["name", "symbol"],
+  shopping: ["title", "amount", "category"],
+  tasks: ["title"],
+  meals: ["title", "ingredients"],
+  infos: ["title", "phone", "note", "symbol"],
+}
+const GEHEIM_BUENDEL = {
+  events: ["start_at", "end_at", "all_day", "repeat", "repeat_until", "skip_dates", "reminders", "time_zone", "countdown"],
+  persons: ["birthday"],
+}
+
+// Werte aus dem Anfrage-Körper können Go-Objekte sein (z. B. Datum), darum auch über JSON prüfen.
+function istLeer(w) {
+  if (w === undefined || w === null || w === "" || w === false || (Array.isArray(w) && w.length === 0)) return true
+  let j = ""
+  try { j = JSON.stringify(w) } catch (_) {}
+  return j === '""' || j === "null" || j === "[]" || j === "false" || j === "{}"
+}
+
+// true = Familie ist verschlüsselt (und alles Geschützte kam verschlüsselt), wirft 423 bei Lesbarem.
+function geheimPruefen(e) {
+  const coll = e.record.collection().name
+  const fam = e.record.getString("family")
+  let f = null
+  try { f = e.app.findRecordById("families", fam) } catch (_) {}
+  if (!f || !f.getString("schluessel")) return false
+  const body = e.requestInfo().body || {}
+  for (const k of GEHEIM_TEXT[coll] || []) {
+    if (!(k in body)) continue
+    const w = body[k]
+    if (w !== null && w !== "" && String(w).indexOf("fz1:") !== 0) throw new ApiError(423, "Diese Familie ist verschlüsselt.")
+  }
+  for (const k of GEHEIM_BUENDEL[coll] || []) {
+    if (k in body && !istLeer(body[k])) throw new ApiError(423, "Diese Familie ist verschlüsselt.")
+  }
+  return true
+}
+
+
+// Termin nur neu verschlüsselt (Umstellung bestehender Termine)? Dann ist es keine Änderung, über die die Familie
+// einen Hinweis bekommen soll (siehe familie.pb.js: „wer zuletzt geändert hat“ bleibt, umgestellt = true).
+function nurUmstellung(e) {
+  const body = e.requestInfo().body || {}
+  const keys = Object.keys(body)
+  const erlaubt = GEHEIM_TEXT.events.concat(GEHEIM_BUENDEL.events, ["geheim"])
+  if (!keys.length || !keys.every((k) => erlaubt.indexOf(k) >= 0)) return false
+  if (String(e.record.original().getString("title")).indexOf("fz1:") === 0) return false
+  return String(e.record.getString("title")).indexOf("fz1:") === 0
+}
+
+// Lage der Verschlüsselung für den Abgleich: Kennung, mein öffentlicher Schlüssel, meine eingepackten Schlüssel,
+// wer noch einen braucht, ob alle Mitglieder die neue App haben, meine Abo-Links (für die lesbare Kopie).
+function tresorLage(app, auth, fam) {
+  const famRec = app.findRecordById("families", fam)
+  const id = famRec.getString("schluessel")
+  const mitglieder = app.findRecordsByFilter("users", "family = {:f}", "", 0, 0, { f: fam })
+  const lage = { id, pub: auth.getString("pub"), alle: mitglieder.every((m) => !!m.getString("pub")), meine: [], fehlen: [], abos: [] }
+  if (!id) return lage
+  for (const r of app.findRecordsByFilter("schluessel", "family = {:f} && user = {:u}", "", 0, 0, { f: fam, u: auth.id })) {
+    lage.meine.push({ art: r.getString("art"), fuer: r.getString("fuer"), inhalt: r.getString("inhalt") })
+  }
+  for (const m of mitglieder) {
+    const pub = m.getString("pub")
+    if (!pub) continue
+    const fuer = $security.sha256(pub).slice(0, 16)
+    let da = null
+    try { da = app.findFirstRecordByFilter("schluessel", "user = {:u} && art = 'geraet' && fuer = {:p}", { u: m.id, p: fuer }) } catch (_) {}
+    if (!da) lage.fehlen.push({ user: m.id, pub })
+  }
+  for (const a of app.findRecordsByFilter("abos", "user = {:u} && family = {:f}", "", 20, 0, { u: auth.id, f: fam })) {
+    lage.abos.push({ person: a.getString("person"), stand: a.getString("kopie_stand") })
+  }
+  return lage
+}
+
 module.exports = {
   CODE_ZEICHEN,
   weitererZugang,
   weitereKonten,
+  anmeldePasswort,
+  passwortStimmt,
+  GEHEIM_TEXT,
+  GEHEIM_BUENDEL,
+  istLeer,
+  tresorLage,
+  geheimPruefen,
+  nurUmstellung,
   STIL,
   esc,
   FARBEN,

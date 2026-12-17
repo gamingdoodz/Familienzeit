@@ -2,7 +2,7 @@
 // Sparsamer Abgleich: ein Aufruf liefert alle Änderungen der eigenen Familie seit dem letzten Stand.
 // GET /api/familienzeit/abgleich?p=<stand>&e=<stand>&t=<stand>&s=<stand>&a=<stand>&l=<stand>&m=<stand>&i=<stand>&g=<stand>
 //   p = persons, e = events, t = templates, s = shopping (Einkaufsliste), a = tasks (Aufgaben), l = task_log (Haken), m = meals (Essensplan), i = infos (Wichtige Infos), g = tombstones (Löschliste); leer = alles (g: nichts, erst ab jetzt)
-// Antwort: { ich: {family, role, state}, lage, jetzt, mehr, persons: [...], events: [...], templates: [...], shopping: [...], tasks: [...], task_log: [...], meals: [...], infos: [...], tombstones: [...] }
+// Antwort: { ich: {family, role, state}, tresor (bei v=2, siehe lib.tresorLage), lage, jetzt, mehr, persons: [...], events: [...], templates: [...], shopping: [...], tasks: [...], task_log: [...], meals: [...], infos: [...], tombstones: [...] }
 // "mehr" = es gibt noch mehr, gleich noch mal mit den neuen Ständen fragen (höchstens 300 je Sammlung pro Aufruf).
 routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   const lib = require(`${__hooks}/lib.js`)
@@ -19,6 +19,9 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   e.response.header().set("Cache-Control", "no-store")
   if (!fam) return e.json(200, antwort)
   try { antwort.ich.state = e.app.findRecordById("families", fam).getString("state") } catch (_) {}
+  // v=2: neue App mit Verschlüsselung, sie bekommt die Lage dazu. nur=tresor: nur das (ohne Daten).
+  if (String(q.get("v") || "") === "2") antwort.tresor = lib.tresorLage(e.app, e.auth, fam)
+  if (String(q.get("nur") || "") === "tresor") return e.json(200, antwort)
   const sauber = (s) => /^[0-9TZ:. \-]{0,30}$/.test(s) ? s : ""
   for (const [coll, k] of [["persons", "p"], ["events", "e"], ["templates", "t"], ["shopping", "s"], ["tasks", "a"], ["task_log", "l"], ["meals", "m"], ["infos", "i"], ["tombstones", "g"]]) {
     const seit = sauber(String(q.get(k) || ""))

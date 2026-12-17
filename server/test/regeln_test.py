@@ -209,7 +209,7 @@ req("POST","/api/collections/users/records",{"email":kenn.lower()+"@geraet.inval
 s,d=req("POST","/api/collections/users/auth-with-password",{"identity":kenn.lower()+"@geraet.invalid","password":pw}); O=d["token"]; oid=d["record"]["id"]
 s,fo=req("POST","/api/collections/families/records",{"name":"Opas Familie","owner":oid},O)
 s,h=roh("/konto-loeschen"); check("Löschseite", s==200 and "Konto und Daten löschen" in h and "Wiederherstellungscode" in h)
-s,h=roh("/datenschutz"); check("Datenschutzseite", s==200 and "Datenschutzerklärung" in h and "Frankfurt" in h and "/konto-loeschen" in h)
+s,h=roh("/datenschutz"); check("Datenschutzseite", s==200 and "Datenschutzerklärung" in h and "Frankfurt" in h and "/konto-loeschen" in h and "Ende-zu-Ende" in h)
 lesbar="-".join((kenn+pw)[i:i+4] for i in range(0,24,4)).lower()
 s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":lesbar,"pruefen":True}); check("Löschen prüfen", s==200 and d.get("name")=="Opa" and d.get("familie")=="Opas Familie" and d.get("ersteller") is True and d.get("mitglieder")==1)
 s,_=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn+"A"*16}); check("falscher Code löscht nicht", s==400)
@@ -229,6 +229,76 @@ s,_=req("GET",f"/api/collections/families/records/{fw['id']}",None,C); check("we
 time.sleep(3.2)
 s,_=req("POST","/api/collections/users/auth-with-password",{"identity":kenn.lower()+"@geraet.invalid","password":pw}); check("Konto weg", s==400)
 s,_=req("GET",f"/api/collections/families/records/{fo['id']}",None,C); check("Familie weg", s==404)
+
+# ---------- Ende-zu-Ende-Verschlüsselung (der Server sieht nur Geheimtext) ----------
+import hashlib, hmac
+V1,v1=user("v1"); V2,v2=user("v2"); VK,vk=user("vk")
+s,fv=req("POST","/api/collections/families/records",{"name":"Tresor","owner":v1},V1); fvid=fv["id"]
+s,iv=req("POST","/api/collections/invites/records",{"family":fvid,"role":"erwachsener"},V1); req("POST","/api/familienzeit/beitreten",{"code":iv["code"]},V2)
+s,iv=req("POST","/api/collections/invites/records",{"family":fvid,"role":"kind"},V1); req("POST","/api/familienzeit/beitreten",{"code":iv["code"]},VK)
+s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1)
+check("Tresor-Lage im Abgleich", s==200 and d.get("tresor",{}).get("id")=="" and d["tresor"]["alle"] is False and "events" in d and d["events"]==[])
+s,d=req("GET","/api/familienzeit/abgleich",None,V1); check("alte App bekommt keine Tresor-Lage", s==200 and "tresor" not in d)
+s,_=req("POST","/api/familienzeit/tresor/start",{"id":"0123456789abcdef"},V1); check("Start erst, wenn alle die neue App haben", s==409)
+pubs={}
+for t,i in ((V1,v1),(V2,v2),(VK,vk)):
+    pubs[i]="PUB-"+i+"-"+"x"*80
+    s,_=req("PATCH",f"/api/collections/users/records/{i}",{"pub":pubs[i]},t)
+check("öffentlicher Schlüssel am Konto", me(V2).get("pub")==pubs[v2])
+s,_=req("PATCH",f"/api/collections/families/records/{fvid}",{"schluessel":"0123456789abcdef"},V1); check("Kennung nicht direkt setzbar", s!=200)
+s,_=req("POST","/api/familienzeit/tresor/start",{"id":"0123456789abcdef"},VK); check("Kind startet nicht", s==403)
+s,ev0=req("POST","/api/collections/events/records",{"family":fvid,"title":"Vorher lesbar","start_at":"2026-12-20 10:00:00.000Z","end_at":"2026-12-20 11:00:00.000Z"},V2)
+s,d=req("POST","/api/familienzeit/tresor/start",{"id":"0123456789abcdef"},V2); check("Start", s==200 and d.get("id")=="0123456789abcdef")
+s,d=req("POST","/api/familienzeit/tresor/start",{"id":"fedcba9876543210"},V1); check("Start nur einmal (Kennung bleibt)", s==200 and d.get("id")=="0123456789abcdef")
+s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V2); tl=d.get("tresor",{})
+fp=lambda x: hashlib.sha256(x.encode()).hexdigest()[:16]
+check("alle brauchen noch einen Schlüssel", tl.get("id")=="0123456789abcdef" and {f["user"] for f in tl.get("fehlen",[])}=={v1,v2,vk})
+for i in (v1,v2,vk):
+    s,_=req("POST","/api/collections/schluessel/records",{"family":fvid,"user":i,"art":"geraet","fuer":fp(pubs[i]),"inhalt":"EINGEPACKT-"+"y"*40},V2)
+check("Schlüssel weitergeben (auch Kind)", s==200)
+s,_=req("POST","/api/collections/schluessel/records",{"family":fvid,"user":v1,"art":"geraet","fuer":fp(pubs[v1]),"inhalt":"NOCHMAL-"+"y"*40},V2); check("doppelt abgelehnt", s==400)
+s,_=req("POST","/api/collections/schluessel/records",{"family":fvid,"user":v1,"art":"code","fuer":"0123456789abcdef","inhalt":"CODE-"+"z"*40},V2); check("Code-Kopie nur fürs eigene Konto", s!=200)
+s,_=req("POST","/api/collections/schluessel/records",{"family":fvid,"user":v2,"art":"code","fuer":"0123456789abcdef","inhalt":"CODE-"+"z"*40},V2); check("Code-Kopie anlegen", s==200)
+s,_=req("POST","/api/collections/schluessel/records",{"family":fvid,"user":cid,"art":"geraet","fuer":"0123456789abcdef","inhalt":"X"*40},V2); check("kein Schlüssel für Fremde", s!=200)
+s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); tl=d.get("tresor",{})
+check("Lage: nichts fehlt, meine Kopie da", tl.get("fehlen")==[] and [m["art"] for m in tl.get("meine",[])]==["geraet"])
+s,l=req("GET","/api/collections/schluessel/records",None,V1); check("Code-Kopie anderer unsichtbar", s==200 and all(x["art"]=="geraet" for x in l["items"]))
+s,l=req("GET","/api/collections/schluessel/records",None,C); check("Fremde sehen keine Schlüssel", s==200 and l["totalItems"]==0)
+s,_=req("POST","/api/collections/events/records",{"family":fvid,"title":"Lesbar"},V1); check("lesbarer Titel abgelehnt (423)", s==423)
+s,_=req("POST","/api/collections/events/records",{"family":fvid,"title":"fz1:abc","start_at":"2026-12-20 10:00:00.000Z"},V1); check("lesbare Zeit abgelehnt", s==423)
+s,ev=req("POST","/api/collections/events/records",{"family":fvid,"title":"fz1:abc","location":"","geheim":"fz1:zeiten"},V1); check("verschlüsselter Termin", s==200 and ev.get("start_at")=="" and ev.get("updated_by")==v1)
+s,_=req("PATCH",f"/api/collections/events/records/{ev['id']}",{"note":"Klartext"},V1); check("lesbare Notiz abgelehnt", s==423)
+s,_=req("PATCH",f"/api/collections/events/records/{ev['id']}",{"deleted_at":"2026-12-17 08:00:00.000Z"},V1); check("Papierkorb geht weiter", s==200)
+s,e2=req("PATCH",f"/api/collections/events/records/{ev0['id']}",{"title":"fz1:neu","location":"","note":"","geheim":"fz1:z","start_at":"","end_at":"","all_day":False,"repeat":"","repeat_until":"","skip_dates":None,"reminders":None,"time_zone":"","countdown":False},V1)
+check("Umstellung: wer zuletzt geändert hat bleibt", s==200 and e2.get("updated_by")==v2 and e2.get("umgestellt") is True and e2.get("start_at")=="")
+s,e3=req("PATCH",f"/api/collections/events/records/{ev0['id']}",{"title":"fz1:neu2"},V1); check("echte Änderung danach", s==200 and e3.get("updated_by")==v1 and e3.get("umgestellt") is False)
+s,_=req("POST","/api/collections/shopping/records",{"family":fvid,"title":"Milch"},V1); check("Einkauf lesbar abgelehnt", s==423)
+s,_=req("POST","/api/collections/shopping/records",{"family":fvid,"title":"fz1:milch","amount":"fz1:2l"},V1); check("Einkauf verschlüsselt", s==200)
+s,pl=req("GET","/api/collections/persons/records?perPage=50",None,V1); pv=pl["items"][0]
+s,_=req("PATCH",f"/api/collections/persons/records/{pv['id']}",{"birthday":"2015-03-01 00:00:00.000Z"},V1); check("lesbarer Geburtstag abgelehnt", s==423)
+s,_=req("PATCH",f"/api/collections/persons/records/{pv['id']}",{"name":"fz1:name","geheim":"fz1:geb","birthday":""},V1); check("Person verschlüsselt", s==200)
+enc=b"FZ1\x00"+os.urandom(64); open("/tmp/f.bin","wb").write(enc)
+fo2=json.loads(subprocess.run(["curl","-s","-X","PATCH","-H","Authorization: "+V1,"-F","photo=@/tmp/f.bin;type=application/octet-stream",B+f"/api/collections/persons/records/{pv['id']}"],capture_output=True,text=True).stdout or "{}")
+check("verschlüsseltes Foto hochladen", bool(fo2.get("photo")))
+# Abo-Link in verschlüsselter Familie: nur die Kopie des Handys
+s,abv=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},V1)
+s,icv,_,_=feed(abv["url"]); check("Abo ohne Kopie leer", s==200 and "BEGIN:VCALENDAR" in icv and "fz1:" not in icv and "VEVENT" not in icv)
+s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); check("Abo in der Lage", d["tresor"]["abos"]==[{"person":"","stand":""}])
+kopie={"personen":{pv["id"]:{"id":pv["id"],"name":"Lena","birthday":"2015-03-01 00:00:00.000Z"}},"termine":[{"id":"t1","title":"Turnen","start_at":"2026-12-20 15:00:00.000Z","end_at":"2026-12-20 16:00:00.000Z","all_day":False,"time_zone":"Europe/Berlin","persons":[pv["id"]],"location":"Halle","note":"","repeat":"","repeat_until":"","skip_dates":[]}]}
+s,_=req("POST","/api/familienzeit/abo",{"person":"","aktion":"kopie","kopie":kopie,"stand":"abc"},V1); check("Abo-Kopie ablegen", s==200)
+s,icv,_,_=feed(abv["url"]); check("Abo zeigt die Kopie", s==200 and "SUMMARY:Turnen" in icv and "Geburtstag Lena" in icv and "Tresor" in icv)
+s,_=req("POST","/api/familienzeit/abo",{"person":"","aktion":"kopie","kopie":kopie},V2); check("Kopie nur für eigenen Link", s==404)
+s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); check("Stand der Kopie", d["tresor"]["abos"][0]["stand"]=="abc")
+# Verlassen: Schlüssel weg
+s,_=req("POST","/api/familienzeit/verlassen",None,V2)
+s,l=req("GET","/api/collections/schluessel/records?perPage=50",None,V1); check("verlassen nimmt Schlüssel mit", s==200 and all(x["user"]!=v2 for x in l["items"]))
+# Anmelde-Passwort: abgeleitet aus dem Code (gleich wie in der App)
+Z="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+def anmelde(pw): h=hmac.new(pw.encode(),b"anmelden",hashlib.sha256).digest(); return "".join(Z[b%32] for b in h[:16])
+kenn2="QRSTUVWX"; pw2="ABCDEFGHJKLMNPQR"
+time.sleep(3.2)
+s,_=req("POST","/api/collections/users/records",{"email":kenn2.lower()+"@geraet.invalid","password":anmelde(pw2),"passwordConfirm":anmelde(pw2),"name":"Neu"})
+s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn2+pw2,"pruefen":True}); check("Löschseite kennt abgeleitetes Passwort", s==200 and d.get("name")=="Neu")
 
 # ---------- Abruf der verschlüsselten Sicherung (Workflow legt Test-Schlüssel und Testdatei an) ----------
 def abruf(k):

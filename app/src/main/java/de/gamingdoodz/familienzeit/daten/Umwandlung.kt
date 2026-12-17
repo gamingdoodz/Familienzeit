@@ -75,7 +75,8 @@ object Umwandlung {
             geloeschtAm = zeit(j.optString("deleted_at")),
             erstelltVon = j.optString("created_by").ifBlank { null },
             erstelltAm = zeit(j.optString("created")),
-            geaendertVon = j.optString("updated_by").ifBlank { null },
+            // Nur neu verschlüsselt (Umstellung): keine Änderung, über die jemand einen Hinweis bekommen soll
+            geaendertVon = if (j.optBoolean("umgestellt")) null else j.optString("updated_by").ifBlank { null },
             geaendertAm = zeit(j.optString("updated")),
         )
     }
