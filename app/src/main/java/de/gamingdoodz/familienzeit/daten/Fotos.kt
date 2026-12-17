@@ -5,6 +5,8 @@ import de.gamingdoodz.familienzeit.konto.Familien
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.Server
 import de.gamingdoodz.familienzeit.konto.ServerFehler
+import de.gamingdoodz.familienzeit.konto.Tresor
+import de.gamingdoodz.familienzeit.konto.Verschluesselung
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -17,8 +19,9 @@ import java.io.File
  * Neue Fotos warten, bis die Person beim Server angekommen ist, und gehen dann einzeln hoch.
  * Geholt wird ein Foto nur, wenn sich sein Dateiname auf dem Server geändert hat.
  * Auf dem Server sind Fotos geschützt: Abruf nur mit kurzem Datei-Token der eigenen Familie.
+ * In verschlüsselten Familien liegt dort nur das verschlüsselte Foto (der Server sieht nichts davon).
  */
-class Fotos(context: Context, private val konto: Konto, private val db: Datenbank) {
+class Fotos(context: Context, private val konto: Konto, private val db: Datenbank, private val tresor: Tresor) {
     private val ordner = File(context.filesDir, Familien.name("fotos", konto.platz))
     private val speicher = context.getSharedPreferences(Familien.name("fotos", konto.platz), Context.MODE_PRIVATE)
 
@@ -47,6 +50,10 @@ class Fotos(context: Context, private val konto: Konto, private val db: Datenban
 
     /** Wartende Fotos hochladen. Wirft [ServerFehler] bei fehlender Verbindung oder Serverproblem. */
     suspend fun senden() = withContext(Dispatchers.IO) {
+        val fam = konto.familieId ?: return@withContext
+        // Verschlüsselte Familie ohne Schlüssel: warten
+        if (tresor.stand(fam) == Tresor.Stand.WARTET) return@withContext
+        val k = tresor.schluessel(fam)
         for (id in warten()) {
             // Person noch nicht beim Server: erst beim nächsten Mal
             if (db.wartet(Abgleich.PERSONEN, id) == Aktion.ANLEGEN) continue
@@ -56,8 +63,13 @@ class Fotos(context: Context, private val konto: Konto, private val db: Datenban
                 continue
             }
             try {
-                val antwort = konto.hochladen("/api/collections/${Abgleich.PERSONEN}/records/$id", "photo", "foto.jpg", "image/jpeg", bytes)
-                db.vomServer(Abgleich.PERSONEN, antwort)
+                val antwort = if (k == null) {
+                    konto.hochladen("/api/collections/${Abgleich.PERSONEN}/records/$id", "photo", "foto.jpg", "image/jpeg", bytes)
+                } else {
+                    val geheim = Verschluesselung.dateiVerschluesseln(k, Verschluesselung.aad(Abgleich.PERSONEN, id, "photo"), bytes)
+                    konto.hochladen("/api/collections/${Abgleich.PERSONEN}/records/$id", "photo", "foto.bin", "application/octet-stream", geheim)
+                }
+                db.vomServer(Abgleich.PERSONEN, Geheimfelder.auf(Abgleich.PERSONEN, antwort, k))
                 fertig(id, antwort.optString("photo"))
             } catch (e: ServerFehler) {
                 if (e.keineVerbindung || e.status == 401 || e.status == 429 || e.status >= 500) throw e
@@ -69,6 +81,9 @@ class Fotos(context: Context, private val konto: Konto, private val db: Datenban
 
     /** Fotos passend zum Server-Stand holen oder löschen. Gibt true zurück, wenn sich etwas geändert hat. */
     suspend fun holen(personen: List<JSONObject>): Boolean = withContext(Dispatchers.IO) {
+        val fam = konto.familieId
+        val k = fam?.let { tresor.schluessel(it) }
+        val umstellen = k != null && konto.darfSchreiben
         val offen = warten()
         var geaendert = false
         var dateiToken: String? = null
@@ -88,11 +103,17 @@ class Fotos(context: Context, private val konto: Konto, private val db: Datenban
             }
             if (name == hier && datei(id) != null) continue
             if (dateiToken == null) dateiToken = konto.anfrage("POST", "/api/files/token").optString("token")
-            val bytes = Server.datei("/api/files/${Abgleich.PERSONEN}/$id/${Server.kodiert(name)}?token=${Server.kodiert(dateiToken.orEmpty())}")
+            val roh = Server.datei("/api/files/${Abgleich.PERSONEN}/$id/${Server.kodiert(name)}?token=${Server.kodiert(dateiToken.orEmpty())}")
+            val verschluesselt = roh != null && Verschluesselung.istVerschluesselteDatei(roh)
+            // Verschlüsselt, aber (noch) kein Schlüssel: später noch mal
+            if (verschluesselt && k == null) continue
+            val bytes = if (roh != null && k != null) Verschluesselung.dateiEntschluesseln(k, Verschluesselung.aad(Abgleich.PERSONEN, id, "photo"), roh) else roh
             synchronized(this@Fotos) {
                 if (id in warten()) return@synchronized
                 if (bytes != null) schreiben(id, bytes)
                 speicher.edit().putString(NAME + id, name).apply()
+                // Foto von vor der Verschlüsselung: verschlüsselt neu hochladen
+                if (bytes != null && !verschluesselt && umstellen) speicher.edit().putStringSet(WARTEN, warten() + id).apply()
             }
             geaendert = true
         }

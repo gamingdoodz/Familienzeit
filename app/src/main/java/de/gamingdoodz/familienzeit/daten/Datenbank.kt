@@ -167,6 +167,12 @@ class Datenbank(context: Context, platz: Int = 0) :
         }
     }
 
+    /** Beim nächsten Abgleich alles neu holen (z. B. nach dem Start der Verschlüsselung). */
+    @Synchronized
+    fun staendeZuruecksetzen() {
+        writableDatabase.delete("stand", null, null)
+    }
+
     /** Alles vergessen (Familie verlassen, Konto gelöscht). */
     @Synchronized
     fun leeren(auchAusgang: Boolean = true) = transaktion { db ->

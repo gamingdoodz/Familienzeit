@@ -169,13 +169,14 @@ class Konto(
                         "POST", "/api/collections/users/records",
                         JSONObject()
                             .put("email", Wiederherstellungscode.email(k))
-                            .put("password", p)
-                            .put("passwordConfirm", p)
-                            .put("name", name),
+                            .put("password", Verschluesselung.anmeldePasswort(p))
+                            .put("passwordConfirm", Verschluesselung.anmeldePasswort(p))
+                            .put("name", name)
+                            .put("pub", schluesselpaar().second),
                     )
                     kennung = k
                     passwort = p
-                    speicher.edit().putString(KENNUNG, k).putString(PASSWORT, p).commit()
+                    speicher.edit().putString(KENNUNG, k).putString(PASSWORT, p).putBoolean(ANMELDUNG_NEU, true).commit()
                     break
                 } catch (e: ServerFehler) {
                     if (e.keineVerbindung || e.status != 400 || versuch == 2) throw e
@@ -183,15 +184,13 @@ class Konto(
             }
         }
         val antwort = try {
-            Server.anfrage(
-                "POST", "/api/collections/users/auth-with-password",
-                JSONObject().put("identity", Wiederherstellungscode.email(kennung!!)).put("password", passwort),
-            )
+            mitCodeAnmelden(kennung!!, passwort!!, speicher.getBoolean(ANMELDUNG_NEU, false))
         } catch (e: ServerFehler) {
             // Konto gibt es auf dem Server nicht mehr (z. B. gelöscht): beim nächsten Mal neu anlegen.
             if (e.status == 400) vergessen()
             throw e
         }
+        if (!speicher.getBoolean(ANMELDUNG_NEU, false)) speicher.edit().putBoolean(ANMELDUNG_NEU, true).apply()
         val t = antwort.getString("token")
         tokenMerken(t)
         uebernehmen(antwort.getJSONObject("record"))
@@ -215,7 +214,8 @@ class Konto(
                     .put("email", Wiederherstellungscode.email(kennung))
                     .put("password", passwort)
                     .put("passwordConfirm", passwort)
-                    .put("name", name),
+                    .put("name", name)
+                    .put("pub", schluesselpaar().second),
             )
             Server.anfrage("POST", "/api/collections/users/auth-with-password", anmeldung)
         }
@@ -223,6 +223,50 @@ class Konto(
         tokenMerken(t)
         uebernehmen(antwort.getJSONObject("record"))
         return t
+    }
+
+    /**
+     * Hauptkonto mit dem Wiederherstellungscode anmelden. Der Server bekommt nur das daraus abgeleitete Passwort
+     * ([Verschluesselung.anmeldePasswort]), nie den Code. Ältere Konten haben noch das Code-Passwort am Server:
+     * dann einmal damit anmelden und auf das abgeleitete umstellen.
+     */
+    private suspend fun mitCodeAnmelden(kennung: String, passwort: String, neu: Boolean): JSONObject {
+        val email = Wiederherstellungscode.email(kennung)
+        val abgeleitet = Verschluesselung.anmeldePasswort(passwort)
+        try {
+            return Server.anfrage("POST", "/api/collections/users/auth-with-password", JSONObject().put("identity", email).put("password", abgeleitet))
+        } catch (e: ServerFehler) {
+            if (e.status != 400 || neu) throw e
+        }
+        val alt = Server.anfrage("POST", "/api/collections/users/auth-with-password", JSONObject().put("identity", email).put("password", passwort))
+        runCatching {
+            Server.anfrage(
+                "PATCH", "/api/collections/users/records/${alt.getJSONObject("record").getString("id")}",
+                JSONObject().put("oldPassword", passwort).put("password", abgeleitet).put("passwordConfirm", abgeleitet),
+                alt.getString("token"),
+            )
+            return Server.anfrage("POST", "/api/collections/users/auth-with-password", JSONObject().put("identity", email).put("password", abgeleitet))
+        }
+        return alt
+    }
+
+    /** Kennung und Passwort des Wiederherstellungscodes (Hauptkonto), für den Schlüssel der Wiederherstellung. */
+    internal fun codeZugang(): Pair<String, String>? {
+        if (platz != 0) return haupt?.codeZugang()
+        val k = speicher.getString(KENNUNG, null) ?: return null
+        val p = speicher.getString(PASSWORT, null) ?: return null
+        return k to p
+    }
+
+    /** Schlüsselpaar dieses Handys für dieses Konto (privat, öffentlich), entsteht beim ersten Gebrauch. */
+    @Synchronized
+    internal fun schluesselpaar(): Pair<String, String> {
+        val priv = speicher.getString(PRIVAT, null)
+        val pub = speicher.getString(OEFFENTLICH, null)
+        if (priv != null && pub != null) return priv to pub
+        val neu = Verschluesselung.schluesselpaar()
+        speicher.edit().putString(PRIVAT, neu.first).putString(OEFFENTLICH, neu.second).commit()
+        return neu
     }
 
     /** Nur anmelden, nie anlegen (zum Suchen weiterer Familien). false = Konto gibt es nicht. */
@@ -500,10 +544,7 @@ class Konto(
         val (kennung, passwort) = Wiederherstellungscode.zerlegen(eingabe)
             ?: throw ServerFehler(400, "Der Code hat 24 Zeichen. Bitte genau prüfen.")
         val antwort = try {
-            Server.anfrage(
-                "POST", "/api/collections/users/auth-with-password",
-                JSONObject().put("identity", Wiederherstellungscode.email(kennung)).put("password", passwort),
-            )
+            mitCodeAnmelden(kennung, passwort, neu = false)
         } catch (e: ServerFehler) {
             if (e.status == 400) throw ServerFehler(400, "Diesen Code kennen wir nicht. Bitte genau prüfen.")
             throw e
@@ -514,7 +555,7 @@ class Konto(
             runCatching { Server.anfrage("DELETE", "/api/collections/users/records/$alteId", token = altesLeeresKonto) }
         }
         sperre.withLock {
-            speicher.edit().putString(KENNUNG, kennung).putString(PASSWORT, passwort).commit()
+            speicher.edit().putString(KENNUNG, kennung).putString(PASSWORT, passwort).putBoolean(ANMELDUNG_NEU, true).commit()
             tokenMerken(antwort.getString("token"))
             uebernehmen(antwort.getJSONObject("record"))
         }
@@ -523,6 +564,9 @@ class Konto(
         // Weitere Familien desselben Codes mitholen
         runCatching { nachWiederherstellen?.invoke() }
     }
+
+    /** Setzt der Kalender: jemand ist der Familie beigetreten (Schlüssel gleich weitergeben). */
+    var neuesMitglied: (suspend () -> Unit)? = null
 
     /** Setzt [Familien]: nach dem Wiederherstellen die weiteren Familien suchen. */
     internal var nachWiederherstellen: (suspend () -> Unit)? = null
@@ -546,5 +590,8 @@ class Konto(
         const val WILLKOMMEN = "willkommen"
         const val TOKEN = "token"
         const val MITGLIEDER_ZEIT = "mitglieder_zeit"
+        const val ANMELDUNG_NEU = "anmeldung_neu"
+        const val PRIVAT = "schluessel_privat"
+        const val OEFFENTLICH = "schluessel_oeffentlich"
     }
 }

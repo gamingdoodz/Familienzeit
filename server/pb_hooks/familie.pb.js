@@ -51,7 +51,9 @@ onRecordUpdateRequest((e) => {
   lib.pruefePersonen(e.app, e.record)
   if (e.record.collection().name === "events" && e.auth) {
     e.record.set("created_by", e.record.original().getString("created_by"))
-    e.record.set("updated_by", e.auth.id)
+    const umgestellt = lib.nurUmstellung(e)
+    e.record.set("updated_by", umgestellt ? e.record.original().getString("updated_by") : e.auth.id)
+    e.record.set("umgestellt", umgestellt)
   }
   if (e.record.collection().name === "events") {
     const vorher = e.record.original().getString("deleted_at")

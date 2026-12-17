@@ -3,6 +3,8 @@ package de.gamingdoodz.familienzeit.daten
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.Server
 import de.gamingdoodz.familienzeit.konto.ServerFehler
+import de.gamingdoodz.familienzeit.konto.Rolle
+import de.gamingdoodz.familienzeit.konto.Tresor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -26,36 +28,85 @@ enum class Lage(val wert: String) {
  * (Personen, Termine, Vorlagen, Einkaufsliste, Aufgaben, Haken, Essensplan, Infos, Löschliste), dazu Familie, Rolle und die Lage der Serverabsprache.
  * Ist nichts passiert, ist die Antwort winzig.
  */
-class Abgleich(private val konto: Konto, private val db: Datenbank) {
+class Abgleich(private val konto: Konto, private val db: Datenbank, private val tresor: Tresor) {
 
-    /** Ergebnis eines Durchgangs. */
-    data class Ergebnis(val lage: Lage, val abgelehnt: Int, val familieGeaendert: Boolean)
+    /** Ergebnis eines Durchgangs. [wartetAufSchluessel]: Familie ist verschlüsselt, dieses Handy hat den Schlüssel noch nicht. */
+    data class Ergebnis(
+        val lage: Lage,
+        val abgelehnt: Int,
+        val familieGeaendert: Boolean,
+        val wartetAufSchluessel: Boolean = false,
+        /** Eigene Abo-Links einer verschlüsselten Familie: Person ("" = alle) und Stand der lesbaren Kopie. */
+        val abos: List<Pair<String, String>> = emptyList(),
+    )
 
-    /** Wartende Änderungen senden. Wirft [ServerFehler] bei fehlender Verbindung oder Serverproblem. */
+    /** Familienschlüssel zum Senden: null = unverschlüsselt senden. Wirft, wenn er noch fehlt (dann nichts senden). */
+    private class SchluesselFehlt : Exception()
+
+    private fun sendeSchluessel(familie: String): ByteArray? = when (tresor.stand(familie)) {
+        Tresor.Stand.OFFEN -> null
+        Tresor.Stand.BEREIT -> tresor.schluessel(familie)
+        Tresor.Stand.WARTET -> throw SchluesselFehlt()
+    }
+
+    /**
+     * Wartende Änderungen senden. Wirft [ServerFehler] bei fehlender Verbindung oder Serverproblem.
+     * Verschlüsselte Familie ohne Schlüssel auf diesem Handy: nichts senden, die Änderungen warten.
+     */
     suspend fun senden(familie: String): Int = withContext(Dispatchers.IO) {
+        try {
+            return@withContext sendenMitSchluessel(familie)
+        } catch (_: SchluesselFehlt) {
+            return@withContext 0
+        } catch (e: ServerFehler) {
+            if (e.status != VERSCHLUESSELT) throw e
+        }
+        // Familie wurde inzwischen verschlüsselt (ein anderes Handy hat angefangen): Lage holen, noch einmal
+        tresorAuffrischen(familie)
+        try {
+            sendenMitSchluessel(familie)
+        } catch (_: SchluesselFehlt) {
+            0
+        } catch (e: ServerFehler) {
+            if (e.status == VERSCHLUESSELT) throw ServerFehler(503, "Verschlüsselung wird eingerichtet") else throw e
+        }
+    }
+
+    /** Nur die Lage der Verschlüsselung holen (ohne Daten). */
+    suspend fun tresorAuffrischen(familie: String): Tresor.Stand {
+        val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=2&nur=tresor")
+        if (antwort.optJSONObject("ich")?.optString("family") != familie) return tresor.stand(familie)
+        val e = tresor.nachAbgleich(familie, antwort.optJSONObject("tresor"))
+        if (e.allesNeuHolen) db.staendeZuruecksetzen()
+        return e.stand
+    }
+
+    private suspend fun sendenMitSchluessel(familie: String): Int {
+        val k = sendeSchluessel(familie)
         var abgelehnt = 0
         val liste = db.ausgang().sortedWith(REIHENFOLGE)
         for ((i, stueck) in liste.chunked(50).withIndex()) {
             // Der Server nimmt höchstens 3 Stapel pro Sekunde an: bei sehr vielen Änderungen kurz verschnaufen
             if (i > 0) delay(400)
             try {
-                stapel(familie, stueck)
+                stapel(familie, stueck, k)
             } catch (e: ServerFehler) {
                 if (voruebergehend(e)) throw e
                 // Ein Eintrag passt nicht: der Stapel ist ganz zurückgerollt. Dann einzeln, damit der Rest durchkommt.
-                for (a in stueck) if (!einzeln(familie, a)) abgelehnt++
+                for (a in stueck) if (!einzeln(familie, a, k)) abgelehnt++
             }
         }
-        abgelehnt
+        return abgelehnt
     }
 
     /** Änderungen vom Server holen. */
     suspend fun holen(familie: String): Ergebnis = withContext(Dispatchers.IO) {
         var lage = Lage.SPARSAM
         var runde = 0
+        var abos = emptyList<Pair<String, String>>()
         while (true) {
             val q = SAMMLUNGEN.joinToString("&") { (coll, k) -> "$k=" + Server.kodiert(db.stand(coll)) }
-            val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?$q")
+            val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=2&$q")
             lage = Lage.aus(antwort.optString("lage"))
 
             val ich = antwort.optJSONObject("ich")
@@ -68,6 +119,19 @@ class Abgleich(private val konto: Konto, private val db: Datenbank) {
                 if (fam != familie) return@withContext Ergebnis(lage, 0, familieGeaendert = true)
             }
 
+            // Verschlüsselung: Schlüssel holen oder weitergeben. Ohne Schlüssel nichts speichern (später alles holen).
+            val t = tresor.nachAbgleich(familie, antwort.optJSONObject("tresor"))
+            if (t.stand == Tresor.Stand.WARTET) return@withContext Ergebnis(lage, 0, familieGeaendert = false, wartetAufSchluessel = true)
+            if (t.allesNeuHolen) {
+                db.staendeZuruecksetzen()
+                continue
+            }
+            val k = if (t.stand == Tresor.Stand.BEREIT) tresor.schluessel(familie) else null
+            val umstellen = k != null && konto.rolle != Rolle.KIND && konto.rolle != null
+            if (k != null) antwort.optJSONObject("tresor")?.optJSONArray("abos")?.let { a ->
+                abos = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { it.optString("person") to it.optString("stand") }
+            }
+
             for ((coll, _) in SAMMLUNGEN) {
                 val items = antwort.optJSONArray(coll) ?: continue
                 val liste = objekte(items)
@@ -75,7 +139,15 @@ class Abgleich(private val konto: Konto, private val db: Datenbank) {
                 if (coll == TOMBSTONES) {
                     liste.groupBy { it.optString("coll") }.forEach { (c, l) -> db.entfernt(c, l.map { it.optString("record") }) }
                 } else {
-                    db.vomServer(coll, liste)
+                    val lesbar = liste.map { Geheimfelder.auf(coll, it, k) }
+                    db.vomServer(coll, lesbar)
+                    // Noch lesbar beim Server (vor der Verschlüsselung angelegt): verschlüsselt zurückschicken
+                    if (umstellen) liste.forEachIndexed { i, roh ->
+                        if (Geheimfelder.nochLesbar(coll, roh)) {
+                            val felder = Geheimfelder.zumNeuVerschluesseln(coll, lesbar[i])
+                            if (felder.length() > 0) db.lokalAendern(coll, roh.optString("id"), felder)
+                        }
+                    }
                 }
                 liste.maxOfOrNull { it.optString("updated") }?.let { db.standSetzen(coll, it) }
             }
@@ -84,35 +156,35 @@ class Abgleich(private val konto: Konto, private val db: Datenbank) {
 
             if (!antwort.optBoolean("mehr") || ++runde >= 20) break
         }
-        Ergebnis(lage, 0, familieGeaendert = false)
+        Ergebnis(lage, 0, familieGeaendert = false, abos = abos)
     }
 
     // ---------------- Senden ----------------
 
-    private suspend fun stapel(familie: String, stueck: List<Aenderung>) {
+    private suspend fun stapel(familie: String, stueck: List<Aenderung>, k: ByteArray?) {
         if (stueck.size == 1) {
-            if (!einzeln(familie, stueck[0])) throw ServerFehler(400, "abgelehnt")
+            if (!einzeln(familie, stueck[0], k)) throw ServerFehler(400, "abgelehnt")
             return
         }
         val anfragen = JSONArray()
         for (a in stueck) {
             val r = JSONObject().put("method", methode(a)).put("url", pfad(a))
-            koerper(familie, a)?.let { r.put("body", it) }
+            koerper(familie, a, k)?.let { r.put("body", it) }
             anfragen.put(r)
         }
         val antwort = konto.anfrage("POST", "/api/batch", JSONObject().put("requests", anfragen))
         val ergebnisse = antwort.optJSONArray("liste") ?: JSONArray()
         stueck.forEachIndexed { i, a ->
             val body = ergebnisse.optJSONObject(i)?.optJSONObject("body")
-            db.gesendet(a, body?.takeIf { it.has("id") })
+            db.gesendet(a, body?.takeIf { it.has("id") }?.let { Geheimfelder.auf(a.coll, it, k) })
         }
     }
 
     /** Eine Änderung einzeln senden. false = endgültig abgelehnt (wird verworfen). */
-    private suspend fun einzeln(familie: String, a: Aenderung): Boolean {
+    private suspend fun einzeln(familie: String, a: Aenderung, k: ByteArray?): Boolean {
         try {
-            val antwort = konto.anfrage(methode(a), pfad(a), koerper(familie, a))
-            db.gesendet(a, antwort.takeIf { it.has("id") })
+            val antwort = konto.anfrage(methode(a), pfad(a), koerper(familie, a, k))
+            db.gesendet(a, antwort.takeIf { it.has("id") }?.let { Geheimfelder.auf(a.coll, it, k) })
             return true
         } catch (e: ServerFehler) {
             if (voruebergehend(e)) throw e
@@ -122,21 +194,21 @@ class Abgleich(private val konto: Konto, private val db: Datenbank) {
                 // Anlegen kam schon einmal an (Antwort ging verloren): als Ändern nachschieben
                 a.aktion == Aktion.ANLEGEN && e.status == 400 -> {
                     val geaendert = runCatching {
-                        konto.anfrage("PATCH", "/api/collections/${a.coll}/records/${a.id}", ohneKennung(a.felder))
+                        konto.anfrage("PATCH", "/api/collections/${a.coll}/records/${a.id}", verschluesselt(a, ohneKennung(a.felder), k))
                     }.getOrNull()
-                    if (geaendert != null) { db.gesendet(a, geaendert); return true }
+                    if (geaendert != null) { db.gesendet(a, Geheimfelder.auf(a.coll, geaendert, k)); return true }
                 }
             }
             db.verwerfen(a)
-            nachladen(a.coll, a.id)
+            nachladen(a.coll, a.id, k)
             return false
         }
     }
 
     /** Nach einer Ablehnung den echten Stand vom Server holen, damit das Handy nichts Falsches zeigt. */
-    private suspend fun nachladen(coll: String, id: String) {
+    private suspend fun nachladen(coll: String, id: String, k: ByteArray?) {
         try {
-            db.vomServer(coll, konto.anfrage("GET", "/api/collections/$coll/records/$id"))
+            db.vomServer(coll, Geheimfelder.auf(coll, konto.anfrage("GET", "/api/collections/$coll/records/$id"), k))
         } catch (e: ServerFehler) {
             if (e.status == 404) db.entfernt(coll, listOf(id))
         }
@@ -151,11 +223,15 @@ class Abgleich(private val konto: Konto, private val db: Datenbank) {
     private fun pfad(a: Aenderung) =
         if (a.aktion == Aktion.ANLEGEN) "/api/collections/${a.coll}/records" else "/api/collections/${a.coll}/records/${a.id}"
 
-    private fun koerper(familie: String, a: Aenderung): JSONObject? = when (a.aktion) {
-        Aktion.ANLEGEN -> ohneKennung(a.felder).put("id", a.id).put("family", familie)
-        Aktion.AENDERN -> ohneKennung(a.felder)
+    private fun koerper(familie: String, a: Aenderung, k: ByteArray?): JSONObject? = when (a.aktion) {
+        Aktion.ANLEGEN -> verschluesselt(a, ohneKennung(a.felder), k).put("id", a.id).put("family", familie)
+        Aktion.AENDERN -> verschluesselt(a, ohneKennung(a.felder), k)
         Aktion.LOESCHEN -> null
     }
+
+    /** Mit Familienschlüssel: geschützte Felder verschlüsseln (siehe [Geheimfelder]). */
+    private fun verschluesselt(a: Aenderung, felder: JSONObject, k: ByteArray?): JSONObject =
+        if (k == null) felder else Geheimfelder.zu(a.coll, a.id, felder, db.eintrag(a.coll, a.id), k)
 
     private fun ohneKennung(j: JSONObject): JSONObject {
         val k = JSONObject(j.toString())
@@ -163,7 +239,8 @@ class Abgleich(private val konto: Konto, private val db: Datenbank) {
         return k
     }
 
-    private fun voruebergehend(e: ServerFehler) = e.keineVerbindung || e.status == 401 || e.status == 429 || e.status >= 500
+    private fun voruebergehend(e: ServerFehler) =
+        e.keineVerbindung || e.status == 401 || e.status == 429 || e.status >= 500 || e.status == VERSCHLUESSELT
 
     private fun objekte(a: JSONArray): List<JSONObject> = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
 
@@ -177,6 +254,9 @@ class Abgleich(private val konto: Konto, private val db: Datenbank) {
         const val ESSEN = "meals"
         const val INFOS = "infos"
         const val TOMBSTONES = "tombstones"
+
+        /** Server: „Familie ist verschlüsselt, lesbar geht nicht mehr“ (erst Lage holen, dann verschlüsselt senden). */
+        const val VERSCHLUESSELT = 423
 
         /** Sammlung und Kürzel im Abgleich-Aufruf. */
         private val SAMMLUNGEN = listOf(PERSONEN to "p", TERMINE to "e", VORLAGEN to "t", EINKAUF to "s", AUFGABEN to "a", HAKEN to "l", ESSEN to "m", INFOS to "i", TOMBSTONES to "g")

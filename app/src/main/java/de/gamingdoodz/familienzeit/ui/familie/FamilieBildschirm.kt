@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.semantics
+import de.gamingdoodz.familienzeit.konto.Tresor
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -165,6 +168,10 @@ fun FamilieBildschirm(
                         item {
                             EinladenKarte(onClick = onEinladen)
                         }
+                    }
+                    item(key = "tresor") {
+                        @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
+                        VerschluesselungZeile(konto.familieId?.let { kalender.tresor.stand(it) })
                     }
                     item { Abschnitt("Personen im Kalender") }
                     items(personen, key = { "p" + it.id }) { p ->
@@ -596,5 +603,24 @@ internal fun MitgliedBlatt(konto: Konto, mitglied: Mitglied, onSchliessen: () ->
             onJa = { a.starte({ entfernen = false; onEntfernt() }) { konto.entfernen(mitglied) } },
             onAbbrechen = { entfernen = false },
         )
+    }
+}
+
+/** Ob die Familie Ende-zu-Ende-verschlüsselt ist, in einem ruhigen Satz. */
+@Composable
+private fun VerschluesselungZeile(stand: Tresor.Stand?) {
+    val schema = MaterialTheme.colorScheme
+    val text = when (stand) {
+        Tresor.Stand.BEREIT -> "Ende-zu-Ende-verschlüsselt. Termine, Listen, Infos und Fotos können nur eure Handys lesen, auch wir nicht."
+        Tresor.Stand.WARTET -> "Eure Daten sind verschlüsselt. Der Schlüssel kommt, sobald jemand aus der Familie FamilienZeit öffnet."
+        else -> "Die Verschlüsselung startet von selbst, sobald alle in der Familie die neueste FamilienZeit haben."
+    }
+    Row(
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 4.dp, vertical = 2.dp),
+    ) {
+        Icon(KontoSymbole.Schluessel, contentDescription = null, tint = if (stand == Tresor.Stand.BEREIT) schema.primary else schema.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = schema.onSurfaceVariant)
     }
 }

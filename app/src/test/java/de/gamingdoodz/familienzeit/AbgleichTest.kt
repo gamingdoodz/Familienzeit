@@ -17,11 +17,13 @@ import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.Rolle
 import de.gamingdoodz.familienzeit.konto.Server
 import de.gamingdoodz.familienzeit.konto.ServerFehler
+import de.gamingdoodz.familienzeit.konto.Tresor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -126,7 +128,8 @@ class AbgleichTest {
         runBlocking { b.konto.beitreten(code, name) }
         assertEquals(a.konto.familieId, b.konto.familieId)
         assertEquals(rolle, b.konto.rolle)
-        warte("$name sieht die Familie") { b.abgleichen() && b.kalender.daten.personen.any { it.nutzer == b.konto.nutzerId } }
+        // Den Familienschlüssel gibt ein Handy der Familie beim Abgleich weiter (in echt: Einladen-Bildschirm oder nächstes Öffnen)
+        warte("$name sieht die Familie") { a.abgleichen(); b.abgleichen() && b.kalender.daten.personen.any { it.nutzer == b.konto.nutzerId } }
         return b
     }
 
@@ -157,7 +160,7 @@ class AbgleichTest {
 
         // Eigene Datenbank: Termine der Freunde nur dort
         val wk = Kalender(a.ctx, w, a.scope)
-        warte("Termine der Freunde kommen an") { runBlocking { wk.abgleichen(vonHand = true) } && wk.daten.termine.any { it.titel == "Grillen bei Fritz" } }
+        warte("Termine der Freunde kommen an") { f.abgleichen(); runBlocking { wk.abgleichen(vonHand = true) } && wk.daten.termine.any { it.titel == "Grillen bei Fritz" } }
         a.abgleichen()
         assertNull(a.termin("Grillen bei Fritz"))
 
@@ -177,6 +180,36 @@ class AbgleichTest {
         Thread.sleep(3_300)
         runBlocking { f.konto.mitgliederLaden() }
         assertEquals(1, f.konto.mitglieder.size)
+    }
+
+    /** Ende-zu-Ende: auf dem Server liegt nur Geheimtext, die Handys der Familie lesen alles. */
+    @Test fun aufDemServerNurGeheimtext() {
+        val (a, b) = familie()
+        assertEquals(Tresor.Stand.BEREIT, a.kalender.tresor.stand(a.konto.familieId!!))
+        assertEquals(Tresor.Stand.BEREIT, b.kalender.tresor.stand(b.konto.familieId!!))
+        val t = speichern(a, Termin("", "Arzt Lena", tag, von = LocalTime.of(8, 30), bis = LocalTime.of(9, 0), ort = "Praxis Dr. Sommer", notiz = "Impfpass"))
+        assertTrue(a.abgleichen())
+        val roh = runBlocking { a.konto.anfrage("GET", "/api/collections/events/records/${t.id}") }
+        assertTrue(roh.getString("title").startsWith("fz1:"))
+        for (w in listOf("Arzt", "Sommer", "Impfpass", tag.toString())) assertFalse(w, roh.toString().contains(w))
+        assertEquals("", roh.optString("start_at"))
+        assertTrue(b.abgleichen())
+        val beiB = b.termin("Arzt Lena")!!
+        assertEquals("Praxis Dr. Sommer", beiB.ort)
+        assertEquals("Impfpass", beiB.notiz)
+        assertEquals(LocalTime.of(8, 30), beiB.von)
+        // Personen, die der Server lesbar angelegt hat (neues Mitglied), werden verschlüsselt nachgereicht
+        a.abgleichen(); b.abgleichen()
+        val personen = runBlocking { a.konto.anfrage("GET", "/api/collections/persons/records?perPage=50") }.getJSONArray("items")
+        for (i in 0 until personen.length()) assertTrue(personen.getJSONObject(i).getString("name").startsWith("fz1:"))
+        assertTrue(a.kalender.daten.personen.any { it.name == "Ben" })
+        // Lesbares nimmt der Server nicht mehr an
+        try {
+            runBlocking { a.konto.anfrage("PATCH", "/api/collections/events/records/${t.id}", JSONObject().put("note", "lesbar")) }
+            fail("Server nahm Lesbares an")
+        } catch (e: ServerFehler) {
+            assertEquals(423, e.status)
+        }
     }
 
     @Test fun terminKommtBeimAnderenAn() {

@@ -167,4 +167,53 @@ module.exports = {
     z.push("END:VCALENDAR")
     return z.map(falten).join("\r\n") + "\r\n"
   },
+  // Feed aus der Datenbank (Familie ohne Verschlüsselung). null = Person gibt es nicht.
+  feedAusDatenbank(e, lib, fam, person, familie, ttl) {
+    const pRecs = e.app.findRecordsByFilter("persons", "family = {:f}", "", 0, 0, { f: fam })
+    const personen = {}
+    for (const p of pRecs) personen[p.id] = { id: p.id, name: p.getString("name"), birthday: p.getString("birthday") }
+    if (person && !personen[person]) return null
+
+    // Vergangenes älter als ein Jahr bleibt draußen (hält den Feed klein), Serien bleiben ganz
+    const grenze = lib.zeit(-365 * 24 * 3600 * 1000)
+    const recs = e.app.findRecordsByFilter(
+      "events",
+      "family = {:f} && deleted_at = '' && (end_at >= {:g} || (repeat != '' && (repeat_until = '' || repeat_until >= {:g})))",
+      "start_at", 5000, 0, { f: fam, g: grenze },
+    )
+    const termine = []
+    for (const r of recs) {
+      let skip = []
+      try { skip = JSON.parse(r.getString("skip_dates") || "[]") || [] } catch (_) {}
+      const ev = {
+        id: r.id, title: r.getString("title"), start_at: r.getString("start_at"), end_at: r.getString("end_at"),
+        all_day: r.getBool("all_day"), time_zone: r.getString("time_zone"), persons: r.getStringSlice("persons"),
+        brings: r.getString("brings"), picks_up: r.getString("picks_up"), location: r.getString("location"),
+        note: r.getString("note"), repeat: r.getString("repeat"), repeat_until: r.getString("repeat_until"),
+        skip_dates: Array.isArray(skip) ? skip.map(String) : [], updated: r.getString("updated"),
+      }
+      if (this.gehoertZu(ev, person)) termine.push(ev)
+    }
+    const geburtstage = Object.keys(personen).map((id) => personen[id]).filter((p) => p.birthday && (!person || p.id === person))
+    const name = "FamilienZeit – " + (person ? personen[person].name : familie.getString("name"))
+    return this.kalender({ name, termine, personen, geburtstage, ttl, jetzt: Date.now() })
+  },
+
+  abliefern(e, lib, abo, text) {
+    // Zuletzt abgerufen (höchstens stündlich gespeichert), damit die App zeigen kann, dass das Abo läuft
+    const zuletzt = Date.parse(String(abo.getString("abgerufen") || "").replace(" ", "T"))
+    if (isNaN(zuletzt) || Date.now() - zuletzt > 3600 * 1000) {
+      try { abo.set("abgerufen", lib.zeit()); e.app.saveNoValidate(abo) } catch (_) {}
+    }
+
+    // Ohne DTSTAMP gerechnet: gleicher Inhalt = gleicher ETag
+    const etag = '"' + $security.sha256(text.replace(/^DTSTAMP:.*$/gm, "")).slice(0, 32) + '"'
+    e.response.header().set("ETag", etag)
+    e.response.header().set("Cache-Control", "private, max-age=900")
+    e.response.header().set("X-Robots-Tag", "noindex")
+    if (e.request.header.get("If-None-Match") === etag) return e.noContent(304)
+    e.response.header().set("Content-Disposition", 'inline; filename="familienzeit.ics"')
+    e.response.header().set("Content-Type", "text/calendar; charset=utf-8") // bleibt, string() setzt nur, wenn leer
+    return e.string(200, text)
+  },
 }

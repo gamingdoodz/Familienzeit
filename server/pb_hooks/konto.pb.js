@@ -33,7 +33,7 @@ routerAdd("POST", "/api/familienzeit/konto-loeschen", (e) => {
   if (code.length !== 24) throw new BadRequestError("Der Code hat 24 Zeichen. Bitte genau prüfen.")
   let u = null
   try { u = e.app.findAuthRecordByEmail("users", code.slice(0, 8).toLowerCase() + "@geraet.invalid") } catch (_) {}
-  if (!u || !u.validatePassword(code.slice(8))) throw new BadRequestError(unbekannt)
+  if (!lib.passwortStimmt(u, code.slice(8))) throw new BadRequestError(unbekannt)
   e.response.header().set("Cache-Control", "no-store")
 
   // Weitere Familien auf demselben Handy (abgeleitete Konten) gehören dazu
