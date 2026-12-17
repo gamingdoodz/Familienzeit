@@ -130,7 +130,7 @@ class MuellTest {
     }
 
     @Test fun echtesVerzeichnisHatZeitlarn() {
-        val datei = listOf("../server/daten/abfall-orte.json", "server/daten/abfall-orte.json").map(::java.io.File).firstOrNull { it.exists() } ?: return
+        val datei = listOf("../server/daten/abfall-orte.json", "server/daten/abfall-orte.json").map { java.io.File(it) }.firstOrNull { it.exists() } ?: return
         val o = Muellorte.lesen(datei.readText())
         assertTrue(o.orte.size > 1000)
         val z = o.suchen("Zeitlarn").first()
