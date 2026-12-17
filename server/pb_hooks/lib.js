@@ -291,7 +291,7 @@ module.exports = {
     try { fam = app.findRecordById("families", inv.getString("family")) } catch (_) {}
     if (!fam) return null
     try { von = app.findRecordById("users", inv.getString("created_by")) } catch (_) {}
-    const mitglieder = app.countRecords("users", $dbx.hashExp({ family: fam.id }))
+    const mitglieder = app.countRecords("users", $dbx.exp("family = {:f} AND bildschirm = false", { f: fam.id }))
     return {
       code,
       familie: fam.getString("name"),
