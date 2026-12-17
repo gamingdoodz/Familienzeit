@@ -30,6 +30,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -72,8 +76,11 @@ enum class Liste(val titel: String, val bild: String, val funktion: Funktion) {
     ;
 
     companion object {
-        /** Die eingeschalteten Listen, in der Reihenfolge der Reiter. */
-        fun an(funktionen: Set<Funktion>): List<Liste> = entries.filter { it.funktion in funktionen }
+        /** Bereiche unten in der Leiste. Infos stehen unter Familie (Kevs Wahl): vier Bereiche, der Plus genau in der Mitte. */
+        val LEISTE: List<Liste> get() = entries.filter { it != INFOS }
+
+        /** Die eingeschalteten Listen der Leiste, in der Reihenfolge der Reiter. */
+        fun an(funktionen: Set<Funktion>): List<Liste> = LEISTE.filter { it.funktion in funktionen }
     }
 }
 
@@ -88,7 +95,7 @@ fun Hauptrahmen(
     bereich: Liste?,
     onBereich: (Liste?) -> Unit,
     zahl: (Liste) -> Int,
-    listen: List<Liste> = Liste.entries,
+    listen: List<Liste> = Liste.LEISTE,
     inhalt: @Composable (Liste?) -> Unit,
 ) {
     val haptik = rememberHaptik()
@@ -131,43 +138,66 @@ fun Hauptrahmen(
  */
 @Composable
 private fun UntereLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> Int, plus: PlusAktion?, wechseln: (Liste?) -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    // Plus genau in der Mitte; links davon Kalender und Einkauf, rechts der Rest. Jede Hälfte verteilt ihre Reiter
+    // mit gleichen Abständen nach ihrer echten Breite, so passt „Aufgaben“ ganz und nichts berührt den Plus.
+    val links = (1 + listen.size) / 2
+    Layout(
         modifier = Modifier
             .fillMaxWidth()
             .weicherSchatten(RectangleShape, 12.dp)
             .background(kartenFarbe())
             .windowInsetsPadding(WindowInsets.navigationBars)
             .height(76.dp)
-            .padding(horizontal = 2.dp)
             .selectableGroup(),
-    ) {
-        Reiter(bereich == null, "Kalender", "Kalender", { wechseln(null) }) {
-            Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(24.dp))
-        }
-        // Plus in der Mitte der Leiste (bei fünf Bereichen nach Einkauf)
-        val plusNach = (1 + listen.size) / 2 - 1
-        listen.forEachIndexed { i, l ->
-            if (i == plusNach) plus?.let { a ->
-                Box(Modifier.weight(0.9f), contentAlignment = Alignment.Center) { RunderPlus(a, groesse = 54.dp) }
+        content = {
+            Reiter(bereich == null, "Kalender", "Kalender", { wechseln(null) }) {
+                Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(24.dp))
             }
-            val n = zahl(l)
-            Reiter(bereich == l, l.titel, if (n > 0) "${l.titel}, $n offen" else l.titel, { wechseln(l) }) { ListenSymbol(l, n) }
+            listen.forEach { l ->
+                val n = zahl(l)
+                Reiter(bereich == l, l.titel, if (n > 0) "${l.titel}, $n offen" else l.titel, { wechseln(l) }) { ListenSymbol(l, n) }
+            }
+            plus?.let { a -> Box(contentAlignment = Alignment.Center) { RunderPlus(a, groesse = 54.dp) } }
+        },
+    ) { messbar, grenzen ->
+        val breite = grenzen.maxWidth
+        val hoehe = grenzen.maxHeight
+        val anzahl = 1 + listen.size
+        val mitPlus = messbar.size > anzahl
+        val plusTeil = if (mitPlus) messbar.last().measure(Constraints(maxWidth = breite, maxHeight = hoehe)) else null
+        val reiter = messbar.take(anzahl).map { it.measure(Constraints(minHeight = hoehe, maxHeight = hoehe, maxWidth = breite / 2)) }
+        layout(breite, hoehe) {
+            // Reiter in [von, bis] mit gleichen Lücken (auch zu den Rändern) verteilen
+            fun verteilen(teile: List<Placeable>, von: Int, bis: Int) {
+                if (teile.isEmpty()) return
+                val luecke = ((bis - von) - teile.sumOf { it.width }).coerceAtLeast(0) / (teile.size + 1)
+                var x = von + luecke
+                teile.forEach { t -> t.place(x, 0); x += t.width + luecke }
+            }
+            if (plusTeil == null) {
+                verteilen(reiter, 0, breite)
+            } else {
+                val mitte = breite / 2
+                val rand = plusTeil.width / 2 + 3.dp.roundToPx()
+                plusTeil.place(mitte - plusTeil.width / 2, (hoehe - plusTeil.height) / 2)
+                verteilen(reiter.take(links), 0, mitte - rand)
+                verteilen(reiter.drop(links), mitte + rand, breite)
+            }
         }
     }
 }
 
 /** Ein Platz in der unteren Leiste: Bild in einer runden Markierung, darunter der Name. */
 @Composable
-private fun RowScope.Reiter(gewaehlt: Boolean, titel: String, beschreibung: String, onClick: () -> Unit, bild: @Composable () -> Unit) {
+private fun Reiter(gewaehlt: Boolean, titel: String, beschreibung: String, onClick: () -> Unit, bild: @Composable () -> Unit) {
     val schema = MaterialTheme.colorScheme
     val markierung by animateColorAsState(if (gewaehlt) schema.secondaryContainer else Color.Transparent, Bewegung.weich(), label = "Reiter")
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
-            .weight(1f)
             .fillMaxHeight()
+            .widthIn(min = 44.dp)
             .selectable(
                 selected = gewaehlt,
                 onClick = onClick,
@@ -179,16 +209,16 @@ private fun RowScope.Reiter(gewaehlt: Boolean, titel: String, beschreibung: Stri
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(width = 56.dp, height = 32.dp).background(markierung, CircleShape),
+            modifier = Modifier.size(width = 44.dp, height = 32.dp).background(markierung, CircleShape),
         ) {
             CompositionLocalProvider(LocalContentColor provides if (gewaehlt) schema.primary else schema.onSurfaceVariant) { bild() }
         }
         Spacer(Modifier.height(4.dp))
-        // Sechs Plätze auf 384 dp: kleine Schrift, die nur wenig mitwächst, damit „Aufgaben“ ganz passt
+        // Fünf Reiter und der Plus auf 384 dp: kleine Schrift, die nur wenig mitwächst, damit „Aufgaben“ ganz passt
         BegrenzteSchrift(1.1f) {
             Text(
                 titel,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, letterSpacing = 0.sp),
                 color = if (gewaehlt) schema.primary else schema.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
@@ -248,7 +278,7 @@ private fun ListenSymbol(l: Liste, n: Int) {
             Badge(
                 containerColor = MaterialTheme.colorScheme.tertiary,
                 contentColor = MaterialTheme.colorScheme.onTertiary,
-                modifier = Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-4).dp),
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp),
             ) { Text(if (n > 99) "99+" else "$n", style = MaterialTheme.typography.labelSmall) }
         }
     }

@@ -49,7 +49,7 @@ import java.time.LocalTime
 /**
  * Zweite Spalte neben dem Kalender (Tablet quer, große Bildschirme).
  * Angetippter Termin: seine Details, ohne dass ein Blatt den Kalender verdeckt.
- * Sonst „Demnächst“: die nächsten Termine (in der Ansicht „Alle“ ein kurzer Hinweis, die Liste steht ja schon links).
+ * Sonst „Agenda“: die nächsten Termine (in der Ansicht „Alle“ ein kurzer Hinweis, die Liste steht ja schon links).
  */
 @Composable
 fun Seitenspalte(

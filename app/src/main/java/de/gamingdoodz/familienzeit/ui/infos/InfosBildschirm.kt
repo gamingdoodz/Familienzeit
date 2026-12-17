@@ -175,7 +175,7 @@ fun InfosInhalt(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(64.dp).weicherSchatten(CircleShape, 8.dp),
-                ) { Icon(Symbole.Plus, contentDescription = "Neue Info", modifier = Modifier.size(30.dp)) }
+                ) { Icon(Symbole.PlusRund, contentDescription = "Neue Info", modifier = Modifier.size(30.dp)) }
             }
         },
     ) { innen ->

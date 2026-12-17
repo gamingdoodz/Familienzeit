@@ -114,14 +114,14 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
-/** Reihenfolge wie oben im Schalter (Kevs Wunsch): erst die Zeiträume, dann Planer und Demnächst. */
+/** Reihenfolge wie oben im Schalter (Kevs Wunsch): erst die Zeiträume, dann Planer und Agenda. */
 enum class Ansicht(val titel: String, val symbol: ImageVector, val breite: Float = 1f) {
     TAG("Tag", Symbole.Tag, 0.8f),
     WOCHE("Woche", Symbole.Woche),
     MONAT("Monat", Symbole.Monat),
     PLANER("Planer", Symbole.Planer),
-    // „Demnächst“ statt „Liste“/„Alle“: alles, was ab heute kommt (nicht mit den Listen verwechseln)
-    LISTE("Demnächst", Symbole.Liste, 1.4f),
+    // „Agenda“ statt „Liste“/„Alle“: alles, was ab heute kommt (nicht mit den Listen verwechseln)
+    LISTE("Agenda", Symbole.Liste, 1.4f),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -243,7 +243,7 @@ fun KalenderBildschirm(
         onLange = { sprechen = true },
     ) { onNeuerTermin(neuerTerminTag()) }
 
-    // Tablet quer und große Bildschirme: rechts eine zweite Spalte (Termin-Details oder Demnächst)
+    // Tablet quer und große Bildschirme: rechts eine zweite Spalte (Termin-Details oder Agenda)
     val zweiSpalten = fenster().zweiSpalten
     val bearbeiten: ((Auftrag) -> Unit)? = if (darfSchreiben && !daten.beispiel) {
         { a ->
@@ -569,11 +569,11 @@ private fun PlusKnopf(onClick: () -> Unit, onLange: () -> Unit) {
             )
             .semantics { contentDescription = "Neuer Termin" },
     ) {
-        Icon(Symbole.Plus, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(30.dp))
+        Icon(Symbole.PlusRund, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(30.dp))
     }
 }
 
-/** Schalter Tag · Woche · Monat · Planer · Demnächst: eine runde Leiste, die gewählte Ansicht ist gefüllt. */
+/** Schalter Tag · Woche · Monat · Planer · Agenda: eine runde Leiste, die gewählte Ansicht ist gefüllt. */
 @Composable
 private fun Ansichtswahl(ansicht: Ansicht, onAnsicht: (Ansicht) -> Unit) {
     val haptik = rememberHaptik()

@@ -406,7 +406,9 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     navigator.geheZu(Ziel.PERSON)
                 },
                 onWeitere = { starteWeitere(Schritt.START, null) },
+                onInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) },
             )
+            Ziel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
             Ziel.PERSON -> PersonBildschirm(kalender, konto, personId, onZurueck = navigator::zurueck)
             Ziel.EINLADEN -> EinladenBildschirm(konto, onZurueck = navigator::zurueck)
             Ziel.EINSTELLUNGEN -> EinstellungenBildschirm(

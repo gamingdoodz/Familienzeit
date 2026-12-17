@@ -132,7 +132,7 @@ class AppBilder {
     /** Alles Antippbare hat einen Namen für den Bildschirmleser und ist mindestens 48 dp groß. */
     @Test fun bedienbar() {
         starten(dunkel = false)
-        listOf("Woche", "Tag", "Planer", "Monat", "Demnächst").forEach { ansicht ->
+        listOf("Woche", "Tag", "Planer", "Monat", "Agenda").forEach { ansicht ->
             reiter(ansicht).tippen(); warten()
             pruefeBedienbar(ansicht)
         }
@@ -360,9 +360,8 @@ class AppBilder {
     private fun infos(dunkel: Boolean) {
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                Hauptrahmen(bereich = Liste.INFOS, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
-                    InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = null, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
-                }
+                // Infos stehen unter Familie: eigene Seite mit Zurück-Pfeil und eigenem Plus
+                InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = {}, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
             }
         }
         warten(1500)
@@ -563,7 +562,7 @@ class AppBilder {
         reiter("Monat").tippen(); warten()
         foto("3_monat_$modus")
 
-        reiter("Demnächst").tippen(); warten()
+        reiter("Agenda").tippen(); warten()
         foto("4_liste_$modus")
 
         // Termin-Details liegen in einem eigenen Fenster, deshalb zuletzt.

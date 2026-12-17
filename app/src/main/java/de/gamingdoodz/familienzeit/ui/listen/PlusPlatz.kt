@@ -109,6 +109,6 @@ fun RunderPlus(aktion: PlusAktion, modifier: Modifier = Modifier, groesse: Dp = 
             )
             .semantics { contentDescription = aktion.beschreibung },
     ) {
-        Icon(Symbole.Plus, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(groesse * 0.5f))
+        Icon(Symbole.PlusRund, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(groesse * 0.46f))
     }
 }
