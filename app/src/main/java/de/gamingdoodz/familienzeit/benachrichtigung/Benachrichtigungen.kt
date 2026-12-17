@@ -44,8 +44,7 @@ import java.time.ZoneId
  * - Erinnerungen und Morgenübersicht rechnet das Handy selbst aus. Es ist immer nur ein einziger Wecker
  *   gestellt (AlarmManager), nämlich auf den nächsten Zeitpunkt. Klingelt er, zeigt die App, was fällig ist,
  *   und stellt den nächsten. Nach Neustart, Update oder Zeitumstellung wird neu gestellt ([Wecker]).
- * - Hinweise über Änderungen anderer: mit ntfy (UnifiedPush) sofort über ein leeres Wecksignal vom Server
- *   ([Sofort], [SofortDienst]). Sonst fragt Android etwa alle 15 Minuten beim Server nach
+ * - Hinweise über Änderungen anderer: Android fragt etwa alle 15 Minuten beim Server nach
  *   ([NachsehenArbeit], gebündelt mit anderen Apps, nur mit Internet). Der Abruf ist winzig, wenn nichts
  *   passiert ist. Bei "sparsam" höchstens stündlich, bei "pause" gar nicht.
  */
@@ -70,7 +69,6 @@ class Benachrichtigungen(
         runCatching { kanaeleAnlegen() }
         // Vorher holen, nicht erst im snapshotFlow (dort angelegte Zustände wären danach ungültig)
         val spiegel = (context.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit)?.spiegel
-        val sofort = (context.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit)?.sofort
         scope.launch {
             snapshotFlow {
                 Stand(
@@ -89,7 +87,6 @@ class Benachrichtigungen(
                 runCatching { planen() }
                 val irgendeine = s.familie != null || s.weitere.any { it.second != null }
                 runCatching { NachsehenArbeit.einrichten(context, irgendeine && (s.erinnerungen || s.aenderungen || s.morgen || s.spiegel || s.abend)) }
-                runCatching { sofort?.einrichten(irgendeine && s.aenderungen) }
             }
         }
     }

@@ -65,8 +65,7 @@ a{color:var(--prim)}
 <p>Die App speichert eine Kopie eures Kalenders auf dem Handy, damit sie auch offline funktioniert. Deine Zugangsdaten und der Familienschlüssel bleiben auf dem Handy. Hast du die Android-Sicherung eingeschaltet, sind sie darin enthalten, damit du nach einem Handywechsel weitermachen kannst (dafür gelten die Bedingungen deines Sicherungsanbieters, meist Google).</p>
 
 <h2>Benachrichtigungen</h2>
-<p>Erinnerungen und die Morgenübersicht berechnet das Handy selbst. Hinweise auf neue oder geänderte Termine holt sich die App ab und zu direkt von unserem Server. Firebase oder andere Dienste von Google für Benachrichtigungen verwenden wir nicht.</p>
-<p>Sofort-Hinweise (freiwillig): Ist auf dem Handy die App ntfy oder ein anderer UnifiedPush-Dienst installiert, speichern wir zu deinem Konto die Zustelladresse, die dieser Dienst vergibt. Trägt jemand aus deiner Familie einen Termin ein oder ändert ihn, schickt unser Server an diese Adresse nur ein leeres Signal (ohne Termin, Namen oder sonstigen Inhalt); dein Handy holt das Neue dann selbst von unserem Server. Für die Zustellung gelten die Bedingungen des gewählten Dienstes (bei ntfy der Betreiber von ntfy.sh). Schaltest du „Wenn jemand etwas ändert“ aus, entfernst du den Dienst oder löschst du dein Konto, wird die Adresse gelöscht.</p>
+<p>Erinnerungen und die Morgenübersicht berechnet das Handy selbst. Hinweise auf neue oder geänderte Termine holt sich die App ab und zu direkt von unserem Server. Es wird kein fremder Benachrichtigungsdienst verwendet.</p>
 
 <h2>Fotos</h2>
 <p>Wählst du für eine Person ein Foto aus der Galerie oder machst eins mit der Kamera, wird es auf dem Handy zugeschnitten, verkleinert, verschlüsselt und dann auf den Server geladen. Es ist nur für deine Familie abrufbar und nur auf ihren Handys zu sehen. Die App hat keinen eigenen Zugriff auf Kamera oder Galerie, sie nutzt die Auswahl von Android.</p>
