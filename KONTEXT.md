@@ -181,6 +181,7 @@ Familienschlüssel wechseln, wenn jemand entfernt wird (heute behält ein entfer
 - 17.12.2026: Plus genau mittig (Kevs Wahl): unten nur noch vier Bereiche, „Wichtige Infos“ stehen jetzt unter Familie (eigene Seite). Klares einfarbiges Plus auf allen runden Knöpfen.
 - 17.12.2026: Ansicht „Demnächst“ heißt jetzt „Agenda“ (Kevs Wunsch, kürzer).
 - 17.12.2026: Ende-zu-Ende-Verschlüsselung (Kevs Wunsch „alles Private verschlüsselt“): Jede Familie hat einen Schlüssel nur auf ihren Handys. Termine (auch Zeiten), Vorlagen-Texte, Personen (Name, Symbol, Geburtstag, Foto), Einkaufsliste, Aufgaben-Titel, Essensplan und Infos liegen auf dem Server nur verschlüsselt. Startet von selbst, sobald alle in der Familie die neue App haben; Bestehendes wird automatisch verschlüsselt. Neue Mitglieder bekommen den Schlüssel vom nächsten Handy der Familie, neue Handys über den Wiederherstellungscode. Familie-Bildschirm zeigt den Stand. Abo-Link bleibt als Ausnahme (lesbare Kopie nur für eingeschaltete Links, deutliche Warnung beim Einschalten und Weitergeben, Kevs Wahl). Datenschutzerklärung angepasst.
+- 17.12.2026: Per QR-Code beitreten (Kevs Wunsch): Beim Beitreten großer Knopf „QR-Code scannen“ (Google-Scanner der Play-Dienste, ohne Kamera-Berechtigung). Beim Einladen QR-Code antippen zeigt ihn groß und hell zum Scannen. Handykamera öffnet weiter den Link. Scanner `scanneQr()` (ui/scanner/QrScanner.kt) liefert den rohen Text, auch fürs Koppeln der Web-Oberfläche.
 
 ## Offene Aufgaben – Aufteilung in Chats
 
