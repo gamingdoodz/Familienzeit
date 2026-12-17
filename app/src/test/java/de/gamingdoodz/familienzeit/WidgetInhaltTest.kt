@@ -5,6 +5,8 @@ import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Wiederholung
 import de.gamingdoodz.familienzeit.widget.WidgetInhalt
+import de.gamingdoodz.familienzeit.widget.WidgetCountdown
+import de.gamingdoodz.familienzeit.widget.CountdownQuelle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -164,8 +166,6 @@ class WidgetInhaltTest {
     }
 
     @Test fun countdownOhneMarkierteZeigtVonSelbstEtwas() {
-        val W = de.gamingdoodz.familienzeit.widget.WidgetCountdown
-        val Q = de.gamingdoodz.familienzeit.widget.CountdownQuelle
         val ferien = listOf(de.gamingdoodz.familienzeit.daten.Ferien(montag.plusDays(20), montag.plusDays(30), "Osterferien"))
         val d = Kalenderdaten(
             listOf(lena.copy(geburtstag = null), papa),
@@ -177,31 +177,31 @@ class WidgetInhaltTest {
             besondere = de.gamingdoodz.familienzeit.daten.BesondereTage(null, feiertage = false, ferien = ferien),
         )
         // Nichts markiert: Mila, Ferien und Urlaub von selbst, der nächste zuerst, alle als automatisch erkennbar
-        val auto = W.fuerWidget(d, montag, geburtstage = true, gewaehlt = null)
+        val auto = WidgetCountdown.fuerWidget(d, montag, geburtstage = true, gewaehlt = null)
         assertEquals(listOf("mila", "fe:Osterferien", "urlaub"), auto.map { it.schluessel })
         assertTrue(auto.all { it.automatisch })
-        assertEquals(Q.GEBURTSTAG, auto[0].quelle)
+        assertEquals(CountdownQuelle.GEBURTSTAG, auto[0].quelle)
         assertEquals("Mila hat Geburtstag", auto[0].titel)
         // Ein normaler Termin lässt sich wählen und bleibt dann stehen
-        val zahnarzt = W.fuerWidget(d, montag, geburtstage = true, gewaehlt = "zahnarzt")
+        val zahnarzt = WidgetCountdown.fuerWidget(d, montag, geburtstage = true, gewaehlt = "zahnarzt")
         assertEquals(listOf("zahnarzt"), zahnarzt.map { it.schluessel })
         assertFalse(zahnarzt[0].automatisch)
         assertEquals("Noch 2 Tage", zahnarzt[0].text)
         // In der Auswahl steht alles
-        val wahl = W.auswahl(d, montag).map { it.schluessel }
+        val wahl = WidgetCountdown.auswahl(d, montag).map { it.schluessel }
         assertTrue(wahl.containsAll(listOf("mila", "fe:Osterferien", "urlaub", "zahnarzt")))
         // Ohne besondere Tage: der nächste Termin
         val nurTermin = Kalenderdaten(listOf(papa), listOf(Termin("zahnarzt", "Zahnarzt", montag.plusDays(2), von = LocalTime.of(9, 0))))
-        assertEquals(listOf("zahnarzt"), W.fuerWidget(nurTermin, montag, true, null).map { it.schluessel })
-        assertEquals(Q.TERMIN, W.fuerWidget(nurTermin, montag, true, null)[0].quelle)
+        assertEquals(listOf("zahnarzt"), WidgetCountdown.fuerWidget(nurTermin, montag, true, null).map { it.schluessel })
+        assertEquals(CountdownQuelle.TERMIN, WidgetCountdown.fuerWidget(nurTermin, montag, true, null)[0].quelle)
         // Feiertage zählen mit (Weihnachten)
         val dez = LocalDate.of(2026, 12, 17)
         val mitFeiertagen = Kalenderdaten(emptyList(), emptyList(), besondere = de.gamingdoodz.familienzeit.daten.BesondereTage(null, true, emptyList()))
-        val f = W.fuerWidget(mitFeiertagen, dez, true, null).first()
+        val f = WidgetCountdown.fuerWidget(mitFeiertagen, dez, true, null).first()
         assertEquals("ft:1. Weihnachtstag", f.schluessel)
         assertEquals(8, f.tage)
         // Gar nichts: leer
-        assertTrue(W.fuerWidget(Kalenderdaten.LEER, montag, true, null).isEmpty())
+        assertTrue(WidgetCountdown.fuerWidget(Kalenderdaten.LEER, montag, true, null).isEmpty())
     }
 
     @Test fun planerSpalten() {
