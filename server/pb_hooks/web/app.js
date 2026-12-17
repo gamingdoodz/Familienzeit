@@ -26,9 +26,11 @@
   }
 
   // ---------- Symbole ----------
+  const OHNE_FLECK = new Set(["plus", "check", "x"])
   function sym(name, extra) {
     const ph = SY.bedien[name] || SY.emoji[String(name || "").replace(/\uFE0F/g, "")] || SY.ersatz
-    const pfade = SY.icons[ph] || SY.icons[SY.ersatz]
+    // Plus, Haken, Kreuz: ohne helles Quadrat dahinter (wirkte wie ein Fleck), nur der Strich
+    const pfade = (SY.icons[ph] || SY.icons[SY.ersatz]).filter(([, a]) => a >= 1 || !OHNE_FLECK.has(ph))
     return `<svg class="sym ${extra || ""}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${pfade.map(([d, a]) => `<path d="${d}"${a < 1 ? ` opacity="${a}"` : ""}/>`).join("")}</svg>`
   }
   const normal = (s) => String(s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
