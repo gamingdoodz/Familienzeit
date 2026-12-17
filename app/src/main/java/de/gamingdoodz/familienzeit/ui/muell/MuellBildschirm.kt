@@ -431,7 +431,7 @@ private fun zwischenablage(context: Context): String? = runCatching {
 }.getOrNull()?.takeIf { it.isNotBlank() }
 
 @Composable
-private fun Kopf() {
+internal fun Kopf() {
     val schema = MaterialTheme.colorScheme
     Surface(shape = MaterialTheme.shapes.extraLarge, color = schema.primaryContainer, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Box(Modifier.background(Brush.linearGradient(listOf(schema.primaryContainer, schema.tertiaryContainer.copy(alpha = 0.75f))))) {
@@ -508,7 +508,7 @@ private fun Zeile(titel: String, text: String?, laedt: Boolean = false, vorne: (
 }
 
 @Composable
-private fun OrtSchritt(
+internal fun OrtSchritt(
     eingabe: String,
     onEingabe: (String) -> Unit,
     treffer: List<MuellOrt>,
@@ -613,7 +613,7 @@ private fun LinkSchritt(
 }
 
 @Composable
-private fun Auswahl(
+internal fun Auswahl(
     quelle: Muellquelle,
     arten: List<Pair<String, LocalDate?>>,
     gewaehlt: Set<String>,
@@ -738,7 +738,7 @@ private fun NaechsteAbholungen(kommende: List<Termin>) {
 }
 
 @Composable
-private fun Uebersicht(
+internal fun Uebersicht(
     einrichtung: Muelleinrichtung?,
     kommende: List<Termin>,
     laeuft: Boolean,
