@@ -55,6 +55,8 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
         val haupt: Boolean,
         /** Nur auf diesem Handy (wird nirgends hin abgeglichen). */
         val lokal: Boolean,
+        /** FamilienZeits eigener Kalender auf dem Handy (ohne Konto, siehe [eigenerKalender]). */
+        val eigen: Boolean = false,
     )
 
     var an by mutableStateOf(speicher.getBoolean(AN, false))
@@ -114,7 +116,10 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
     /** Einschalten mit Kalender [ziel] (wechselt der Kalender, wird der alte vorher geleert). */
     suspend fun einschalten(ziel: Ziel) {
         val alt = kalenderId
-        if (alt != null && alt != ziel.id) leeren(alt)
+        if (alt != null && alt != ziel.id) {
+            leeren(alt)
+            eigenenLoeschen(alt)
+        }
         kalenderId = ziel.id
         kalenderName = ziel.name
         an = true
@@ -127,8 +132,71 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
     suspend fun ausschalten() {
         an = false
         speicher.edit().putBoolean(AN, false).apply()
-        kalenderId?.let { leeren(it) }
+        kalenderId?.let {
+            leeren(it)
+            eigenenLoeschen(it)
+        }
     }
+
+    /**
+     * FamilienZeits eigener Kalender auf diesem Handy, wird bei Bedarf angelegt.
+     *
+     * Ohne Konto (ACCOUNT_TYPE_LOCAL): geht auch ohne Google, z. B. auf Jolla/Sailfish oder Handys ohne Play-Dienste.
+     * Jede Android-Kalender-App auf dem Handy sieht ihn, abgeglichen wird er nirgends hin.
+     * Pro Familie auf dem Handy einer (NAME = familienzeit_<Platz>).
+     */
+    suspend fun eigenerKalender(): Ziel? = withContext(Dispatchers.IO) {
+        if (!erlaubt) return@withContext null
+        runCatching {
+            eigeneId() ?: run {
+                val werte = ContentValues().apply {
+                    put(CalendarContract.Calendars.ACCOUNT_NAME, EIGENES_KONTO)
+                    put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
+                    put(CalendarContract.Calendars.NAME, eigenerName())
+                    put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, eigenerAnzeigename())
+                    put(CalendarContract.Calendars.CALENDAR_COLOR, EIGENE_FARBE)
+                    put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.CAL_ACCESS_OWNER)
+                    put(CalendarContract.Calendars.OWNER_ACCOUNT, EIGENES_KONTO)
+                    put(CalendarContract.Calendars.VISIBLE, 1)
+                    put(CalendarContract.Calendars.SYNC_EVENTS, 1)
+                    put(CalendarContract.Calendars.CALENDAR_TIME_ZONE, ZoneId.systemDefault().id)
+                }
+                context.contentResolver.insert(alsKontoinhaber(CalendarContract.Calendars.CONTENT_URI), werte)?.let(ContentUris::parseId)
+            }
+        }.getOrNull()?.let { id ->
+            Ziel(id, eigenerAnzeigename(), "Nur auf diesem Handy", EIGENE_FARBE, google = false, haupt = false, lokal = true, eigen = true)
+        }
+    }
+
+    private fun eigenerName() = "familienzeit_${konto.platz}"
+
+    private fun eigenerAnzeigename() =
+        if (konto.platz == 0 || konto.familienName.isBlank()) "FamilienZeit" else "FamilienZeit · ${konto.familienName}"
+
+    /** id des eigenen Kalenders dieser Familie, falls es ihn schon gibt. */
+    private fun eigeneId(): Long? = context.contentResolver.query(
+        CalendarContract.Calendars.CONTENT_URI,
+        arrayOf(CalendarContract.Calendars._ID),
+        "${CalendarContract.Calendars.ACCOUNT_TYPE} = ? AND ${CalendarContract.Calendars.ACCOUNT_NAME} = ? AND ${CalendarContract.Calendars.NAME} = ?",
+        arrayOf(CalendarContract.ACCOUNT_TYPE_LOCAL, EIGENES_KONTO, eigenerName()),
+        null,
+    )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+
+    /** Den eigenen Kalender ganz entfernen, wenn [id] er ist (fremde Kalender bleiben natürlich). */
+    private suspend fun eigenenLoeschen(id: Long) = withContext(Dispatchers.IO) {
+        runCatching {
+            if (eigeneId() == id) {
+                context.contentResolver.delete(alsKontoinhaber(ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, id)), null, null)
+            }
+        }
+    }
+
+    /** Lokale Kalender darf nur „ihr Konto“ anlegen und löschen: so tritt die App auf. */
+    private fun alsKontoinhaber(uri: android.net.Uri) = uri.buildUpon()
+        .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
+        .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, EIGENES_KONTO)
+        .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
+        .build()
 
     fun setzePersonen(ids: Set<String>) {
         personen = ids
@@ -155,6 +223,7 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
                     CalendarContract.Calendars.CALENDAR_COLOR,
                     CalendarContract.Calendars.OWNER_ACCOUNT,
                     CalendarContract.Calendars.IS_PRIMARY,
+                    CalendarContract.Calendars.NAME,
                 ),
                 "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL} >= ${CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR}",
                 null,
@@ -166,6 +235,10 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
                     val typ = c.getString(3).orEmpty()
                     val google = typ == "com.google"
                     val lokal = typ == CalendarContract.ACCOUNT_TYPE_LOCAL
+                    val intern = c.getString(7).orEmpty()
+                    val eigen = lokal && kontoName == EIGENES_KONTO
+                    // Eigene Kalender anderer Familien auf diesem Handy nicht anbieten
+                    if (eigen && intern != eigenerName()) continue
                     liste += Ziel(
                         id = c.getLong(0),
                         name = name.ifBlank { kontoName.ifBlank { "Kalender" } },
@@ -178,6 +251,7 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
                         google = google,
                         haupt = (!c.isNull(6) && c.getInt(6) == 1) || (google && name == kontoName),
                         lokal = lokal,
+                        eigen = eigen,
                     )
                 }
             }
@@ -187,7 +261,7 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
 
     // ---------------- Abgleich ----------------
 
-    private suspend fun abgleichen(daten: Kalenderdaten, immer: Boolean = false) = sperre.withLock {
+    internal suspend fun abgleichen(daten: Kalenderdaten, immer: Boolean = false) = sperre.withLock {
         val ziel = kalenderId ?: return@withLock
         if (!an) return@withLock
         if (!erlaubt) {
@@ -375,6 +449,10 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
         private const val ANZAHL = "anzahl"
         private const val ZULETZT = "zuletzt"
         private const val KARTE = "karte"
+
+        /** Kontoname des eigenen Kalenders (Typ ACCOUNT_TYPE_LOCAL). */
+        const val EIGENES_KONTO = "FamilienZeit"
+        private const val EIGENE_FARBE = 0xFF3F8F8B.toInt()
 
         private val UTC_ZEIT = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
 

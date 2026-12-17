@@ -88,15 +88,15 @@ import de.gamingdoodz.familienzeit.ui.theme.hintergrundFarbenMoeglich
 internal enum class Seite(val titel: String) {
     AUSSEHEN("Aussehen"),
     KALENDER("Kalender"),
-    BENACHRICHTIGUNGEN("Erinnerungen und Hinweise"),
+    BENACHRICHTIGUNGEN("Erinnerungen"),
     FUNKTIONEN("Funktionen"),
-    KINDER("Kinder"),
+    KINDER("Kinder und Wand"),
     KONTO("Konto"),
-    UEBER("Über FamilienZeit"),
+    UEBER("Über die App"),
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
-private enum class Ziel { AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE }
+private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE }
 
 private fun Ziel.seite(): Seite? = when (this) {
     Ziel.AUSSEHEN -> Seite.AUSSEHEN
@@ -114,21 +114,22 @@ private data class KachelEintrag(val ziel: Ziel, val symbol: ImageVector, val ti
 
 private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
     listOf(
+        "Familie" to listOf(
+            KachelEintrag(Ziel.FAMILIE, Symbole.Familie, "Familie"),
+            KachelEintrag(Ziel.KINDER, Symbole.Kinder, "Kinder und Wand"),
+            KachelEintrag(Ziel.FUNKTIONEN, Symbole.Listen, "Funktionen"),
+            KachelEintrag(Ziel.MUELL, Symbole.Muell, "Müllkalender"),
+        ),
         "Für dich" to listOf(
             KachelEintrag(Ziel.AUSSEHEN, Symbole.Sonne, "Aussehen"),
             KachelEintrag(Ziel.BENACHRICHTIGUNGEN, Symbole.Glocke, "Erinnerungen"),
             KachelEintrag(Ziel.KALENDER, Symbole.Kalender, "Kalender"),
             KachelEintrag(Ziel.KONTO, Symbole.Person, "Konto"),
         ),
-        "Familie" to listOf(
-            KachelEintrag(Ziel.FUNKTIONEN, Symbole.Listen, "Funktionen"),
-            KachelEintrag(Ziel.KINDER, Symbole.Kinder, "Kinder und Wand"),
-            KachelEintrag(Ziel.MUELL, Symbole.Muell, "Müllkalender"),
-            KachelEintrag(Ziel.VORLAGEN, Symbole.Vorlage, "Vorlagen"),
-        ),
         "Daten" to listOf(
+            KachelEintrag(Ziel.VORLAGEN, Symbole.Vorlage, "Vorlagen"),
             KachelEintrag(Ziel.DATEN, Symbole.Wiederholen, "Sichern und Umziehen"),
-            KachelEintrag(Ziel.GOOGLE, Symbole.Heute, "Google und Alexa"),
+            KachelEintrag(Ziel.GOOGLE, Symbole.Heute, "Andere Kalender"),
             KachelEintrag(Ziel.PAPIERKORB, Symbole.Loeschen, "Papierkorb"),
             KachelEintrag(Ziel.UEBER, Symbole.Herz, "Über die App"),
         ),
@@ -139,6 +140,9 @@ private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
 private data class Treffer(val titel: String, val wo: String, val ziel: Ziel, val woerter: String = "")
 
 private val SUCHE = listOf(
+    Treffer("Familie und Mitglieder", "Familie", Ziel.FAMILIE, "einladen mitglied person code entfernen verlassen"),
+    Treffer("Wichtige Infos", "Familie", Ziel.FAMILIE, "kinderarzt kita wlan telefon nummer"),
+    Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
     Treffer("Design", "Aussehen", Ziel.AUSSEHEN, "farben sonnig ruhig bunt klar thema"),
     Treffer("Hell oder dunkel", "Aussehen", Ziel.AUSSEHEN, "dunkelmodus nacht schwarz"),
     Treffer("Schriftgröße", "Aussehen", Ziel.AUSSEHEN, "schrift größer kleiner lesen text"),
@@ -169,8 +173,9 @@ private val SUCHE = listOf(
     Treffer("Vorlagen", "Familie", Ziel.VORLAGEN, "häufige termine schnell"),
     Treffer("Import und Export", "Sichern und Umziehen", Ziel.DATEN, "ics datei familywall cozi timetree"),
     Treffer("Sicherung", "Sichern und Umziehen", Ziel.DATEN, "backup zurückholen wiederherstellen"),
-    Treffer("Google Kalender", "Google und Alexa", Ziel.GOOGLE, "spiegeln assistant gemini nest auto"),
-    Treffer("Abo-Link", "Google und Alexa", Ziel.GOOGLE, "outlook apple ics link"),
+    Treffer("Google Kalender", "Andere Kalender", Ziel.GOOGLE, "spiegeln assistant gemini nest auto alexa"),
+    Treffer("Im Kalender des Handys", "Andere Kalender", Ziel.GOOGLE, "handy kalender normal samsung eigener ohne google spiegeln"),
+    Treffer("Abo-Link", "Andere Kalender", Ziel.GOOGLE, "outlook apple iphone thunderbird ics link jolla sailfish abonnieren"),
     Treffer("Papierkorb", "Daten", Ziel.PAPIERKORB, "gelöscht zurückholen"),
     Treffer("Fehlerbericht", "Über die App", Ziel.UEBER, "fehler absturz"),
 )
@@ -199,6 +204,7 @@ fun EinstellungenBildschirm(
     onDaten: () -> Unit = {},
     onGoogle: () -> Unit = {},
     onMuell: () -> Unit = {},
+    onFamilie: () -> Unit = {},
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var seite by rememberSaveable { mutableStateOf<Seite?>(null) }
@@ -208,6 +214,7 @@ fun EinstellungenBildschirm(
             Ziel.VORLAGEN -> onVorlagen()
             Ziel.PAPIERKORB -> onPapierkorb()
             Ziel.MUELL -> onMuell()
+            Ziel.FAMILIE -> onFamilie()
             Ziel.DATEN -> onDaten()
             Ziel.GOOGLE -> onGoogle()
             else -> seite = z.seite()

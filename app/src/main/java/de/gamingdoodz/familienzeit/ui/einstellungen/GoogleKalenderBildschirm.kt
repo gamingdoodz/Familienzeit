@@ -59,6 +59,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -100,8 +101,9 @@ data class SpiegelAnsicht(
 )
 
 /**
- * Google Kalender und Abo-Link: Termine automatisch in einen Google Kalender spiegeln (für Assistant, Gemini,
- * Nest, Google TV, Android Auto, Alexa) und einen Abo-Link für andere Kalender-Apps holen.
+ * Andere Kalender: Termine automatisch in einen Kalender des Handys spiegeln (Google Kalender für Assistant, Gemini,
+ * Nest, Google TV, Android Auto, Alexa, oder FamilienZeits eigenen Kalender ohne Konto, z. B. auf Jolla/Sailfish
+ * oder ohne Google-Dienste) und einen Abo-Link für andere Kalender-Apps holen.
  */
 @Composable
 fun GoogleKalenderBildschirm(kalender: Kalender, spiegel: Spiegel, konto: Konto, onZurueck: () -> Unit) {
@@ -218,6 +220,19 @@ fun GoogleKalenderBildschirm(kalender: Kalender, spiegel: Spiegel, konto: Konto,
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
         },
         onKalenderAnlegen = { oeffnen(context, NEUER_KALENDER) },
+        onEigener = {
+            waehlen = false
+            scope.launch {
+                val z = spiegel.eigenerKalender()
+                if (z == null) {
+                    melden("Der Kalender ließ sich nicht anlegen.")
+                } else {
+                    spiegel.einschalten(z)
+                    ziele = spiegel.ziele()
+                    melden(if (spiegel.fehler == null) "Termine stehen jetzt im Kalender „${z.name}“" else spiegel.fehler!!)
+                }
+            }
+        },
         onAbo = ::aboAktion,
         onKopieren = { url ->
             kopieren(context, url)
@@ -257,13 +272,14 @@ fun GoogleKalenderInhalt(
     onKopieren: (String) -> Unit,
     onTeilen: (String) -> Unit,
     onBeiGoogle: (String) -> Unit,
+    onEigener: () -> Unit = {},
     leiste: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             TopAppBar(
-                title = { Text("Google Kalender und Abo", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+                title = { Text("Andere Kalender", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
@@ -278,8 +294,8 @@ fun GoogleKalenderInhalt(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Kopf()
-            Ueberschrift("In Google Kalender spiegeln")
-            SpiegelTeil(ansicht, personenListe, mitFamilie, waehlen, abgelehnt, onSchalter, onZiel, onPersonen, onGeburtstage, onEinstellungen, onKalenderAnlegen)
+            Ueberschrift("Im Kalender des Handys")
+            SpiegelTeil(ansicht, personenListe, mitFamilie, waehlen, abgelehnt, onSchalter, onZiel, onPersonen, onGeburtstage, onEinstellungen, onKalenderAnlegen, onEigener)
             Ueberschrift("Abo-Link für andere Kalender")
             AboTeil(personenListe, mitFamilie, abos, aboFehler, aboLaeuft, onAbo, onKopieren, onTeilen, onBeiGoogle)
         }
@@ -301,8 +317,8 @@ private fun Kopf() {
                 }
                 Spacer(Modifier.size(10.dp))
                 Text(
-                    "Steht alles auch im Google Kalender, kennen Google Assistant, Gemini, Nest, Google TV und Android Auto " +
-                        "eure Termine. Alexa auch, wenn sie mit dem Google Kalender verknüpft ist.",
+                    "Eure Termine auch im normalen Kalender des Handys. Im Google Kalender kennen sie auch Assistant, Gemini, " +
+                        "Nest, Google TV, Android Auto und Alexa.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = schema.onPrimaryContainer,
                 )
@@ -325,6 +341,7 @@ private fun SpiegelTeil(
     onGeburtstage: (Boolean) -> Unit,
     onEinstellungen: () -> Unit,
     onKalenderAnlegen: () -> Unit,
+    onEigener: () -> Unit,
 ) {
     val schema = MaterialTheme.colorScheme
     val status = when {
@@ -335,7 +352,7 @@ private fun SpiegelTeil(
             append(" in „${a.kalenderName ?: "Kalender"}“")
             a.zuletzt?.let { append(" · ${wann(it)}") }
         }
-        else -> "Automatisch und ohne Anmeldung. Android gleicht den Kalender mit deinem Google-Konto ab."
+        else -> "Automatisch und ohne Anmeldung, in den Google Kalender oder einen eigenen Kalender auf diesem Handy."
     }
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -372,20 +389,24 @@ private fun SpiegelTeil(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("In welchen Kalender?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
             val ziele = a.ziele.orEmpty()
-            if (ziele.isEmpty()) {
-                Hinweis(
-                    "Auf diesem Handy gibt es keinen Kalender, in den FamilienZeit schreiben darf. Melde dich in den Android-Einstellungen mit deinem Google-Konto an.",
-                )
+            val google = ziele.filter { it.google }
+            val eigener = ziele.firstOrNull { it.eigen }
+            // Google zuerst (Assistant und Co.), dann FamilienZeits eigener Kalender, dann der Rest
+            google.forEach { z -> ZielZeile(z, gewaehlt = a.an && z.id == a.kalenderId) { onZiel(z) } }
+            EigenerZeile(gewaehlt = a.an && eigener != null && eigener.id == a.kalenderId, name = eigener?.name) {
+                if (eigener != null) onZiel(eigener) else onEigener()
             }
-            ziele.forEach { z -> ZielZeile(z, gewaehlt = a.an && z.id == a.kalenderId) { onZiel(z) } }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
-                Text(
-                    "Tipp: Ein eigener Kalender „Familie“ hält alles getrennt.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = schema.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onKalenderAnlegen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Anlegen") }
+            ziele.filter { !it.google && !it.eigen }.forEach { z -> ZielZeile(z, gewaehlt = a.an && z.id == a.kalenderId) { onZiel(z) } }
+            if (google.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
+                    Text(
+                        "Tipp: Ein Google-Kalender „Familie“ hält alles getrennt.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = schema.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onKalenderAnlegen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Anlegen") }
+                }
             }
             if (a.an && personenListe.isNotEmpty()) {
                 Text("Wessen Termine?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
@@ -413,12 +434,48 @@ private fun SpiegelTeil(
                     Switch(checked = a.geburtstage, onCheckedChange = null)
                 }
                 Text(
-                    "Nur in eine Richtung: Ändern geht in FamilienZeit, der Google Kalender zieht nach. Erinnerungen kommen weiter von FamilienZeit.",
+                    "Nur in eine Richtung: Ändern geht in FamilienZeit, der Kalender zieht nach. Erinnerungen kommen weiter von FamilienZeit. " +
+                        "Private Termine bleiben draußen.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = schema.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
+        }
+    }
+}
+
+/** FamilienZeits eigener Kalender: geht ohne Google-Konto, jede Kalender-App auf dem Handy sieht ihn. */
+@Composable
+private fun EigenerZeile(gewaehlt: Boolean, name: String?, onClick: () -> Unit) {
+    val schema = MaterialTheme.colorScheme
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = if (gewaehlt) schema.primaryContainer.copy(alpha = 0.55f) else schema.surfaceContainerLow,
+        border = if (gewaehlt) BorderStroke(2.dp, schema.primary) else null,
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = gewaehlt, role = Role.RadioButton, onClick = onClick),
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(32.dp).background(schema.primary.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Symbole.Handy, contentDescription = null, tint = schema.primary, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (name != null) name else "Eigener Kalender „FamilienZeit“",
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    "Ohne Google-Konto. Jede Kalender-App auf diesem Handy zeigt ihn.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = schema.onSurfaceVariant,
+                )
+            }
+            RadioButton(selected = gewaehlt, onClick = null)
         }
     }
 }
@@ -480,8 +537,8 @@ private fun AboTeil(
     var einschaltenFragen by remember { mutableStateOf(false) }
     var weitergeben by remember { mutableStateOf<(() -> Unit)?>(null) }
     Text(
-        "Für Outlook, Apple-Kalender, Thunderbird und andere: Sie abonnieren den Link und holen Änderungen selbst, meist alle paar Stunden. " +
-            "Für Google ist die Spiegelung oben schneller.",
+        "Für Jolla/Sailfish, iPhone, Outlook, Thunderbird und andere: Sie abonnieren den Link und holen Änderungen selbst, " +
+            "meist alle paar Stunden. Für Google ist die Spiegelung oben schneller.",
         style = MaterialTheme.typography.bodyMedium,
         color = schema.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 4.dp),
@@ -548,6 +605,7 @@ private fun AboTeil(
             }
         }
     }
+    Anleitungen()
     Surface(shape = MaterialTheme.shapes.large, color = schema.errorContainer, modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(14.dp)) {
             Icon(KontoSymbole.Schluessel, contentDescription = null, tint = schema.onErrorContainer, modifier = Modifier.size(20.dp).padding(top = 2.dp))
@@ -610,6 +668,77 @@ private fun AboTeil(
             },
             dismissButton = { TextButton(onClick = { neuFragen = false }) { Text("Abbrechen") } },
         )
+    }
+}
+
+/** Wo der Abo-Link hin muss, je Gerät. Sailfish sieht keine Android-Kalender, darum dort der Link. */
+internal val ABO_ANLEITUNGEN = listOf(
+    "Jolla / Sailfish" to listOf(
+        "Link oben kopieren (oder per Teilen an dich selbst schicken).",
+        "In Sailfish: Einstellungen → Konten → Konto hinzufügen → Webkalender.",
+        "Link einfügen, Namen „FamilienZeit“ geben, speichern. Die Termine erscheinen im Sailfish-Kalender.",
+        "Der Sailfish-Kalender sieht keine Android-Kalender, darum hier der Link und nicht die Spiegelung oben. Braucht Sailfish OS 3.3 oder neuer.",
+    ),
+    "iPhone und iPad" to listOf(
+        "Link kopieren und aufs iPhone schicken.",
+        "Einstellungen → Kalender → Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen.",
+        "Link einfügen, Weiter, Sichern.",
+    ),
+    "Outlook" to listOf(
+        "Im Outlook-Kalender: Kalender hinzufügen → Aus dem Internet abonnieren.",
+        "Link einfügen, Namen „FamilienZeit“ geben, Importieren.",
+    ),
+    "Thunderbird" to listOf(
+        "Kalender → Neuer Kalender → Im Netzwerk.",
+        "Link einfügen, Weiter, Abonnieren.",
+    ),
+    "Android ohne Google" to listOf(
+        "Am einfachsten oben „Termine spiegeln“ mit dem eigenen Kalender „FamilienZeit“: sofort aktuell, ohne Link.",
+    ),
+)
+
+@Composable
+private fun Anleitungen() {
+    val schema = MaterialTheme.colorScheme
+    var offen by remember { mutableStateOf<String?>(null) }
+    Text("So abonnierst du den Link", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
+    Surface(shape = MaterialTheme.shapes.large, color = schema.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Column {
+            ABO_ANLEITUNGEN.forEach { (geraet, schritte) ->
+                val auf = offen == geraet
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = auf, role = Role.Button) { offen = if (auf) null else geraet }
+                        .heightIn(min = 52.dp)
+                        .padding(horizontal = 16.dp),
+                ) {
+                    Text(geraet, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Icon(
+                        Symbole.Weiter,
+                        contentDescription = null,
+                        tint = schema.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp).rotate(if (auf) -90f else 90f),
+                    )
+                }
+                AnimatedVisibility(visible = auf, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        schritte.forEachIndexed { i, schritt ->
+                            Row {
+                                Text(
+                                    if (schritte.size > 1) "${i + 1}." else "•",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = schema.primary,
+                                    modifier = Modifier.width(22.dp),
+                                )
+                                Text(schritt, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

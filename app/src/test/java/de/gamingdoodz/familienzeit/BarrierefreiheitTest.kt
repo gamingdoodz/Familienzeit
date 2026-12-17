@@ -94,22 +94,21 @@ class BarrierefreiheitTest {
             cd("Neuer Termin").tippen(); warten(); pruefeMitScrollen(); zurueck()
         }
         schritt("Suche") { cd("Suchen").tippen(); warten(); pruefe(); zurueck() }
-        schritt("Wichtige Infos") { cd("Wichtige Infos").tippen(); warten(); pruefeMitScrollen(); zurueck() }
-
-        // Familie und was darunter liegt
-        schritt("Familie") { cd("Familie").tippen(); warten(); pruefeMitScrollen() }
+        // Familie (Karte in den Einstellungen) und was darunter liegt
+        schritt("Familie") { cd("Einstellungen").tippen(); warten(); text("Familie").tippen(); warten(); pruefeMitScrollen() }
+        schritt("Wichtige Infos") { text("Wichtige Infos").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         // „Jemanden einladen“ gibt es nur mit eigener Familie (hier: Beispielfamilie)
         if (compose.onAllNodes(hasText("Jemanden einladen")).fetchSemanticsNodes().isNotEmpty()) {
             schritt("Einladen") { text("Jemanden einladen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }
-        schritt("Familie verlassen") { zurueck() }
+        schritt("Familie verlassen") { zurueck(); zurueck() }
 
         // Einstellungen mit allen Unterseiten
         schritt("Einstellungen") { cd("Einstellungen").tippen(); warten(); pruefeMitScrollen() }
         listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto", "Über die App").forEach { s ->
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }
-        listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Google und Alexa").forEach { s ->
+        listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Andere Kalender").forEach { s ->
             schritt(s) { text(s).apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
         }
         // Kinderansicht und Wandmodus: nur noch unter Einstellungen → Kinder und Wand

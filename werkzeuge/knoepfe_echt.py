@@ -235,6 +235,7 @@ schritt(f"Länge 2 Std. ändert Ende ({zeiten} -> {zeiten2})", zeiten != zeiten2
 
 # ---------- Familie: Person ohne Handy ----------
 neu_starten()
+tippe(r"^Einstellungen$")
 tippe(r"^Familie$")
 schritt("Familie öffnet", da(r"Jemanden einladen", 10))
 bild("05-familie")
@@ -249,14 +250,14 @@ schritt("Person ohne Handy hinzufügen öffnet", da(r"^Neue Person$", 6))
 neu_starten()
 tippe(r"^Einstellungen$")
 for _ in range(3):
-    if da(r"Google und Alexa", 2):
+    if da(r"Andere Kalender", 2):
         break
     wische_hoch()
 # Steht der Eintrag ganz unten am Rand, ein Stück weiter schieben, damit der Tipp sicher trifft
 adb("shell", "input", "swipe", "540", "1500", "540", "1000", "400")
 time.sleep(1)
-tippe(r"Google und Alexa")
-schritt("Google und Alexa öffnet", da(r"Termine spiegeln", 8))
+tippe(r"Andere Kalender")
+schritt("Andere Kalender öffnet", da(r"Termine spiegeln", 8))
 for _ in range(5):
     if da(r"^Abo-Link für .* erstellen$", 2):
         break
