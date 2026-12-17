@@ -92,7 +92,13 @@ class ImportBilder {
         val ics = Ics.schreiben(bsp.termine, bsp, "Google Kalender")
         val e = Uebernahme.umwandeln(Ics.lesen(ics).termine, Kalenderdaten(bsp.personen, emptyList()))
         assertTrue(e.termine.isNotEmpty())
-        schritt = { import(ImportSchritt.VORSCHAU, ergebnis = e.copy(doppelt = 3, vergangen = 41)) }
+        // Zwei „Vielleicht schon da“: gleicher Termin mit etwas anderem Titel bzw. anderer Uhrzeit
+        val mitZeit = e.termine.filter { it.von != null && it.wiederholung == null }.take(2)
+        val vielleicht = mitZeit.mapIndexed { i, t ->
+            val neu = if (i == 0) t.copy(titel = t.titel + " (Google)") else t.copy(von = t.von!!.plusMinutes(30), bis = t.bis?.plusMinutes(30))
+            Uebernahme.Paar(neu, t)
+        }
+        schritt = { import(ImportSchritt.VORSCHAU, ergebnis = e.copy(doppelt = 3, vergangen = 41, vielleicht = vielleicht)) }
         warten(1500)
         foto("14_import_vorschau_$m")
         if (!dunkel) {

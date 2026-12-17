@@ -14,6 +14,8 @@ import java.time.temporal.TemporalAdjusters
  * - Serien bleiben Serien, wenn FamilienZeit sie kennt. Wöchentlich an mehreren Tagen wird zu einer Serie pro Tag.
  *   Andere Regeln (z. B. "jeden 2. Dienstag") werden für zwei Jahre in einzelne Termine aufgelöst.
  * - Doppelte (gleicher Titel, gleicher Tag, gleiche Uhrzeit) werden nicht noch einmal angelegt.
+ * - Vielleicht Doppelte (gleicher Tag, ähnlicher Titel oder andere Uhrzeit) kommen in [Ergebnis.vielleicht]:
+ *   nur dazu, wenn man sie in der Vorschau anhakt.
  */
 object Uebernahme {
     /** So weit in die Zukunft werden Serien aufgelöst, die FamilienZeit nicht kennt. */
@@ -30,9 +32,14 @@ object Uebernahme {
         val aufgeloest: Int = 0,
         val abgesagt: Int = 0,
         val geburtstage: Int = 0,
+        /** Vielleicht schon da: kommt nur dazu, wenn man es in der Vorschau anhakt. */
+        val vielleicht: List<Paar> = emptyList(),
     ) {
         val serien: Int get() = termine.count { it.wiederholung != null }
     }
+
+    /** Ein neuer Termin und der ähnliche, der schon im Kalender steht. */
+    data class Paar(val neu: Termin, val vorhanden: Termin)
 
     fun umwandeln(
         fremde: List<FremderTermin>,
@@ -119,13 +126,76 @@ object Uebernahme {
         val schonDa = if (vorhanden.beispiel) Kalenderdaten.LEER else vorhanden
         val gesehen = HashSet<String>()
         var doppelt = 0
-        val ergebnis = neu.filter { t ->
+        val ohneDoppelte = neu.filter { t ->
             val k = schluessel(t)
             val da = !gesehen.add(k) || schonDa.am(t.beginn).any { schluessel(it.copy(beginn = t.beginn)) == k }
             if (da) doppelt++
             !da
         }
-        return Ergebnis(ergebnis, doppelt, vergangen, aufgeloest, abgesagt, geburtstage)
+        val vielleicht = mutableListOf<Paar>()
+        val ergebnis = ohneDoppelte.filter { t ->
+            val aehnlich = aehnlicherVorhanden(t, schonDa)
+            if (aehnlich != null) vielleicht += Paar(t, aehnlich)
+            aehnlich == null
+        }
+        return Ergebnis(ergebnis, doppelt, vergangen, aufgeloest, abgesagt, geburtstage, vielleicht)
+    }
+
+    /** Ein Termin am selben Tag, der vielleicht derselbe ist (exakt gleiche sind vorher schon aussortiert). */
+    fun aehnlicherVorhanden(t: Termin, vorhanden: Kalenderdaten): Termin? =
+        vorhanden.am(t.beginn)
+            .filter { it.geburtstagVon == null && !it.imPapierkorb }
+            .firstOrNull { vielleichtGleich(t, it) }
+
+    /**
+     * Gleicher Tag und
+     * - gleicher Titel, egal welche Uhrzeit, oder
+     * - ähnlicher Titel („Zahnarzt“ / „Zahnarzt Lena“, „Fussball“ / „Fußball“, kleiner Tippfehler)
+     *   und ähnliche Zeit (beide ganztägig oder höchstens 90 Minuten auseinander).
+     */
+    fun vielleichtGleich(a: Termin, b: Termin): Boolean {
+        val x = vergleichbar(a.titel)
+        val y = vergleichbar(b.titel)
+        if (x.isEmpty() || y.isEmpty()) return false
+        if (x == y) return true
+        val zeitNah = when {
+            a.von == null && b.von == null -> true
+            a.von != null && b.von != null -> kotlin.math.abs(a.von.toSecondOfDay() - b.von.toSecondOfDay()) <= 90 * 60
+            else -> false
+        }
+        return zeitNah && aehnlicherTitel(x, y)
+    }
+
+    /** Kleinbuchstaben, ß/Umlaute vereinheitlicht, nur Buchstaben und Ziffern mit einfachen Leerzeichen. */
+    private fun vergleichbar(titel: String): String =
+        titel.lowercase()
+            .replace("ß", "ss").replace("ä", "ae").replace("ö", "oe").replace("ü", "ue")
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+
+    private fun aehnlicherTitel(x: String, y: String): Boolean {
+        // Alle Wörter des kürzeren stecken im längeren („zahnarzt“ in „zahnarzt lena“)
+        val wx = x.split(" ").toSet()
+        val wy = y.split(" ").toSet()
+        val (kurz, lang) = if (wx.size <= wy.size) wx to wy else wy to wx
+        if (kurz.joinToString("").length >= 4 && lang.containsAll(kurz)) return true
+        // Kleiner Tippfehler: höchstens 1 Zeichen anders, ab 8 Zeichen höchstens 2
+        val kuerzer = minOf(x.length, y.length)
+        if (kuerzer < 4) return false
+        return abstand(x, y) <= if (kuerzer >= 8) 2 else 1
+    }
+
+    /** Levenshtein-Abstand. */
+    private fun abstand(a: String, b: String): Int {
+        var vorher = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val jetzt = IntArray(b.length + 1)
+            jetzt[0] = i
+            for (j in 1..b.length) {
+                jetzt[j] = minOf(vorher[j] + 1, jetzt[j - 1] + 1, vorher[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            }
+            vorher = jetzt
+        }
+        return vorher[b.length]
     }
 
     /** Gleicher Titel, gleicher Tag, gleiche Uhrzeit = derselbe Termin. */

@@ -91,19 +91,30 @@ object Vorlagen {
     /**
      * Vorschläge: Titel, die mindestens zweimal im Kalender stehen (eine Serie zählt dreifach)
      * und noch keine Vorlage haben. Werte vom jüngsten dieser Termine. Häufigste zuerst.
+     * Nicht dabei: Jährliches (Geburtstage, Jahrestage, auch übernommene, die als einzelne
+     * ganztägige Termine je Jahr vorliegen) und Termine anderer Familien auf diesem Handy.
      */
     fun vorschlaege(termine: List<Termin>, vorlagen: List<Vorlage>, hoechstens: Int = 6): List<Vorlage> {
         val schon = vorlagen.map { schluessel(it.titel) }.toSet()
         return termine
-            .filter { it.geburtstagVon == null && !it.imPapierkorb && it.titel.isNotBlank() }
+            .filter {
+                it.geburtstagVon == null && it.familie == null && !it.imPapierkorb && it.titel.isNotBlank() &&
+                    it.wiederholung != Wiederholung.JAEHRLICH
+            }
             .groupBy { schluessel(it.titel) }
             .filterKeys { it.isNotBlank() && it !in schon }
+            .filterValues { liste -> !einmalImJahr(liste) }
             .map { (k, liste) -> Triple(k, liste.sumOf { if (it.wiederholung != null) 3L else 1L }, liste.maxBy { it.beginn }) }
             .filter { it.second >= 2 }
             .sortedWith(compareByDescending<Triple<String, Long, Termin>> { it.second }.thenBy { it.first })
             .take(hoechstens)
             .map { (k, _, t) -> Vorlage.aus(t, id = "vorschlag:$k").copy(wiederholung = null, vorschlag = true) }
     }
+
+    /** Ganztägig und höchstens einmal pro Jahr: so sehen Geburtstage aus, die aus einem anderen Kalender übernommen wurden. */
+    private fun einmalImJahr(liste: List<Termin>): Boolean =
+        liste.all { it.ganztaegig && it.wiederholung == null } &&
+            liste.groupBy { it.beginn.year }.values.all { it.size == 1 }
 
     /**
      * Passende Vorlage zu einem gesprochenen oder getippten Titel: gleicher Titel, sonst eine Vorlage,
