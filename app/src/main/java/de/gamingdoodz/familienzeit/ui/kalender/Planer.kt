@@ -373,11 +373,11 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
         Column(Modifier.padding(start = 5.dp, end = 3.dp, top = 5.dp, bottom = 5.dp)) {
             BegrenzteSchrift {
                 // Ganztägiges braucht keine Zeile „Ganztags“: die kräftigere Farbe zeigt es schon
-                if (termin.geburtstagVon != null) {
+                if (termin.istGeburtstag) {
                     Icon(Symbole.Torte, contentDescription = null, tint = if (tf.streifen) farbe else tf.text, modifier = Modifier.size(14.dp))
                 }
                 val oben = when {
-                    termin.geburtstagVon != null || termin.ganztaegig -> null
+                    termin.istGeburtstag || termin.ganztaegig -> null
                     else -> uhrzeit.format(termin.von)
                 }
                 if (oben != null) Text(

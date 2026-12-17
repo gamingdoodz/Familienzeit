@@ -1,0 +1,120 @@
+package de.gamingdoodz.familienzeit
+
+import de.gamingdoodz.familienzeit.daten.FremdeZeit
+import de.gamingdoodz.familienzeit.daten.FremderTermin
+import de.gamingdoodz.familienzeit.daten.Geburtstage
+import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Uebernahme
+import de.gamingdoodz.familienzeit.daten.Wiederholung
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+
+/** Übernommene Geburtstage („Geburtstag von Nora Geburtstag 1992“) werden echte Geburtstage. */
+class GeburtstageTest {
+    private val heute = LocalDate.of(2026, 12, 17)
+    private val berlin = ZoneId.of("Europe/Berlin")
+
+    private fun erkannt(titel: String, notiz: String? = null) = Geburtstage.erkennen(titel, notiz, heute)
+
+    @Test fun erkenntNameUndJahr() {
+        assertEquals(Geburtstage.Treffer("Nora", 1992), erkannt("Geburtstag von Nora Geburtstag 1992"))
+        assertEquals(Geburtstage.Treffer("Markus Herbst", 1990), erkannt("Geburtstag von Markus Herbst Geburtstag 1990"))
+        assertEquals(Geburtstage.Treffer("Nora", null), erkannt("Geburtstag von Nora"))
+        assertEquals(Geburtstage.Treffer("Oma", null), erkannt("Oma Geburtstag"))
+        assertEquals(Geburtstage.Treffer("Tante Inge", 1958), erkannt("🎂 Tante Inge (1958)"))
+        assertEquals(Geburtstage.Treffer("Nora", null), erkannt("Nora's Birthday"))
+        assertEquals(Geburtstage.Treffer("Nora", null), erkannt("Nora hat Geburtstag"))
+        assertEquals(Geburtstage.Treffer("Opa", 1946), erkannt("Opa wird 80"))
+        assertEquals(Geburtstage.Treffer("Ben", 2019), erkannt("Geburtstag Ben", "Geboren 2019"))
+        assertEquals(Geburtstage.Treffer("Ben", 2019), erkannt("Geb. Ben", "Jg. 2019"))
+        // Jahr ohne Hinweis in der Notiz zählt nicht
+        assertEquals(Geburtstage.Treffer("Ben", null), erkannt("Geburtstag Ben", "Seit 2015 in Hamburg"))
+    }
+
+    @Test fun keineGeburtstage() {
+        assertNull(erkannt("Zahnarzt"))
+        assertNull(erkannt("Kindergeburtstag"))
+        assertNull(erkannt("Geburtstagsfeier Lena"))
+        assertNull(erkannt("Geburtstag bei Oma"))
+        assertNull(erkannt("Geschenk für Nora Geburtstag kaufen"))
+        assertNull(erkannt("Geburtstag"))
+        // mit Uhrzeit: eine Feier, kein Geburtstag
+        val feier = Termin("f", "Geburtstag Nora", heute, von = LocalTime.of(15, 0))
+        assertNull(Geburtstage.erkennen(feier))
+    }
+
+    @Test fun anzeigeMitTorteUndAlter() {
+        val nora = Termin("m", "Geburtstag von Nora Geburtstag 1992", LocalDate.of(2026, 12, 29))
+        val v = Kalenderdaten(emptyList(), listOf(nora)).am(LocalDate.of(2026, 12, 29)).single()
+        assertEquals("Nora wird 34", v.titel)
+        assertEquals("Nora", v.geburtstagName)
+        assertEquals(34, v.alter)
+        assertTrue(v.istGeburtstag)
+        // gespeichert bleibt alles, wie es war (Bearbeiten nimmt den echten Termin)
+        assertEquals("Geburtstag von Nora Geburtstag 1992", Kalenderdaten(emptyList(), listOf(nora)).amRoh(nora.beginn).single().titel)
+
+        val ohneJahr = Termin("o", "Geburtstag Oma", heute, wiederholung = Wiederholung.JAEHRLICH)
+        val o = Kalenderdaten(emptyList(), listOf(ohneJahr)).am(heute.plusYears(1)).single()
+        assertEquals("Oma hat Geburtstag", o.titel)
+        assertNull(o.alter)
+    }
+
+    @Test fun vorhandeneWerdenJaehrlich() {
+        val a = Termin("a", "Geburtstag von Nora Geburtstag 1992", LocalDate.of(2026, 12, 29))
+        val b = Termin("b", "Geburtstag von Nora Geburtstag 1992", LocalDate.of(2027, 12, 29))
+        val anderes = Termin("z", "Zahnarzt", heute)
+        val o = Geburtstage.ordnen(listOf(b, anderes, a), emptyList(), heute)
+        val m = o.behalten.single()
+        assertEquals("a", m.id)
+        assertEquals("Geburtstag Nora", m.titel)
+        assertEquals(Wiederholung.JAEHRLICH, m.wiederholung)
+        assertEquals("Geboren 1992", m.notiz)
+        assertEquals(listOf("b"), o.doppelt.map { it.id })
+        // sauber: nichts mehr zu tun, und die Anzeige stimmt in jedem Jahr
+        val nochmal = Geburtstage.ordnen(listOf(m, anderes), emptyList(), heute)
+        assertTrue(nochmal.behalten.isEmpty() && nochmal.doppelt.isEmpty())
+        assertEquals("Nora wird 40", Kalenderdaten(emptyList(), listOf(m)).am(LocalDate.of(2032, 12, 29)).single().titel)
+    }
+
+    @Test fun geburtstagEinerPersonIstDoppelt() {
+        val lena = Person("lena", "Lena", 1, geburtstag = LocalDate.of(2020, 3, 4))
+        val t = Termin("t", "Geburtstag Lena", LocalDate.of(2027, 3, 4))
+        val o = Geburtstage.ordnen(listOf(t), listOf(lena), heute)
+        assertTrue(o.behalten.isEmpty())
+        assertEquals(listOf("t"), o.doppelt.map { it.id })
+    }
+
+    @Test fun uebernahmeMachtSaubereGeburtstage() {
+        fun ganztags(titel: String, tag: LocalDate, regel: String? = null, notiz: String? = null) =
+            FremderTermin(titel = titel, start = FremdeZeit(tag), ende = FremdeZeit(tag.plusDays(1)), regel = regel, notiz = notiz)
+        val fremde = listOf(
+            ganztags("Geburtstag von Nora", LocalDate.of(2026, 12, 29), notiz = "Geburtstag 1992"),
+            ganztags("Geburtstag von Nora", LocalDate.of(2027, 12, 29), notiz = "Geburtstag 1992"),
+            // Kontakte-Kalender: jährliche Serie ab dem Geburtsjahr
+            ganztags("Markus Herbst", LocalDate.of(1990, 1, 9), regel = "FREQ=YEARLY").copy(titel = "Geburtstag Markus Herbst"),
+            ganztags("Elternabend", LocalDate.of(2027, 1, 12)),
+        )
+        val e = Uebernahme.umwandeln(fremde, Kalenderdaten(emptyList(), emptyList()), heute = heute, zone = berlin)
+        val titel = e.termine.map { it.titel }.sorted()
+        assertEquals(listOf("Elternabend", "Geburtstag Markus Herbst", "Geburtstag Nora"), titel)
+        val nora = e.termine.single { it.titel == "Geburtstag Nora" }
+        assertEquals(Wiederholung.JAEHRLICH, nora.wiederholung)
+        assertEquals(LocalDate.of(2026, 12, 29), nora.beginn)
+        val markus = e.termine.single { it.titel == "Geburtstag Markus Herbst" }
+        assertEquals("Geboren 1990", markus.notiz)
+        assertEquals(1, e.doppelt)
+
+        // Schon übernommen: beim zweiten Mal nichts doppelt
+        val schon = Kalenderdaten(emptyList(), e.termine.mapIndexed { i, t -> t.copy(id = "t$i") })
+        val nochmal = Uebernahme.umwandeln(fremde, schon, heute = heute, zone = berlin)
+        assertFalse(nochmal.termine.any { it.titel.startsWith("Geburtstag") })
+    }
+}
