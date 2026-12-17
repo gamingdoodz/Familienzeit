@@ -503,11 +503,13 @@ fun MonatsSeite(
             ?: info.visibleItemsInfo.last().let { it.offset + it.size }
         val luft = with(dichte) { 8.dp.toPx() }
         val noetig = auswahlOben + minOf(hoehe, ende - kopfHoehe) - ende + luft
-        val erlaubt = raster.offset + zeileOben - kopfHoehe - luft
+        // Die Wochentage kleben am oberen Rand (über dem Innenabstand)
+        val oben = kopfHoehe - info.beforeContentPadding
+        val erlaubt = raster.offset + zeileOben - oben - luft
         if (noetig <= 1f) return@LaunchedEffect
         // Nur ganze Wochen nach oben schieben, damit keine Zeile halb unter den Wochentagen hängt
         val weg = (0 until wochen)
-            .map { raster.offset + zeilen[it] - kopfHoehe.toFloat() }
+            .map { raster.offset + zeilen[it] - oben.toFloat() }
             .filter { it >= noetig && it <= erlaubt + luft }
             .minOrNull() ?: erlaubt
         // Reicht der Inhalt darunter nicht, kommt unten etwas Leerraum dazu, damit die Woche sauber oben anliegt
