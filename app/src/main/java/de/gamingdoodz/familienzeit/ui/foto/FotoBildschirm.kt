@@ -692,7 +692,7 @@ private fun VorschlagKarte(v: FotoVorschlag, personen: List<Person>, zeigeJahr: 
         t.ganztaegig -> "Ganztägig"
         t.bis != null -> "${uhrzeit.format(t.von)} – ${uhrzeit.format(t.bis)} Uhr"
         else -> "${uhrzeit.format(t.von)} Uhr"
-    }
+    } + (t.wiederholung?.let { " · " + it.titel } ?: "")
     val wer = t.personen.mapNotNull { id -> personen.firstOrNull { it.id == id } }
     val hinweis = when {
         v.schonDa -> "Schon im Kalender"

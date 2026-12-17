@@ -1,9 +1,11 @@
 package de.gamingdoodz.familienzeit.daten
 
 import java.time.DateTimeException
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 
 /**
  * Findet Termine in Text, den die Texterkennung aus einem Foto gelesen hat: Terminkarte, Elternbrief, Einladung,
@@ -17,6 +19,10 @@ import java.time.temporal.ChronoUnit
  * - Jahr: aus dem Datum, sonst „Schuljahr 2026/27“, sonst ein Jahr im Text, sonst das nächste passende.
  * - Monat als Überschrift („Januar 2027“) gilt für folgende Zeilen mit nur einem Tag („12. Elternabend“).
  * - Typische Lesefehler bei Zahlen (O statt 0, l statt 1) werden ausgebessert.
+ * - Ganz ohne Datum: Wochentag mit Uhrzeit („Di 16 Uhr“, „Mo und Mi 17-18 Uhr Training“) wird der nächste passende
+ *   Tag (heute zählt mit, „nächsten Dienstag“ nicht). „dienstags“, „jeden Di“, „wöchentlich“, Trainings- oder
+ *   Kurszeiten ergeben eine wöchentliche Wiederholung, „alle 2 Wochen“/„14-tägig“ eine zweiwöchentliche.
+ *   Öffnungs- und Sprechzeiten („Mo-Fr 8-12 Uhr“) werden übergangen.
  */
 object Fototext {
 
@@ -37,6 +43,8 @@ object Fototext {
         val quelle: String = "",
         /** Titel fehlte und wurde geraten. */
         val ohneTitel: Boolean = false,
+        /** Nur bei Wochentagen ohne Datum: „dienstags“, „jeden Di“, Trainingszeiten. */
+        val wiederholung: Wiederholung? = null,
     )
 
     enum class Art { KEINE, EINZELN, LISTE }
@@ -52,9 +60,17 @@ object Fototext {
         // Monatsüberschriften + Zeilen mit nur Tag
         val mitTagen = tageUnterMonaten(reihen, jahre, heute)
         return when {
-            mitDatum == 0 && mitTagen.isEmpty() -> Ergebnis(Art.KEINE, emptyList(), text)
+            mitDatum == 0 && mitTagen.isEmpty() -> {
+                val wt = wochentage(reihen, text, heute)
+                Ergebnis(if (wt.isEmpty()) Art.KEINE else if (wt.size == 1) Art.EINZELN else Art.LISTE, wt, text)
+            }
             mitDatum + mitTagen.size == 1 && mitTagen.isEmpty() -> Ergebnis(Art.EINZELN, listOfNotNull(einzeln(reihen, gelesen)), text)
-            else -> Ergebnis(Art.LISTE, liste(gelesen, mitTagen), text)
+            else -> {
+                // Zeilen ohne Datum mit Wochentag und Uhrzeit („Turnen Ben Di 16 Uhr“) kommen dazu
+                val frei = gelesen.indices.filter { i -> gelesen[i].second.isEmpty() && mitTagen.none { it.index == i } }.toSet()
+                val wt = wochentage(reihen, text, heute, allein = false) { it in frei }
+                Ergebnis(Art.LISTE, (liste(gelesen, mitTagen) + wt).sortedWith(compareBy({ it.beginn }, { it.von })), text)
+            }
         }
     }
 
@@ -420,5 +436,126 @@ object Fototext {
         val gesehen = HashSet<String>()
         return funde.sortedWith(compareBy({ it.second.beginn }, { it.second.von }, { it.first })).map { it.second }
             .filter { gesehen.add(it.titel.lowercase() + it.beginn + it.von) }
+    }
+
+    // ---------------- Wochentage ohne Datum ----------------
+
+    private val TAGE = mapOf(
+        "montag" to DayOfWeek.MONDAY, "mo" to DayOfWeek.MONDAY, "dienstag" to DayOfWeek.TUESDAY, "di" to DayOfWeek.TUESDAY,
+        "mittwoch" to DayOfWeek.WEDNESDAY, "mi" to DayOfWeek.WEDNESDAY, "donnerstag" to DayOfWeek.THURSDAY, "do" to DayOfWeek.THURSDAY,
+        "freitag" to DayOfWeek.FRIDAY, "fr" to DayOfWeek.FRIDAY, "samstag" to DayOfWeek.SATURDAY, "sonnabend" to DayOfWeek.SATURDAY,
+        "sa" to DayOfWeek.SATURDAY, "sonntag" to DayOfWeek.SUNDAY, "so" to DayOfWeek.SUNDAY,
+    )
+    private const val LANG = "montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag"
+    private const val KURZ = "mo|di|mi|do|fr|sa|so"
+    private val TAG_WORT = Regex("(?<![a-zäöüß])(?:($LANG)(s)?|($KURZ)\\.?)(?![a-zäöüß])", RegexOption.IGNORE_CASE)
+    private val TAG_VERBINDER = Regex("^\\s*(?:,|und|u\\.|&|/|\\+)\\s*$", RegexOption.IGNORE_CASE)
+    private val TAG_BEREICH = Regex("(?<![a-zäöüß])(?:$LANG|$KURZ)\\.? ?(?:-|bis) ?(?:$LANG|$KURZ)(?![a-zäöüß])", RegexOption.IGNORE_CASE)
+    private val VOR_ZEIT = Regex("^\\.?,?\\s*(?:(?:um|ab|von|gegen|ca\\.?)\\s*)?(?=\\d)", RegexOption.IGNORE_CASE)
+    private val OEFFNUNG = Regex("öffnungszeit|oeffnungszeit|sprechzeit|sprechstunde|geöffnet|geoeffnet|bürozeit|buerozeit|erreichbar|telefonzeit|sekretariat", RegexOption.IGNORE_CASE)
+    private val JEDE_WOCHE = Regex("(?<![a-zäöüß])(?:jeden|jede|immer|wöchentlich|woechentlich)(?![a-zäöüß])", RegexOption.IGNORE_CASE)
+    private val JEDE_WOCHE_TEXT = Regex("wöchentlich|woechentlich|jede woche|trainingszeit|trainingsplan|kurszeit|kursplan|stundenplan|probenzeit", RegexOption.IGNORE_CASE)
+    private val ZWEI_WOCHEN = Regex("(?<![a-zäöüß])(?:alle (?:2|zwei) wochen|14-?tägig|14-?taegig|vierzehntägig|zweiwöchentlich|zweiwoechentlich)(?![a-zäöüß])", RegexOption.IGNORE_CASE)
+    private val TERMIN_LABEL = Regex("(?<![a-zäöüß])(?:(?:ihr|ihre|dein|deine|euer|nächster|naechster|neuer)\\s+)*termine?\\s*:", RegexOption.IGNORE_CASE)
+    private val NAECHSTE = Regex("(?<![a-zäöüß])(?:nächste[nrs]?|naechste[nrs]?|kommende[nrs]?)\\s*$", RegexOption.IGNORE_CASE)
+
+    /** Gefundene Wochentage einer Zeile, nebeneinanderstehende („Mo und Mi“) als Gruppe mit gemeinsamer Lage. */
+    private class TagGruppe(val tage: List<DayOfWeek>, val start: Int, val ende: Int, val adverb: Boolean)
+
+    private fun tagGruppen(text: String, zeiten: List<Zeit>): List<TagGruppe> {
+        // kleines „so“ ist fast immer das normale Wort („so gegen 16 Uhr“)
+        val woerter = TAG_WORT.findAll(text).filter { it.value != "so" && it.value != "so." }.toList()
+        val gruppen = mutableListOf<MutableList<MatchResult>>()
+        for (m in woerter) {
+            val g = gruppen.lastOrNull()
+            if (g != null && TAG_VERBINDER.matches(text.substring(g.last().range.last + 1, m.range.first))) g += m else gruppen += mutableListOf(m)
+        }
+        return gruppen.mapNotNull { g ->
+            val start = g.first().range.first
+            val ende = g.last().range.last + 1
+            val lang = g.any { it.groupValues[1].isNotEmpty() }
+            // Kurzformen sind oft normale Wörter („so“): nur direkt vor einer Uhrzeit oder groß am Zeilenanfang vor einem Namen
+            val danach = text.substring(ende)
+            val vorZeit = VOR_ZEIT.find(danach)?.let { v -> zeiten.any { it.start == ende + v.range.last + 1 } } == true
+            val amAnfang = start == 0 && g.first().value[0].isUpperCase() &&
+                Regex("^(?:[.,]|\\s+[A-ZÄÖÜ0-9])").containsMatchIn(danach)
+            if (!lang && !vorZeit && !amAnfang) return@mapNotNull null
+            val tage = g.mapNotNull { TAGE[(it.groupValues[1].ifEmpty { it.groupValues[3] }).lowercase()] }.distinct()
+            TagGruppe(tage, start, ende, g.any { it.groupValues[2].isNotEmpty() })
+        }
+    }
+
+    /** „Di 16 Uhr Turnen“: Termine ohne Datum am nächsten passenden Wochentag. */
+    private fun wochentage(
+        reihen: List<Reihe>,
+        text: String,
+        heute: LocalDate,
+        allein: Boolean = true,
+        erlaubt: (Int) -> Boolean = { true },
+    ): List<Fund> {
+        val textJedeWoche = JEDE_WOCHE_TEXT.containsMatchIn(text)
+        val textZweiWochen = ZWEI_WOCHEN.containsMatchIn(text)
+        class Treffer(val index: Int, val tag: LocalDate, val zeit: Zeit, val titel: String, val regel: Wiederholung?, val quelle: String)
+        val treffer = mutableListOf<Treffer>()
+        var oeffnung = false
+        reihen.forEachIndexed { i, r ->
+            val t = r.text
+            val zeiten = zeitenIn(t, emptyList())
+            val gruppen = if (zeiten.isEmpty()) emptyList() else tagGruppen(t, zeiten)
+            // Öffnungszeiten gelten bis zur nächsten Zeile ohne Wochentag oder bis „Termin“ („Ihr Termin: Di 16 Uhr“)
+            if (OEFFNUNG.containsMatchIn(t)) oeffnung = true
+            else if (gruppen.isEmpty() && !TAG_BEREICH.containsMatchIn(t) || t.contains("termin", ignoreCase = true)) oeffnung = false
+            if (gruppen.isEmpty() || oeffnung || TAG_BEREICH.containsMatchIn(t) || !erlaubt(i)) return@forEachIndexed
+            val zeit = zeiten.first()
+            val regel = when {
+                ZWEI_WOCHEN.containsMatchIn(t) -> Wiederholung.ZWEIWOECHENTLICH
+                gruppen.any { it.adverb } || JEDE_WOCHE.containsMatchIn(t) -> Wiederholung.WOECHENTLICH
+                textZweiWochen -> Wiederholung.ZWEIWOECHENTLICH
+                textJedeWoche -> Wiederholung.WOECHENTLICH
+                else -> null
+            }
+            val weg = gruppen.map { it.start until it.ende } + zeiten.map { it.start until it.ende } +
+                listOf(JEDE_WOCHE, ZWEI_WOCHEN, TERMIN_LABEL, Regex("(?<![a-zäöüß])(?:nächste[nrs]?|naechste[nrs]?|kommende[nrs]?)(?![a-zäöüß])", RegexOption.IGNORE_CASE))
+                    .flatMap { re -> re.findAll(t).map { it.range }.toList() }
+            val titel = titelAus(t, weg)
+            for (g in gruppen) {
+                val spaeter = NAECHSTE.containsMatchIn(t.substring(0, g.start))
+                for (wt in g.tage) {
+                    val tag = if (spaeter) heute.with(TemporalAdjusters.next(wt)) else heute.with(TemporalAdjusters.nextOrSame(wt))
+                    treffer += Treffer(i, tag, zeit, titel, regel, t)
+                }
+            }
+        }
+        if (treffer.isEmpty()) return emptyList()
+        val zeilen = treffer.map { it.index }.toSet()
+        val einzeln = allein && treffer.size == 1
+        val ort = if (!einzeln) null else
+            reihen.firstNotNullOfOrNull { r -> ORT_LABEL.find(r.text)?.groupValues?.get(1)?.takeIf { r.text.contains(':') || r.text.lowercase().startsWith("in ") || r.text.lowercase().startsWith("im ") } }
+                ?: reihen.firstNotNullOfOrNull { r -> ADRESSE.find(r.text)?.let { r.text } }
+        val funde = treffer.map { tr ->
+            var titel: String? = tr.titel.takeIf { it.length >= 2 && it.count { c -> c.isLetter() } >= 2 }
+            if (titel == null) {
+                titel = if (einzeln) {
+                    reihen.firstNotNullOfOrNull { r -> WAS_LABEL.find(r.text)?.groupValues?.get(1)?.trim() }
+                        ?: kandidat(reihen.filterIndexed { j, r -> j !in zeilen && !r.text.contains(':') }, ort)
+                } else {
+                    // Überschrift darüber („Turnen“, „Training U9“)
+                    (tr.index - 1 downTo 0).asSequence().filter { it !in zeilen }.map { titelAus(reihen[it].text, emptyList()) }
+                        .firstOrNull { k -> k.length in 3..60 && k.count { it.isLetter() } >= 3 && !NICHT_TITEL.containsMatchIn(k) }
+                }
+            }
+            Fund(
+                titel = (titel ?: "Termin").take(120),
+                beginn = tr.tag,
+                von = tr.zeit.von,
+                bis = tr.zeit.bis,
+                ort = ort?.take(200),
+                quelle = tr.quelle,
+                ohneTitel = titel == null,
+                wiederholung = tr.regel,
+            )
+        }
+        val gesehen = HashSet<String>()
+        return funde.sortedWith(compareBy({ it.beginn }, { it.von })).filter { gesehen.add(it.titel.lowercase() + it.beginn + it.von) }
     }
 }
