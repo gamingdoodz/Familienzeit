@@ -5,11 +5,13 @@ import de.gamingdoodz.familienzeit.daten.AufgabenTakt
 import de.gamingdoodz.familienzeit.daten.Gericht
 import de.gamingdoodz.familienzeit.daten.Haken
 import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Vorschau
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.LocalTime
 
 class VorschauTest {
     // Sonntag
@@ -45,5 +47,20 @@ class VorschauTest {
         assertEquals(listOf("Morgen gibt es Pizza"), h.map { it.zeile })
         // Wer den Essensplan nie benutzt, bekommt keinen Hinweis
         assertTrue(Vorschau.hinweise(emptyList(), emptyList(), emptyList(), emptyList(), heute, null).isEmpty())
+    }
+
+    @Test fun termineVonMorgen() {
+        val morgen = heute.plusDays(1)
+        val tonne = Termin("t1", "Papiertonne in Munningen", morgen)
+        val zahnarzt = Termin("t2", "Zahnarzt", morgen, von = LocalTime.of(8, 30))
+        // Ein einzelner Termin steht unter "Für morgen", damit klar ist, dass er morgen ist
+        var h = Vorschau.hinweise(emptyList(), emptyList(), emptyList(), emptyList(), heute, null, listOf(tonne))
+        assertEquals(listOf("Ganztägig: Papiertonne in Munningen"), h.map { it.zeile })
+        assertEquals("Für morgen", Vorschau.titel(h))
+        // Ganztägige zuerst, Geburtstage nur einmal (kommen schon als Geburtstag)
+        val geb = Termin("g", "Lena 7", morgen, geburtstagVon = "lena")
+        h = Vorschau.hinweise(listOf(lena), emptyList(), emptyList(), emptyList(), heute, null, listOf(zahnarzt, geb, tonne))
+        assertEquals(listOf("Morgen hat Lena Geburtstag und wird 7", "Ganztägig: Papiertonne in Munningen", "8:30 Uhr: Zahnarzt"), h.map { it.zeile })
+        assertEquals("Morgen hat Lena Geburtstag und wird 7", Vorschau.titel(h))
     }
 }
