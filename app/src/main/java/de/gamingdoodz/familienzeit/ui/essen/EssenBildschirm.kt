@@ -52,7 +52,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -256,16 +255,12 @@ private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Un
                 )
                 Text("Essensplan", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = { onWoche(montag.minusWeeks(1)) }) {
-                Icon(Symbole.Weiter, contentDescription = "Woche davor", modifier = Modifier.rotate(180f))
-            }
-            IconButton(onClick = { onWoche(montag.plusWeeks(1)) }) {
-                Icon(Symbole.Weiter, contentDescription = "Nächste Woche")
-            }
         }
-        if (montag != diese) {
-            TextButton(onClick = { onWoche(diese) }, modifier = Modifier.padding(start = 56.dp)) { Text("Zurück zu dieser Woche") }
-        }
+        // Blättern wie im Kalender: „Vorige Woche“, „Nächste Woche“, weggeblättert „Heute“ in der Mitte
+        de.gamingdoodz.familienzeit.ui.kalender.Blaettern(
+            "Vorige Woche", "Nächste Woche", { r -> onWoche(montag.plusWeeks(r.toLong())) },
+            kurzZurueck = "Vorige", kurzWeiter = "Nächste", onHeute = { onWoche(diese) }.takeIf { montag != diese },
+        )
     }
 }
 

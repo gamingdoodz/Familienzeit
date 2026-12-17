@@ -25,7 +25,7 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 /** Was die Familie nicht braucht, lässt sich ausschalten. Gilt nur für dieses Handy, Einträge bleiben erhalten. */
 @Composable
 fun FunktionsEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composable (String) -> Unit) {
-    ueberschrift("Funktionen")
+    ueberschrift("Ein- und ausschalten")  // nicht „Funktionen“: so heißt schon die Seite
     Text(
         "Ausgeschaltetes verschwindet, Eingetragenes bleibt.",
         style = MaterialTheme.typography.bodyMedium,

@@ -35,7 +35,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -127,30 +126,23 @@ fun VorlagenInhalt(
                 navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
             )
         },
-        floatingActionButton = {
-            if (aendern) {
-                ExtendedFloatingActionButton(
-                    onClick = { onBearbeiten("") },
-                    // Name fest setzen, sonst kommt der Text beim Bildschirmleser nicht sicher an
-                    modifier = Modifier.clearAndSetSemantics {
-                        contentDescription = "Neue Vorlage"
-                        role = Role.Button
-                        onClick { onBearbeiten(""); true }
-                    },
-                    icon = { Icon(Symbole.Plus, contentDescription = null) },
-                    text = { Text("Neue Vorlage", style = MaterialTheme.typography.titleMedium) },
-                    containerColor = schema.primary,
-                    contentColor = schema.onPrimary,
-                )
-            }
-        },
     ) { innen ->
         LazyColumn(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = innen.calculateTopPadding() + 4.dp, bottom = innen.calculateBottomPadding() + 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = innen.calculateTopPadding() + 4.dp, bottom = innen.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
             item { Einleitung(daten.vorlagen.isEmpty()) }
+            // Fester Knopf statt schwebendem: verdeckt keine Vorlage und keinen Vorschlag
+            if (aendern) {
+                item {
+                    FilledTonalButton(onClick = { onBearbeiten("") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Neue Vorlage", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
             if (daten.beispiel) {
                 item {
                     HinweisKarte(Symbole.Familie, "Das sind Beispiel-Vorlagen. Eigene legst du an, sobald du eine Familie hast. Ausprobieren kannst du sie schon beim neuen Termin.")
