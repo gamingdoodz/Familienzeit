@@ -174,6 +174,10 @@ fun MonatInhalt(m: WidgetMonat, f: WidgetFarben, darfSchreiben: Boolean, versatz
             },
         )
         Spacer(GlanceModifier.height(if (kompakt) 4.dp else 8.dp))
+        if (groesse.width < 175.dp || groesse.height < 150.dp) {
+            ZuKlein("📅", "Für den Monat das Widget etwas größer ziehen", f, Ziele.kalender(context))
+            return@WidgetRahmen
+        }
         // Wochentage
         Row(modifier = GlanceModifier.fillMaxWidth()) {
             WidgetMonat.WOCHENTAGE.forEach { (w, wochenende) ->
@@ -192,7 +196,8 @@ fun MonatInhalt(m: WidgetMonat, f: WidgetFarben, darfSchreiben: Boolean, versatz
         }
         Spacer(GlanceModifier.height(2.dp))
         // Kreis und Punkte nach der Höhe einer Zeile, damit nichts abgeschnitten wird
-        val kopf = if (kompakt) 86f else 110f
+        val schrift = context.resources.configuration.fontScale.coerceAtLeast(1f)
+        val kopf = (if (kompakt) 86f else 110f) + 14f * (schrift - 1f) * 3
         val zeile = ((groesse.height.value - kopf) / m.wochen.size.coerceAtLeast(1)).coerceAtLeast(16f)
         val mitPunkten = zeile >= 34f
         val kreis = (zeile - if (mitPunkten) 9f else 2f).coerceIn(16f, 30f).dp
@@ -294,7 +299,8 @@ fun TermineInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     WidgetRahmen(f) {
         Kopf(
             oben = obenText(i.fuer, if (i.beispiel) "Nächste Termine · Beispiel" else "Nächste Termine"),
-            titel = if (kompakt) "Was ansteht" else "Was bei uns ansteht",
+            titel = if (LocalSize.current.width < 300.dp) "Was ansteht" else "Was bei uns ansteht",
+            titelKurz = if (LocalSize.current.width < 180.dp) "Termine" else "Was ansteht",
             f = f,
             klick = Ziele.kalender(context),
             plus = if (i.darfSchreiben) Ziele.neu(context, i.heute) else null,
@@ -323,7 +329,8 @@ fun FamilieInhalt(personen: List<PersonNaechstes>, i: WidgetInhalt, f: WidgetFar
     WidgetRahmen(f) {
         Kopf(
             oben = if (i.beispiel) "Wer hat was · Beispiel" else "Wer hat was",
-            titel = if (kompakt) WidgetInhalt.WOCHENTAG.format(i.heute) else WidgetInhalt.WOCHENTAG.format(i.heute) + ", ${i.heute.dayOfMonth}.${i.heute.monthValue}.",
+            titel = if (LocalSize.current.width < 300.dp) WidgetInhalt.WOCHENTAG.format(i.heute) else WidgetInhalt.WOCHENTAG.format(i.heute) + ", ${i.heute.dayOfMonth}.${i.heute.monthValue}.",
+            titelKurz = if (LocalSize.current.width < 180.dp) "Heute" else null,
             f = f,
             klick = Ziele.kalender(context),
             plus = if (i.darfSchreiben && !kompakt) Ziele.neu(context, i.heute) else null,
@@ -359,15 +366,18 @@ private fun PersonZeile(p: PersonNaechstes, f: WidgetFarben, kompakt: Boolean) {
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val rund = if (kompakt) 32.dp else 38.dp
-            Box(modifier = GlanceModifier.size(rund).flaeche(f.karte, Form.KREIS), contentAlignment = Alignment.Center) {
-                WBild(p.zeichen, if (kompakt) 20.dp else 24.dp, f.person(p.farbe))
+            // Ganz schmal: ohne Bild (die Karte hat schon die Farbe der Person), damit der Text Platz hat
+            if (LocalSize.current.width >= 170.dp) {
+                val rund = if (kompakt) 32.dp else 38.dp
+                Box(modifier = GlanceModifier.size(rund).flaeche(f.karte, Form.KREIS), contentAlignment = Alignment.Center) {
+                    WBild(p.zeichen, if (kompakt) 20.dp else 24.dp, f.person(p.farbe))
+                }
+                Spacer(GlanceModifier.width(10.dp))
             }
-            Spacer(GlanceModifier.width(10.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
                     text = if (t == null) p.name else t.titel,
-                    maxLines = 1,
+                    maxLines = 2,
                     style = TextStyle(color = f.text, fontSize = if (kompakt) 14.sp else 15.sp, fontWeight = FontWeight.Medium),
                 )
                 Text(
@@ -376,11 +386,11 @@ private fun PersonZeile(p: PersonNaechstes, f: WidgetFarben, kompakt: Boolean) {
                         kompakt -> "${p.wann} · ${t.zeit}"
                         else -> "${p.name} · ${p.wann} · ${t.zeit}"
                     },
-                    maxLines = 1,
+                    maxLines = 2,
                     style = TextStyle(color = f.textLeise, fontSize = if (kompakt) 12.sp else 13.sp),
                 )
             }
-            if (p.heuteNoch > 1 && !kompakt) {
+            if (p.heuteNoch > 1 && LocalSize.current.width >= 300.dp) {
                 Spacer(GlanceModifier.width(6.dp))
                 Box(modifier = GlanceModifier.flaeche(f.person(p.farbe), Form.KLEIN).padding(horizontal = 8.dp, vertical = 2.dp)) {
                     Text(
@@ -401,18 +411,31 @@ private fun PersonZeile(p: PersonNaechstes, f: WidgetFarben, kompakt: Boolean) {
 fun PlanerInhalt(p: WidgetPlaner, f: WidgetFarben) {
     val context = LocalContext.current
     val groesse = LocalSize.current
+    val schrift = context.resources.configuration.fontScale.coerceAtLeast(1f)
     val kompakt = groesse.width < 300.dp
+    val niedrig = groesse.height < 150.dp
     val tagBreite = if (kompakt) 34.dp else 42.dp
+    // Breite einer Personen-Spalte; zu schmal oder zu niedrig: zum Größerziehen einladen
+    val spalte = (groesse.width.value - 28f - tagBreite.value) / p.spalten.size.coerceAtLeast(1)
+    val mitNamen = spalte >= 44f * schrift
+    val kopf = 24f + (if (niedrig) 28f else 48f) * schrift + 8f + (if (kompakt) 26f else 30f) + (if (mitNamen) 15f * schrift else 0f) + 4f
+    val minZeile = 24f * schrift
+    val tageAnzahl = ((groesse.height.value - kopf) / minZeile).toInt().coerceIn(0, p.tage.size)
     WidgetRahmen(f) {
         Kopf(
             oben = if (p.beispiel) "Planer · Beispiel" else "Planer",
             titel = WidgetInhalt.erstellenZeitraum(p.tage),
+            titelKurz = WidgetInhalt.kurzZeitraum(p.tage),
             f = f,
             klick = Ziele.kalender(context),
             plus = if (p.darfSchreiben) Ziele.neu(context, p.heute) else null,
             kompakt = kompakt,
         )
         Spacer(GlanceModifier.height(8.dp))
+        if (spalte < 30f || tageAnzahl < 2) {
+            ZuKlein("🧑‍🤝‍🧑", "Für den Planer das Widget größer ziehen", f, Ziele.kalender(context))
+            return@WidgetRahmen
+        }
         // Köpfe der Spalten: Bild der Person, darunter der Name
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Spacer(GlanceModifier.width(tagBreite))
@@ -421,19 +444,23 @@ fun PlanerInhalt(p: WidgetPlaner, f: WidgetFarben) {
                     Box(modifier = GlanceModifier.size(if (kompakt) 26.dp else 30.dp).flaeche(f.personFlaeche(s.farbe), Form.KREIS), contentAlignment = Alignment.Center) {
                         WBild(s.zeichen, if (kompakt) 16.dp else 19.dp, f.person(s.farbe))
                     }
-                    if (!kompakt || p.spalten.size <= 4) {
+                    if (mitNamen) {
                         Text(s.name, maxLines = 1, style = TextStyle(color = f.textLeise, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
                     }
                 }
             }
         }
         Spacer(GlanceModifier.height(4.dp))
-        val kopf = if (kompakt) 120f else 140f
-        val zeile = (groesse.height.value - kopf) / p.tage.size.coerceAtLeast(1)
-        val proZelle = if (zeile >= 70f) 2 else 1
+        // So viele Tage wie gut hineinpassen (ab heute); sonst wird alles gequetscht
+        val tage = p.tage.take(tageAnzahl)
+        val zeile = (groesse.height.value - kopf) / tage.size
+        val zweizeilig = zeile >= 40f * schrift
+        val proZelle = if (zeile >= 70f * schrift) 2 else 1
+        val mitUhr = spalte >= 60f
         Column(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-            p.tage.forEachIndexed { n, tag ->
+            tage.forEachIndexed { n, tag ->
                 val istHeute = tag.tag == p.heute
+                val farbe = if (istHeute) f.aufKarteJetzt else if (tag.schulfrei) f.akzent else f.text
                 Row(
                     modifier = GlanceModifier.fillMaxWidth().defaultWeight()
                         .then(if (istHeute) GlanceModifier.flaeche(f.karteJetzt, Form.KLEIN) else GlanceModifier),
@@ -443,17 +470,22 @@ fun PlanerInhalt(p: WidgetPlaner, f: WidgetFarben) {
                         modifier = GlanceModifier.width(tagBreite).clickable(Ziele.tag(context, tag.tag)),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(tag.kurz, maxLines = 1, style = TextStyle(color = if (istHeute) f.aufKarteJetzt else if (tag.schulfrei) f.akzent else f.textLeise, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
-                        Text(tag.tag.dayOfMonth.toString(), maxLines = 1, style = TextStyle(color = if (istHeute) f.aufKarteJetzt else if (tag.schulfrei) f.akzent else f.text, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
+                        if (zweizeilig) {
+                            Text(tag.kurz, maxLines = 1, style = TextStyle(color = if (istHeute) f.aufKarteJetzt else if (tag.schulfrei) f.akzent else f.textLeise, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
+                            Text(tag.tag.dayOfMonth.toString(), maxLines = 1, style = TextStyle(color = farbe, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
+                        } else {
+                            // Niedrige Zeilen: nur die Zahl, der Wochentag steht in der Beschreibung
+                            Text(tag.tag.dayOfMonth.toString(), maxLines = 1, style = TextStyle(color = farbe, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
+                        }
                     }
-                    p.spalten.forEachIndexed { s, spalte ->
+                    p.spalten.forEachIndexed { s, sp ->
                         val termine = p.zellen[n][s]
                         Column(
                             modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(horizontal = 1.5.dp, vertical = 2.dp)
                                 .clickable(termine.firstOrNull()?.let { Ziele.termin(context, it) } ?: Ziele.tag(context, tag.tag)),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            termine.take(proZelle).forEach { t -> PlanerPille(t, spalte.farbe, f, kompakt) }
+                            termine.take(proZelle).forEach { t -> PlanerPille(t, sp.farbe, f, kompakt, mitUhr, zeilen = if (zweizeilig && proZelle == 1) 2 else 1) }
                             if (termine.size > proZelle) {
                                 Text("+${termine.size - proZelle}", maxLines = 1, style = TextStyle(color = f.textLeise, fontSize = 10.sp, fontWeight = FontWeight.Bold))
                             }
@@ -466,15 +498,15 @@ fun PlanerInhalt(p: WidgetPlaner, f: WidgetFarben) {
 }
 
 @Composable
-private fun PlanerPille(t: WidgetTermin, farbe: Int, f: WidgetFarben, kompakt: Boolean) {
+private fun PlanerPille(t: WidgetTermin, farbe: Int, f: WidgetFarben, kompakt: Boolean, mitUhr: Boolean, zeilen: Int) {
     val uhr = t.zeit.substringBefore(" ").takeIf { it.contains(':') }
     Box(
         modifier = GlanceModifier.fillMaxWidth().flaeche(f.personFlaeche(farbe), Form.KLEIN).padding(horizontal = 4.dp, vertical = 2.dp)
             .semantics { contentDescription = t.beschreibung },
     ) {
         Text(
-            text = if (uhr != null && !kompakt) "${uhr.removeSuffix(":00")} ${t.titel}" else t.titel,
-            maxLines = 1,
+            text = if (uhr != null && mitUhr) "${uhr.removeSuffix(":00")} ${t.titel}" else t.titel,
+            maxLines = zeilen,
             style = TextStyle(color = f.text, fontSize = if (kompakt) 10.sp else 11.sp, fontWeight = FontWeight.Medium),
         )
     }

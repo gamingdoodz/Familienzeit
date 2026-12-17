@@ -14,6 +14,7 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.Action
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.action.actionStartActivity
@@ -113,7 +114,11 @@ internal fun WidgetRahmen(f: WidgetFarben, content: @Composable ColumnScope.() -
     Column(modifier = m.padding(horizontal = 14.dp, vertical = 12.dp), content = content)
 }
 
-/** Kopf: kleine farbige Zeile oben, darunter groß das Datum, rechts der Plus-Knopf. */
+/**
+ * Kopf: kleine farbige Zeile oben, darunter groß das Datum, rechts der Plus-Knopf.
+ * Passt sich der Größe an: niedrige Widgets (unter 150 dp) ohne kleine Zeile, schmale (unter 180 dp) ohne Plus,
+ * unter 220 dp der kurze Titel ([titelKurz]), damit nichts abgeschnitten wird.
+ */
 @Composable
 internal fun Kopf(
     oben: String,
@@ -125,10 +130,15 @@ internal fun Kopf(
     obenFarbe: ColorProvider? = null,
     rechts: (@Composable () -> Unit)? = null,
     plusText: String = "Neuer Termin",
+    titelKurz: String? = null,
 ) {
+    val g = LocalSize.current
+    val niedrig = g.height < 150.dp
+    val schmal = g.width < 180.dp
+    val text = if (g.width < 220.dp && titelKurz != null) titelKurz else titel
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = GlanceModifier.defaultWeight().clickable(klick)) {
-            if (oben.isNotBlank()) {
+            if (oben.isNotBlank() && !niedrig) {
                 Text(
                     text = oben.uppercase(),
                     maxLines = 1,
@@ -136,18 +146,18 @@ internal fun Kopf(
                 )
             }
             Text(
-                text = titel,
+                text = text,
                 maxLines = 1,
-                style = TextStyle(color = f.text, fontSize = if (kompakt) 17.sp else 21.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = f.text, fontSize = if (schmal) 15.sp else if (kompakt || niedrig) 17.sp else 21.sp, fontWeight = FontWeight.Bold),
             )
         }
         if (rechts != null) {
             Spacer(GlanceModifier.width(8.dp))
             rechts()
         }
-        if (plus != null) {
+        if (plus != null && !schmal) {
             Spacer(GlanceModifier.width(8.dp))
-            PlusKnopf(f, plus, if (kompakt) 38.dp else 46.dp, plusText)
+            PlusKnopf(f, plus, if (kompakt || niedrig) 38.dp else 46.dp, plusText)
         }
     }
 }
@@ -206,6 +216,7 @@ internal fun Abschnitt(tag: WidgetTag, f: WidgetFarben, klick: Action) {
 internal fun TerminZeile(t: WidgetTermin, f: WidgetFarben, kompakt: Boolean, klick: Action) {
     val textFarbe = if (t.laeuft) f.aufKarteJetzt else f.text
     val hoehe = if (kompakt) 32.dp else 36.dp
+    val breit = LocalSize.current.width >= 240.dp
     Column(modifier = GlanceModifier.fillMaxWidth()) {
         Row(
             modifier = GlanceModifier
@@ -219,18 +230,19 @@ internal fun TerminZeile(t: WidgetTermin, f: WidgetFarben, kompakt: Boolean, kli
             Farbstreifen(t.farben, f, hoehe)
             Spacer(GlanceModifier.width(10.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
+                // Lieber umbrechen als „…“: lange Titel und Zeiten bekommen eine zweite Zeile
                 Text(
                     text = t.titel,
-                    maxLines = 1,
+                    maxLines = 2,
                     style = TextStyle(color = textFarbe, fontSize = if (kompakt) 14.sp else 15.sp, fontWeight = FontWeight.Medium),
                 )
                 Text(
                     text = if (kompakt || t.wer.isBlank()) t.zeit else "${t.zeit}  ·  ${t.wer}",
-                    maxLines = 1,
+                    maxLines = 2,
                     style = TextStyle(color = if (t.laeuft) f.aufKarteJetzt else f.textLeise, fontSize = if (kompakt) 12.sp else 13.sp),
                 )
             }
-            if (t.laeuft && !kompakt) {
+            if (t.laeuft && !kompakt && breit) {
                 Spacer(GlanceModifier.width(6.dp))
                 Box(modifier = GlanceModifier.flaeche(f.primaer, Form.KLEIN).padding(horizontal = 8.dp, vertical = 2.dp)) {
                     Text(
@@ -253,6 +265,20 @@ private fun Farbstreifen(farben: List<Int>, f: WidgetFarben, hoehe: Dp) {
             if (i > 0) Spacer(GlanceModifier.height(2.dp))
             Box(modifier = GlanceModifier.width(5.dp).defaultWeight().flaeche(f.person(farbe), Form.KLEIN)) {}
         }
+    }
+}
+
+/** Ansicht passt nicht in diese Größe: freundlich zum Größerziehen einladen statt alles zu quetschen. */
+@Composable
+internal fun ColumnScope.ZuKlein(bild: String, text: String, f: WidgetFarben, klick: Action) {
+    Column(
+        modifier = GlanceModifier.fillMaxWidth().defaultWeight().clickable(klick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        WBild(bild, 26.dp, f.primaer)
+        Spacer(GlanceModifier.height(4.dp))
+        Text(text, maxLines = 3, style = TextStyle(color = f.textLeise, fontSize = 13.sp, textAlign = androidx.glance.text.TextAlign.Center))
     }
 }
 

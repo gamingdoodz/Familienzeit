@@ -37,22 +37,25 @@ class WocheEmpfaenger : KalenderEmpfaenger() {
 fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     val context = LocalContext.current
     val groesse = LocalSize.current
-    val mitListe = groesse.height >= 180.dp
+    // Schmal passen sieben Tage nicht nebeneinander: dann nur die Liste
+    val mitLeiste = groesse.width >= 230.dp
+    val mitListe = groesse.height >= 180.dp || !mitLeiste
     WidgetRahmen(f) {
         Kopf(
             // Flach: nur eine Zeile, damit die Leiste Platz hat
             oben = if (!mitListe) "" else obenText(i.fuer, if (i.beispiel) "Nächste 7 Tage · Beispiel" else "Nächste 7 Tage"),
             titel = i.zeitraum,
+            titelKurz = WidgetInhalt.kurzZeitraum(i.tage),
             f = f,
             klick = Ziele.kalender(context),
             plus = if (i.darfSchreiben && mitListe) Ziele.neu(context, i.heute) else null,
-            kompakt = !mitListe,
+            kompakt = !mitListe || !mitLeiste,
             obenFarbe = obenFarbe(i, f),
         )
         Spacer(GlanceModifier.height(if (mitListe) 10.dp else 6.dp))
-        Wochenleiste(i, f, kreis = if (mitListe) 32.dp else 28.dp)
+        if (mitLeiste) Wochenleiste(i, f, kreis = if (mitListe) 32.dp else 28.dp)
         if (mitListe) {
-            Spacer(GlanceModifier.height(4.dp))
+            if (mitLeiste) Spacer(GlanceModifier.height(4.dp))
             // Heute nur, was noch kommt
             val tage = i.tage.map { t -> t.copy(termine = t.termine.filter { !it.vorbei }) }.filter { it.termine.isNotEmpty() }
             val eintraege = buildList {

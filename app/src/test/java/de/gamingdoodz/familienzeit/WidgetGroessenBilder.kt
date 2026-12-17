@@ -173,15 +173,18 @@ class WidgetGroessenBilder {
         val abgeschnitten = !sichtbar || r.width() < v.width - 2 || r.height() < v.height - 2
         if (gekuerzt || zuHoch || abgeschnitten) {
             val was = listOfNotNull("gekürzt".takeIf { gekuerzt }, "zu hoch".takeIf { zuHoch }, "abgeschnitten".takeIf { abgeschnitten }).joinToString("+")
-            funde += "$titel: „$text“ $was"
+            funde += "$titel|$text|$was"
         }
     }
 
+    /** Zusammengefasst: je Widget und Text die Größen, in denen er nicht ganz zu sehen ist. */
     private fun pruefung() {
-        val zeilen = listOf("Gekürzte oder abgeschnittene Texte: ${funde.size}", "") + funde.distinct()
+        val gruppen = funde.distinct().map { it.split("|") }.groupBy { (t, text, was) -> Triple(t.substringBefore(" "), text, was) }
+        val zeilen = listOf("Nicht ganz sichtbare Texte: ${gruppen.size} (in ${funde.distinct().size} Fällen)", "") +
+            gruppen.map { (k, l) -> "${k.first}: „${k.second.take(40)}“ ${k.third} – " + l.joinToString(", ") { it[0].substringAfter(" ").replace("Schrift ", "") } }
         println(zeilen.joinToString("\n"))
         val stift = Paint().apply { color = Color.BLACK; textSize = 20f; isAntiAlias = true }
-        val breite = (zeilen.maxOf { stift.measureText(it) } + 40).toInt().coerceAtLeast(400)
+        val breite = (zeilen.maxOf { stift.measureText(it) } + 40).toInt().coerceIn(400, 6000)
         val bild = Bitmap.createBitmap(breite, zeilen.size * 26 + 40, Bitmap.Config.ARGB_8888)
         val c = Canvas(bild)
         c.drawColor(Color.WHITE)

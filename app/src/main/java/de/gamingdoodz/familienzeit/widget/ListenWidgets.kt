@@ -133,7 +133,7 @@ private fun ArtikelZeile(a: WidgetArtikel, f: WidgetFarben, kompakt: Boolean, da
             Spacer(GlanceModifier.width(10.dp))
             Text(
                 text = a.titel,
-                maxLines = 1,
+                maxLines = 2,
                 modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(
                     color = if (a.erledigt) f.textLeise else f.text,
@@ -206,6 +206,11 @@ fun AufgabenInhalt(a: WidgetAufgaben, f: WidgetFarben, scrollen: Boolean = true)
                 a.offen == 1 -> "Noch 1 Aufgabe"
                 else -> "Noch ${a.offen} Aufgaben"
             },
+            titelKurz = when {
+                a.zeilen.isEmpty() -> "Frei"
+                a.offen == 0 -> "Fertig!"
+                else -> "Noch ${a.offen}"
+            },
             f = f,
             klick = Ziele.liste(context, Ziele.AUFGABEN),
             plus = null,
@@ -216,7 +221,7 @@ fun AufgabenInhalt(a: WidgetAufgaben, f: WidgetFarben, scrollen: Boolean = true)
         if (a.sterne.isNotEmpty() && groesse.height >= 160.dp) {
             Spacer(GlanceModifier.height(6.dp))
             Row(modifier = GlanceModifier.fillMaxWidth()) {
-                a.sterne.take(if (kompakt) 2 else 4).forEachIndexed { n, s ->
+                a.sterne.take(if (groesse.width < 180.dp) 1 else if (kompakt) 2 else 4).forEachIndexed { n, s ->
                     if (n > 0) Spacer(GlanceModifier.width(6.dp))
                     Box(
                         modifier = GlanceModifier.flaeche(f.personFlaeche(s.farbe), Form.KLEIN).padding(horizontal = 8.dp, vertical = 3.dp)
@@ -269,12 +274,15 @@ private fun AufgabenZeile(z: WidgetAufgabe, f: WidgetFarben, kompakt: Boolean) {
         ) {
             Abhaken(z.erledigt, f.person(z.farbe), f, if (kompakt) 24.dp else 28.dp)
             Spacer(GlanceModifier.width(10.dp))
-            WBild(z.bild, if (kompakt) 18.dp else 22.dp, if (z.erledigt) f.textLeise else f.person(z.farbe))
-            Spacer(GlanceModifier.width(8.dp))
+            // Ganz schmal ohne Bild, damit der Name der Aufgabe Platz hat
+            if (LocalSize.current.width >= 180.dp) {
+                WBild(z.bild, if (kompakt) 18.dp else 22.dp, if (z.erledigt) f.textLeise else f.person(z.farbe))
+                Spacer(GlanceModifier.width(8.dp))
+            }
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
                     text = z.titel,
-                    maxLines = 1,
+                    maxLines = 2,
                     style = TextStyle(
                         color = if (z.erledigt) f.textLeise else f.text,
                         fontSize = if (kompakt) 14.sp else 16.sp,
@@ -284,7 +292,7 @@ private fun AufgabenZeile(z: WidgetAufgabe, f: WidgetFarben, kompakt: Boolean) {
                 )
                 val unten = listOf(z.wer, z.hinweis).filter { it.isNotBlank() }.joinToString(" · ")
                 if (unten.isNotBlank() && !kompakt) {
-                    Text(text = unten, maxLines = 1, style = TextStyle(color = f.textLeise, fontSize = 12.sp))
+                    Text(text = unten, maxLines = 2, style = TextStyle(color = f.textLeise, fontSize = 12.sp))
                 }
             }
             if (z.sterne > 0) {
@@ -383,7 +391,7 @@ private fun CountdownLeer(f: WidgetFarben, klick: Action, groesse: DpSize) {
         Row(modifier = m, verticalAlignment = Alignment.CenterVertically) {
             WBild("⏳", 26.dp, f.primaer)
             Spacer(GlanceModifier.width(10.dp))
-            Text("Countdown wählen", maxLines = 2, modifier = GlanceModifier.defaultWeight(), style = TextStyle(color = f.text, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+            Text(if (schmal) "Wählen" else "Countdown wählen", maxLines = 2, modifier = GlanceModifier.defaultWeight(), style = TextStyle(color = f.text, fontSize = 15.sp, fontWeight = FontWeight.Bold))
         }
         return
     }
@@ -391,13 +399,13 @@ private fun CountdownLeer(f: WidgetFarben, klick: Action, groesse: DpSize) {
         WBild("⏳", if (schmal) 28.dp else 34.dp, f.primaer)
         Spacer(GlanceModifier.height(6.dp))
         Text(
-            "Countdown wählen",
+            if (schmal) "Wählen" else "Countdown wählen",
             maxLines = 2,
             style = TextStyle(color = f.text, fontSize = if (schmal) 14.sp else 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
         )
-        if (groesse.height >= 130.dp) {
+        if (groesse.height >= 150.dp) {
             Text(
-                "Tippen und Termin aussuchen",
+                "Termin aussuchen",
                 maxLines = 2,
                 style = TextStyle(color = f.textLeise, fontSize = 12.sp, textAlign = TextAlign.Center),
             )
@@ -406,14 +414,25 @@ private fun CountdownLeer(f: WidgetFarben, klick: Action, groesse: DpSize) {
 }
 
 /** Kleine Zeile über dem Titel: bei automatischen „Nächster Geburtstag“, sonst das Datum. */
-private fun oben(c: WidgetCountdown, mitDatum: Boolean = true): String =
-    if (c.automatisch) c.quelle.art + if (mitDatum) " · ${c.datum}" else "" else c.datum
+private fun oben(c: WidgetCountdown): String = c.datum
 
 /** Nur eine Zeile hoch (bis 100 dp): Bild, Titel, rechts die Tage. */
 @Composable
 private fun CountdownFlach(c: WidgetCountdown, f: WidgetFarben, klick: Action, groesse: DpSize) {
-    val mitBild = groesse.width >= 170.dp
-    val mitOben = groesse.height >= 80.dp
+    val mitBild = groesse.width >= 200.dp
+    // Winzig: nur Bild und Tage (der Titel steht in der Beschreibung für TalkBack)
+    if (groesse.width < 150.dp) {
+        Row(
+            modifier = GlanceModifier.fillMaxSize().clickable(klick).semantics { contentDescription = beschreibung(c) },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            WBild(c.bild, 24.dp, f.person(c.farbe))
+            Spacer(GlanceModifier.width(8.dp))
+            TageBlock(c, f, gross = 24.sp)
+        }
+        return
+    }
     Row(
         modifier = GlanceModifier.fillMaxSize().clickable(klick).semantics { contentDescription = beschreibung(c) },
         verticalAlignment = Alignment.CenterVertically,
@@ -425,10 +444,7 @@ private fun CountdownFlach(c: WidgetCountdown, f: WidgetFarben, klick: Action, g
             Spacer(GlanceModifier.width(10.dp))
         }
         Column(modifier = GlanceModifier.defaultWeight()) {
-            if (mitOben) {
-                Text(oben(c, mitDatum = groesse.width >= 260.dp).uppercase(), maxLines = 1, style = TextStyle(color = f.primaer, fontSize = 11.sp, fontWeight = FontWeight.Bold))
-            }
-            Text(c.titel, maxLines = if (mitOben) 1 else 2, style = TextStyle(color = f.text, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+            Text(c.titel, maxLines = 2, style = TextStyle(color = f.text, fontSize = 14.sp, fontWeight = FontWeight.Bold))
         }
         Spacer(GlanceModifier.width(8.dp))
         TageBlock(c, f, gross = 26.sp)
@@ -448,7 +464,7 @@ private fun CountdownKlein(c: WidgetCountdown, f: WidgetFarben, klick: Action, g
             Spacer(GlanceModifier.height(4.dp))
             Text(c.titel, maxLines = 2, style = TextStyle(color = f.text, fontSize = titelGroesse, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
             Text(
-                oben(c, mitDatum = false),
+                oben(c),
                 maxLines = 1,
                 style = TextStyle(color = f.textLeise, fontSize = 11.sp, textAlign = TextAlign.Center),
             )
@@ -457,12 +473,12 @@ private fun CountdownKlein(c: WidgetCountdown, f: WidgetFarben, klick: Action, g
     }
     Column(modifier = m, verticalAlignment = Alignment.CenterVertically) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            WBild(c.bild, if (eng) 22.dp else 26.dp, f.person(c.farbe))
-            Spacer(GlanceModifier.width(8.dp))
-            TageBlock(c, f, gross = if (eng) 24.sp else 28.sp, nebeneinander = true, modifier = GlanceModifier.defaultWeight())
+            WBild(c.bild, if (eng) 20.dp else 26.dp, f.person(c.farbe))
+            Spacer(GlanceModifier.width(if (eng) 6.dp else 8.dp))
+            TageBlock(c, f, gross = if (eng) 22.sp else 28.sp, nebeneinander = !eng, modifier = GlanceModifier.defaultWeight())
         }
         Spacer(GlanceModifier.height(4.dp))
-        Text(c.titel, maxLines = if (groesse.height >= 130.dp) 2 else 1, style = TextStyle(color = f.text, fontSize = titelGroesse, fontWeight = FontWeight.Bold))
+        Text(c.titel, maxLines = 2, style = TextStyle(color = f.text, fontSize = titelGroesse, fontWeight = FontWeight.Bold))
     }
 }
 
@@ -481,10 +497,10 @@ private fun CountdownBreit(c: WidgetCountdown, f: WidgetFarben, klick: Action, g
         Spacer(GlanceModifier.width(12.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
             // Große Zahl rechts zeigt die Tage, oben dann Art/Datum (sonst „Morgen“, „Heute“ …)
-            val mitZahl = c.tage > 1 && !c.laeuft
-            val obenText = if (mitZahl || c.automatisch) oben(c, mitDatum = groesse.width >= 300.dp || !c.automatisch) else "${c.text} · ${c.datum}"
-            Text(obenText.uppercase(), maxLines = 1, style = TextStyle(color = f.primaer, fontSize = 12.sp, fontWeight = FontWeight.Bold))
-            Text(c.titel, maxLines = if (hoch) 2 else 1, style = TextStyle(color = f.text, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+            if (hoch) {
+                Text(oben(c).uppercase(), maxLines = 1, style = TextStyle(color = f.primaer, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+            }
+            Text(c.titel, maxLines = 2, style = TextStyle(color = f.text, fontSize = 18.sp, fontWeight = FontWeight.Bold))
             Spacer(GlanceModifier.height(6.dp))
             LinearProgressIndicator(
                 progress = if (c.laeuft || c.tage == 0) 1f else c.fortschritt,
@@ -547,10 +563,18 @@ private fun CountdownZeile(c: WidgetCountdown, f: WidgetFarben, klick: Action) {
             Spacer(GlanceModifier.width(10.dp))
             Text(c.titel, maxLines = 1, modifier = GlanceModifier.defaultWeight(), style = TextStyle(color = f.text, fontSize = 15.sp, fontWeight = FontWeight.Medium))
             Spacer(GlanceModifier.width(6.dp))
-            Text(c.text, maxLines = 1, style = TextStyle(color = f.primaer, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+            Text(kurz(c), maxLines = 1, style = TextStyle(color = f.primaer, fontSize = 13.sp, fontWeight = FontWeight.Bold))
         }
         Spacer(GlanceModifier.height(6.dp))
     }
+}
+
+/** Rechts in der Zeile: „7 Tage“, „Morgen“, „Heute“, „Jetzt“. */
+private fun kurz(c: WidgetCountdown): String = when {
+    c.laeuft -> "Jetzt"
+    c.tage == 0 -> "Heute"
+    c.tage == 1 -> "Morgen"
+    else -> "${c.tage} Tage"
 }
 
 private fun beschreibung(c: WidgetCountdown): String =
@@ -588,10 +612,18 @@ fun AusInhalt(bild: String, name: String, f: WidgetFarben) {
     val context = LocalContext.current
     WidgetRahmen(f) {
         Column(modifier = GlanceModifier.fillMaxSize().clickable(Ziele.kalender(context)), verticalAlignment = Alignment.CenterVertically) {
-            WBild(bild, 30.dp, f.textLeise)
+            val g = LocalSize.current
+            val schmal = g.width < 200.dp
+            WBild(bild, if (g.height < 150.dp) 24.dp else 30.dp, f.textLeise)
             Spacer(GlanceModifier.height(4.dp))
-            Text("$name ist ausgeschaltet", maxLines = 2, style = TextStyle(color = f.text, fontSize = 16.sp, fontWeight = FontWeight.Bold))
-            Text("Einschalten in der App unter Einstellungen → Funktionen", maxLines = 3, style = TextStyle(color = f.textLeise, fontSize = 13.sp))
+            Text(if (g.width < 150.dp) "Ist aus" else if (schmal) "Ausgeschaltet" else "$name ist ausgeschaltet", maxLines = 2, style = TextStyle(color = f.text, fontSize = if (schmal) 14.sp else 16.sp, fontWeight = FontWeight.Bold))
+            if (g.height >= 150.dp) {
+                Text(
+                    if (schmal) "In der App unter Einstellungen einschalten" else "Einschalten in der App unter Einstellungen → Funktionen",
+                    maxLines = 3,
+                    style = TextStyle(color = f.textLeise, fontSize = if (schmal) 12.sp else 13.sp),
+                )
+            }
         }
     }
 }
