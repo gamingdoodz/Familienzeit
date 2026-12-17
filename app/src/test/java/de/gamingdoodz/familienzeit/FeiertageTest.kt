@@ -15,6 +15,15 @@ import java.time.LocalDate
 class FeiertageTest {
     private fun d(s: String) = LocalDate.parse(s)
 
+    @Test fun bundeslandHinweis() {
+        val z = de.gamingdoodz.familienzeit.ui.einstellungen::zeigeBundeslandHinweis
+        assertTrue(z(true, true, false, false))
+        assertTrue(!z(false, false, false, false)) // ohne Familie: Beispielfamilie, kein Hinweis
+        assertTrue(!z(true, false, false, false)) // nur der Ersteller darf wählen
+        assertTrue(!z(true, true, true, false)) // schon gewählt
+        assertTrue(!z(true, true, false, true)) // weggetippt
+    }
+
     @Test fun ostern() {
         assertEquals(d("2024-03-31"), Feiertage.ostern(2024))
         assertEquals(d("2025-04-20"), Feiertage.ostern(2025))

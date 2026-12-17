@@ -113,7 +113,7 @@ private fun Zeile(titel: String, text: String, an: Boolean, onAendern: (Boolean)
 }
 
 @Composable
-private fun BundeslandWaehlen(aktuell: Bundesland?, konto: Konto, einstellungen: Einstellungen, onSchliessen: () -> Unit) {
+internal fun BundeslandWaehlen(aktuell: Bundesland?, konto: Konto, einstellungen: Einstellungen, onSchliessen: () -> Unit) {
     val a = rememberAktion()
     fun nehmen(neu: Bundesland?) {
         if (neu == aktuell) return onSchliessen()

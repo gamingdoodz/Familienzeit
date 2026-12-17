@@ -178,7 +178,7 @@ private fun Uebersicht(
         Eintrag(Symbole.Sonne, "Design und Aussehen", "Design ${einstellungen.design.titel} · ${einstellungen.darstellung.titel} · Schrift ${einstellungen.schrift.titel}") { onSeite(Seite.AUSSEHEN) }
         val start = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht }?.titel ?: "Woche"
         val wochenstart = if (einstellungen.wochenstart == java.time.DayOfWeek.SUNDAY) "Sonntag" else "Montag"
-        Eintrag(Symbole.Kalender, "Kalender", "$start · ab $wochenstart · Feiertage") { onSeite(Seite.KALENDER) }
+        Eintrag(Symbole.Kalender, "Kalender", "$start · ab $wochenstart · " + ((if (konto.hatFamilie) konto.bundesland else einstellungen.bundesland)?.let { "Feiertage ${it.titel}" } ?: "Bundesland wählen")) { onSeite(Seite.KALENDER) }
         val glocke = when {
             !einstellungen.erinnerungen && !einstellungen.aenderungen && !einstellungen.morgen && !einstellungen.abend -> "Alles aus"
             einstellungen.ruhe -> "Ruhezeit an"

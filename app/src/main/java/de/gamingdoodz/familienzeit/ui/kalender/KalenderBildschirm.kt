@@ -151,6 +151,8 @@ fun KalenderBildschirm(
     onFamilienwahl: () -> Unit = {},
     /** Andere Familien auf dem Handy, deren Termine mit angezeigt werden (gemeinsame Ansicht), sonst leer. */
     fremde: List<de.gamingdoodz.familienzeit.daten.Gemeinsam.Fremd> = emptyList(),
+    /** Einmaliger Hinweis unter den Ansichten (zum Beispiel „Bundesland wählen“), zeichnet sich selbst nur bei Bedarf. */
+    hinweis: @Composable () -> Unit = {},
 ) {
     var ansicht by rememberSaveable { mutableStateOf(startAnsicht) }
     // Datum und Uhrzeit (Jetzt-Linie, Vergangenes), jede halbe Minute neu. Bleibt die App über Mitternacht offen,
@@ -391,6 +393,7 @@ fun KalenderBildschirm(
             AbgleichLeiste(kalender, onFamilie)
             // Ansicht wählen: sichtbare Schalter oben (unten sind die Bereiche Kalender, Einkauf, Aufgaben …)
             Ansichtswahl(ansicht) { ansicht = it }
+            hinweis()
             // Countdowns (Urlaub, Geburtstage …) oben in Woche und Liste
             val vorfreude = remember(daten, heute, geburtstagCountdown) {
                 Countdown.kommende(daten, heute, geburtstage = geburtstagCountdown).take(10)

@@ -215,6 +215,12 @@ class Einstellungen(context: Context) {
     var ferienZeigen by mutableStateOf(speicher.getBoolean(FERIEN, true))
         private set
 
+    /** Hinweis „Bundesland wählen“ im Kalender weggetippt. */
+    var bundeslandHinweisWeg by mutableStateOf(speicher.getBoolean(BUNDESLAND_HINWEIS_WEG, false))
+        private set
+
+    fun setzeBundeslandHinweisWeg() { bundeslandHinweisWeg = true; speicher.edit().putBoolean(BUNDESLAND_HINWEIS_WEG, true).apply() }
+
     // ---------------- Kinderansicht und Countdown ----------------
 
     /** Countdowns oben im Kalender (Woche und Liste). */
@@ -306,6 +312,7 @@ class Einstellungen(context: Context) {
         const val FUNKTIONEN_AUS = "funktionen_aus"
         const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
+        const val BUNDESLAND_HINWEIS_WEG = "bundesland_hinweis_weg"
         const val FEIERTAGE = "feiertage"
         const val FERIEN = "ferien"
         const val FAMILIEN_ZUSAMMEN = "familien_zusammen"
