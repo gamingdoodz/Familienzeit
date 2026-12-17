@@ -47,7 +47,7 @@ class FerienHinweisBilder {
 
     @Test fun hinweis() {
         starten(dunkel = false)
-        compose.onNodeWithText("Feiertage und Schulferien zeigen?").assertExists()
+        compose.onNodeWithText("Feiertage und Ferien zeigen?").assertExists()
         foto("ferien_1_hinweis_hell")
         compose.onNode(hasText("Bundesland wählen")).performSemanticsAction(SemanticsActions.OnClick); warten()
         foto("ferien_2_auswahl_hell")

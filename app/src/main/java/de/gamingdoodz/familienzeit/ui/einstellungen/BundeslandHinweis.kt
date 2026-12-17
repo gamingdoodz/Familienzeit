@@ -65,12 +65,12 @@ fun BundeslandHinweis(einstellungen: Einstellungen, konto: Konto) {
                 Kachel(Symbole.Sonne)
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Feiertage und Schulferien zeigen?",
+                        "Feiertage und Ferien zeigen?",
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        "Einmal das Bundesland wählen, dann stehen sie von selbst im Kalender. Gilt für die ganze Familie.",
+                        "Einmal das Bundesland wählen, gilt für alle.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -82,7 +82,7 @@ fun BundeslandHinweis(einstellungen: Einstellungen, konto: Konto) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = { haptik.tippen(); einstellungen.setzeBundeslandHinweisWeg() }) { Text("Nicht nötig") }
-                Button(onClick = { haptik.tippen(); waehlen = true }) { Text("Bundesland wählen") }
+                Button(onClick = { haptik.tippen(); waehlen = true }) { Text("Bundesland wählen", maxLines = 1, softWrap = false) }
             }
         }
     }
