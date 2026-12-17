@@ -155,6 +155,7 @@ fun MuellBildschirm(
     var strasseFilter by rememberSaveable { mutableStateOf("") }
     var strasse by remember { mutableStateOf<Wahl?>(null) }
     var nummern by remember { mutableStateOf<List<Wahl>>(emptyList()) }
+    var nummerEingabe by rememberSaveable { mutableStateOf("") }
     var link by rememberSaveable { mutableStateOf("") }
     var quelle by remember { mutableStateOf<Muellquelle?>(null) }
     var abfuhren by remember { mutableStateOf<List<Abfuhr>>(emptyList()) }
@@ -174,6 +175,17 @@ fun MuellBildschirm(
     }
 
     fun satz(x: Throwable) = (x as? Muellquellen.Fehler)?.satz ?: (x as? KalenderLink.Fehler)?.satz ?: "Das hat nicht geklappt. Versuch es noch einmal."
+
+    // Großstädte: Straßen beim Betrieb suchen, kurz nach dem Tippen
+    LaunchedEffect(strasseFilter, ort, schritt) {
+        val o = ort ?: return@LaunchedEffect
+        if (schritt != Schritt.STRASSE || !Muellquellen.sucht(o)) return@LaunchedEffect
+        if (strasseFilter.trim().length < 3) { strassen = emptyList(); return@LaunchedEffect }
+        kotlinx.coroutines.delay(400)
+        runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Muellquellen.strassenSuchen(o, strasseFilter) } }
+            .onSuccess { strassen = it; fehler = null }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it else fehler = satz(it) }
+    }
 
     /** Termine für die Quelle holen und zur Auswahl der Tonnen gehen. */
     fun termineHolen(q: Muellquelle, vorher: Set<String>? = null) {
@@ -208,6 +220,13 @@ fun MuellBildschirm(
 
     fun strasseGewaehlt(o: MuellOrt, s: Wahl) {
         strasse = s
+        if (Muellquellen.freieNummer(o)) {
+            // Großstadt ohne Liste: Hausnummer eintippen
+            nummern = emptyList()
+            nummerEingabe = ""
+            schritt = Schritt.HAUSNUMMER
+            return
+        }
         laedt = true
         fehler = null
         scope.launch {
@@ -226,6 +245,13 @@ fun MuellBildschirm(
     fun ortGewaehlt(o: MuellOrt) {
         ort = o
         strasseFilter = ""
+        if (Muellquellen.sucht(o)) {
+            // Großstadt: Straße wird beim Betrieb gesucht
+            strassen = emptyList()
+            fehler = null
+            schritt = Schritt.STRASSE
+            return
+        }
         laedt = true
         fehler = null
         scope.launch {
@@ -253,8 +279,8 @@ fun MuellBildschirm(
             Schritt.AUSWAHL -> schritt = when {
                 quelle?.system == Muellquelle.LINK -> Schritt.LINK
                 einrichtung != null && quelle?.kennung == einrichtung.quelle.kennung -> Schritt.UEBERSICHT
-                nummern.isNotEmpty() && quelle?.hausnummer?.isNotBlank() == true -> Schritt.HAUSNUMMER
-                strassen.size > 1 -> Schritt.STRASSE
+                (nummern.isNotEmpty() || quelle?.system == "stadt") && quelle?.hausnummer?.isNotBlank() == true -> Schritt.HAUSNUMMER
+                strassen.size > 1 || quelle?.system == "stadt" -> Schritt.STRASSE
                 else -> Schritt.ORT
             }
         }
@@ -337,21 +363,46 @@ fun MuellBildschirm(
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                     modifier = Modifier.fillMaxWidth(),
                                 )
+                                val suche = Muellquellen.sucht(o)
                                 val f = Muell.normal(strasseFilter)
-                                val liste = strassen.filter { f.isBlank() || Muell.normal(it.name).contains(f) }
-                                liste.take(80).forEach { w ->
-                                    Zeile(w.name.ifBlank { o.name }, null, laedt && strasse == w) { strasseGewaehlt(o, w) }
+                                val liste = if (suche) strassen else strassen.filter { f.isBlank() || Muell.normal(it.name).contains(f) }
+                                if (suche && strasseFilter.trim().length < 3) {
+                                    Hinweis("Tipp die ersten drei Buchstaben eurer Straße.")
+                                } else {
+                                    liste.take(80).forEach { w ->
+                                        Zeile(w.name.ifBlank { o.name }, null, laedt && strasse == w) { strasseGewaehlt(o, w) }
+                                    }
+                                    if (liste.size > 80) Text("Tipp die ersten Buchstaben, um die Liste zu kürzen.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    if (liste.isEmpty()) Hinweis("Keine Straße gefunden. Manche Betriebe schreiben „Str.“ statt „Straße“.")
                                 }
-                                if (liste.size > 80) Text("Tipp die ersten Buchstaben, um die Liste zu kürzen.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                if (liste.isEmpty()) Hinweis("Keine Straße gefunden. Manche Betriebe schreiben „Str.“ statt „Straße“.")
                             }
                         }
                         Schritt.HAUSNUMMER -> {
                             val o = ort
                             val st = strasse
                             if (o != null && st != null) {
-                                Schritt(st.name, "Die Straße ist in Bezirke geteilt. Welche Hausnummer habt ihr?")
-                                Nummern(nummern) { h -> termineHolen(quelleAus(o, st, h)) }
+                                if (Muellquellen.freieNummer(o)) {
+                                    Schritt(st.name, "Welche Hausnummer habt ihr?")
+                                    val weiter = {
+                                        val n = nummerEingabe.trim()
+                                        if (n.isNotEmpty()) termineHolen(quelleAus(o, st, Wahl(n, n)))
+                                    }
+                                    OutlinedTextField(
+                                        value = nummerEingabe,
+                                        onValueChange = { nummerEingabe = it.take(10) },
+                                        label = { Text("Hausnummer") },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                        keyboardActions = KeyboardActions(onDone = { weiter() }),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    Button(onClick = { weiter() }, enabled = nummerEingabe.isNotBlank() && !laedt, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                        Text("Weiter")
+                                    }
+                                } else {
+                                    Schritt(st.name, "Die Straße ist in Bezirke geteilt. Welche Hausnummer habt ihr?")
+                                    Nummern(nummern) { h -> termineHolen(quelleAus(o, st, h)) }
+                                }
                             }
                         }
                         Schritt.LINK -> LinkSchritt(

@@ -133,6 +133,7 @@ object Muellquellen {
                 val auswahl = f.auswahl ?: return emptyList()
                 auswahl.optionen.map { (name, wert) -> Wahl(name, Aio.anhaengen(o.schluessel, auswahl.feld, wert)) }
             }
+            "stadt" -> emptyList() // Straße wird gesucht, siehe strassenSuchen
             "aio3" -> {
                 val (art, id, hn) = aio3Ort(o.schluessel)
                 if (hn.isNotBlank()) return listOf(Wahl("", "|$hn|"))
@@ -168,6 +169,7 @@ object Muellquellen {
                 auswahl.optionen.map { (name, wert) -> Wahl(name, Aio.anhaengen(strasse.schluessel, auswahl.feld, wert)) }
             }
             "aio3" -> aio3Hausnummern(b, strasse.schluessel)
+            "stadt" -> if (b.kennung == "leipzig") leipzigNummern(strasse.schluessel) else emptyList()
             else -> emptyList()
         }
         // Eine einzige (oft leere) Nummer heißt: keine Wahl nötig
@@ -185,6 +187,7 @@ object Muellquellen {
         "jumo" -> jumoTermine(q)
         "aio" -> aioTermine(q)
         "aio3" -> aio3Termine(q)
+        "stadt" -> stadtTermine(q)
         Muellquelle.LINK -> ausLink(q.link)
         else -> emptyList()
     }
@@ -239,6 +242,156 @@ object Muellquellen {
             val art = namen[e.optString("trash_name")] ?: e.optString("title").ifBlank { return@mapNotNull null }
             Abfuhr(tag, art)
         }
+    }
+
+    // ---------------- Großstädte mit eigener Adresssuche ----------------
+
+    /** Straße wird beim Betrieb gesucht (Großstädte), statt aus einer Liste gewählt. */
+    fun sucht(o: MuellOrt): Boolean = o.betrieb.system == "stadt"
+
+    /** Hausnummer wird eingetippt (der Betrieb liefert keine Liste). */
+    fun freieNummer(o: MuellOrt): Boolean = o.betrieb.system == "stadt" && o.betrieb.kennung in setOf("berlin", "koeln", "stuttgart")
+
+    private const val BSR = "https://umnewforms.bsr.de/p/de.bsr.adressen.app"
+    private const val KOELN = "https://www.awbkoeln.de/api"
+    private const val LEIPZIG = "https://stadtreinigung-leipzig.de"
+    private const val STUTTGART = "https://service.stuttgart.de/lhs-services/aws"
+
+    /** Straßen zum Eingetippten (ab 3 Buchstaben). */
+    fun strassenSuchen(o: MuellOrt, eingabe: String): List<Wahl> {
+        val t = eingabe.trim()
+        if (t.length < 3) return emptyList()
+        return when (o.betrieb.kennung) {
+            "berlin" -> liste("$BSR/streetNames?searchQuery=${k(t)}").let { a ->
+                (0 until a.length()).map { a.getJSONObject(it) }.map { Wahl(it.optString("label").ifBlank { it.optString("value") }, it.optString("value")) }
+            }
+            "koeln" -> (objekt("$KOELN/streets?street_name=${k(t)}&building_number=1&form=json").optJSONArray("data") ?: JSONArray()).let { a ->
+                (0 until a.length()).map { a.getJSONObject(it) }.distinctBy { it.optString("street_code") }.map {
+                    val name = it.optString("street_name").trim()
+                    Wahl(name + it.optString("district").takeIf { d -> d.isNotBlank() }?.let { d -> " ($d)" }.orEmpty(), name)
+                }
+            }
+            "stuttgart" -> (objekt("$STUTTGART/strassennamen?street=${k(t)}").optJSONArray("suggestions") ?: JSONArray()).let { a ->
+                (0 until a.length()).map { a.getJSONObject(it) }.map { Wahl(it.optString("value"), it.optString("data").ifBlank { it.optString("value") }) }
+            }
+            "leipzig" -> leipzigStrassen(t).let { l ->
+                val mehrfach = l.groupingBy { it.optString("name") }.eachCount()
+                l.map {
+                    val name = it.optString("name").trim()
+                    val zusatz = if ((mehrfach[name] ?: 0) > 1) " (${it.optString("district")})" else ""
+                    Wahl(name + zusatz, name + "|" + it.optString("postalcode"))
+                }
+            }
+            else -> emptyList()
+        }.filter { it.schluessel.isNotBlank() }
+            // Passendes zuerst (Köln liefert auch Ähnliches)
+            .sortedWith(compareBy({ !Muell.normal(it.name).startsWith(Muell.normal(t)) }, { !Muell.normal(it.name).contains(Muell.normal(t)) }))
+    }
+
+    private fun stuttgartAbfrage(strasse: String, nr: String, heute: LocalDate): String {
+        val f = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+        val formular = holen("$STUTTGART/abfuhrtermine")
+        val arten = Regex("<input[^>]*name=\"calendar\\[wastetype\\]\\[\\]\"[^>]*>").findAll(formular).mapNotNull { m ->
+            Regex("value=\"([^\"]*)\"").find(m.value)?.groupValues?.get(1)
+        }.toList()
+        // Versteckte Felder des Formulars (z. B. Prüfzeichen) mitschicken; das Sitzungs-Cookie hält der CookieManager
+        val versteckt = Aio.lesen(formular).felder.toList()
+        val felder = versteckt + listOf(
+            "calendar[street]" to strasse, "calendar[streetnr]" to nr,
+            // Stuttgart erlaubt nur bis Ende Januar des nächsten Jahres
+            "calendar[datefrom]" to heute.format(f), "calendar[dateto]" to LocalDate.of(heute.year + 1, 1, 31).format(f),
+        ) + arten.map { "calendar[wastetype][]" to it } + ("calendar[submit]" to "")
+        return senden("$STUTTGART/abfuhrtermine", felder.joinToString("&") { "${k(it.first)}=${k(it.second)}" }, "application/x-www-form-urlencoded", emptyMap())
+    }
+
+    /** Tabelle „awstable“: Zeile mit Art (th) und Datum in der zweiten Spalte; weitere Zeilen erben die Art. */
+    internal fun stuttgartTabelle(html: String): List<Abfuhr> {
+        val tabelle = Regex("<table[^>]*id=\"awstable\"[^>]*>(.*?)</table>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+            .find(html)?.groupValues?.get(1) ?: return emptyList()
+        val datum = Regex("(\\d{2})\\.(\\d{2})\\.(\\d{4})")
+        var art = ""
+        return Regex("<tr[^>]*>(.*?)</tr>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)).findAll(tabelle).mapNotNull { z ->
+            val zellen = Regex("<(th|td)[^>]*>(.*?)</\\1>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)).findAll(z.groupValues[1])
+                .map { it.groupValues[1].lowercase() to Aio.entschluesseln(it.groupValues[2].replace(Regex("<[^>]+>"), " ")).replace(Regex("\\s+"), " ").trim() }
+                .toList()
+            if (zellen.firstOrNull()?.first == "th" && zellen[0].second.isNotBlank()) art = zellen[0].second
+            val d = zellen.drop(1).firstNotNullOfOrNull { datum.find(it.second) } ?: return@mapNotNull null
+            if (art.isBlank()) return@mapNotNull null
+            val (t, m, j) = d.destructured
+            runCatching { Abfuhr(LocalDate.of(j.toInt(), m.toInt(), t.toInt()), art) }.getOrNull()
+        }.toList()
+    }
+
+    private fun leipzigStrassen(t: String): List<JSONObject> =
+        (objekt("$LEIPZIG/rest/odata/Streets?search=${k(t)}").optJSONArray("results") ?: JSONArray()).let { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }
+        }
+
+    /** Leipzig: Hausnummern der Straße (Schlüssel „Name|PLZ“), je mit ihren Abfuhr-Positionen. */
+    private fun leipzigNummern(strasse: String): List<Wahl> {
+        val name = strasse.substringBefore('|')
+        val plz = strasse.substringAfter('|', "")
+        val s = leipzigStrassen(name).firstOrNull { it.optString("name") == name && (plz.isBlank() || it.optString("postalcode") == plz) }
+            ?: return emptyList()
+        val n = s.optJSONArray("numbers") ?: return emptyList()
+        return (0 until n.length()).map { n.getJSONObject(it) }.map { e ->
+            val p = e.optJSONArray("position_nos") ?: JSONArray()
+            Wahl(e.optString("number").trim(), (0 until p.length()).joinToString(",") { p.get(it).toString() })
+        }.filter { it.schluessel.isNotBlank() }
+    }
+
+    private val BSR_ARTEN = mapOf(
+        "BI" to "Biogut", "HM" to "Hausmüll", "LT" to "Laubtonne", "WS" to "Wertstoffe", "WB" to "Weihnachtsbaum",
+        "BM" to "Restabfall", "BB" to "Bioabfall", "WG" to "Leichtverpackung", "WT" to "Wertstoffe", "PP" to "Papier",
+    )
+
+    private val KOELN_ARTEN = mapOf("grey" to "Restmülltonne", "blue" to "Papiertonne", "brown" to "Biotonne", "wertstoff" to "Wertstofftonne")
+
+    private fun stadtTermine(q: Muellquelle, heute: LocalDate = LocalDate.now()): List<Abfuhr> {
+        val nr = q.hausnummerSchluessel.ifBlank { q.hausnummer }.trim()
+        return when (q.betrieb) {
+            "berlin" -> {
+                val a = liste("$BSR/plzSet/plzSet?searchQuery=${k("${q.strasseSchluessel}:::$nr")}")
+                if (a.length() == 0) throw Fehler("Diese Hausnummer kennt die BSR nicht. Prüf die Schreibweise, z. B. 12a.")
+                val id = a.getJSONObject(0).optString("value")
+                val von = heute.withDayOfMonth(1)
+                val filter = "AddrKey eq '$id' and DateFrom eq datetime'${von}T00:00:00' and DateTo eq datetime'${von.plusYears(1)}T00:00:00'"
+                val tage = objekt("$BSR/abfuhrEvents?filter=${k(filter)}").optJSONObject("dates") ?: JSONObject()
+                tage.keys().asSequence().flatMap { tag ->
+                    val l = tage.optJSONArray(tag) ?: JSONArray()
+                    (0 until l.length()).asSequence().map { l.getJSONObject(it) }.mapNotNull { e ->
+                        val datum = runCatching { LocalDate.parse(e.optString("serviceDate_actual"), DateTimeFormatter.ofPattern("dd.MM.yyyy")) }
+                            .getOrElse { runCatching { LocalDate.parse(tag) }.getOrNull() } ?: return@mapNotNull null
+                        val art = BSR_ARTEN[e.optString("category")] ?: return@mapNotNull null
+                        val firma = e.optString("disposalComp").trim()
+                        Abfuhr(datum, if (firma.isBlank() || firma == "BSR") art else "$art ($firma)")
+                    }
+                }.toList().sortedBy { it.tag }
+            }
+            "koeln" -> {
+                val a = objekt("$KOELN/streets?street_name=${k(q.strasseSchluessel)}&building_number=${k(nr.ifBlank { "1" })}&form=json").optJSONArray("data")
+                val e = a?.optJSONObject(0) ?: throw Fehler("Diese Adresse kennt die AWB Köln nicht.")
+                val bis = heute.plusYears(1)
+                val d = objekt(
+                    "$KOELN/calendar?street_code=${k(e.optString("street_code"))}&building_number=${k(e.optString("building_number"))}" +
+                        "&start_year=${heute.year}&start_month=${heute.monthValue}&end_year=${bis.year}&end_month=${bis.monthValue}&form=json",
+                ).optJSONArray("data") ?: JSONArray()
+                (0 until d.length()).map { d.getJSONObject(it) }.mapNotNull { t ->
+                    val tag = runCatching { LocalDate.of(t.getInt("year"), t.getInt("month"), t.getInt("day")) }.getOrNull() ?: return@mapNotNull null
+                    val typ = t.optString("type")
+                    Abfuhr(tag, KOELN_ARTEN[typ] ?: typ.replaceFirstChar { it.uppercase() })
+                }.sortedBy { it.tag }
+            }
+            "stuttgart" -> stuttgartTabelle(stuttgartAbfrage(q.strasseSchluessel, nr, heute))
+            "leipzig" -> {
+                val pos = q.hausnummerSchluessel.ifBlank { leipzigNummern(q.strasseSchluessel).firstOrNull()?.schluessel.orEmpty() }
+                if (pos.isBlank()) throw Fehler("Für diese Adresse hat die Stadtreinigung keine Termine.")
+                val name = (q.strasse + " " + q.hausnummer).trim()
+                val ics = holen("$LEIPZIG/wir-kommen-zu-ihnen/abfallkalender/ical.ics?position_nos=${k(pos)}&name=${k(name)}&mode=download")
+                ausIcs(ics, heute).map { it.copy(art = it.art.removeSuffix(",").trim()) }
+            }
+            else -> emptyList()
+        }.filter { !Muell.keineAbholung(it.art) }
     }
 
     // ---------------- Abfall+ (abfall.io) ----------------
@@ -429,6 +582,11 @@ object Muellquellen {
     }
 
     // ---------------- Netz ----------------
+
+    init {
+        // Manche Betriebe (z. B. Stuttgart) brauchen ein Sitzungs-Cookie zwischen Formular und Abfrage
+        if (java.net.CookieHandler.getDefault() == null) java.net.CookieHandler.setDefault(java.net.CookieManager())
+    }
 
     private fun laden(url: String): String = verbinden(url, null, "", emptyMap())
 
