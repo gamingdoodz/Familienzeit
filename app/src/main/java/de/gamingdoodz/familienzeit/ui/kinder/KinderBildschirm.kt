@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.kinder
 
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.symbole.SternZahl
 import de.gamingdoodz.familienzeit.daten.Aufgabe
@@ -172,6 +175,8 @@ fun KinderInhalt(
     aufgaben: List<Aufgabe> = emptyList(),
     haken: List<Haken> = emptyList(),
     onAbhaken: (Pflicht, Boolean) -> Unit = { _, _ -> },
+    /** false = ohne Titelleiste (im Wandmodus, der hat oben Uhr und Umschalter). */
+    kopfzeile: Boolean = true,
 ) {
     var offen by remember { mutableStateOf<Termin?>(null) }
     // Gewählte Person, solange es sie gibt; sonst alle
@@ -184,7 +189,7 @@ fun KinderInhalt(
     Scaffold(
         containerColor = schema.surface,
         topBar = {
-            TopAppBar(
+            if (kopfzeile) TopAppBar(
                 navigationIcon = {
                     IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
                 },
@@ -215,15 +220,10 @@ fun KinderInhalt(
                 val schlafen = remember(daten, heute, person, geburtstage) {
                     Countdown.kommende(daten, heute, person?.id, geburtstage).filter { it.tage >= 2 }.take(8)
                 }
-                LazyColumn(
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = innen.calculateTopPadding(),
-                        bottom = innen.calculateBottomPadding() + 32.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+                // Breiter Bildschirm (Tablet quer, Wand): links heute und Aufgaben, rechts morgen und wie oft noch schlafen
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                val zweiSpalten = maxWidth >= 840.dp
+                val links: LazyListScope.() -> Unit = {
                     if (daten.personen.size > 1) {
                         item(key = "wer") {
                             PersonenAuswahl(daten.personen, person?.id, onPerson)
@@ -266,6 +266,8 @@ fun KinderInhalt(
                         }
                     }
 
+                }
+                val rechts: LazyListScope.() -> Unit = {
                     item(key = "morgen") { Ueberschrift(Symbole.Mond, "Morgen", Countdown.schlafenText(1)) }
                     if (morgenListe.isEmpty()) {
                         item(key = "morgen-leer") { LeerKarte("🎈", "Morgen ist noch frei.") }
@@ -282,6 +284,24 @@ fun KinderInhalt(
                             SchlafKarte(v, daten, onClick = { offen = v.termin }, modifier = Modifier.erscheinen(i + 4))
                         }
                     }
+                }
+                val polster = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = innen.calculateTopPadding(),
+                    bottom = innen.calculateBottomPadding() + 32.dp,
+                )
+                if (zweiSpalten) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = polster, verticalArrangement = Arrangement.spacedBy(12.dp)) { links() }
+                        LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = polster, verticalArrangement = Arrangement.spacedBy(12.dp)) { rechts() }
+                    }
+                } else {
+                    LazyColumn(contentPadding = polster, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        links()
+                        rechts()
+                    }
+                }
                 }
             }
         }

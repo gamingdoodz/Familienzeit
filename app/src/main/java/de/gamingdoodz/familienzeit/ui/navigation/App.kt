@@ -352,6 +352,9 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                     navigator.geheZu(Ziel.SUCHE)
                                 },
                                 onKinder = { navigator.geheZu(Ziel.KINDER) },
+                                // Handy mit Kinderschutz: oben bleibt die Kinderansicht (Familie braucht dort die PIN)
+                                onInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) && !konto.kinderschutz },
+                                onWand = { navigator.geheZu(Ziel.WAND) },
                                 countdown = einstellungen.countdownZeigen,
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,
                                 familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
@@ -390,7 +393,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onBearbeiten = oeffneTermin,
             )
             Ziel.KINDER -> KinderBildschirm(kalender, einstellungen, onZurueck = navigator::zurueck)
-            Ziel.WAND -> WandBildschirm(kalender, einstellungen.funktionen, onZurueck = navigator::zurueck)
+            Ziel.WAND -> WandBildschirm(kalender, einstellungen, onZurueck = navigator::zurueck)
             Ziel.TERMIN -> {
                 val a = auftrag
                 if (a == null) {
@@ -422,6 +425,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 },
                 onWeitere = { starteWeitere(Schritt.START, null) },
                 onInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) },
+                onKinder = { navigator.geheZu(Ziel.KINDER) },
+                onWand = { navigator.geheZu(Ziel.WAND) },
             )
             Ziel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
             Ziel.GRUSS -> if (grussName.isBlank()) {
