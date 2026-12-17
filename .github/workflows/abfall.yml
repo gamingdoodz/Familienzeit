@@ -1,0 +1,34 @@
+name: Müllkalender-Orte
+
+# Baut einmal im Monat das Verzeichnis der Orte, für die die App den Müllkalender automatisch findet
+# (werkzeuge/abfall_orte.py, Liste der Betriebe aus github.com/mampfes/hacs_waste_collection_schedule, MIT).
+# Ergebnis server/daten/abfall-orte.json liegt der App bei. Gibt es Neues, wird die Datei gespeichert.
+on:
+  schedule:
+    - cron: "41 4 5 * *"
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["werkzeuge/abfall_orte.py", ".github/workflows/abfall.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  orte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Liste der Betriebe holen
+        run: git clone -q --depth 1 https://github.com/mampfes/hacs_waste_collection_schedule /tmp/wcs
+      - name: Orte abfragen
+        run: python3 werkzeuge/abfall_orte.py /tmp/wcs server/daten/abfall-orte.json Zeitlarn Lappersdorf
+      - name: Speichern, wenn neu
+        run: |
+          if git diff --quiet -- server/daten/abfall-orte.json && git ls-files --error-unmatch server/daten/abfall-orte.json >/dev/null 2>&1; then echo "Nichts Neues."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add server/daten/abfall-orte.json
+          git commit -m "Müllkalender-Orte aktualisiert"
+          git push
