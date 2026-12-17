@@ -3,6 +3,7 @@ package de.gamingdoodz.familienzeit
 import de.gamingdoodz.familienzeit.daten.Fototext
 import de.gamingdoodz.familienzeit.daten.Fototext.Art
 import de.gamingdoodz.familienzeit.daten.Fototext.Zeile
+import de.gamingdoodz.familienzeit.daten.Wiederholung
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -226,11 +227,87 @@ class FototextTest {
 
     @Test fun handschriftLesefehler() {
         val e = Fototext.lesen("Termine Januar\nZahnarzt Cena 14.01. 15:30 lhr\nElternabend 21.1. un 1? hr\nOma Geburtstag 3.2.\nTurnen Ben Di 16 hr", heute)
-        assertEquals(listOf("Zahnarzt Cena", "Elternabend", "Oma Geburtstag"), e.funde.map { it.titel })
-        assertEquals(u(15, 30), e.funde[0].von)
+        // „Turnen Ben Di 16 hr“ steht ohne Datum: nächster Dienstag (heute ist Mittwoch, 16.12.)
+        assertEquals(listOf("Turnen Ben", "Zahnarzt Cena", "Elternabend", "Oma Geburtstag"), e.funde.map { it.titel })
+        assertEquals(d(2026, 12, 22), e.funde[0].beginn)
+        assertEquals(u(16), e.funde[0].von)
+        assertEquals(u(15, 30), e.funde[1].von)
         val k = Fototext.lesen("Zahnrzł Lena 14.01. 15:50 Ukr  uhr\neternabend 21.1. wm 19 ubr", heute)
         assertEquals("Zahnrzł Lena", k.funde[0].titel)
         assertEquals(u(19), k.funde[1].von)
         assertEquals("eternabend", k.funde[1].titel)
+    }
+
+    // ---------- Wochentage ohne Datum (heute = Mittwoch, 16.12.2026) ----------
+
+    @Test fun wochentagMitUhrzeitEinzeln() {
+        val e = Fototext.lesen("Physiotherapie Müller\nNächster Termin:\nDi 16 Uhr\nBahnhofstraße 3", heute)
+        assertEquals(Art.EINZELN, e.art)
+        val f = e.funde.single()
+        assertEquals(d(2026, 12, 22), f.beginn)
+        assertEquals(u(16), f.von)
+        assertEquals("Physiotherapie Müller", f.titel)
+        assertEquals("Bahnhofstraße 3", f.ort)
+        assertNull(f.wiederholung)
+    }
+
+    @Test fun wochentagInEinerZeile() {
+        val f = Fototext.lesen("Zahnarzt Lena Do, 10:30", heute).funde.single()
+        assertEquals(d(2026, 12, 17), f.beginn)
+        assertEquals(u(10, 30), f.von)
+        assertEquals("Zahnarzt Lena", f.titel)
+        val g = Fototext.lesen("Dienstag Elternabend 19.30 Uhr", heute).funde.single()
+        assertEquals(d(2026, 12, 22), g.beginn)
+        assertEquals(u(19, 30), g.von)
+        assertEquals("Elternabend", g.titel)
+    }
+
+    @Test fun heuteZaehltNaechsterNicht() {
+        assertEquals(d(2026, 12, 16), Fototext.lesen("Mi 15 Uhr Kinderarzt", heute).funde.single().beginn)
+        assertEquals(d(2026, 12, 23), Fototext.lesen("Nächsten Mittwoch 15 Uhr Kinderarzt", heute).funde.single().beginn)
+        assertEquals("Kinderarzt", Fototext.lesen("Nächsten Mittwoch 15 Uhr Kinderarzt", heute).funde.single().titel)
+    }
+
+    @Test fun trainingsplanWoechentlich() {
+        val e = Fototext.lesen("Trainingszeiten U9\nMo 17-18.30 Uhr Fußball\nMi und Fr 16 Uhr Schwimmen", heute)
+        assertEquals(Art.LISTE, e.art)
+        assertEquals(3, e.funde.size)
+        assertTrue(e.funde.all { it.wiederholung == Wiederholung.WOECHENTLICH })
+        val fussball = e.funde.single { it.titel == "Fußball" }
+        assertEquals(d(2026, 12, 21), fussball.beginn)
+        assertEquals(u(17), fussball.von)
+        assertEquals(u(18, 30), fussball.bis)
+        assertEquals(listOf(d(2026, 12, 16), d(2026, 12, 18)), e.funde.filter { it.titel == "Schwimmen" }.map { it.beginn })
+    }
+
+    @Test fun dienstagsUndAlleZweiWochen() {
+        val a = Fototext.lesen("Turnen dienstags 16:00 Uhr", heute).funde.single()
+        assertEquals(Wiederholung.WOECHENTLICH, a.wiederholung)
+        assertEquals("Turnen", a.titel)
+        assertEquals(d(2026, 12, 22), a.beginn)
+        assertEquals(Wiederholung.WOECHENTLICH, Fototext.lesen("Jeden Sa 10 Uhr Schwimmkurs", heute).funde.single().wiederholung)
+        val b = Fototext.lesen("Klavier alle 2 Wochen Do 15 Uhr", heute).funde.single()
+        assertEquals(Wiederholung.ZWEIWOECHENTLICH, b.wiederholung)
+        assertEquals("Klavier", b.titel)
+    }
+
+    @Test fun oeffnungszeitenNicht() {
+        val e = Fototext.lesen("Praxis Dr. Klein\nSprechzeiten:\nMo-Fr 8-12 Uhr\nDi 15-18 Uhr\nIhr Termin: Do 9:15 Uhr", heute)
+        val f = e.funde.single()
+        assertEquals(d(2026, 12, 17), f.beginn)
+        assertEquals(u(9, 15), f.von)
+        assertEquals("Praxis Dr. Klein", f.titel)
+        assertEquals(Art.KEINE, Fototext.lesen("Öffnungszeiten\nMo bis Fr 9-18 Uhr\nSa 9-13 Uhr", heute).art)
+    }
+
+    @Test fun kurzformAlsNormalesWort() {
+        // „So“ und „so“ sind hier keine Sonntage
+        assertEquals(Art.KEINE, Fototext.lesen("So kommt ihr um 15 Uhr hin", heute).art)
+        assertEquals(Art.KEINE, Fototext.lesen("Bitte so gegen 16 Uhr abholen", heute).art)
+        assertEquals(d(2026, 12, 20), Fototext.lesen("So 11 Uhr Brunch bei Oma", heute).funde.single().beginn)
+    }
+
+    @Test fun wochentagOhneUhrzeitNicht() {
+        assertEquals(Art.KEINE, Fototext.lesen("Am Dienstag bringt bitte jeder etwas mit", heute).art)
     }
 }
