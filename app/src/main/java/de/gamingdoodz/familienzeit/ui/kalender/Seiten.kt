@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
@@ -486,6 +487,7 @@ fun MonatsSeite(
     var kopfHoehe by remember { mutableIntStateOf(0) }
     var auswahlGemessen by remember { mutableStateOf(-1L to 0) }
     var getippt by remember { mutableIntStateOf(0) }
+    var extraUnten by remember(monat) { mutableStateOf(0.dp) }
     // Nach dem Antippen so weit scrollen, dass die Termine des Tages zu sehen sind, ohne die Zeile
     // mit dem Tag selbst aus dem Bild zu schieben. Passt alles schon, bewegt sich nichts.
     LaunchedEffect(getippt) {
@@ -508,6 +510,14 @@ fun MonatsSeite(
             .map { raster.offset + zeilen[it] - kopfHoehe.toFloat() }
             .filter { it >= noetig && it <= erlaubt + luft }
             .minOrNull() ?: erlaubt
+        // Reicht der Inhalt darunter nicht, kommt unten etwas Leerraum dazu, damit die Woche sauber oben anliegt
+        val letztes = info.visibleItemsInfo.last()
+        val moeglich = if (letztes.index == info.totalItemsCount - 1) letztes.offset + letztes.size - ende else Int.MAX_VALUE
+        if (weg > moeglich) {
+            extraUnten = with(dichte) { (weg - moeglich).toDp() } + extraUnten
+            withFrameNanos { }
+            withFrameNanos { }
+        }
         if (weg > 1f) liste.animateScrollBy(weg, Bewegung.weich())
     }
 
@@ -620,6 +630,7 @@ fun MonatsSeite(
                 }
             }
         }
+        item(key = "unten") { Spacer(Modifier.height(extraUnten)) }
     }
 }
 
