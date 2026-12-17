@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -78,6 +79,17 @@ class HandyBilder {
         compose.onNode(hasText("Woche") and isSelectable()).tippen(); warten()
         compose.onNodeWithContentDescription("Nächste Woche").tippen(); warten(1500)
         foto("h_1_woche_naechste")
+    }
+
+    /** Monat: nach dem Antippen eines Tages unten im Monat sind dessen Termine ohne Scrollen zu sehen. */
+    @Test fun monatAntippen() {
+        starten()
+        compose.onNode(hasText("Monat") and isSelectable()).tippen(); warten()
+        val heute = LocalDate.now()
+        val tag = heute.withDayOfMonth(heute.lengthOfMonth() - 2)
+        val text = java.time.format.DateTimeFormatter.ofPattern("d. MMMM", java.util.Locale.GERMAN).format(tag)
+        compose.onAllNodes(hasContentDescription(text, substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
+        foto("h_4_monat_getippt")
     }
 
     @Test fun termin() {
