@@ -11,8 +11,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -88,7 +86,7 @@ import java.io.File
  * dann „Gruß senden“: die Karte geht als Bild über das Android-Teilen-Menü raus (WhatsApp, Signal, Mail …).
  * Alles auf dem Handy, ohne Netz.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
     val context = LocalContext.current
@@ -167,13 +165,9 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
             // Designs: alle auf einen Blick, kein Wischen nötig
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Design", style = MaterialTheme.typography.titleSmall)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     Design.entries.forEach { d ->
-                        DesignKnopf(d, karte.copy(design = d), gewaehlt = d == design, messer = messer) {
+                        DesignKnopf(d, karte.copy(design = d), gewaehlt = d == design, messer = messer, modifier = Modifier.weight(1f)) {
                             haptik.tippen()
                             design = d
                         }
@@ -230,15 +224,16 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
 
 /** Kleine Karte zum Antippen, zeigt das Design mit dem echten Namen. */
 @Composable
-private fun DesignKnopf(d: Design, karte: Karte, gewaehlt: Boolean, messer: TextMeasurer, onClick: () -> Unit) {
+private fun DesignKnopf(d: Design, karte: Karte, gewaehlt: Boolean, messer: TextMeasurer, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val groesse by animateFloatAsState(if (gewaehlt) 1f else 0.94f, label = "Design")
     val form = RoundedCornerShape(10.dp)
     Surface(
         onClick = onClick,
         shape = form,
         border = if (gewaehlt) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (istDunkel()) 0.6f else 1f)),
-        modifier = Modifier
-            .size(width = 52.dp, height = 65.dp)
+        modifier = modifier
+            .widthIn(max = 72.dp)
+            .aspectRatio(0.8f)
             .scale(groesse)
             .semantics {
                 role = Role.RadioButton

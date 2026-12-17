@@ -304,7 +304,7 @@ private fun DrawScope.blattGruen(m: Offset, laenge: Float, winkel: Float, farbe:
 // ---------------- Designs ----------------
 
 private fun DrawScope.ballons(): Farben {
-    drawRect(Brush.verticalGradient(listOf(Color(0xFFFFF8EE), Color(0xFFFBE9D9))))
+    drawRect(Brush.verticalGradient(listOf(Color(0xFFFFF8EE), Color(0xFFFBE9D9))), size = Size(W, H))
     val r = Random(7)
     // kleine Punkte wie Konfetti im Hintergrund
     repeat(40) {
@@ -332,13 +332,13 @@ private fun DrawScope.ballons(): Farben {
 }
 
 private fun DrawScope.konfetti(alter: Int?, messer: TextMeasurer): Farben {
-    drawRect(Brush.linearGradient(listOf(Color(0xFF23786A), Color(0xFF123F38)), start = Offset.Zero, end = Offset(W, H)))
+    drawRect(Brush.linearGradient(listOf(Color(0xFF23786A), Color(0xFF123F38)), start = Offset.Zero, end = Offset(W, H)), size = Size(W, H))
     val r = Random(11)
     val farben = listOf(Gelb, Rosa, Orange, Color(0xFF8FE0CF), Color.White, Color(0xFFB9A2F0))
     repeat(120) {
         val x = r.nextFloat() * W
         val y = r.nextFloat() * H
-        val imText = x in 30f..370f && y in 250f..460f
+        val imText = x in 20f..380f && y in 240f..490f
         if (imText && r.nextFloat() < 0.88f) return@repeat
         konfettiStueck(r, x, y, farben[r.nextInt(farben.size)].copy(alpha = if (imText) 0.35f else 0.9f), 0.8f + r.nextFloat() * 0.7f)
     }
@@ -347,7 +347,7 @@ private fun DrawScope.konfetti(alter: Int?, messer: TextMeasurer): Farben {
         val p = Path().apply {
             moveTo(start.x, start.y)
             cubicTo(start.x + rtg * 60f, start.y + 70f, start.x + rtg * 20f, start.y + 110f, start.x + rtg * 80f, start.y + 150f)
-            cubicTo(start.x + rtg * 120f, start.y + 175f, start.x + rtg * 70f, start.y + 210f, start.x + rtg * 105f, start.y + 230f)
+            cubicTo(start.x + rtg * 110f, start.y + 165f, start.x + rtg * 70f, start.y + 180f, start.x + rtg * 95f, start.y + 190f)
         }
         drawPath(p, farbe, style = Stroke(4f, cap = StrokeCap.Round))
     }
@@ -370,7 +370,7 @@ private fun DrawScope.konfetti(alter: Int?, messer: TextMeasurer): Farben {
 }
 
 private fun DrawScope.torte(alter: Int?): Farben {
-    drawRect(Brush.verticalGradient(listOf(Color(0xFFFFF3E7), Color(0xFFFFE0C8))))
+    drawRect(Brush.verticalGradient(listOf(Color(0xFFFFF3E7), Color(0xFFFFE0C8))), size = Size(W, H))
     val r = Random(5)
     repeat(26) {
         val x = r.nextFloat() * W
@@ -446,7 +446,7 @@ private fun DrawScope.torte(alter: Int?): Farben {
 }
 
 private fun DrawScope.girlande(): Farben {
-    drawRect(Color(0xFFFFFCF6))
+    drawRect(Color(0xFFFFFCF6), size = Size(W, H))
     // feines Punktraster wie Papier
     var y = 12f
     while (y < H) {
@@ -503,12 +503,13 @@ private fun DrawScope.girlande(): Farben {
 }
 
 private fun DrawScope.sterne(): Farben {
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF18213B), Color(0xFF2B2A5E), Color(0xFF3B2F6B))))
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF18213B), Color(0xFF2B2A5E), Color(0xFF3B2F6B))), size = Size(W, H))
     val r = Random(21)
     repeat(110) {
         val x = r.nextFloat() * W
         val y = r.nextFloat() * H
-        drawCircle(Color.White.copy(alpha = 0.25f + r.nextFloat() * 0.6f), 0.5f + r.nextFloat() * 1.4f, Offset(x, y))
+        val imText = x in 20f..380f && y in 230f..490f
+        drawCircle(Color.White.copy(alpha = (0.25f + r.nextFloat() * 0.6f) * (if (imText) 0.35f else 1f)), 0.5f + r.nextFloat() * 1.4f, Offset(x, y))
     }
     val gold = Color(0xFFF6C667)
     // Mond
@@ -535,7 +536,7 @@ private fun DrawScope.sterne(): Farben {
 }
 
 private fun DrawScope.blumen(): Farben {
-    drawRect(Brush.verticalGradient(listOf(Color(0xFFEFF5EC), Color(0xFFFAF4EA))))
+    drawRect(Brush.verticalGradient(listOf(Color(0xFFEFF5EC), Color(0xFFFAF4EA))), size = Size(W, H))
     val gruen = Color(0xFF79A86F)
     val gruenHell = Color(0xFFA6C98F)
     // Kranz als Bogen oben
