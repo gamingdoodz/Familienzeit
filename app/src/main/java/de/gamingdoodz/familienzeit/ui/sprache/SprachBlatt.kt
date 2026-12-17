@@ -380,6 +380,9 @@ private fun PaketKarte(paket: PaketAnzeige, laden: () -> Unit, abbrechen: () -> 
                     val prozent = (paket.fortschritt * 100).toInt()
                     LinearProgressIndicator(
                         progress = { paket.fortschritt },
+                        trackColor = schema.onSecondaryContainer.copy(alpha = 0.15f),
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
                         modifier = Modifier.fillMaxWidth().height(8.dp),
                     )
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
