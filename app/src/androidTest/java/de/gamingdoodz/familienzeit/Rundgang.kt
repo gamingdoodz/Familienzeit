@@ -120,7 +120,7 @@ class Rundgang {
         tippe(symbol("Einstellungen"))
         tippe(knopf("Papierkorb"))
         tippe(symbol("Zurück"))
-        warte(hasText("Wiederherstellungscode"))
+        warte(hasText("Termine und Daten"))
         tippe(symbol("Zurück"))
         assertNotNull(compose.onAllNodesWithContentDescription("Neuer Termin").fetchSemanticsNodes().firstOrNull())
     }
