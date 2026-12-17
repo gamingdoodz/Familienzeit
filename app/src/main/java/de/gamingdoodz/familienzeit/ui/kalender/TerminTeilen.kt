@@ -42,7 +42,7 @@ fun teilText(termin: Termin, daten: Kalenderdaten): String = buildString {
     }
     append(wann)
     when {
-        termin.geburtstagVon != null || termin.ganztaegig -> if (!termin.mehrtaegig) append(", ganztägig")
+        termin.istGeburtstag || termin.ganztaegig -> if (!termin.mehrtaegig) append(", ganztägig")
         termin.bis != null && !termin.mehrtaegig -> append(", ${uhrzeit.format(termin.von)} bis ${uhrzeit.format(termin.bis)} Uhr")
         termin.bis != null -> append(" (${uhrzeit.format(termin.von)} bis ${uhrzeit.format(termin.bis)} Uhr)")
         else -> append(", ${uhrzeit.format(termin.von)} Uhr")
