@@ -63,7 +63,9 @@ class MuellLiveTest {
         assumeTrue(System.getenv("FZ_MUELL_LIVE") == "1")
         val fehler = mutableListOf<String>()
         listOf(Triple("Berlin", "Kurfürstend", "21"), Triple("Köln", "Aachener", "50"), Triple("Leipzig", "Karl-Liebknecht", null), Triple("Stuttgart", "Königstr", "1")).forEach { (o, s, n) ->
-            runCatching { stadt(o, s, n) }.onFailure { fehler += "$o: $it"; println("FEHLER $o: $it") }
+            // Ein zweiter Versuch, falls ein Server kurz nicht antwortet
+            runCatching { runCatching { stadt(o, s, n) }.getOrElse { Thread.sleep(3000); stadt(o, s, n) } }
+                .onFailure { fehler += "$o: $it"; println("FEHLER $o: $it") }
         }
         assertTrue(fehler.joinToString("\n"), fehler.isEmpty())
     }

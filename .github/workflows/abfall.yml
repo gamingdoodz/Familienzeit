@@ -58,6 +58,6 @@ jobs:
           set +e
           ./gradlew --no-daemon testDebugUnitTest -PohneBilder --tests '*MuellLiveTest' --tests '*MuellTest' -i > /tmp/test.log 2>&1
           ergebnis=$?
-          grep -E "Straßen|Abholungen|Arten:|Nächste:|FEHLER|FAILED|^e: " /tmp/test.log
+          grep -E "Straßen|Suche|Abholungen|Arten:|Nächste:|FEHLER|FAILED|Exception|^e: " /tmp/test.log
           grep -h -A5 '<failure' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -40
           exit $ergebnis
