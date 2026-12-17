@@ -259,6 +259,21 @@ class SprachsatzTest {
         assertTrue(v.all { it.vorschlag && it.wiederholung == null })
     }
 
+    @Test fun vorschlaegeOhneGeburtstageUndFremdeFamilien() {
+        val termine = listOf(
+            // übernommener Geburtstag: einzelne ganztägige Termine, einer pro Jahr
+            Termin("1", "Christa", montag),
+            Termin("2", "Christa", montag.plusYears(1)),
+            Termin("3", "Jahrestag", montag, wiederholung = Wiederholung.JAEHRLICH),
+            Termin("4", "Oma Kaffee", montag, von = uhr(15), bis = uhr(16), familie = 1),
+            Termin("5", "Oma Kaffee", montag.plusDays(7), von = uhr(15), bis = uhr(16), familie = 1),
+            // ganztägig, aber öfter im Jahr: bleibt
+            Termin("6", "Kita zu", montag),
+            Termin("7", "Kita zu", montag.plusDays(30)),
+        )
+        assertEquals(listOf("Kita zu"), Vorlagen.vorschlaege(termine, emptyList()).map { it.titel })
+    }
+
     @Test fun passendeVorlage() {
         val liste = listOf(turnen, kinderarzt, Vorlage("v4", "Kita abholen"))
         assertEquals(turnen, Vorlagen.passend("turnen", liste))
