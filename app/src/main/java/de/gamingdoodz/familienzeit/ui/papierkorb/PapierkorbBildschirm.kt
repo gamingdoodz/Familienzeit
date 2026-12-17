@@ -202,7 +202,7 @@ fun PapierkorbInhalt(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             TopAppBar(
-                title = { Text("Papierkorb", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text("Papierkorb", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
                 },

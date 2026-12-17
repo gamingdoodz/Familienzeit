@@ -353,7 +353,7 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
     val farbe = if (spalte != null) farbeVon(spalte) else farbenVon(personen).first()
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
-    val tf = terminFarben(farbe, kraeftig = termin.ganztaegig)
+    val tf = terminFarben(farbe, kraeftig = termin.ganztaegig, vorbei = vorbei)
     Row(
         Modifier
             .fillMaxWidth()

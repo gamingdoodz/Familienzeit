@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.semantics.semantics
 import de.gamingdoodz.familienzeit.konto.Tresor
@@ -121,7 +123,7 @@ fun FamilieBildschirm(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Familie", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    title = { Text("Familie", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                     navigationIcon = {
                         IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
                     },
@@ -589,7 +591,7 @@ private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit, ansi
         Spacer(Modifier.height(12.dp))
         FilledTonalButton(
             onClick = { onWillkommen(Schritt.BEITRETEN) },
-            modifier = Modifier.fillMaxWidth().height(60.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
         ) {
             Icon(Symbole.QrCode, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(10.dp))

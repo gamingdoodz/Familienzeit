@@ -366,7 +366,7 @@ private fun TagKarte(
                                 feiertag -> farben.tertiary
                                 tagFarbe != null -> lesbarUnter(tagFarbe, karte)
                                 else -> farben.onSurfaceVariant
-                            }.copy(alpha = if (vorbei) 0.75f else 1f),
+                            }.copy(alpha = if (vorbei) VORBEI_ALPHA else 1f),
                         )
                     }
                     Text(

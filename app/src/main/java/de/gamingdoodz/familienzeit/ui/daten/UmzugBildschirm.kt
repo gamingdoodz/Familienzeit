@@ -287,7 +287,7 @@ internal fun UmzugInhalt(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Importieren", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    title = { Text("Importieren", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                     navigationIcon = {
                         if (s.phase != UmzugStand.Phase.ENDE) {
                             IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }

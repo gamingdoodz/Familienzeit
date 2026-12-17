@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.personen
 
+import androidx.compose.ui.semantics.heading
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
@@ -231,7 +232,7 @@ fun PersonBildschirm(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (neu) "Neue Person" else if (darf) "Person bearbeiten" else "Person", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(if (neu) "Neue Person" else if (darf) "Person bearbeiten" else "Person", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = ::zurueck) { Icon(Symbole.Schliessen, contentDescription = "Schließen") }
                 },

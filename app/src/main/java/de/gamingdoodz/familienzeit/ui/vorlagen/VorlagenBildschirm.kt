@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.vorlagen
 
+import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.activity.compose.BackHandler
@@ -122,7 +123,7 @@ fun VorlagenInhalt(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Vorlagen", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text("Vorlagen", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
             )
         },
@@ -309,7 +310,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (neu) "Neue Vorlage" else "Vorlage bearbeiten", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(if (neu) "Neue Vorlage" else "Vorlage bearbeiten", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = { IconButton(onClick = abbrechen) { Icon(Symbole.Schliessen, contentDescription = "Schließen") } },
                 actions = {
                     Button(
@@ -386,22 +387,22 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
             }
 
             Abschnitt(Symbole.Uhr, "Wann?") {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().schalterZeile(v.ganztaegig) { an ->
+                        v = v.copy(
+                            ganztaegig = an,
+                            erinnerungen = when {
+                                an && v.erinnerungen == listOf(15) -> listOf(0)
+                                !an && v.erinnerungen == listOf(0) -> listOf(15)
+                                an -> v.erinnerungen.filter { it % 1440 == 0 }
+                                else -> v.erinnerungen
+                            },
+                        )
+                    },
+                ) {
                     Text("Ganztägig", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = v.ganztaegig,
-                        onCheckedChange = rememberHaptik().schalterMit { an ->
-                            v = v.copy(
-                                ganztaegig = an,
-                                erinnerungen = when {
-                                    an && v.erinnerungen == listOf(15) -> listOf(0)
-                                    !an && v.erinnerungen == listOf(0) -> listOf(15)
-                                    an -> v.erinnerungen.filter { it % 1440 == 0 }
-                                    else -> v.erinnerungen
-                                },
-                            )
-                        },
-                    )
+                    Switch(checked = v.ganztaegig, onCheckedChange = null)
                 }
                 AnimatedVisibility(visible = !v.ganztaegig) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -420,6 +421,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
                             }
                             Switch(
                                 checked = v.von != null,
+                                modifier = Modifier.semantics { contentDescription = "Feste Uhrzeit" },
                                 onCheckedChange = rememberHaptik().schalterMit { an -> v = v.copy(von = if (an) LocalTime.of(15, 0) else null); if (an) zeitWahl = true },
                             )
                         }

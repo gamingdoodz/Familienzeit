@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
+import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
@@ -210,16 +211,13 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().schalterZeile(t.ganztaegig) { an ->
+            if (an) letzteZeit = t.von
+            onAendern(Entwurf.ganztaegig(t, an, letzteZeit))
+        },
     ) {
         Text("Ganztägig", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(
-            checked = t.ganztaegig,
-            onCheckedChange = rememberHaptik().schalterMit { an ->
-                if (an) letzteZeit = t.von
-                onAendern(Entwurf.ganztaegig(t, an, letzteZeit))
-            },
-        )
+        Switch(checked = t.ganztaegig, onCheckedChange = null)
     }
 
     ZeitZeile(
