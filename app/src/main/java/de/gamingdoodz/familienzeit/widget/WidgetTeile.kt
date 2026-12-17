@@ -217,24 +217,28 @@ internal fun TerminZeile(t: WidgetTermin, f: WidgetFarben, kompakt: Boolean, kli
     val textFarbe = if (t.laeuft) f.aufKarteJetzt else f.text
     val hoehe = if (kompakt) 32.dp else 36.dp
     val breit = LocalSize.current.width >= 240.dp
+    // Sehr schmal: ohne Farbstreifen (die Karte hat die Farbe schon), damit Wörter ganz bleiben
+    val eng = LocalSize.current.width < 170.dp
     Column(modifier = GlanceModifier.fillMaxWidth()) {
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
                 .flaeche(if (t.laeuft) f.karteJetzt else f.personFlaeche(t.farben.firstOrNull() ?: -1), Form.KARTE)
-                .padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 8.dp)
+                .padding(start = if (eng) 8.dp else 8.dp, end = if (eng) 6.dp else 10.dp, top = 8.dp, bottom = 8.dp)
                 .clickable(klick)
                 .semantics { contentDescription = t.beschreibung },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Farbstreifen(t.farben, f, hoehe)
-            Spacer(GlanceModifier.width(10.dp))
+            if (!eng) {
+                Farbstreifen(t.farben, f, hoehe)
+                Spacer(GlanceModifier.width(10.dp))
+            }
             Column(modifier = GlanceModifier.defaultWeight()) {
                 // Lieber umbrechen als „…“: lange Titel und Zeiten bekommen eine zweite Zeile
                 Text(
                     text = t.titel,
                     maxLines = 2,
-                    style = TextStyle(color = textFarbe, fontSize = if (kompakt) 14.sp else 15.sp, fontWeight = FontWeight.Medium),
+                    style = TextStyle(color = textFarbe, fontSize = if (eng) 13.sp else if (kompakt) 14.sp else 15.sp, fontWeight = FontWeight.Medium),
                 )
                 Text(
                     text = if (kompakt || t.wer.isBlank()) t.zeit else "${t.zeit}  ·  ${t.wer}",
@@ -276,9 +280,13 @@ internal fun ColumnScope.ZuKlein(bild: String, text: String, f: WidgetFarben, kl
         verticalAlignment = Alignment.CenterVertically,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        WBild(bild, 26.dp, f.primaer)
-        Spacer(GlanceModifier.height(4.dp))
-        Text(text, maxLines = 3, style = TextStyle(color = f.textLeise, fontSize = 13.sp, textAlign = androidx.glance.text.TextAlign.Center))
+        val g = LocalSize.current
+        val klein = g.height < 150.dp || g.width < 150.dp
+        if (g.height >= 120.dp) {
+            WBild(bild, 26.dp, f.primaer)
+            Spacer(GlanceModifier.height(4.dp))
+        }
+        Text(if (klein) "Zum Ansehen größer ziehen" else text, maxLines = 3, style = TextStyle(color = f.textLeise, fontSize = 13.sp, textAlign = androidx.glance.text.TextAlign.Center))
     }
 }
 

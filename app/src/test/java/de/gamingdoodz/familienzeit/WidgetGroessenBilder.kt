@@ -160,7 +160,6 @@ class WidgetGroessenBilder {
         val text = v.text.toString().replace("\n", " ")
         val l = v.layout
         val gekuerzt = l != null && (0 until l.lineCount).any { l.getEllipsisCount(it) > 0 }
-        val zuHoch = l != null && l.height > v.height - v.totalPaddingTop - v.totalPaddingBottom + 2
         val r = Rect(0, 0, v.width, v.height)
         var cur: View = v
         var sichtbar = true
@@ -170,9 +169,10 @@ class WidgetGroessenBilder {
             if (!r.intersect(0, 0, p.width, p.height)) { sichtbar = false; break }
             cur = p
         }
-        val abgeschnitten = !sichtbar || r.width() < v.width - 2 || r.height() < v.height - 2
-        if (gekuerzt || zuHoch || abgeschnitten) {
-            val was = listOfNotNull("gekürzt".takeIf { gekuerzt }, "zu hoch".takeIf { zuHoch }, "abgeschnitten".takeIf { abgeschnitten }).joinToString("+")
+        // Unten abgeschnittene Zeilen zählen nicht (Listen scrollen auf dem Handy), seitlich schon
+        val seitlich = sichtbar && r.width() < v.width - 2
+        if (gekuerzt || seitlich) {
+            val was = listOfNotNull("gekürzt".takeIf { gekuerzt }, "seitlich abgeschnitten".takeIf { seitlich }).joinToString("+")
             funde += "$titel|$text|$was"
         }
     }

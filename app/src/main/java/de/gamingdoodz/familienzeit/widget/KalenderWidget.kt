@@ -419,20 +419,19 @@ fun PlanerInhalt(p: WidgetPlaner, f: WidgetFarben) {
     val spalte = (groesse.width.value - 28f - tagBreite.value) / p.spalten.size.coerceAtLeast(1)
     val mitNamen = spalte >= 44f * schrift
     val kopf = 24f + (if (niedrig) 28f else 48f) * schrift + 8f + (if (kompakt) 26f else 30f) + (if (mitNamen) 15f * schrift else 0f) + 4f
-    val minZeile = 24f * schrift
+    val minZeile = 22f * schrift
     val tageAnzahl = ((groesse.height.value - kopf) / minZeile).toInt().coerceIn(0, p.tage.size)
     WidgetRahmen(f) {
         Kopf(
             oben = if (p.beispiel) "Planer · Beispiel" else "Planer",
-            titel = WidgetInhalt.erstellenZeitraum(p.tage),
-            titelKurz = WidgetInhalt.kurzZeitraum(p.tage),
+            titel = if (groesse.width < 300.dp) WidgetInhalt.kurzZeitraum(p.tage) else WidgetInhalt.erstellenZeitraum(p.tage),
             f = f,
             klick = Ziele.kalender(context),
             plus = if (p.darfSchreiben) Ziele.neu(context, p.heute) else null,
             kompakt = kompakt,
         )
         Spacer(GlanceModifier.height(8.dp))
-        if (spalte < 30f || tageAnzahl < 2) {
+        if (spalte < 30f || tageAnzahl < 1) {
             ZuKlein("🧑‍🤝‍🧑", "Für den Planer das Widget größer ziehen", f, Ziele.kalender(context))
             return@WidgetRahmen
         }

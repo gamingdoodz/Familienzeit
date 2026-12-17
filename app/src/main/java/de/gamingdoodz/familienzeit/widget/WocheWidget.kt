@@ -39,13 +39,12 @@ fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     val groesse = LocalSize.current
     // Schmal passen sieben Tage nicht nebeneinander: dann nur die Liste
     val mitLeiste = groesse.width >= 230.dp
-    val mitListe = groesse.height >= 180.dp || !mitLeiste
+    val mitListe = groesse.height >= 240.dp || !mitLeiste
     WidgetRahmen(f) {
         Kopf(
             // Flach: nur eine Zeile, damit die Leiste Platz hat
             oben = if (!mitListe) "" else obenText(i.fuer, if (i.beispiel) "Nächste 7 Tage · Beispiel" else "Nächste 7 Tage"),
-            titel = i.zeitraum,
-            titelKurz = WidgetInhalt.kurzZeitraum(i.tage),
+            titel = if (groesse.width < 300.dp) WidgetInhalt.kurzZeitraum(i.tage) else i.zeitraum,
             f = f,
             klick = Ziele.kalender(context),
             plus = if (i.darfSchreiben && mitListe) Ziele.neu(context, i.heute) else null,

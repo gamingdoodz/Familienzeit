@@ -473,9 +473,11 @@ private fun CountdownKlein(c: WidgetCountdown, f: WidgetFarben, klick: Action, g
     }
     Column(modifier = m, verticalAlignment = Alignment.CenterVertically) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            WBild(c.bild, if (eng) 20.dp else 26.dp, f.person(c.farbe))
-            Spacer(GlanceModifier.width(if (eng) 6.dp else 8.dp))
-            TageBlock(c, f, gross = if (eng) 22.sp else 28.sp, nebeneinander = !eng, modifier = GlanceModifier.defaultWeight())
+            if (!eng) {
+                WBild(c.bild, 26.dp, f.person(c.farbe))
+                Spacer(GlanceModifier.width(8.dp))
+            }
+            TageBlock(c, f, gross = if (eng) 22.sp else 28.sp, nebeneinander = true, modifier = GlanceModifier.defaultWeight())
         }
         Spacer(GlanceModifier.height(4.dp))
         Text(c.titel, maxLines = 2, style = TextStyle(color = f.text, fontSize = titelGroesse, fontWeight = FontWeight.Bold))
