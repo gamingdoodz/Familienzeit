@@ -280,6 +280,8 @@ object Muellquellen {
             }
             else -> emptyList()
         }.filter { it.schluessel.isNotBlank() }
+            // Passendes zuerst (Köln liefert auch Ähnliches)
+            .sortedWith(compareBy({ !Muell.normal(it.name).startsWith(Muell.normal(t)) }, { !Muell.normal(it.name).contains(Muell.normal(t)) }))
     }
 
     private fun leipzigStrassen(t: String): List<JSONObject> =

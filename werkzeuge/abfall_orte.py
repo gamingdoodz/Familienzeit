@@ -17,6 +17,7 @@ import html
 import json
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -185,22 +186,41 @@ def main():
                 basis, orte = navi_orte(kennung)
                 return a, basis, orte
             if system == "aio":
-                # Neue Schnittstelle (GraphQL) bevorzugt, sonst das alte Formular
-                try:
-                    orte = aio3_orte(kennung, adresse)
-                    if orte:
-                        return ("aio3", kennung, name, adresse), adresse.rstrip("/"), orte
-                except Exception:  # noqa: BLE001
-                    pass
+                # Neue Schnittstelle (GraphQL) bevorzugt, sonst das alte Formular. Bei Aussetzern bis zu 3 Versuche.
+                for versuch in range(3):
+                    try:
+                        orte = aio3_orte(kennung, adresse)
+                        if orte:
+                            return ("aio3", kennung, name, adresse), adresse.rstrip("/"), orte
+                        break
+                    except urllib.error.HTTPError as e:
+                        if e.code in (401, 403, 404):
+                            break
+                    except Exception as e:  # noqa: BLE001
+                        print(f"  aio3 {kennung} Versuch {versuch + 1}: {e}", file=sys.stderr)
                 return a, None, aio_orte(kennung, name)
             return a, None, jumo_orte(kennung)
         except Exception as e:  # noqa: BLE001
             print(f"  übersprungen {system}:{kennung} ({name}): {e}", file=sys.stderr)
             return a, None, []
 
+    # Altes Verzeichnis: fällt ein Betrieb diesmal aus, bleiben seine Orte vom letzten Mal
+    try:
+        vorher = json.load(open(ausgabe, encoding="utf-8"))
+    except (OSError, ValueError):
+        vorher = {"anbieter": [], "orte": []}
+    alte_orte = {}
+    for o in vorher.get("orte", []):
+        b = vorher["anbieter"][o[1]]
+        alte_orte.setdefault((b["k"],), (b, []))[1].append((o[0], o[2]))
+
     anbieter, orte = [], []
     with cf.ThreadPoolExecutor(12) as pool:
         for (system, kennung, name, adresse), basis, gefunden in pool.map(abfragen, auftraege):
+            if not gefunden and (kennung,) in alte_orte:
+                b, gefunden = alte_orte[(kennung,)]
+                system, basis = b["s"], b.get("b")
+                print(f"  {system}:{kennung} ({name}): diesmal keine Antwort, Orte vom letzten Mal behalten", file=sys.stderr)
             if not gefunden:
                 continue
             nr = len(anbieter)
