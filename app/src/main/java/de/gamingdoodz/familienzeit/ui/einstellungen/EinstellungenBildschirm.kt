@@ -57,6 +57,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import de.gamingdoodz.familienzeit.FamilienZeit
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
@@ -97,6 +98,7 @@ fun EinstellungenBildschirm(
     onWand: () -> Unit = {},
     onDaten: () -> Unit = {},
     onGoogle: () -> Unit = {},
+    onMuell: () -> Unit = {},
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var seite by rememberSaveable { mutableStateOf<Seite?>(null) }
@@ -127,7 +129,7 @@ fun EinstellungenBildschirm(
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Spacer(Modifier.height(4.dp))
                 when (s) {
-                    null -> Uebersicht(einstellungen, konto, papierkorb, vorlagen, onPapierkorb, onVorlagen, onDaten, onGoogle) { seite = it }
+                    null -> Uebersicht(einstellungen, konto, papierkorb, vorlagen, onPapierkorb, onVorlagen, onDaten, onGoogle, onMuell) { seite = it }
                     Seite.AUSSEHEN -> Gruppe { AussehenEinstellungen(einstellungen) }
                     Seite.KALENDER -> {
                         Gruppe { KalenderEinstellungen(einstellungen) { Ueberschrift(it) } }
@@ -160,6 +162,7 @@ private fun Uebersicht(
     onVorlagen: () -> Unit,
     onDaten: () -> Unit,
     onGoogle: () -> Unit,
+    onMuell: () -> Unit,
     onSeite: (Seite) -> Unit,
 ) {
     // Konto als Kopf-Karte: Name und Bild, Tippen öffnet Konto und Wiederherstellungscode
@@ -215,6 +218,8 @@ private fun Uebersicht(
             },
             onPapierkorb,
         )
+        val muell = (LocalContext.current.applicationContext as? FamilienZeit)?.muell?.einrichtung
+        Eintrag(Symbole.Muell, "Müllkalender", muell?.quelle?.adresse ?: "Abholtermine automatisch eintragen", onMuell)
         Eintrag(Symbole.Wiederholen, "Import, Export und Sicherung", "Umziehen und sichern", onDaten)
         Eintrag(Symbole.Heute, "Google Kalender und Abo", "Für Assistant, Alexa, Auto", onGoogle)
     }

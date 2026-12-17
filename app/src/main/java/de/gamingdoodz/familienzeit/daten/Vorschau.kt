@@ -47,8 +47,12 @@ object Vorschau {
             if (p.geburtstagIm(woche.year) == woche) ergebnis += Hinweis("🎁", "In einer Woche hat ${p.name} Geburtstag. Schon ein Geschenk?")
         }
 
+        // Müllabfuhr morgen: eine Zeile, die gleich sagt, was raus muss
+        val tonnen = termine.filter { Muell.ist(it) }
+        if (tonnen.isNotEmpty()) ergebnis += Hinweis("🗑️", Muell.rausstellen(tonnen.map { it.titel }), wichtig = true)
+
         // Termine von morgen: ganztägige zuerst, dann nach Uhrzeit
-        termine.filter { it.geburtstagVon == null }
+        termine.filter { it.geburtstagVon == null && !Muell.ist(it) }
             .sortedWith(compareBy<Termin>({ !it.ganztaegig }, { it.von }, { it.titel }))
             .forEach { t ->
                 val wann = if (t.ganztaegig || t.von == null) "Ganztägig" else "%d:%02d Uhr".format(t.von.hour, t.von.minute)
