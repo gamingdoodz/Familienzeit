@@ -28,6 +28,85 @@ class MuellTest {
 
     @After fun zurueck() {
         Muellquellen.holen = { error("kein Netz im Test") }
+        Muellquellen.senden = { _, _, _, _ -> error("kein Netz im Test") }
+    }
+
+    @Test fun mehrereWoerterSuchen() {
+        val json = """{"stand":"2026-12-17","anbieter":[{"s":"aio","k":"goa","n":"Ostalbkreis"},{"s":"aio3","k":"rt","n":"Reutlingen"}],
+            "orte":[["Aalen",0,"f_id_kommune=1316"],["Abtsgmünd",0,"f_id_kommune=1317"],["Walddorfhäslach",1,"c:1277|"],["Walddorfhäslach (Häslach)",1,"d:56913|"]]}"""
+        val o = Muellorte.lesen(json)
+        assertEquals(listOf("Aalen"), o.suchen("Aalen Unterrombach").map { it.name })
+        assertEquals("Walddorfhäslach (Häslach)", o.suchen("walddorfhäslach häslach").first().name)
+        assertEquals(2, o.suchen("Walddorfhäs").size)
+    }
+
+    // Abfall+ altes Formular, Antworten wie im Probe-Workflow gesehen (gekürzt)
+    @Test fun abfallPlusAltAuswerten() {
+        val t1 = LocalDate.now().plusDays(3)
+        val t2 = LocalDate.now().plusDays(10)
+        val f = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd")
+        val posts = mutableListOf<Pair<String, String>>()
+        Muellquellen.senden = { url, inhalt, _, _ ->
+            posts += url to inhalt
+            when {
+                "waction=init" in url -> """<input type="hidden" name="f_posts_json[]" value="a:0:{}" /><input type="hidden" name="tok" value="abc" />
+                    <select size="1" name="f_id_kommune" awk-data-onchange-submit-waction="auswahl_kommune_set"><option value="0">Bitte auswählen...</option><option value="1316">Aalen</option></select>"""
+                "waction=auswahl_kommune_set" in url -> {
+                    assertTrue(inhalt, inhalt.contains("f_id_kommune=1316") && inhalt.contains("tok=abc"))
+                    """<input type="hidden" name="f_posts_json[]" value="a:1:{s:12:&quot;f_id_kommune&quot;;}" />
+                    <select name="f_id_strasse" awk-data-onchange-submit-waction="auswahl_strasse_set"><option value="0">Bitte auswählen...</option>
+                    <option value="8811">Ebnater Hauptstraße</option><option value="7238">Aalener Straße</option></select>"""
+                }
+                "waction=auswahl_strasse_set" in url -> """<input type="hidden" name="f_posts_json[]" value="a:2:{}" />
+                    <select name="f_id_strasse_hnr" awk-data-onchange-submit-waction="auswahl_hnr_set"><option value="8811">Alle Hausnummern</option></select>"""
+                "waction=export_ics" in url -> {
+                    assertTrue(inhalt, inhalt.contains("f_id_strasse=8811") && inhalt.contains("f_id_strasse_hnr=8811") && inhalt.contains("f_zeitraum="))
+                    "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n<b>Hinweis</b>\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:${t1.format(f)}\r\nSUMMARY:Bioabfall\r\nUID:1\r\nEND:VEVENT\r\n" +
+                        "BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:${t2.format(f)}\r\nSUMMARY:Gelber Sack\r\nUID:2\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+                }
+                else -> error(url)
+            }
+        }
+        val ort = MuellOrt("Aalen", Betrieb("aio", "goa", "Ostalbkreis"), "f_id_kommune=1316")
+        val st = Muellquellen.strassen(ort)
+        assertEquals(listOf("Aalener Straße", "Ebnater Hauptstraße"), st.map { it.name })
+        val ebnat = st[1]
+        assertEquals("f_id_kommune=1316&f_id_strasse=8811", ebnat.schluessel)
+        assertTrue(Muellquellen.hausnummern(ort, ebnat).isEmpty())
+        val q = Muellquelle("aio", "goa", ortSchluessel = ort.schluessel, strasseSchluessel = ebnat.schluessel)
+        assertEquals(listOf(Abfuhr(t1, "Bioabfall"), Abfuhr(t2, "Gelber Sack")), Muellquellen.abfuhren(q))
+    }
+
+    @Test fun abfallPlusNeuAuswerten() {
+        Muellquellen.holen = { url ->
+            assertTrue(url, url.startsWith("https://api.abfall.io/?key=rt"))
+            """{"apiKey":"geheim","settings":{}}"""
+        }
+        Muellquellen.senden = { url, inhalt, typ, kopf ->
+            assertEquals("https://widgets.abfall.io/graphql", url)
+            assertEquals("application/json", typ)
+            assertEquals("geheim", kopf["x-abfallplus-api-key"])
+            assertEquals("https://www.kreis-reutlingen.de", kopf["Origin"])
+            when {
+                "streets" in inhalt -> """{"data":{"district":{"streets":[{"id":"56914","name":"Achalmstraße","idHouseNumber":null},{"id":"57073","name":"Galgenbergweg","idHouseNumber":"57073"}]}}}"""
+                "houseNumbers" in inhalt -> """{"data":{"street":{"houseNumbers":[{"id":"56914","name":"1"},{"id":"56916","name":"3"}]}}}"""
+                "appointments" in inhalt -> {
+                    assertTrue(inhalt, inhalt.contains("\"h\":\"56916\"") && inhalt.contains("\"50\""))
+                    """{"data":{"appointments":[{"date":"2026-12-28","wasteType":{"name":"Papiertonne"}},{"date":"2027-01-04","wasteType":{"name":"Biotonne"}}]}}"""
+                }
+                "wasteTypes" in inhalt -> """{"data":{"houseNumber":{"wasteTypes":[{"id":"50","name":"Biotonne"},{"id":"19","name":"Papiertonne"}]}}}"""
+                else -> error(inhalt)
+            }
+        }
+        val b = Betrieb("aio3", "rt", "Landkreis Reutlingen", "https://www.kreis-reutlingen.de")
+        val ort = MuellOrt("Walddorfhäslach (Häslach)", b, "d:56913|")
+        val st = Muellquellen.strassen(ort)
+        assertEquals(listOf("Achalmstraße", "Galgenbergweg"), st.map { it.name })
+        assertTrue(Muellquellen.hausnummern(ort, st[1]).isEmpty())
+        val nr = Muellquellen.hausnummern(ort, st[0])
+        assertEquals(listOf("1", "3"), nr.map { it.name })
+        val q = Muellquelle("aio3", "rt", basis = b.basis, ortSchluessel = ort.schluessel, strasseSchluessel = st[0].schluessel, hausnummer = "3", hausnummerSchluessel = nr[1].schluessel)
+        assertEquals(listOf(Abfuhr(LocalDate.of(2026, 12, 28), "Papiertonne"), Abfuhr(LocalDate.of(2027, 1, 4), "Biotonne")), Muellquellen.abfuhren(q))
     }
 
     @Test fun tonnenErkennen() {

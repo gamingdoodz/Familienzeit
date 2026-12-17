@@ -4,7 +4,7 @@ Verzeichnis der Orte, für die FamilienZeit den Müllkalender automatisch findet
 
 Welche Abfallbetriebe welches System nutzen, steht im freien Projekt
 github.com/mampfes/hacs_waste_collection_schedule (MIT-Lizenz, Steffen Zimmermann und Mitwirkende).
-Dieses Skript liest dort nur die Listen der Betriebe aus (AWIDO, AbfallNavi, Jumomind/MyMuell)
+Dieses Skript liest dort nur die Listen der Betriebe aus (AWIDO, AbfallNavi, Jumomind/MyMuell, Abfall+/abfall.io)
 und fragt dann bei jedem Betrieb die Orte ab. Ergebnis: eine kleine JSON-Datei, die der App beiliegt.
 Die Abfuhrtermine selbst holt später das Handy direkt beim Betrieb.
 
@@ -13,7 +13,9 @@ Aufruf: abfall_orte.py <pfad zu hacs_waste_collection_schedule> <ausgabe.json> [
 import ast
 import concurrent.futures as cf
 import datetime
+import html
 import json
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -66,11 +68,70 @@ def jumo_orte(dienst):
             for o in orte if o.get("name", "").strip()]
 
 
+AIO = "https://api.abfall.io/"
+AIO_MODUS = "d6c5855a62cf32a4dadbc2831f0f295f"
+GQL = "https://widgets.abfall.io/graphql"
+
+
+def senden(url, daten, kopf=None):
+    h = dict(UA)
+    h.update(kopf or {})
+    with urllib.request.urlopen(urllib.request.Request(url, data=daten, headers=h), timeout=40) as a:
+        return a.read().decode("utf-8", "replace")
+
+
+def aio_orte(kennung, titel):
+    """Abfall+ (alt): erste Auswahl des Formulars = Orte (Kommune oder Bezirk). Schlüssel „feld=wert“."""
+    t = senden(AIO + "?" + urllib.parse.urlencode({"key": kennung, "modus": AIO_MODUS, "waction": "init"}), b"")
+    m = re.search(r'<select[^>]*name="([^"]+)"[^>]*>(.*?)</select>', t, re.S)
+    if not m:
+        return []
+    feld = m.group(1)
+    werte = [(html.unescape(n).strip(), v) for v, n in re.findall(r'<option[^>]*value="([^"]*)"[^>]*>([^<]*)', m.group(2))]
+    werte = [(n, v) for n, v in werte if v not in ("", "0") and n]
+    if feld == "f_id_strasse":
+        # Gleich Straßen: der Betrieb ist eine Stadt. Ortsname aus dem Titel.
+        name = re.sub(r"^(Stadt|Gemeinde|Landkreis|Kreisstadt)\s+", "", titel.split("(")[0]).strip()
+        return [(name, "")]
+    return [(n, f"{feld}={v}") for n, v in werte]
+
+
+def aio3_orte(kennung, adresse):
+    """Abfall+ (neu, GraphQL): Städte, bei Ortsteilen die Ortsteile. Schlüssel „c:id|HN“ oder „d:id|HN“."""
+    cfg = json.loads(senden(AIO + "?" + urllib.parse.urlencode({"key": kennung}), None))
+    kopf = {"Content-Type": "application/json", "x-abfallplus-api-key": cfg["apiKey"]}
+    if adresse:
+        kopf["Origin"] = adresse.rstrip("/")
+        kopf["Referer"] = adresse.rstrip("/") + "/"
+
+    def gql(q, v=None):
+        return json.loads(senden(GQL, json.dumps({"query": q, "variables": v or {}}).encode(), kopf))["data"]
+
+    staedte = gql("query { cities { id name idHouseNumber districtsCount appointmentsSupported } }")["cities"]
+    orte = []
+    for c in staedte:
+        if c.get("appointmentsSupported") is False:
+            continue
+        name = c["name"].strip()
+        if (c.get("districtsCount") or 0) > 1:
+            teile = gql("query D($id:ID!){ city(id:$id){ districts { id name idHouseNumber } } }", {"id": c["id"]})["city"]["districts"]
+            orte.append((name, f"c:{c['id']}|{c.get('idHouseNumber') or ''}"))
+            for d in teile:
+                n = d["name"].strip()
+                if n and n != name:
+                    orte.append((f"{name} ({n})", f"d:{d['id']}|{d.get('idHouseNumber') or ''}"))
+        else:
+            orte.append((name, f"c:{c['id']}|{c.get('idHouseNumber') or ''}"))
+    return orte
+
+
 def main():
     wcs, ausgabe, *pruefen = sys.argv[1:]
     awido = liste_aus(f"{wcs}/{QUELLE}/source/awido_de.py", "SERVICE_MAP")
     navi = liste_aus(f"{wcs}/{QUELLE}/service/AbfallnaviDe.py", "SERVICE_DOMAINS")
     jumo = liste_aus(f"{wcs}/{QUELLE}/source/jumomind_de.py", "SERVICE_MAP")
+    aio = liste_aus(f"{wcs}/{QUELLE}/service/AbfallIO.py", "SERVICE_MAP")
+    aio3 = liste_aus(f"{wcs}/{QUELLE}/service/AbfallIOGraphQL.py", "SERVICE_MAP")
 
     auftraege = []  # (system, kennung, name, adresse)
     gesehen = set()
@@ -86,6 +147,12 @@ def main():
         auftraege.append(("jumo", kennung, (s.get("list") or [kennung])[0] if len(s.get("list") or []) == 1
                           else s.get("comment") or kennung, s.get("url", "")))
 
+    for s in aio3 + aio:
+        # Gleicher Schlüssel in beiden Listen: erst neu versuchen, sonst alt (siehe abfragen)
+        if ("aio", s["service_id"]) not in gesehen and s.get("country", "de") == "de":
+            gesehen.add(("aio", s["service_id"]))
+            auftraege.append(("aio", s["service_id"], s["title"], s.get("url", "")))
+
     def abfragen(a):
         system, kennung, name, adresse = a
         try:
@@ -94,13 +161,22 @@ def main():
             if system == "navi":
                 basis, orte = navi_orte(kennung)
                 return a, basis, orte
+            if system == "aio":
+                # Neue Schnittstelle (GraphQL) bevorzugt, sonst das alte Formular
+                try:
+                    orte = aio3_orte(kennung, adresse)
+                    if orte:
+                        return ("aio3", kennung, name, adresse), adresse.rstrip("/"), orte
+                except Exception:  # noqa: BLE001
+                    pass
+                return a, None, aio_orte(kennung, name)
             return a, None, jumo_orte(kennung)
         except Exception as e:  # noqa: BLE001
             print(f"  übersprungen {system}:{kennung} ({name}): {e}", file=sys.stderr)
             return a, None, []
 
     anbieter, orte = [], []
-    with cf.ThreadPoolExecutor(8) as pool:
+    with cf.ThreadPoolExecutor(12) as pool:
         for (system, kennung, name, adresse), basis, gefunden in pool.map(abfragen, auftraege):
             if not gefunden:
                 continue
