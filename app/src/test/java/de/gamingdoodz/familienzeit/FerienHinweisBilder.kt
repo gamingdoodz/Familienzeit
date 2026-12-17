@@ -12,7 +12,10 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
-import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis
+import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,19 +59,38 @@ class FerienHinweisBilder {
     }
 
     private fun starten(dunkel: Boolean) {
-        // Familie mit dem eigenen Konto als Ersteller, noch ohne Bundesland
+        // Kalender mit der Beispielfamilie (Termine ohne Server) …
+        val beispiel = Konto(compose.activity)
+        beispiel.willkommenFertig()
+        val kalender = Kalender(compose.activity, beispiel, CoroutineScope(Dispatchers.Main))
+        kalender.beispielHinweis = false
+        // … und für den Hinweis ein Konto als Ersteller einer Familie, noch ohne Bundesland
         compose.activity.getSharedPreferences("konto", Context.MODE_PRIVATE).edit()
             .putString("nutzer", "ich").putString("name", "Kev")
             .putString("familie", "fam1").putString("familien_name", "Familie Sonnenschein")
             .putString("rolle", "ersteller").commit()
-        val konto = Konto(compose.activity)
-        konto.willkommenFertig()
-        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        val ersteller = Konto(compose.activity)
         Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val einstellungen = Einstellungen(compose.activity)
+        for (i in 0 until 50) {
+            if (kalender.geladen && kalender.daten.termine.isNotEmpty()) break
+            Thread.sleep(100); ShadowLooper.idleMainLooper()
+        }
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel, schrift = einstellungen.schrift.faktor) {
-                FamilienZeitApp(einstellungen, konto, kalender)
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    KalenderBildschirm(
+                        kalender = kalender,
+                        darfSchreiben = true,
+                        meldung = null,
+                        onMeldungWeg = {},
+                        onNeuerTermin = {},
+                        onBearbeiten = {},
+                        onFamilie = {},
+                        onEinstellungen = {},
+                        hinweis = { BundeslandHinweis(einstellungen, ersteller) },
+                    )
+                }
             }
         }
         warten(2500)
