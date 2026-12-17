@@ -1,6 +1,17 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
@@ -66,6 +77,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import de.gamingdoodz.familienzeit.ui.theme.fenster
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Besonderes
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Termin
@@ -251,6 +263,22 @@ fun WochenSeite(
         return
     }
     val liste = rememberLazyListState(initialFirstVisibleItemIndex = if (heuteNr > 2) heuteNr - 2 else 0)
+    // Heute ganz zeigen: Ragt die Karte von heute unten aus dem Bild, rutscht die Liste so weit hoch,
+    // dass sie ganz zu sehen ist (höchstens bis heute oben steht). Nur einmal beim Öffnen der Woche.
+    if (heuteNr >= 0) {
+        val dichte = LocalDensity.current
+        LaunchedEffect(Unit) {
+            val key = heute.toEpochDay()
+            val info = snapshotFlow { liste.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
+            val karte = info.visibleItemsInfo.firstOrNull { it.key == key }
+            val ende = info.viewportEndOffset - info.afterContentPadding
+            val luft = with(dichte) { 8.dp.toPx() }
+            if (karte == null) { liste.scrollToItem(heuteNr); return@LaunchedEffect }
+            val noetig = karte.offset + karte.size - ende + luft
+            val weg = minOf(noetig, karte.offset.toFloat())
+            if (weg > 1f) liste.scrollBy(weg)
+        }
+    }
     LazyColumn(
         state = liste,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = PlatzFuerKnopf),
@@ -434,6 +462,7 @@ fun Blaettern(
 
 private val WOCHENTAG_KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MonatsSeite(
     monat: YearMonth,
@@ -449,13 +478,42 @@ fun MonatsSeite(
         mutableStateOf(if (YearMonth.from(heute) == monat) heute.toEpochDay() else monat.atDay(1).toEpochDay())
     }
     val gewaehlterTag = LocalDate.ofEpochDay(gewaehlt)
+    val liste = rememberLazyListState()
+    val dichte = LocalDensity.current
+    // Oberkante der Zeile mit dem gewählten Tag (im Raster) und Höhe des Bereichs „gewählter Tag“ unten
+    var zeileOben by remember { mutableIntStateOf(0) }
+    var kopfHoehe by remember { mutableIntStateOf(0) }
+    var auswahlGemessen by remember { mutableStateOf(-1L to 0) }
+    var getippt by remember { mutableIntStateOf(0) }
+    // Nach dem Antippen so weit scrollen, dass die Termine des Tages zu sehen sind, ohne die Zeile
+    // mit dem Tag selbst aus dem Bild zu schieben. Passt alles schon, bewegt sich nichts.
+    LaunchedEffect(getippt) {
+        if (getippt == 0) return@LaunchedEffect
+        val ziel = gewaehlt
+        val hoehe = withTimeoutOrNull(600) {
+            snapshotFlow { auswahlGemessen }.first { it.first == ziel }.second
+        } ?: return@LaunchedEffect
+        val info = liste.layoutInfo
+        val raster = info.visibleItemsInfo.firstOrNull { it.key == "raster" } ?: return@LaunchedEffect
+        val ende = info.viewportEndOffset - info.afterContentPadding
+        val auswahlOben = info.visibleItemsInfo.firstOrNull { it.key == "auswahl" }?.offset
+            ?: info.visibleItemsInfo.last().let { it.offset + it.size }
+        val luft = with(dichte) { 8.dp.toPx() }
+        val noetig = auswahlOben + minOf(hoehe, ende - kopfHoehe) - ende + luft
+        val erlaubt = raster.offset + zeileOben - kopfHoehe - luft
+        val weg = minOf(noetig, erlaubt)
+        if (weg > 1f) liste.animateScrollBy(weg, Bewegung.weich())
+    }
 
     LazyColumn(
+        state = liste,
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = PlatzFuerKnopf),
         modifier = Modifier.fillMaxSize(),
     ) {
-        item(key = "kopf") {
-            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp).clearAndSetSemantics {}) {
+        // Wochentage bleiben oben stehen, auch wenn das Raster ein Stück hochrutscht
+        stickyHeader(key = "kopf") {
+            Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().onSizeChanged { kopfHoehe = it.height }) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clearAndSetSemantics {}) {
                 de.gamingdoodz.familienzeit.daten.Woche.tage().map { WOCHENTAG_KURZ[it.value - 1] }.forEach {
                     Text(
                         it,
@@ -466,12 +524,20 @@ fun MonatsSeite(
                     )
                 }
             }
+            }
         }
         item(key = "raster") {
             // Im engen Raster wächst die Schrift nur begrenzt mit, die Zeilen dürfen höher werden.
             BegrenzteSchrift { Column {
                 repeat(wochen) { woche ->
-                    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).height(IntrinsicSize.Min)) {
+                    val zeileHatAuswahl = (0..6).any { start.plusDays((woche * 7 + it).toLong()) == gewaehlterTag }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 56.dp)
+                            .height(IntrinsicSize.Min)
+                            .then(if (zeileHatAuswahl) Modifier.onPlaced { zeileOben = it.positionInParent().y.toInt() } else Modifier),
+                    ) {
                         repeat(7) { spalte ->
                             val tag = start.plusDays((woche * 7 + spalte).toLong())
                             MonatsZelle(
@@ -483,7 +549,10 @@ fun MonatsSeite(
                                 modifier = Modifier.weight(1f),
                                 onClick = {
                                     // Zweites Tippen öffnet den Tag.
-                                    if (tag == gewaehlterTag) onTag(tag) else gewaehlt = tag.toEpochDay()
+                                    if (tag == gewaehlterTag) onTag(tag) else {
+                                        gewaehlt = tag.toEpochDay()
+                                        getippt++
+                                    }
                                 },
                             )
                         }
@@ -499,7 +568,7 @@ fun MonatsSeite(
             MonatsLegende(ferien, feiertag)
         }
         item(key = "trenner") {
-            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
         }
         item(key = "auswahl") {
             AnimatedContent(
@@ -509,7 +578,10 @@ fun MonatsSeite(
             ) { tag ->
                 val termine = remember(tag, daten) { daten.am(tag) }
                 val besonderes = remember(tag, daten) { daten.besondereAm(tag) }
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.onSizeChanged { if (tag == gewaehlterTag) auswahlGemessen = tag.toEpochDay() to it.height },
+                ) {
                     // Große Schrift: Überschrift wächst nur begrenzt mit, sonst quetscht sie „Tag öffnen“ an den Rand
                     BegrenzteSchrift(1.2f) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
@@ -600,24 +672,59 @@ private fun MonatsZelle(
             .clickable(onClick = onClick)
             .padding(top = 4.dp),
     ) {
-        DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = !imMonat, groesse = 34, feiertag = besonderes?.feiertag != null)
-        Spacer(Modifier.height(3.dp))
-        // Bis zu drei kleine Farbbalken, einer pro Termin.
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            termine.take(3).forEach { t ->
-                val farbe = farbeVon(daten.personenVon(t).firstOrNull())
-                Box(
-                    Modifier
-                        .width(if (t.ganztaegig) 30.dp else 20.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(if (imMonat) farbe else farbe.copy(alpha = 0.4f)),
+        DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = !imMonat, groesse = 30, feiertag = besonderes?.feiertag != null)
+        Spacer(Modifier.height(2.dp))
+        // Termine klein mit Titel in Personenfarbe; Geburtstage mit Torte. Passt nicht alles: „+2“.
+        val zeigen = if (termine.size > 3) 2 else 3
+        Column(
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 2.dp)
+                .graphicsLayer { alpha = if (imMonat) 1f else 0.45f },
+        ) {
+            termine.take(zeigen).forEach { t -> MiniTermin(t, daten) }
+            if (termine.size > zeigen) {
+                Text(
+                    "+${termine.size - zeigen}",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = schema.onSurfaceVariant,
+                    maxLines = 1,
                 )
             }
-            if (termine.size > 3) {
-                Box(Modifier.size(4.dp).background(schema.onSurfaceVariant, CircleShape))
-            }
         }
+    }
+}
+
+/** Ein Termin im Monatsraster: kurzer Titel auf Personenfarbe, Geburtstag mit Torte und Name. */
+@Composable
+private fun MiniTermin(t: Termin, daten: Kalenderdaten) {
+    val personen = daten.personenVon(t)
+    val farbe = farbeVon(personen.firstOrNull())
+    val geburtstag = t.geburtstagVon != null || t.titel.contains("geburtstag", ignoreCase = true)
+    val text = if (t.geburtstagVon != null) personen.firstOrNull()?.name ?: t.titel else t.titel
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(4.dp))
+            .background(farbe.copy(alpha = if (t.ganztaegig || geburtstag) 0.30f else 0.16f))
+            .padding(horizontal = 2.dp, vertical = 1.dp),
+    ) {
+        if (geburtstag) {
+            Icon(Symbole.Torte, null, Modifier.size(12.dp), tint = farbe)
+            Spacer(Modifier.width(1.dp))
+        } else {
+            Box(Modifier.width(2.dp).height(10.dp).clip(RoundedCornerShape(1.dp)).background(farbe))
+            Spacer(Modifier.width(2.dp))
+        }
+        Text(
+            text,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Clip,
+        )
     }
 }
 
