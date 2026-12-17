@@ -243,6 +243,57 @@ object Muell {
         return Abgleich(speichern, loeschen)
     }
 
+    /** Was beim Aufräumen alter, von Hand oder per Import eingetragener Tonnen-Termine passiert. */
+    data class Ersetzen(
+        /** Einzelne alte Termine: in den Papierkorb (zurückholbar). */
+        val papierkorb: List<String>,
+        /** Alte Serien: die Tage mit Müllkalender-Abholung werden ausgelassen. */
+        val serien: List<Termin>,
+    ) {
+        val anzahl: Int get() = papierkorb.size + serien.size
+    }
+
+    private val TONNEN_WOERTER = listOf(
+        "tonne", "muell", "abfall", "sack", "wertstoff", "altpapier", "glascontainer", "abfuhr", "leerung", "umweltmobil", "schadstoffmobil",
+    )
+
+    /** Sieht der Titel nach Müllabfuhr aus? („Papiertonne in Munningen“, „Gelber Sack“, „Restmüll“) */
+    fun siehtNachMuellAus(titel: String): Boolean {
+        val n = normal(titel)
+        return TONNEN_WOERTER.any { n.contains(it) }
+    }
+
+    /**
+     * Alte Tonnen-Termine, die der Müllkalender jetzt doppelt einträgt: ganztägig oder kurz, ab heute,
+     * am selben Tag wie eine Abholung derselben Tonne. Einzelne kommen in den Papierkorb,
+     * bei Serien werden nur die doppelten Tage ausgelassen. Vergangenes bleibt.
+     */
+    fun doppelte(daten: Kalenderdaten, heute: LocalDate = LocalDate.now()): Ersetzen {
+        val muell = daten.termine.filter { ist(it) && !it.beginn.isBefore(heute) }
+        if (muell.isEmpty()) return Ersetzen(emptyList(), emptyList())
+        val nachTag = muell.groupBy { it.beginn }.mapValues { (_, l) -> l.map { Tonne.erkennen(it.titel) }.toSet() }
+        val bis = muell.maxOf { it.beginn }
+        val papierkorb = mutableListOf<String>()
+        val serien = mutableListOf<Termin>()
+        for (t in daten.termine) {
+            if (ist(t) || t.geburtstagVon != null || t.familie != null || t.mehrtaegig) continue
+            if (!siehtNachMuellAus(t.titel)) continue
+            val tonne = Tonne.erkennen(t.titel)
+            fun doppeltAm(tag: LocalDate): Boolean {
+                val arten = nachTag[tag] ?: return false
+                // Ohne erkennbare Art („Müllabfuhr“) zählt jede Abholung am Tag
+                return tonne == Tonne.SONST || tonne in arten
+            }
+            if (t.wiederholung == null) {
+                if (!t.beginn.isBefore(heute) && doppeltAm(t.beginn)) papierkorb += t.id
+            } else {
+                val tage = nachTag.keys.filter { tag -> !tag.isBefore(heute) && !tag.isAfter(bis) && t.vorkommenAm(tag)?.beginn == tag && doppeltAm(tag) }
+                if (tage.isNotEmpty()) serien += t.copy(ausgelassen = t.ausgelassen + tage)
+            }
+        }
+        return Ersetzen(papierkorb, serien)
+    }
+
     /** Kommende Müll-Termine (zum Entfernen und für die Übersicht). */
     fun kommende(daten: Kalenderdaten, heute: LocalDate = LocalDate.now()): List<Termin> =
         daten.termine.filter { ist(it) && !it.beginn.isBefore(heute) }.sortedBy { it.beginn }

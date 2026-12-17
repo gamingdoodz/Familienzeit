@@ -56,6 +56,9 @@ class Muellkalender(private val context: Context, private val konto: Konto, priv
                 val e = einrichtung ?: return@collect
                 if (konto.darfSchreiben && Muell.auffrischenFaellig(e, System.currentTimeMillis())) {
                     runCatching { auffrischen() }
+                } else if (konto.darfSchreiben && !speicher.getBoolean("doppelte_geprueft_$fam", false)) {
+                    // Einmal für schon Eingerichtetes (vor dem Aufräumen eingerichtet)
+                    runCatching { doppelteEntfernen() }.onSuccess { speicher.edit().putBoolean("doppelte_geprueft_$fam", true).apply() }
                 }
             }
         }
@@ -84,7 +87,22 @@ class Muellkalender(private val context: Context, private val konto: Konto, priv
         if (ab.speichern.isNotEmpty()) k.mehrereSpeichern(emptyList(), ab.speichern)
         merken(e.copy(zuletzt = System.currentTimeMillis(), bis = abfuhren.maxOfOrNull { it.tag }))
         fehler = null
+        ersetzt = doppelteEntfernen()
         return neu.size
+    }
+
+    /** Zahl der alten Tonnen-Termine, die beim letzten Einrichten ersetzt wurden (für die Meldung). */
+    var ersetzt = 0
+        private set
+
+    /** Alte, von Hand oder per Import eingetragene Tonnen-Termine entfernen, die jetzt doppelt wären. */
+    suspend fun doppelteEntfernen(): Int {
+        val k = kalender ?: return 0
+        if (!konto.darfSchreiben) return 0
+        val d = Muell.doppelte(k.daten)
+        d.papierkorb.forEach { k.inPapierkorb(it) }
+        d.serien.forEach { k.terminSpeichern(it) }
+        return d.anzahl
     }
 
     /** Neu beim Betrieb abholen und eintragen (automatisch oder per Knopf). */
