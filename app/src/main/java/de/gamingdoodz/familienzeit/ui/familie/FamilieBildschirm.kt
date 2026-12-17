@@ -492,7 +492,7 @@ private fun PersonHinzufuegen(onClick: () -> Unit, modifier: Modifier = Modifier
             Box(
                 Modifier.size(52.dp).background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Symbole.Plus, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer) }
+            ) { Icon(Symbole.PlusRund, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer) }
             Spacer(Modifier.size(16.dp))
             Column(Modifier.weight(1f)) {
                 Text("Person ohne Handy hinzufügen", style = MaterialTheme.typography.titleMedium)

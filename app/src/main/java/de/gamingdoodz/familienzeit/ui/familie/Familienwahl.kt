@@ -166,7 +166,7 @@ fun WeitereFamilieKarte(onClick: () -> Unit, modifier: Modifier = Modifier) {
             Box(
                 Modifier.size(48.dp).background(farben.tertiaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Symbole.Plus, contentDescription = null, tint = farben.onTertiaryContainer) }
+            ) { Icon(Symbole.PlusRund, contentDescription = null, tint = farben.onTertiaryContainer) }
             Spacer(Modifier.size(16.dp))
             Column(Modifier.weight(1f)) {
                 Text("Weitere Familie", style = MaterialTheme.typography.titleMedium)
