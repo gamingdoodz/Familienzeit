@@ -117,14 +117,15 @@ class Rundgang {
         tippe(knopf("Jemanden einladen"))
         warte(hasContentDescription("QR-Code der Einladung"), 30_000)
         tippe(symbol("Zurück"))
-        warte(knopf("Person ohne Handy hinzufügen"))
+        // Zurück auf Familie (der Knopf „Person ohne Handy“ liegt weiter unten in der Liste)
+        warte(knopf("Jemanden einladen"))
         tippe(symbol("Zurück"))
 
         // ---------- Einstellungen und Papierkorb ----------
         tippe(symbol("Einstellungen"))
         tippe(knopf("Papierkorb"))
         tippe(symbol("Zurück"))
-        warte(hasText("Wiederherstellungscode"))
+        warte(hasText("Termine und Daten"))
         tippe(symbol("Zurück"))
         assertNotNull(compose.onAllNodesWithContentDescription("Neuer Termin").fetchSemanticsNodes().firstOrNull())
 

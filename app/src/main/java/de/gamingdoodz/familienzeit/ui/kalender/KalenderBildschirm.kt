@@ -138,6 +138,10 @@ fun KalenderBildschirm(
     onMeldung: (Meldung) -> Unit = {},
     onSuche: () -> Unit = {},
     onKinder: () -> Unit = {},
+    /** Wichtige Infos (Kinderarzt, Kita …) oben in der Werkzeug-Leiste. null = aus (dann steht dort die Kinderansicht). */
+    onInfos: (() -> Unit)? = null,
+    /** Wandmodus: auf Tablets mit eigenem Knopf oben (dort ist Platz). */
+    onWand: (() -> Unit)? = null,
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
     /** Ansicht beim Öffnen (Einstellungen → Kalender, Standard Woche). */
@@ -345,8 +349,23 @@ fun KalenderBildschirm(
                     IconButton(onClick = onSuche) {
                         Icon(Symbole.Lupe, contentDescription = "Suchen", tint = farbe)
                     }
-                    IconButton(onClick = onKinder) {
-                        Icon(Symbole.Kinder, contentDescription = "Kinderansicht", tint = farbe)
+                    // Auf dem Handy ist Platz für 4 Symbole (ein 5. schneidet den Monat ab): Infos vor der Kinderansicht.
+                    // Die Kinderansicht steht dann unter Familie; auf Tablets passen beide und der Wandmodus.
+                    val breit = LocalConfiguration.current.screenWidthDp >= 600
+                    if (onInfos != null) {
+                        IconButton(onClick = onInfos) {
+                            Icon(Symbole.Info, contentDescription = "Wichtige Infos", tint = farbe)
+                        }
+                    }
+                    if (onInfos == null || breit) {
+                        IconButton(onClick = onKinder) {
+                            Icon(Symbole.Kinder, contentDescription = "Kinderansicht", tint = farbe)
+                        }
+                    }
+                    if (breit && onWand != null) {
+                        IconButton(onClick = onWand) {
+                            Icon(Symbole.Wand, contentDescription = "Wandmodus", tint = farbe)
+                        }
                     }
                     IconButton(onClick = onFamilie) {
                         Icon(Symbole.Familie, contentDescription = "Familie", tint = farbe)

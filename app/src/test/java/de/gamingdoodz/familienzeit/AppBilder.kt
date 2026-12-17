@@ -369,19 +369,41 @@ class AppBilder {
         if (!dunkel) pruefeBedienbar("Infos")
     }
 
-    @Test fun wandHell() = wand(dunkel = false, tablet = false)
+    @Test fun wandHell() = wand(dunkel = false, name = "20_wand_hell")
 
-    @Test fun wandDunkel() = wand(dunkel = true, tablet = false)
+    @Test fun wandDunkel() = wand(dunkel = true, name = "20_wand_dunkel")
 
-    /** Wandmodus auf einem Tablet quer (zwei Spalten). */
+    /** Wandmodus auf einem Tablet quer (drei Spalten). */
     @Test
     @Config(sdk = [36], qualifiers = "de-rDE-w1280dp-h800dp-land-mdpi")
-    fun wandTablet() = wand(dunkel = false, tablet = true)
+    fun wandTablet() = wand(dunkel = false, name = "20_wand_tablet")
 
-    private fun wand(dunkel: Boolean, tablet: Boolean) {
+    /** Wandmodus auf dem Tablet, umgeschaltet auf die Kinderansicht. */
+    @Test
+    @Config(sdk = [36], qualifiers = "de-rDE-w1280dp-h800dp-land-mdpi")
+    fun wandTabletKinder() = wand(dunkel = false, name = "20_wand_tablet_kinder", kinder = true)
+
+    /** Wandmodus auf einem Fernseher oder Monitor (Full HD, 960 x 540 dp). */
+    @Test
+    @Config(sdk = [36], qualifiers = "de-rDE-w960dp-h540dp-land-xhdpi")
+    fun wandFernseher() = wand(dunkel = false, name = "20_wand_fernseher")
+
+    /** Wandmodus auf einem großen Bildschirm (1920 x 1080 dp), dunkel. */
+    @Test
+    @Config(sdk = [36], qualifiers = "de-rDE-w1920dp-h1080dp-land-mdpi")
+    fun wandGross() = wand(dunkel = true, name = "20_wand_gross")
+
+    /** Wandmodus auf einem Tablet hochkant (zwei Spalten). */
+    @Test
+    @Config(sdk = [36], qualifiers = "de-rDE-w800dp-h1280dp-port-mdpi")
+    fun wandHochkant() = wand(dunkel = false, name = "20_wand_hochkant")
+
+    private fun wand(dunkel: Boolean, name: String, kinder: Boolean = false) {
         val (_, aufgaben, haken) = beispielAufgaben()
         val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
         val daten = Beispieldaten.erzeugen(LocalDate.now()).mit(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
+        var art by mutableStateOf(if (kinder) de.gamingdoodz.familienzeit.ui.wand.WandArt.KINDER else de.gamingdoodz.familienzeit.ui.wand.WandArt.FAMILIE)
+        var person by mutableStateOf("")
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
                 WandInhalt(
@@ -389,15 +411,32 @@ class AppBilder {
                     aufgaben = aufgaben,
                     haken = haken,
                     essen = beispielEssen(),
+                    infos = beispielInfos(),
                     jetzt = LocalDate.now().atTime(10, 0),
                     onZurueck = {},
                     onAbhaken = { _, _ -> },
+                    art = art,
+                    onArt = { art = it },
+                    kinder = {
+                        KinderInhalt(
+                            daten = daten,
+                            heute = LocalDate.now(),
+                            jetzt = LocalTime.of(10, 0),
+                            personId = person,
+                            onPerson = { person = it },
+                            geburtstage = true,
+                            onZurueck = {},
+                            aufgaben = aufgaben,
+                            haken = haken,
+                            kopfzeile = false,
+                        )
+                    },
                 )
             }
         }
         warten(1500)
-        foto(if (tablet) "20_wand_tablet" else "20_wand_${modus(dunkel)}")
-        if (!dunkel && !tablet) pruefeBedienbar("Wandmodus")
+        foto(name)
+        if (name == "20_wand_hell") pruefeBedienbar("Wandmodus")
     }
 
     @Test fun vorlageBearbeitenHell() = vorlageBearbeiten(dunkel = false)
