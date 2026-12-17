@@ -257,6 +257,13 @@
         const max = liste.reduce((x, r) => (r.updated > x ? r.updated : x), S.stand[coll] || "")
         S.stand[coll] = max
       }
+      // Termine, die seit dem letzten Stand privat wurden: Bildschirme sehen sie nicht mehr
+      const verborgen = a.verborgen || []
+      if (verborgen.length) {
+        const m = S.roh.events
+        for (const v of verborgen) m && m.delete(v.id)
+        S.stand.events = verborgen.reduce((x, v) => (v.updated > x ? v.updated : x), S.stand.events || "")
+      }
       if (!S.stand.tombstones && a.jetzt) S.stand.tombstones = a.jetzt
       if (!a.mehr) break
     }
