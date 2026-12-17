@@ -10,6 +10,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -31,7 +34,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 
-/** Bilder von „Google Kalender und Abo“ (aus, an, große Schrift), dazu Bedienbarkeit. */
+/** Bilder von „Andere Kalender“ (aus, an, große Schrift, ohne Google mit Sailfish-Anleitung), dazu Bedienbarkeit. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "de-rDE-w400dp-h800dp-xxhdpi")
@@ -89,6 +92,20 @@ class SpiegelBilder {
             foto("18_google_grosse_schrift")
             schrift = 1f
         }
+        // Handy ohne Google (Jolla/Sailfish): eigener Kalender „FamilienZeit“, dazu die Sailfish-Anleitung
+        ansicht = SpiegelAnsicht(
+            true, 9, "FamilienZeit", emptySet(), true, 142, Instant.now().minus(Duration.ofMinutes(3)), null,
+            listOf(Spiegel.Ziel(9, "FamilienZeit", "Nur auf diesem Handy", 0xFF3F8F8B.toInt(), google = false, haupt = false, lokal = true, eigen = true)),
+        )
+        warten(1500)
+        foto("19_ohne_google_$m")
+        if (!dunkel) pruefeBedienbar("Ohne Google")
+        compose.onNodeWithText("Jolla / Sailfish").performScrollTo().performClick()
+        warten(1500)
+        compose.onNodeWithText("Webkalender", substring = true).performScrollTo()
+        warten(500)
+        foto("19_sailfish_anleitung_$m")
+        if (!dunkel) pruefeBedienbar("Sailfish-Anleitung")
     }
 
     /** Alles Antippbare hat einen Namen und ist mindestens 48 dp groß. */

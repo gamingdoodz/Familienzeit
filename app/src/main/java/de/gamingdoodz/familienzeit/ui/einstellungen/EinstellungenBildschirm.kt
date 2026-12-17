@@ -128,7 +128,7 @@ private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
         ),
         "Daten" to listOf(
             KachelEintrag(Ziel.DATEN, Symbole.Wiederholen, "Sichern und Umziehen"),
-            KachelEintrag(Ziel.GOOGLE, Symbole.Heute, "Google und Alexa"),
+            KachelEintrag(Ziel.GOOGLE, Symbole.Heute, "Andere Kalender"),
             KachelEintrag(Ziel.PAPIERKORB, Symbole.Loeschen, "Papierkorb"),
             KachelEintrag(Ziel.UEBER, Symbole.Herz, "Über die App"),
         ),
@@ -169,8 +169,9 @@ private val SUCHE = listOf(
     Treffer("Vorlagen", "Familie", Ziel.VORLAGEN, "häufige termine schnell"),
     Treffer("Import und Export", "Sichern und Umziehen", Ziel.DATEN, "ics datei familywall cozi timetree"),
     Treffer("Sicherung", "Sichern und Umziehen", Ziel.DATEN, "backup zurückholen wiederherstellen"),
-    Treffer("Google Kalender", "Google und Alexa", Ziel.GOOGLE, "spiegeln assistant gemini nest auto"),
-    Treffer("Abo-Link", "Google und Alexa", Ziel.GOOGLE, "outlook apple ics link"),
+    Treffer("Google Kalender", "Andere Kalender", Ziel.GOOGLE, "spiegeln assistant gemini nest auto alexa"),
+    Treffer("Im Kalender des Handys", "Andere Kalender", Ziel.GOOGLE, "handy kalender normal samsung eigener ohne google spiegeln"),
+    Treffer("Abo-Link", "Andere Kalender", Ziel.GOOGLE, "outlook apple iphone thunderbird ics link jolla sailfish abonnieren"),
     Treffer("Papierkorb", "Daten", Ziel.PAPIERKORB, "gelöscht zurückholen"),
     Treffer("Fehlerbericht", "Über die App", Ziel.UEBER, "fehler absturz"),
 )
