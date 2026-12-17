@@ -123,7 +123,7 @@ fun VorlagenInhalt(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Vorlagen", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text("Vorlagen", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
             )
         },
@@ -310,7 +310,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (neu) "Neue Vorlage" else "Vorlage bearbeiten", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(if (neu) "Neue Vorlage" else "Vorlage bearbeiten", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = { IconButton(onClick = abbrechen) { Icon(Symbole.Schliessen, contentDescription = "Schließen") } },
                 actions = {
                     Button(

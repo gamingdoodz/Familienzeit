@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import androidx.compose.ui.semantics.heading
 import android.content.ActivityNotFoundException
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.DisposableEffect
@@ -166,7 +167,7 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Jemanden einladen", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    title = { Text("Jemanden einladen", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                     navigationIcon = {
                         IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
                     },

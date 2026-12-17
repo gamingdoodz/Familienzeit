@@ -102,7 +102,9 @@ fun terminFarbenFuer(
             TerminFarben(flaeche, lesbarAuf(schema.onSurface, unten, min), lesbarAuf(schema.onSurfaceVariant, unten, min), true, bildRand = grund)
         }
         TerminStil.KRAEFTIG -> {
-            val flaeche = farbe.copy(alpha = if (dunkel) (if (kraeftig) 0.42f else 0.32f) else (if (kraeftig) 0.36f else 0.26f)).compositeOver(grund)
+            val roh = farbe.copy(alpha = if (dunkel) (if (kraeftig) 0.42f else 0.32f) else (if (kraeftig) 0.36f else 0.26f)).compositeOver(grund)
+            // Dunkel: helle Personenfarben (Gelb) nur so kräftig, dass die helle Schrift lesbar bleibt
+            val flaeche = if (dunkel) lesbarUnter(roh, schema.onSurface, min) else roh
             val text = lesbarAuf(if (dunkel) schema.onSurface else lerp(farbe, Color.Black, 0.5f), flaeche, maxOf(min, 4.5f))
             // Leiser Text (Uhrzeit, Ort) mit etwas Transparenz, aber weiterhin gut lesbar
             TerminFarben(flaeche, text, leiserText(text, flaeche, 0.85f, min), false)
@@ -128,10 +130,14 @@ private fun leiserText(text: Color, flaeche: Color, alpha: Float, min: Float = 4
 
 /** Textfarbe [text] so anpassen, dass sie auf [flaeche] mindestens 4,5 : 1 erreicht. */
 fun lesbarAuf(text: Color, flaeche: Color, min: Float = 4.5f): Color {
-    // Auf heller Fläche dunkler machen, auf dunkler heller
-    val ziel = if (kontrast(Color.Black, flaeche) >= kontrast(Color.White, flaeche)) Color.Black else Color.White
+    if (kontrast(text, flaeche) >= min) return text
+    // Erst in die eigene Richtung (heller Text heller, dunkler dunkler), so bleibt der Farbton erhalten
+    val eigene = if (text.luminance() > flaeche.luminance()) Color.White else Color.Black
     var t = text
     var i = 0
-    while (kontrast(t, flaeche) < min && i < 20) { t = lerp(t, ziel, 0.1f); i++ }
-    return t
+    while (kontrast(t, flaeche) < min && i < 30) { t = lerp(t, eigene, 0.15f); i++ }
+    if (kontrast(t, flaeche) >= min) return t
+    // Reicht das nicht, die andere Richtung (z. B. dunkle Schrift auf heller Fläche)
+    val andere = if (eigene == Color.White) Color.Black else Color.White
+    return if (kontrast(andere, flaeche) > kontrast(t, flaeche)) andere else t
 }
