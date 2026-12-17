@@ -383,6 +383,28 @@
     if (a.takt === "weekly") return T.wt(tag) === (a.tag ? T.wt(a.tag) : 0)
     return false
   }
+  // Abwechselnd: wie oft die Aufgabe vor [tag] schon dran war (wie Aufgaben.runde in der App)
+  function runde(a, tag) {
+    const start = a.tag || "2024-01-01"
+    const tage = Math.round((T.utc(tag) - T.utc(start)) / 86400000)
+    if (a.takt === "daily") return tage
+    if (a.takt === "weekly") return Math.floor(tage / 7)
+    if (a.takt === "weekdays") {
+      if (tage <= 0) return Math.floor(tage / 7) * 5
+      let n = Math.floor(tage / 7) * 5
+      for (let t = T.plus(start, Math.floor(tage / 7) * 7); t < tag; t = T.plus(t, 1)) if (T.wt(t) < 5) n++
+      return n
+    }
+    return 0
+  }
+  // Zeilen einer Aufgabe: jeder einzeln, Gemeinsam eine Zeile für alle, Abwechselnd nur wer dran ist
+  function zeilenVon(a, tag, wer) {
+    if (!wer.length) return [{ p: "", mit: [] }]
+    if (wer.length === 1) return [{ p: wer[0], mit: [] }]
+    if (a.art === "together") return [{ p: "", mit: wer }]
+    if (a.art === "turns" && a.takt) return [{ p: wer[((runde(a, tag) % wer.length) + wer.length) % wer.length], mit: [] }]
+    return wer.map((p) => ({ p, mit: [] }))
+  }
   function pflichten(tag, nur) {
     const ids = new Set(S.personen.map((p) => p.id))
     const aus = []
@@ -390,13 +412,11 @@
       const ueber = !a.takt && a.tag && a.tag < tag
       const ohneDatum = !a.takt && !a.tag
       if (!dranAm(a, tag) && !ueber && !ohneDatum) continue
-      let wer = a.personen.filter((p) => ids.has(p))
-      if (!wer.length) wer = [""]
-      for (const p of wer) {
-        if (nur && p && p !== nur) continue
+      for (const { p, mit } of zeilenVon(a, tag, a.personen.filter((p) => ids.has(p)))) {
+        if (nur && !(p === nur || mit.includes(nur) || (!p && !mit.length))) continue
         const h = S.haken.find((x) => x.aufgabe === a.id && (!p || x.person === p) && (!a.takt || x.tag === tag))
         if ((ueber || ohneDatum) && h) continue
-        aus.push({ a, person: p, tag, haken: h || null, ueber })
+        aus.push({ a, person: p, mit, tag, haken: h || null, ueber })
       }
     }
     return aus.sort((x, y) => (!!x.haken - !!y.haken) || x.a.titel.localeCompare(y.a.titel))
@@ -407,9 +427,12 @@
     return S.haken.filter((h) => h.person === pid && h.tag >= mo && h.tag <= T.plus(mo, 6)).reduce((s, h) => s + h.sterne, 0)
   }
   function sterne(n) { return n ? `<span class="sterne">${Array.from({ length: n }, () => sym("Stern")).join("")}</span>` : "" }
+  function namenListe(n) { return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + " und " + n[n.length - 1] }
   function aufgabenZeile(x) {
     const p = x.person ? FZ.person(x.person) : null
-    return `<button class="zeile ${x.haken ? "erledigt" : ""}" data-a="aufgabe" data-id="${x.a.id}" data-p="${e(x.person)}" data-tag="${x.tag}" aria-label="${e(x.a.titel)}${p ? " für " + e(p.name) : ""}${x.haken ? ", erledigt" : ""}"><span class="haken">${sym("Haken")}</span>${p ? bild(p) : ""}<span class="text">${e(x.a.titel)}${x.ueber ? ' <span class="schild">überfällig</span>' : ""}</span>${sterne(x.a.sterne)}</button>`
+    const mit = (x.mit || []).map(FZ.person).filter(Boolean)
+    const fuer = p ? " für " + e(p.name) : mit.length ? " für " + e(namenListe(mit.map((m) => m.name))) + " zusammen" : ""
+    return `<button class="zeile ${x.haken ? "erledigt" : ""}" data-a="aufgabe" data-id="${x.a.id}" data-p="${e(x.person)}" data-tag="${x.tag}" aria-label="${e(x.a.titel)}${fuer}${x.haken ? ", erledigt" : ""}"><span class="haken">${sym("Haken")}</span>${p ? bild(p) : mit.length ? `<span class="bilder">${mit.slice(0, 3).map((m) => bild(m)).join("")}</span>` : ""}<span class="text">${e(x.a.titel)}${x.ueber ? ' <span class="schild">überfällig</span>' : ""}</span>${sterne(x.a.sterne)}</button>`
   }
   function aufgabenSeite() {
     const nur = U.aufgabenPerson
@@ -467,7 +490,7 @@
       h += `<section class="karte schlafen"><h3>Wie oft noch schlafen?</h3>${cds.map((c) => `<div class="schlafzeile" style="--f:${terminFarbe(c.t)}"><span class="was"><span class="gross">${sym(bildFuer(c.t))}</span>${e(c.t.geburtstagVon ? (FZ.person(c.t.geburtstagVon) || {}).name + " hat Geburtstag" : ohneEmoji(c.t.titel))}</span>
         <span class="monde" aria-hidden="true">${Array.from({ length: Math.min(c.tage, 14) }, () => sym("Mond")).join("")}</span><span class="zahl">${c.tage === 1 ? "Noch 1 Mal" : "Noch " + c.tage + " Mal"}</span></div>`).join("")}</section>`
     }
-    const pf = pflichten(heute, nur).filter((x) => x.person || !nur)
+    const pf = pflichten(heute, nur).filter((x) => x.person || x.mit.length || !nur)
     if (pf.length) h += `<section class="karte gruppe aemtchen"><h3 style="font-size:1.3em;color:var(--text)">${sym("Stern")} Ämtchen</h3>${pf.map(aufgabenZeile).join("")}</section>`
     return h + "</div>"
   }
@@ -506,7 +529,7 @@
         <div class="wand-tage eng">${tage.map((tag, i) => `<section class="karte wand-tag"><h2 style="font-size:1.05em">${i === 0 ? "Morgen" : WT_LANG[T.wt(tag)]}<span class="leise-text" style="font-size:.8em;margin-left:auto">${T.tagNr(tag)}.${T.monat(tag)}.</span></h2>${schilder(tag)}${FZ.am(tag).map((t) => pille(t, tag, { symbol: false })).join("") || '<p class="leise-text" style="margin:0">Frei</p>'}</section>`).join("")}</div>
       </div>
       <div class="wand-unten">
-        <section class="karte"><h3>${sym("Aufgaben")} Aufgaben heute</h3><div class="wand-aufgaben">${pf.length ? pf.map((x) => { const p = x.person ? FZ.person(x.person) : null; return `<button class="${x.haken ? "erledigt" : ""}" data-a="aufgabe" data-id="${x.a.id}" data-p="${e(x.person)}" data-tag="${heute}">${p ? bild(p) : `<span class="bild" style="--f:var(--prim)">${sym("Familie")}</span>`}${e(x.a.titel)}${x.a.sterne ? " " + sym("Stern") : ""}</button>` }).join("") : '<span class="leise-text">Alles erledigt</span>'}</div></section>
+        <section class="karte"><h3>${sym("Aufgaben")} Aufgaben heute</h3><div class="wand-aufgaben">${pf.length ? pf.map((x) => { const p = x.person ? FZ.person(x.person) : null; const mit = x.mit.map(FZ.person).filter(Boolean); return `<button class="${x.haken ? "erledigt" : ""}" data-a="aufgabe" data-id="${x.a.id}" data-p="${e(x.person)}" data-tag="${heute}">${p ? bild(p) : mit.length ? mit.slice(0, 3).map((m) => bild(m)).join("") : `<span class="bild" style="--f:var(--prim)">${sym("Familie")}</span>`}${e(x.a.titel)}${x.a.sterne ? " " + sym("Stern") : ""}</button>` }).join("") : '<span class="leise-text">Alles erledigt</span>'}</div></section>
         <section class="karte"><h3>${sym("Essen")} Essen heute</h3>${essen.length ? essen.map((x) => `<div style="font-weight:700">${e(SLOTS.find((s) => s[0] === x.slot)?.[1] || "")}: ${e(x.titel)}</div>`).join("") : '<span class="leise-text">Noch nichts geplant</span>'}${einkauf ? `<div class="leise-text" style="margin-top:.4em">${sym("Einkauf")} ${einkauf} auf der Einkaufsliste</div>` : ""}</section>
         <section class="karte"><h3>${sym("Sanduhr")} Vorfreude</h3>${cds.length ? cds.map((c) => `<div style="font-weight:700;display:flex;gap:.5em;align-items:center">${sym(bildFuer(c.t))} ${e(c.t.titel)} <span class="leise-text" style="margin-left:auto">${c.tage === 0 ? "heute" : c.tage === 1 ? "morgen" : c.tage + " Tage"}</span></div>`).join("") : '<span class="leise-text">Nichts geplant</span>'}</section>
       </div>`
@@ -703,6 +726,15 @@
       case "aufgabe": {
         const auf = S.aufgaben.find((x) => x.id === d.id)
         if (!auf) return
+        // Gemeinsam: jeder bekommt seinen Haken (und seine Sterne), zurücknehmen nimmt alle
+        const ids = new Set(S.personen.map((p) => p.id))
+        const mit = auf.art === "together" && !d.p ? auf.personen.filter((p) => ids.has(p)) : []
+        if (mit.length > 1) {
+          const alle = S.haken.filter((x) => x.aufgabe === auf.id && (!auf.takt || x.tag === d.tag) && mit.includes(x.person))
+          if (alle.length) sicher(async () => { for (const x of alle) await FZ.loeschen("task_log", x.id) })
+          else sicher(async () => { for (const p of mit) await FZ.speichern("task_log", null, { task: auf.id, person: p, day: d.tag }) }, auf.sterne ? "Super gemacht!" : "")
+          return
+        }
         const h = S.haken.find((x) => x.aufgabe === auf.id && (!d.p || x.person === d.p) && (!auf.takt || x.tag === d.tag))
         if (h) sicher(() => FZ.loeschen("task_log", h.id))
         else sicher(() => FZ.speichern("task_log", null, { task: auf.id, person: d.p || "", day: d.tag }), auf.sterne ? "Super gemacht!" : "")

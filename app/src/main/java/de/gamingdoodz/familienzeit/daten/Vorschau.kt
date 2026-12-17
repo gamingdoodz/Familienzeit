@@ -59,7 +59,7 @@ object Vorschau {
         val ids = personen.map { it.id }.toSet()
         val heuteListe = Aufgaben.liste(aufgaben, haken, heute, nur = ich, personen = ids)
         val meineOffen = (heuteListe.ueberfaellig + heuteListe.heute.filter { !it.istErledigt })
-            .filter { ich == null || it.person == null || it.person == ich }
+            .filter { ich == null || it.fuer(ich) }
             .map { Aufgaben.titelOhneBild(it.aufgabe) }.distinct()
         if (meineOffen.isNotEmpty()) ergebnis += Hinweis("✅", "Heute noch offen: " + aufzaehlen(meineOffen))
         val morgenFaellig = aufgaben.filter { !it.wiederkehrend && it.tag == morgen }

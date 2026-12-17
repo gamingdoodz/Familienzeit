@@ -331,16 +331,14 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     suspend fun aufgabeAbhaken(p: Pflicht, erledigt: Boolean) = schreiben(kinderErlaubt = true) {
         if (erledigt) {
             if (p.erledigt != null) return@schreiben
-            val h = Haken(
-                id = neueId(),
-                aufgabe = p.aufgabe.id,
-                person = Aufgaben.fuerHaken(p, if (daten.beispiel) null else eigenePerson()),
-                tag = Aufgaben.hakenTag(p, LocalDate.now()),
-                sterne = p.aufgabe.sterne,
-            )
-            db.lokalAnlegen(Abgleich.HAKEN, h.id, Aufgaben.felder(h))
+            // Bei „Gemeinsam“ bekommt jeder seinen Haken (und seine Sterne)
+            val tag = Aufgaben.hakenTag(p, LocalDate.now())
+            Aufgaben.hakenFuerAlle(p, if (daten.beispiel) null else eigenePerson()).forEach { wer ->
+                val h = Haken(id = neueId(), aufgabe = p.aufgabe.id, person = wer, tag = tag, sterne = p.aufgabe.sterne)
+                db.lokalAnlegen(Abgleich.HAKEN, h.id, Aufgaben.felder(h))
+            }
         } else {
-            p.erledigt?.let { db.lokalLoeschen(Abgleich.HAKEN, it.id) }
+            Aufgaben.hakenDerZeile(p, haken).forEach { db.lokalLoeschen(Abgleich.HAKEN, it.id) }
         }
         Unit
     }
