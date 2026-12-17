@@ -200,7 +200,7 @@ object UmzugStand {
 
 /** Ein Knopf „Importieren“: Woher? → Was? → Schritt für Schritt übernehmen. */
 @Composable
-fun UmzugBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, onImport: (ImportQuelle) -> Unit) {
+fun UmzugBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, onImport: (ImportQuelle) -> Unit, onFoto: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptik = rememberHaptik()
@@ -226,6 +226,7 @@ fun UmzugBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
         onEinfuegen = { zwischenablage(context) },
         onTermineLink = { url -> onImport(ImportQuelle.Link(url, UmzugStand.app?.name?.let { "Aus $it" })) },
         onTermineHandy = { onImport(ImportQuelle.Handy) },
+        onFoto = onFoto,
         onTermineDatei = { dateiWaehlen.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics", "application/octet-stream", "text/plain")) },
         onListeUebernehmen = { teil, eintraege ->
             laeuft = true
@@ -278,6 +279,7 @@ internal fun UmzugInhalt(
     onListeUebernehmen: (Umzug.Teil, List<String>) -> Unit,
     onRueckgaengig: () -> Unit,
     onFertig: () -> Unit,
+    onFoto: () -> Unit = {},
 ) {
     val s = UmzugStand
     val fortschritt by animateFloatAsState(s.fortschritt, label = "Fortschritt")
@@ -322,7 +324,7 @@ internal fun UmzugInhalt(
             label = "Umzug",
         ) { _ ->
             when (s.phase) {
-                UmzugStand.Phase.WOHER -> Woher(s.app) { UmzugStand.appWaehlen(it) }
+                UmzugStand.Phase.WOHER -> Woher(s.app, onFoto) { UmzugStand.appWaehlen(it) }
                 UmzugStand.Phase.WAS -> s.app?.let { Was(it, s.auswahl, { a -> s.auswahl = a }, s::los) }
                 UmzugStand.Phase.TEIL -> {
                     val app = s.app
@@ -343,7 +345,7 @@ internal fun UmzugInhalt(
 // ---------------- Woher? ----------------
 
 @Composable
-private fun Woher(gewaehlt: Umzug.App?, onWaehlen: (Umzug.App) -> Unit) {
+private fun Woher(gewaehlt: Umzug.App?, onFoto: () -> Unit, onWaehlen: (Umzug.App) -> Unit) {
     val haptik = rememberHaptik()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
@@ -356,6 +358,29 @@ private fun Woher(gewaehlt: Umzug.App?, onWaehlen: (Umzug.App) -> Unit) {
                     AppKachel(a, a == gewaehlt, Modifier.weight(1f).fillMaxHeight()) { haptik.tippen(); onWaehlen(a) }
                 }
                 if (reihe.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        FotoKachel { haptik.tippen(); onFoto() }
+    }
+}
+
+/** Papierkalender, Elternbrief, Terminkarte: abfotografieren statt abtippen. */
+@Composable
+private fun FotoKachel(onClick: () -> Unit) {
+    val form = MaterialTheme.shapes.large
+    Surface(onClick = onClick, shape = form, color = kartenFarbe(), modifier = Modifier.fillMaxWidth().weicherSchatten(form)) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Symbole.Kamera, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Papier oder Brief", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    "Wandkalender, Schulkalender, Terminkarte: abfotografieren, FamilienZeit liest die Termine",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

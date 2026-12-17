@@ -81,6 +81,8 @@ fun TerminBearbeitenBildschirm(
     kalender: Kalender,
     auftrag: Auftrag,
     onFertig: (Meldung?) -> Unit,
+    /** Termine vom Foto übernehmen (nur bei neuen Terminen angeboten). */
+    onFoto: (() -> Unit)? = null,
 ) {
     val lage = remember(auftrag) { ausgangslage(kalender, auftrag) }
     var entwurf by rememberSaveable(auftrag, stateSaver = TerminSaver) { mutableStateOf(lage.entwurf) }
@@ -193,6 +195,7 @@ fun TerminBearbeitenBildschirm(
                             gewaehlt = v.id
                         },
                         onAlsVorlage = { alsVorlage = true },
+                        onFoto = onFoto,
                     )
                 }
 

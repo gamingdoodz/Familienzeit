@@ -105,6 +105,12 @@ class MainActivity : ComponentActivity() {
                 return
             }
         }
+        // Bild geteilt (Einladung aus WhatsApp, Foto vom Elternbrief): Termine darin suchen
+        if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
+            androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java)
+                ?.let { de.gamingdoodz.familienzeit.ui.foto.FotoUebergabe.bild = it }
+            return
+        }
         val uri = when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" || it.scheme == "file" }
             Intent.ACTION_SEND -> androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java)

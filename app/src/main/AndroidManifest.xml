@@ -88,6 +88,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Bild an FamilienZeit teilen (Einladung, Elternbrief, Terminkarte): Termine vom Foto -->
+            <intent-filter android:label="@string/teilen_foto">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity>
 
         <!-- Der eine Wecker für Erinnerungen und Morgenübersicht -->

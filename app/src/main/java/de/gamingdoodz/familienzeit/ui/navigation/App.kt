@@ -43,6 +43,8 @@ import de.gamingdoodz.familienzeit.ui.daten.ImportQuelle
 import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.daten.UmzugBildschirm
 import de.gamingdoodz.familienzeit.ui.daten.UmzugStand
+import de.gamingdoodz.familienzeit.ui.foto.FotoBildschirm
+import de.gamingdoodz.familienzeit.ui.foto.FotoUebergabe
 import de.gamingdoodz.familienzeit.daten.KalenderLink
 import de.gamingdoodz.familienzeit.daten.Textliste
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
@@ -220,6 +222,16 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         if (navigator.aktuell == Ziel.IMPORT) navigator.zurueck()
         oeffneImport(ImportQuelle.Datei(uri))
     }
+    // Termine vom Foto: aus dem neuen Termin, dem Import-Assistenten oder ein an FamilienZeit geteiltes Bild
+    var fotoStart by remember { mutableStateOf<android.net.Uri?>(null) }
+    val oeffneFoto = { navigator.geheZu(Ziel.FOTO) }
+    LaunchedEffect(FotoUebergabe.bild) {
+        val uri = FotoUebergabe.bild ?: return@LaunchedEffect
+        FotoUebergabe.bild = null
+        if (navigator.aktuell == Ziel.FOTO) navigator.zurueck()
+        fotoStart = uri
+        navigator.geheZu(Ziel.FOTO)
+    }
     // Text an FamilienZeit geteilt: Kalendertext oder -Link übernehmen, sonst als Liste in den Umzugs-Assistenten
     LaunchedEffect(Uebergabe.text) {
         val text = Uebergabe.text ?: return@LaunchedEffect
@@ -369,10 +381,18 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 if (a == null) {
                     LaunchedEffect(Unit) { navigator.zurueck() }
                 } else {
-                    TerminBearbeitenBildschirm(kalender, a, onFertig = { m ->
-                        meldung = m
-                        navigator.zurueck()
-                    })
+                    TerminBearbeitenBildschirm(
+                        kalender,
+                        a,
+                        onFertig = { m ->
+                            meldung = m
+                            navigator.zurueck()
+                        },
+                        onFoto = {
+                            navigator.zurueck()
+                            oeffneFoto()
+                        },
+                    )
                 }
             }
             Ziel.FAMILIE -> FamilieBildschirm(
@@ -419,7 +439,21 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 UmzugStand.neu()
                 navigator.geheZu(Ziel.UMZUG)
             })
-            Ziel.UMZUG -> UmzugBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onImport = oeffneImport)
+            Ziel.UMZUG -> UmzugBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onImport = oeffneImport, onFoto = oeffneFoto)
+            Ziel.FOTO -> FotoBildschirm(
+                kalender,
+                konto.darfSchreiben,
+                start = fotoStart,
+                onFertig = {
+                    fotoStart = null
+                    navigator.zurueck()
+                },
+                onSelbst = {
+                    fotoStart = null
+                    navigator.zurueck()
+                    oeffneTermin(Auftrag(null, LocalDate.now()))
+                },
+            )
             Ziel.IMPORT -> {
                 val q = importQuelle
                 if (q == null) {

@@ -67,6 +67,9 @@ a{color:var(--prim)}
 <h2>Termin per Sprache</h2>
 <p>Tippst du auf das Mikrofon, hört die App erst dann zu, und nur bis du fertig gesprochen hast. Dafür fragt Android einmal nach der Erlaubnis für das Mikrofon. Die Sprache wandelt die Spracherkennung deines Handys in Text um, wenn möglich direkt auf dem Gerät. Je nach Handy kann das ein Dienst des Herstellers sein (meist Google), dafür gilt dessen Datenschutzerklärung. FamilienZeit speichert keine Aufnahmen und schickt keine Sprache an unseren Server. Den erkannten Satz versteht die App selbst auf dem Handy, erst den fertigen Termin speicherst du wie jeden anderen.</p>
 
+<h2>Termine vom Foto</h2>
+<p>Fotografierst du eine Terminkarte, einen Brief oder einen Kalender (oder wählst ein Bild aus der Galerie), liest die App den Text direkt auf deinem Handy. Dafür nutzt sie die Texterkennung ML Kit von Google, deren Modell in der App steckt. Das Foto und der Text verlassen dein Handy nicht und werden nicht gespeichert. Erst die Termine, die du in der Vorschau speicherst, landen wie jeder andere Termin in eurem Kalender. Die Kamera-App deines Handys macht das Foto, FamilienZeit braucht dafür keine Kamera-Erlaubnis. ML Kit schickt Google anonyme Angaben zur Fehlersuche und Nutzung (Gerätemodell, Android-Version, App-Version, Dauer und Erfolg der Erkennung, eine Kennung pro Installation), aber keine Bilder und keine Texte. Dafür gilt die Datenschutzerklärung von Google.</p>
+
 <h2>Schulferien und Feiertage</h2>
 <p>Feiertage berechnet die App selbst. Die Schulferien liefert unser Server (Daten von OpenHolidays, Lizenz ODbL). Dabei wird nichts über dich übertragen.</p>
 
@@ -75,7 +78,7 @@ a{color:var(--prim)}
 <p>Einen <b>Abo-Link</b> erstellst du nur auf Knopfdruck. Er enthält ein langes, zufälliges Geheimnis. Jede Kalender-App, der du den Link gibst, kann damit die Termine der ganzen Familie oder einer Person lesen (Titel, Zeit, Ort, Notiz, beteiligte Personen, Geburtstage). Du kannst den Link jederzeit abschalten oder einen neuen machen, dann gilt der alte nicht mehr. Verlässt du die Familie, wird er gelöscht. Gespeichert wird nur, wann der Link zuletzt abgerufen wurde, keine IP-Adressen.</p>
 
 <h2>Andere Apps</h2>
-<p>Tippst du auf einen Ort, öffnet sich Google Maps. Teilst du einen Termin oder eine Einladung, zum Beispiel per WhatsApp, geht der Text an die App, die du auswählst. Für diese Apps gelten deren Datenschutzerklärungen. FamilienZeit selbst enthält keine Werbung, keine Analyse- oder Tracking-Werkzeuge und keine Bausteine von Drittanbietern.</p>
+<p>Tippst du auf einen Ort, öffnet sich Google Maps. Teilst du einen Termin oder eine Einladung, zum Beispiel per WhatsApp, geht der Text an die App, die du auswählst. Für diese Apps gelten deren Datenschutzerklärungen. FamilienZeit selbst enthält keine Werbung und keine Analyse- oder Tracking-Werkzeuge. Der einzige Baustein eines Drittanbieters ist die Texterkennung für Termine vom Foto (siehe oben).</p>
 
 <h2>Sicherungen</h2>
 <p>Damit nichts verloren geht, sichert der Server einmal täglich alle Daten. Die Sicherungen bleiben 7 Tage auf dem Server. Eine zusätzlich <b>verschlüsselte</b> Kopie wird 30 Tage bei GitHub (Microsoft) aufbewahrt. Sie lässt sich nur mit unserem Schlüssel öffnen. Danach werden die Sicherungen automatisch gelöscht.</p>
