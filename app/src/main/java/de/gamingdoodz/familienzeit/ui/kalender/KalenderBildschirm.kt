@@ -569,7 +569,7 @@ private fun PlusKnopf(onClick: () -> Unit, onLange: () -> Unit) {
             )
             .semantics { contentDescription = "Neuer Termin" },
     ) {
-        Icon(Symbole.Plus, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(30.dp))
+        Icon(Symbole.PlusRund, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(30.dp))
     }
 }
 
