@@ -66,7 +66,7 @@ class HandyBilder {
     @Test fun kalender() {
         starten()
         foto("h_1_woche")
-        listOf("Planer" to "h_2_planer", "Tag" to "h_3_tag", "Monat" to "h_4_monat", "Demnächst" to "h_5_liste").forEach { (r, n) ->
+        listOf("Planer" to "h_2_planer", "Tag" to "h_3_tag", "Monat" to "h_4_monat", "Agenda" to "h_5_liste").forEach { (r, n) ->
             compose.onNode(hasText(r) and isSelectable()).tippen(); warten()
             foto(n)
         }
