@@ -177,6 +177,19 @@ object Muell {
         return Tonne.erkennen(art) in setOf(Tonne.REST, Tonne.BIO, Tonne.PAPIER, Tonne.GELB, Tonne.GLAS)
     }
 
+    /**
+     * Vorauswahl für eine Adresse. Gibt es von einer Tonne mehrere Rhythmen („Restabfall 2wö“, „Restabfall 4wö Lila“),
+     * muss die Familie selbst wählen: dann ist keiner davon vorgewählt.
+     */
+    fun vorauswahl(arten: Collection<String>): Set<String> {
+        val passend = arten.filter(::vorgewaehlt)
+        return passend.groupBy { Tonne.erkennen(it) }.values.filter { it.size == 1 }.flatten().toSet()
+    }
+
+    /** Tonnen, bei denen die Familie zwischen mehreren Rhythmen wählen muss. */
+    fun mehrdeutig(arten: Collection<String>): List<Tonne> =
+        arten.filter(::vorgewaehlt).groupBy { Tonne.erkennen(it) }.filter { it.value.size > 1 }.keys.toList()
+
     /** Arten, die keine Abholung sind (stehen bei manchen Betrieben im selben Kalender). */
     fun keineAbholung(art: String): Boolean {
         val n = Muell.normal(art)

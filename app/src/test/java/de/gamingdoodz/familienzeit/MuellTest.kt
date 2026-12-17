@@ -50,6 +50,12 @@ class MuellTest {
         assertFalse(Muell.vorgewaehlt("Sperrmüll-Sammlung"))
         assertFalse(Muell.vorgewaehlt("Ferien"))
         assertTrue(Muell.keineAbholung("Ferien"))
+        // Zeitlarn: Tonnen ja, Container und Sammlungen nein
+        assertEquals(setOf("Restmüll", "Papiertonne", "Gelbe Tonne"), Muell.vorauswahl(listOf("Restmüll", "Restmüllcontainer", "Papiertonne", "Gelbe Tonne", "Sperrmüll-Sammlung", "Umweltmobil")))
+        // Kummerfeld: mehrere Restabfall-Rhythmen, da muss die Familie wählen
+        val k = listOf("Restabfall 2wö", "Restabfall 4wö Lila", "Biotonne", "Papiertonne")
+        assertEquals(setOf("Biotonne", "Papiertonne"), Muell.vorauswahl(k))
+        assertEquals(listOf(Tonne.REST), Muell.mehrdeutig(k))
     }
 
     @Test fun festeIds() {

@@ -95,7 +95,7 @@ class Muellkalender(private val context: Context, private val konto: Konto, priv
             val abfuhren = abholen(e.quelle)
             // Neue Arten (z. B. neue Tonne im neuen Jahr) nur übernehmen, wenn sie zur Vorauswahl gehören
             val bekannt = speicher.getStringSet("bekannt_${konto.familieId}", null) ?: e.arten
-            val neueArten = Muell.arten(abfuhren).map { it.first }.filter { it !in bekannt && Muell.vorgewaehlt(it) }
+            val neueArten = Muell.vorauswahl(Muell.arten(abfuhren).map { it.first }).filter { it !in bekannt }
             val mit = e.copy(arten = e.arten + neueArten)
             speicher.edit().putStringSet("bekannt_${konto.familieId}", bekannt + Muell.arten(abfuhren).map { it.first }).apply()
             return einrichten(mit, abfuhren)

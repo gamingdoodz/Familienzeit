@@ -190,8 +190,7 @@ fun MuellBildschirm(
                         quelle = q
                         abfuhren = l
                         val alle = arten.map { it.first }.toSet()
-                        gewaehlt = (vorher?.intersect(alle)?.takeIf { it.isNotEmpty() }
-                            ?: arten.map { it.first }.filter(Muell::vorgewaehlt).toSet()).ifEmpty { alle }
+                        gewaehlt = vorher?.intersect(alle)?.takeIf { it.isNotEmpty() } ?: Muell.vorauswahl(alle)
                         schritt = Schritt.AUSWAHL
                     }
                 }
@@ -630,6 +629,9 @@ private fun Auswahl(
         "Welche Tonnen habt ihr?",
         "Gefunden für " + quelle.adresse + (quelle.betriebName.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") + ".",
     )
+    Muell.mehrdeutig(arten.map { it.first }).takeIf { it.isNotEmpty() }?.let { l ->
+        Hinweis("Bei ${l.joinToString(" und ") { it.titel }} gibt es mehrere Rhythmen. Hak an, was auf eurer Tonne steht oder was ihr bestellt habt.")
+    }
     arten.forEach { (art, naechste) ->
         val an = art in gewaehlt
         val form = MaterialTheme.shapes.large
