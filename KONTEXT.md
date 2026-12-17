@@ -182,6 +182,7 @@ Familienschlüssel wechseln, wenn jemand entfernt wird (heute behält ein entfer
 - 17.12.2026: Ansicht „Demnächst“ heißt jetzt „Agenda“ (Kevs Wunsch, kürzer).
 - 17.12.2026: Ende-zu-Ende-Verschlüsselung (Kevs Wunsch „alles Private verschlüsselt“): Jede Familie hat einen Schlüssel nur auf ihren Handys. Termine (auch Zeiten), Vorlagen-Texte, Personen (Name, Symbol, Geburtstag, Foto), Einkaufsliste, Aufgaben-Titel, Essensplan und Infos liegen auf dem Server nur verschlüsselt. Startet von selbst, sobald alle in der Familie die neue App haben; Bestehendes wird automatisch verschlüsselt. Neue Mitglieder bekommen den Schlüssel vom nächsten Handy der Familie, neue Handys über den Wiederherstellungscode. Familie-Bildschirm zeigt den Stand. Abo-Link bleibt als Ausnahme (lesbare Kopie nur für eingeschaltete Links, deutliche Warnung beim Einschalten und Weitergeben, Kevs Wahl). Datenschutzerklärung angepasst.
 - 17.12.2026: „Schnell ausfüllen“ schlägt keine Geburtstage oder Jahrestage mehr vor (Kev sah dort Namen aus übernommenen Geburtstagen). Vorschläge kommen nur aus wiederkehrenden Terminen der eigenen Familie.
+- 17.12.2026: Import zeigt „Vielleicht schon da“ (Kevs Wunsch): am selben Tag gleicher Titel mit anderer Uhrzeit, oder ähnlicher Titel („Zahnarzt Lena“, „Fussball“, kleiner Tippfehler) bis 90 Minuten Unterschied. Diese Termine stehen in der Vorschau mit dem vorhandenen daneben, abgewählt, einzeln anhakbar. Gilt für Handy-Kalender, Datei, Link/Umzug und Foto. Exakt gleiche werden wie bisher still weggelassen.
 
 ## Offene Aufgaben – Aufteilung in Chats
 
