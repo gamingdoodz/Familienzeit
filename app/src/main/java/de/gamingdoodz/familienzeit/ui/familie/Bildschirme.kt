@@ -32,16 +32,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import de.gamingdoodz.familienzeit.ui.scanner.QrErgebnis
 import de.gamingdoodz.familienzeit.ui.scanner.SCANNER_FEHLT
-import de.gamingdoodz.familienzeit.ui.scanner.scanneQr
-import kotlinx.coroutines.launch
+import de.gamingdoodz.familienzeit.ui.scanner.rememberQrScanner
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -173,8 +170,6 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
     var nurAnsehen by rememberSaveable { mutableStateOf(false) }
     var fertig by remember { mutableStateOf(false) }
     var fp by rememberSaveable { mutableStateOf(vorgabe?.second) }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
     fun pruefen() {
         val code = BildschirmCode.aus(eingabe)?.first ?: run { aktion.fehler = "Der Code hat 8 Zeichen."; return }
@@ -187,6 +182,18 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
     }
     // Aus dem QR-Code: gleich nachsehen
     LaunchedEffect(Unit) { if (vorgabe != null) pruefen() }
+    // Mit Google-Scanner oder (ohne Play-Dienste) eigenem Scanner
+    val scannen = rememberQrScanner { q ->
+        when (q) {
+            is QrErgebnis.Gelesen -> {
+                val c = BildschirmCode.aus(q.text)
+                if (c == null) aktion.fehler = "Das ist kein Bildschirm-Code."
+                else { eingabe = c.first.take(4) + "-" + c.first.drop(4); fp = c.second; pruefen() }
+            }
+            QrErgebnis.NichtVerfuegbar -> aktion.fehler = SCANNER_FEHLT
+            QrErgebnis.Abgebrochen -> {}
+        }
+    }
 
     AlertDialog(
         onDismissRequest = { if (!aktion.laeuft) onFertig() },
@@ -208,17 +215,7 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
                             enabled = !aktion.laeuft,
                             onClick = {
                                 haptik.tippen()
-                                scope.launch {
-                                    when (val q = scanneQr(context)) {
-                                        is QrErgebnis.Gelesen -> {
-                                            val c = BildschirmCode.aus(q.text)
-                                            if (c == null) aktion.fehler = "Das ist kein Bildschirm-Code."
-                                            else { eingabe = c.first.take(4) + "-" + c.first.drop(4); fp = c.second; pruefen() }
-                                        }
-                                        QrErgebnis.NichtVerfuegbar -> aktion.fehler = SCANNER_FEHLT
-                                        QrErgebnis.Abgebrochen -> {}
-                                    }
-                                }
+                                scannen()
                             },
                             modifier = Modifier.fillMaxWidth().height(52.dp),
                         ) {
