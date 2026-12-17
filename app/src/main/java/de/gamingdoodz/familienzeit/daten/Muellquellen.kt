@@ -31,11 +31,17 @@ class Muellorte(val orte: List<MuellOrt>, val stand: String) {
         return orte.asSequence()
             .mapNotNull { o ->
                 val n = Muell.normal(o.name)
+                val woerter = n.split(' ')
+                val teile = q.split(' ').filter { it.isNotBlank() }
                 val rang = when {
                     n == q -> 0
                     n.startsWith(q) -> 1
-                    n.split(' ').any { it.startsWith(q) } -> 2
+                    woerter.any { it.startsWith(q) } -> 2
+                    // Mehrere Wörter („Aalen Unterkochen“, „Bad Urach Hengen“): jedes passt zu einem Wortanfang
+                    teile.size > 1 && teile.all { t -> woerter.any { it.startsWith(t) } } -> 2
                     q.length >= 4 && n.contains(q) -> 3
+                    // Ortsteil unbekannt: der Ort selbst („Aalen“ für „Aalen Unterkochen“)
+                    n.length >= 3 && q.startsWith("$n ") -> 4
                     else -> return@mapNotNull null
                 }
                 rang to o
@@ -70,7 +76,8 @@ class Muellorte(val orte: List<MuellOrt>, val stand: String) {
 /**
  * Abholtermine direkt beim Abfallbetrieb holen (vom Handy aus, nicht über unseren Server).
  * Systeme: AWIDO (viele Landkreise in Bayern, z. B. Landratsamt Regensburg), AbfallNavi (regio iT),
- * Jumomind/MyMuell. Dazu jeder Kalender-Link (iCal/ICS) einer Gemeinde.
+ * Jumomind/MyMuell, Abfall+ (abfall.io, altes Formular „aio“ und neue Schnittstelle „aio3“).
+ * Dazu jeder Kalender-Link (iCal/ICS) einer Gemeinde.
  * Alle Aufrufe blockieren: im Hintergrund aufrufen.
  */
 object Muellquellen {
@@ -78,6 +85,9 @@ object Muellquellen {
 
     /** Zum Testen austauschbar: Adresse -> Antworttext. */
     var holen: (String) -> String = ::laden
+
+    /** Zum Testen austauschbar: POST (Adresse, Inhalt, Inhaltstyp, weitere Kopfzeilen) -> Antworttext. */
+    var senden: (String, String, String, Map<String, String>) -> String = ::ladenPost
 
     private const val AWIDO = "https://awido.cubefour.de/WebServices/Awido.Service.svc/secure"
 
@@ -118,6 +128,23 @@ object Muellquellen {
                     Wahl(s.optString("name").trim(), s.get("area_id").toString() + zusatz)
                 }
             }
+            "aio" -> {
+                val f = Aio.schritte(b.kennung, Aio.zuweisungen(o.schluessel))
+                val auswahl = f.auswahl ?: return emptyList()
+                auswahl.optionen.map { (name, wert) -> Wahl(name, Aio.anhaengen(o.schluessel, auswahl.feld, wert)) }
+            }
+            "aio3" -> {
+                val (art, id, hn) = aio3Ort(o.schluessel)
+                if (hn.isNotBlank()) return listOf(Wahl("", "|$hn|"))
+                val g = Aio3(b)
+                val feld = if (art == "d") "district" else "city"
+                val st = g.frage("query S(\$id:ID!){ $feld(id:\$id){ streets { id name idHouseNumber } } }", JSONObject().put("id", id))
+                    .optJSONObject(feld)?.optJSONArray("streets") ?: JSONArray()
+                val bezirk = if (art == "d") id else ""
+                (0 until st.length()).map { st.getJSONObject(it) }.map {
+                    Wahl(it.optString("name").trim(), it.get("id").toString() + "|" + it.optStr("idHouseNumber") + "|" + bezirk)
+                }
+            }
             else -> emptyList()
         }.filter { it.schluessel.isNotBlank() }.sortedWith(compareBy({ Muell.normal(it.name) }))
     }
@@ -135,6 +162,12 @@ object Muellquellen {
             "jumo" -> strasse.schluessel.substringAfter('#', "").split(';').filter { it.contains('|') }.map {
                 Wahl(it.substringBefore('|').trim(), it.substringAfter('|'))
             }
+            "aio" -> {
+                val f = Aio.schritte(b.kennung, Aio.zuweisungen(strasse.schluessel))
+                val auswahl = f.auswahl ?: return emptyList()
+                auswahl.optionen.map { (name, wert) -> Wahl(name, Aio.anhaengen(strasse.schluessel, auswahl.feld, wert)) }
+            }
+            "aio3" -> aio3Hausnummern(b, strasse.schluessel)
             else -> emptyList()
         }
         // Eine einzige (oft leere) Nummer heißt: keine Wahl nötig
@@ -150,6 +183,8 @@ object Muellquellen {
         "awido" -> awido(q)
         "navi" -> navi(q)
         "jumo" -> jumoTermine(q)
+        "aio" -> aioTermine(q)
+        "aio3" -> aio3Termine(q)
         Muellquelle.LINK -> ausLink(q.link)
         else -> emptyList()
     }
@@ -206,6 +241,163 @@ object Muellquellen {
         }
     }
 
+    // ---------------- Abfall+ (abfall.io) ----------------
+
+    private fun JSONObject.optStr(n: String): String = if (isNull(n)) "" else opt(n)?.toString().orEmpty()
+
+    /** „c:123|456“ -> (Art c/d, id, Hausnummer-id oder leer). */
+    private fun aio3Ort(s: String): Triple<String, String, String> {
+        val art = s.substringBefore(':', "c")
+        val rest = s.substringAfter(':')
+        return Triple(art, rest.substringBefore('|'), rest.substringAfter('|', ""))
+    }
+
+    /** Neue Abfall+-Schnittstelle (GraphQL): Schlüssel vom Betrieb holen, dann fragen. */
+    private class Aio3(val betrieb: String, val herkunft: String) {
+        constructor(b: Betrieb) : this(b.kennung, b.basis)
+
+        private val schluessel: String by lazy {
+            val t = holen("${Aio.ADRESSE}?key=${k(betrieb)}")
+            runCatching { JSONObject(t).getString("apiKey") }
+                .getOrElse { throw Fehler("Der Abfallbetrieb hat unerwartet geantwortet.") }
+        }
+
+        fun frage(query: String, variablen: JSONObject = JSONObject()): JSONObject {
+            val kopf = mutableMapOf("x-abfallplus-api-key" to schluessel)
+            if (herkunft.startsWith("http")) {
+                kopf["Origin"] = herkunft.trimEnd('/')
+                kopf["Referer"] = herkunft.trimEnd('/') + "/"
+            }
+            val t = senden(Aio.GRAPHQL, JSONObject().put("query", query).put("variables", variablen).toString(), "application/json", kopf)
+            val o = runCatching { JSONObject(t) }.getOrElse { throw Fehler("Der Abfallbetrieb hat unerwartet geantwortet.") }
+            if (o.has("errors") && o.optJSONObject("data") == null) throw Fehler("Der Abfallbetrieb hat unerwartet geantwortet.")
+            return o.optJSONObject("data") ?: JSONObject()
+        }
+    }
+
+    /** Straßen-Schlüssel „strasse|hausnummer|bezirk“. */
+    private fun aio3Hausnummern(b: Betrieb, strasse: String): List<Wahl> {
+        val t = strasse.split('|')
+        if (t.getOrElse(1) { "" }.isNotBlank()) return emptyList()
+        val v = JSONObject().put("s", t[0]).put("d", t.getOrElse(2) { "" }.ifBlank { null } ?: JSONObject.NULL)
+        val a = Aio3(b).frage("query H(\$s:ID!,\$d:ID){ street(id:\$s){ houseNumbers(idDistrict:\$d){ id name } } }", v)
+            .optJSONObject("street")?.optJSONArray("houseNumbers") ?: JSONArray()
+        return (0 until a.length()).map { a.getJSONObject(it) }.map { Wahl(it.optString("name").trim(), it.get("id").toString()) }
+    }
+
+    private fun aio3Termine(q: Muellquelle, heute: LocalDate = LocalDate.now()): List<Abfuhr> {
+        val b = Betrieb("aio3", q.betrieb, q.betriebName, q.basis)
+        val g = Aio3(b)
+        val hn = q.hausnummerSchluessel.ifBlank { q.strasseSchluessel.split('|').getOrElse(1) { "" } }.ifBlank {
+            // Nur eine Hausnummer (dann wurde nicht gefragt): die nehmen
+            aio3Hausnummern(b, q.strasseSchluessel).firstOrNull()?.schluessel.orEmpty()
+        }
+        if (hn.isBlank()) throw Fehler("Für diese Adresse hat der Abfallbetrieb keine Termine.")
+        val arten = g.frage("query W(\$h:ID!){ houseNumber(id:\$h){ wasteTypes { id } } }", JSONObject().put("h", hn))
+            .optJSONObject("houseNumber")?.optJSONArray("wasteTypes") ?: JSONArray()
+        val ids = JSONArray().apply { for (i in 0 until arten.length()) put(arten.getJSONObject(i).get("id").toString()) }
+        val v = JSONObject().put("h", hn).put("a", heute.minusDays(7).toString()).put("b", heute.plusDays(400).toString())
+            .put("w", if (ids.length() > 0) ids else JSONObject.NULL)
+        val a = g.frage(
+            "query A(\$h:ID!,\$w:[ID],\$a:Date,\$b:Date){ appointments(idHouseNumber:\$h, wasteTypes:\$w, dateMin:\$a, dateMax:\$b, showInactive:false){ date wasteType { name } } }", v,
+        ).optJSONArray("appointments") ?: JSONArray()
+        return (0 until a.length()).map { a.getJSONObject(it) }.mapNotNull { e ->
+            val tag = runCatching { LocalDate.parse(e.getString("date").take(10)) }.getOrNull() ?: return@mapNotNull null
+            val art = e.optJSONObject("wasteType")?.optString("name").orEmpty().trim().ifBlank { return@mapNotNull null }
+            Abfuhr(tag, art)
+        }.filter { !Muell.keineAbholung(it.art) }
+    }
+
+    private fun aioTermine(q: Muellquelle, heute: LocalDate = LocalDate.now()): List<Abfuhr> {
+        // Jede Stufe trägt alle gewählten Felder: die genaueste nehmen
+        val schluessel = q.hausnummerSchluessel.ifBlank { q.strasseSchluessel.ifBlank { q.ortSchluessel } }
+        val ics = Aio.export(q.betrieb, Aio.zuweisungen(schluessel), heute)
+        if (!ics.contains("BEGIN:VCALENDAR")) throw Fehler("Der Abfallbetrieb hat unerwartet geantwortet.")
+        return ausIcs(ics, heute)
+    }
+
+    /**
+     * Altes Abfall+-Formular (api.abfall.io): Schritt für Schritt wie auf der Webseite des Betriebs.
+     * Schlüssel sind die gewählten Felder, z. B. „f_id_kommune=1316&f_id_strasse=8811“.
+     */
+    internal object Aio {
+        const val ADRESSE = "https://api.abfall.io/"
+        const val GRAPHQL = "https://widgets.abfall.io/graphql"
+        private const val MODUS = "d6c5855a62cf32a4dadbc2831f0f295f"
+
+        class Auswahl(val feld: String, val aktion: String, val optionen: List<Pair<String, String>>)
+        class Formular(val felder: Map<String, String>, val auswahl: Auswahl?)
+
+        fun zuweisungen(s: String): List<Pair<String, String>> =
+            s.split('&').filter { it.contains('=') }.map { it.substringBefore('=') to it.substringAfter('=') }
+
+        fun anhaengen(s: String, feld: String, wert: String): String =
+            (zuweisungen(s).filter { it.first != feld } + (feld to wert)).joinToString("&") { "${it.first}=${it.second}" }
+
+        private fun url(betrieb: String, aktion: String) = "$ADRESSE?key=${k(betrieb)}&modus=$MODUS&waction=${k(aktion)}"
+
+        private fun form(felder: Map<String, String>) = felder.entries.joinToString("&") { "${k(it.key)}=${k(it.value)}" }
+
+        private fun posten(betrieb: String, aktion: String, felder: Map<String, String>): String =
+            senden(url(betrieb, aktion), form(felder), "application/x-www-form-urlencoded", emptyMap())
+
+        fun entschluesseln(s: String) = s.replace("&quot;", "\"").replace("&#039;", "'").replace("&#39;", "'")
+            .replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ").replace("&amp;", "&")
+
+        private val INPUT = Regex("<input\\b[^>]*>", RegexOption.IGNORE_CASE)
+        private val ATTR = Regex("([\\w\\-\\[\\]]+)\\s*=\\s*\"([^\"]*)\"")
+        private val SELECT = Regex("<select\\b([^>]*)>(.*?)</select>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+        private val OPTION = Regex("<option\\b([^>]*)>([^<]*)", RegexOption.IGNORE_CASE)
+
+        /** Versteckte Felder und die nächste Auswahl aus einer Antwort lesen. */
+        fun lesen(html: String): Formular {
+            val felder = linkedMapOf<String, String>()
+            INPUT.findAll(html).forEach { m ->
+                val a = ATTR.findAll(m.value).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
+                if (a["type"]?.lowercase() == "hidden" && !a["name"].isNullOrBlank()) felder[a["name"]!!] = entschluesseln(a["value"].orEmpty())
+            }
+            val auswahl = SELECT.findAll(html).mapNotNull { m ->
+                val a = ATTR.findAll(m.groupValues[1]).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
+                val feld = a["name"] ?: return@mapNotNull null
+                if (!feld.startsWith("f_id_")) return@mapNotNull null
+                val optionen = OPTION.findAll(m.groupValues[2]).mapNotNull { o ->
+                    val wert = ATTR.findAll(o.groupValues[1]).firstOrNull { it.groupValues[1].lowercase() == "value" }?.groupValues?.get(2)
+                        ?: return@mapNotNull null
+                    val name = entschluesseln(o.groupValues[2]).trim()
+                    if (wert.isBlank() || wert == "0" || name.isBlank()) null else name to wert
+                }.toList()
+                Auswahl(feld, a["awk-data-onchange-submit-waction"] ?: "auswahl_${feld.removePrefix("f_id_")}_set", optionen)
+            }.firstOrNull()
+            return Formular(felder, auswahl)
+        }
+
+        /** Formular öffnen und die Felder der Reihe nach setzen; zurück kommt die nächste Auswahl. */
+        fun schritte(betrieb: String, zuweisungen: List<Pair<String, String>>): Formular {
+            var f = lesen(posten(betrieb, "init", emptyMap()))
+            val felder = LinkedHashMap(f.felder)
+            for ((feld, wert) in zuweisungen) {
+                val aktion = f.auswahl?.takeIf { it.feld == feld }?.aktion ?: "auswahl_${feld.removePrefix("f_id_")}_set"
+                felder[feld] = wert
+                f = lesen(posten(betrieb, aktion, felder))
+                felder.putAll(f.felder)
+            }
+            return Formular(felder, f.auswahl)
+        }
+
+        fun export(betrieb: String, zuweisungen: List<Pair<String, String>>, heute: LocalDate): String {
+            val f = schritte(betrieb, zuweisungen)
+            val felder = LinkedHashMap(f.felder)
+            // Nur eine Wahl übrig (z. B. „Alle Hausnummern“): nehmen
+            f.auswahl?.optionen?.singleOrNull()?.let { felder[f.auswahl.feld] = it.second }
+            zuweisungen.forEach { felder[it.first] = it.second }
+            felder["f_abfallarten_index_max"] = "0"
+            felder["f_abfallarten"] = ""
+            felder["f_zeitraum"] = "${heute.minusDays(7).format(TAG)}-${heute.plusDays(365).format(TAG)}"
+            return posten(betrieb, "export_ics", felder)
+                .replace(Regex("<br[^\\n]*|<b[^\\n]*"), "")
+        }
+    }
+
     /** Kalender-Link der Gemeinde: jede Abholung als Termin, Serien werden aufgelöst. */
     fun ausLink(link: String, heute: LocalDate = LocalDate.now()): List<Abfuhr> {
         val text = KalenderLink.laden(link)
@@ -238,20 +430,32 @@ object Muellquellen {
 
     // ---------------- Netz ----------------
 
-    private fun laden(url: String): String {
+    private fun laden(url: String): String = verbinden(url, null, "", emptyMap())
+
+    private fun ladenPost(url: String, inhalt: String, typ: String, kopf: Map<String, String>): String =
+        verbinden(url, inhalt, typ, kopf)
+
+    private fun verbinden(url: String, inhalt: String?, typ: String, kopf: Map<String, String>): String {
         val v = try {
             (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 30_000
-                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Accept", "application/json, text/html, text/calendar, */*")
                 setRequestProperty("Accept-Encoding", "identity")
                 setRequestProperty("User-Agent", "FamilienZeit")
+                kopf.forEach { (n, w) -> setRequestProperty(n, w) }
+                if (inhalt != null) {
+                    requestMethod = "POST"
+                    doOutput = true
+                    setRequestProperty("Content-Type", "$typ; charset=UTF-8")
+                }
             }
         } catch (e: Exception) {
             throw Fehler("Der Abfallbetrieb ist gerade nicht erreichbar.")
         }
         try {
             val code = try {
+                if (inhalt != null) v.outputStream.use { it.write(inhalt.toByteArray()) }
                 v.responseCode
             } catch (e: IOException) {
                 throw Fehler("Keine Verbindung. Bist du online?")
