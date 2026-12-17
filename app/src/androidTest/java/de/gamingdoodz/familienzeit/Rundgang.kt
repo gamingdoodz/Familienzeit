@@ -113,7 +113,8 @@ class Rundgang {
         tippe(knopf("Jemanden einladen"))
         warte(hasContentDescription("QR-Code der Einladung"), 30_000)
         tippe(symbol("Zurück"))
-        warte(knopf("Person ohne Handy hinzufügen"))
+        // Zurück auf Familie (der Knopf „Person ohne Handy“ liegt weiter unten in der Liste)
+        warte(knopf("Jemanden einladen"))
         tippe(symbol("Zurück"))
 
         // ---------- Einstellungen und Papierkorb ----------
