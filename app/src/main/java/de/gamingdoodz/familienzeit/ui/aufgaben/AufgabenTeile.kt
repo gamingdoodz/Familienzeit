@@ -192,19 +192,28 @@ fun AufgabeZeile(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (unter.isNotBlank() && !gross) {
-                    Text(
-                        unter,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (p.tag != null && p.tag < heute && !erledigt) schema.error else schema.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                // Sterne stehen unter dem Titel, damit der Titel rechts genug Platz hat (nichts abgeschnitten)
+                if ((unter.isNotBlank() || p.aufgabe.sterne > 0) && !gross) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (p.aufgabe.sterne > 0) {
+                            Sterne(p.aufgabe.sterne, 16.dp)
+                            if (unter.isNotBlank()) Spacer(Modifier.width(6.dp))
+                        }
+                        if (unter.isNotBlank()) {
+                            Text(
+                                unter,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (p.tag != null && p.tag < heute && !erledigt) schema.error else schema.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
-            if (p.aufgabe.sterne > 0) {
+            if (p.aufgabe.sterne > 0 && gross) {
                 Spacer(Modifier.width(6.dp))
-                Sterne(p.aufgabe.sterne, if (gross) 22.dp else 16.dp)
+                Sterne(p.aufgabe.sterne, 22.dp)
             }
             if (person != null && zeigePerson) {
                 Spacer(Modifier.width(8.dp))
