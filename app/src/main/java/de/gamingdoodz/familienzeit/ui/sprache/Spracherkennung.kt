@@ -16,8 +16,10 @@ import androidx.compose.runtime.setValue
 enum class SprachZustand { BEREIT, HOERT, DENKT, FEHLER, OHNE }
 
 /**
- * Spracherkennung des Handys, ohne fremde Bibliothek und ohne eigenen Server.
+ * Spracherkennung des Handys, ohne eigenen Server.
  * Wenn möglich auf dem Gerät (Android 12+), sonst über den Erkennungsdienst des Handys mit „lieber offline“.
+ * Hat das Handy keine Erkennung (z. B. ohne Google-Dienste) oder klappt sie gerade nicht, hört die App mit dem
+ * Sprachpaket selbst zu ([OfflineErkenner]), sofern es geladen ist.
  * Es wird nur zugehört, solange der Knopf aktiv ist; Aufnahmen speichert die App nicht.
  */
 class Spracherkennung(private val context: Context) {
@@ -35,28 +37,49 @@ class Spracherkennung(private val context: Context) {
     var ergebnis by mutableStateOf<List<String>>(emptyList())
         private set
 
+    /** Das Sprachpaket würde helfen (keine oder gerade keine Erkennung auf dem Handy). */
+    var paketHilft by mutableStateOf(false)
+        private set
+
     private var erkenner: SpeechRecognizer? = null
+    private var offline: OfflineErkenner? = null
+    /** Erkennung des Handys hat versagt: ab jetzt das Sprachpaket nehmen. */
+    private var lieberPaket = false
     private var aufGeraet = Build.VERSION.SDK_INT >= 31 &&
         runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
 
-    /** Gibt es auf diesem Handy überhaupt eine Spracherkennung? */
+    /** Hat das Handy selbst eine Spracherkennung? */
+    private val handyKann: Boolean by lazy {
+        aufGeraet || runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false)
+    }
+    private val paketDa: Boolean get() = Sprachmodell.zustand == PaketZustand.DA
+
+    /** Gibt es auf diesem Handy überhaupt eine Spracherkennung (eigene oder Sprachpaket)? */
     val verfuegbar: Boolean
-        get() = aufGeraet || runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false)
+        get() = handyKann || paketDa
+
+    init { Sprachmodell.pruefen(context) }
 
     fun starten() {
         loesen()
         fehler = null
         teilText = ""
         pegel = 0f
+        paketHilft = false
         if (!verfuegbar) {
             zustand = SprachZustand.OHNE
+            paketHilft = true
+            return
+        }
+        if (!handyKann || lieberPaket) {
+            offlineStarten()
             return
         }
         val e = try {
             if (aufGeraet && Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
             else SpeechRecognizer.createSpeechRecognizer(context)
         } catch (_: Exception) {
-            if (aufGeraet) { aufGeraet = false; starten() } else zustand = SprachZustand.OHNE
+            if (aufGeraet) { aufGeraet = false; starten() } else handyVersagt(5)
             return
         }
         erkenner = e
@@ -83,6 +106,7 @@ class Spracherkennung(private val context: Context) {
             zustand = SprachZustand.DENKT
             pegel = 0f
             runCatching { erkenner?.stopListening() }
+            offline?.stoppen()
         }
     }
 
@@ -96,6 +120,47 @@ class Spracherkennung(private val context: Context) {
     private fun loesen() {
         erkenner?.let { runCatching { it.cancel() }; runCatching { it.destroy() } }
         erkenner = null
+        offline?.abbrechen()
+        offline = null
+    }
+
+    private fun offlineStarten() {
+        val ordner = Sprachmodell.pfad(context)
+        if (ordner == null) {
+            zustand = SprachZustand.OHNE
+            paketHilft = true
+            return
+        }
+        zustand = SprachZustand.DENKT // Paket wird geöffnet, gleich geht es los
+        offline = OfflineErkenner(ordner, object : OfflineErkenner.Melder {
+            override fun bereit() { zustand = SprachZustand.HOERT }
+            override fun pegel(wert: Float) { pegel = wert }
+            override fun teil(text: String) { teilText = text }
+            override fun ende() { zustand = SprachZustand.DENKT; pegel = 0f }
+            override fun ergebnis(saetze: List<String>) {
+                offline = null
+                pegel = 0f
+                zustand = SprachZustand.BEREIT
+                ergebnis = saetze.toList()
+            }
+            override fun fehler(code: Int) {
+                offline = null
+                if (code == OfflineErkenner.FEHLER_PAKET) Sprachmodell.entfernen(context)
+                fehlerAnzeigen(code)
+            }
+        }).also { it.starten() }
+    }
+
+    /** Die Erkennung des Handys geht gerade nicht: Sprachpaket nehmen, falls da, sonst anbieten. */
+    private fun handyVersagt(code: Int) {
+        if (paketDa) {
+            lieberPaket = true
+            loesen()
+            offlineStarten()
+        } else {
+            fehlerAnzeigen(code)
+            paketHilft = true
+        }
     }
 
     private fun fehlerMelden(code: Int) {
@@ -105,6 +170,14 @@ class Spracherkennung(private val context: Context) {
             starten()
             return
         }
+        if (code in setOf(1, 2, 4, 5, 11, 12, 13)) {
+            handyVersagt(code)
+            return
+        }
+        fehlerAnzeigen(code)
+    }
+
+    private fun fehlerAnzeigen(code: Int) {
         loesen()
         pegel = 0f
         zustand = SprachZustand.FEHLER
@@ -115,6 +188,7 @@ class Spracherkennung(private val context: Context) {
             8 -> "Die Spracherkennung ist gerade beschäftigt. Versuch es gleich noch mal."
             3 -> "Das Mikrofon ist gerade nicht frei."
             12, 13 -> "Deutsch ist für die Spracherkennung noch nicht geladen. Du kannst den Satz tippen."
+            OfflineErkenner.FEHLER_PAKET -> "Das Sprachpaket ließ sich nicht öffnen. Lade es bitte neu."
             else -> "Die Spracherkennung hat nicht geklappt. Versuch es noch mal oder tippe den Satz."
         }
     }
