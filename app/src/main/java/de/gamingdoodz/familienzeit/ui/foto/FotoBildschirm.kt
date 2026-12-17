@@ -111,7 +111,6 @@ import de.gamingdoodz.familienzeit.ui.daten.Unterleiste
 import de.gamingdoodz.familienzeit.ui.kalender.PersonBild
 import de.gamingdoodz.familienzeit.ui.kalender.Zeitraum
 import de.gamingdoodz.familienzeit.ui.kalender.uhrzeit
-import de.gamingdoodz.familienzeit.ui.personen.PersonenSymbole
 import de.gamingdoodz.familienzeit.ui.personen.bildLaden
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.termin.PersonenWahl
@@ -344,7 +343,7 @@ fun FotoInhalt(
                     },
                 ) {
                     Button(onClick = onKamera, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                        Icon(PersonenSymbole.Kamera, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(Symbole.Kamera, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Neues Foto", style = MaterialTheme.typography.titleMedium)
                     }
@@ -424,7 +423,7 @@ private fun Wahl(onKamera: () -> Unit, onGalerie: () -> Unit) {
                     Modifier.offset(x = 52.dp, y = 44.dp).size(56.dp).background(schema.primary, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(PersonenSymbole.Kamera, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(28.dp))
+                    Icon(Symbole.Kamera, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(28.dp))
                 }
             }
             Text(
@@ -454,12 +453,12 @@ private fun Wahl(onKamera: () -> Unit, onGalerie: () -> Unit) {
         Unterleiste {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { haptik.tippen(); onKamera() }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Icon(PersonenSymbole.Kamera, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Icon(Symbole.Kamera, contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
                     Text("Foto machen", style = MaterialTheme.typography.titleMedium)
                 }
                 OutlinedButton(onClick = { haptik.tippen(); onGalerie() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Icon(PersonenSymbole.Galerie, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(Symbole.Galerie, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Text("Bild aus der Galerie", style = MaterialTheme.typography.titleMedium)
                 }

@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
+import de.gamingdoodz.familienzeit.ui.symbole.SternFarbe
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -109,7 +111,7 @@ fun AufgabenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: ((
                 kalender.aufgabeAbhaken(p, an)
                 if (an && p.aufgabe.sterne > 0) {
                     val wer = Aufgaben.fuerHaken(p, kalender.eigenePerson())?.let { id -> personen.firstOrNull { it.id == id }?.name }
-                    melden("⭐ +${p.aufgabe.sterne}" + (wer?.let { " für $it" } ?: "") + "!")
+                    melden("+${p.aufgabe.sterne} " + (if (p.aufgabe.sterne == 1) "Stern" else "Sterne") + (wer?.let { " für $it" } ?: "") + "!")
                 }
             }
         },
@@ -282,7 +284,7 @@ private fun PersonenFilter(personen: List<Person>, sterne: Map<String, Int>, nur
 @Composable
 private fun Abschnitt(bild: String, titel: String, anzahl: Int, ende: (@Composable () -> Unit)?, modifier: Modifier = Modifier) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(start = 4.dp, top = 12.dp)) {
-        Text(bild, fontSize = 20.sp)
+        Bildsymbol(bild, groesse = 22.dp, farbe = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(10.dp))
         Text(
             titel,
@@ -306,7 +308,7 @@ private fun Geschafft(modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f), MaterialTheme.shapes.large)
             .padding(20.dp),
     ) {
-        Text("🏆", fontSize = 40.sp)
+        Icon(Symbole.Pokal, contentDescription = null, tint = SternFarbe, modifier = Modifier.size(48.dp))
         Text("Alles für heute geschafft!", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
     }
 }
@@ -318,7 +320,7 @@ private fun Leer(darfSchreiben: Boolean) {
         verticalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxSize().padding(32.dp),
     ) {
-        Box(contentAlignment = Alignment.Center) { Text("🧹", fontSize = 64.sp) }
+        Box(contentAlignment = Alignment.Center) { Bildsymbol("🧹", groesse = 72.dp, farbe = MaterialTheme.colorScheme.primary) }
         Spacer(Modifier.size(12.dp))
         Text("Noch keine Aufgaben", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.size(6.dp))

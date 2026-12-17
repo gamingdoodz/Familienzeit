@@ -61,7 +61,7 @@ class WidgetInhaltTest {
         // Heute: Papa (Frühstück, Kita), Lena (Kita), ohne Person (Urlaub, Anruf) = App-Farbe
         assertEquals(listOf(-1, 5, 3), i.tage[0].punkte)
         // Morgen: Lenas Geburtstag und Turnen, Urlaub noch
-        assertEquals(listOf("Lena wird 6 🎂", "Urlaub", "Turnen"), i.tage[1].termine.map { it.titel })
+        assertEquals(listOf("Lena wird 6", "Urlaub", "Turnen"), i.tage[1].termine.map { it.titel })
         // Geburtstage öffnen den Tag, nicht einen Termin
         assertEquals(null, i.tage[1].termine.first().id)
         // Wiederholung eine Woche später, Gelöschtes nie

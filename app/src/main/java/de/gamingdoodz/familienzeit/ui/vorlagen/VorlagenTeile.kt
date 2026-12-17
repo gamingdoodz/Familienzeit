@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.vorlagen
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -93,7 +94,6 @@ fun VorlagenSymbol(v: Vorlage, personen: List<Person>, groesse: Dp = 40.dp) {
     val person = v.personen.firstNotNullOfOrNull { id -> personen.firstOrNull { it.id == id } }
     val farbe = if (person != null) farbeVon(person) else MaterialTheme.colorScheme.primary
     val grund = MaterialTheme.colorScheme.surface
-    val dichte = LocalDensity.current
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -102,7 +102,7 @@ fun VorlagenSymbol(v: Vorlage, personen: List<Person>, groesse: Dp = 40.dp) {
             .background(farbe.copy(alpha = 0.2f).compositeOver(grund), CircleShape)
             .border(1.5.dp, farbe.copy(alpha = 0.6f), CircleShape),
     ) {
-        Text(v.zeichen, fontSize = with(dichte) { (groesse * 0.5f).toSp() })
+        Bildsymbol(v.zeichen, groesse = groesse * 0.55f, farbe = farbe)
     }
 }
 
@@ -175,7 +175,7 @@ private fun FotoChip(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp),
         ) {
-            Icon(de.gamingdoodz.familienzeit.ui.personen.PersonenSymbole.Kamera, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(Symbole.Kamera, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(6.dp))
             Text("Vom Foto", style = MaterialTheme.typography.titleSmall)
         }
@@ -276,7 +276,7 @@ fun SymbolWahl(gewaehlt: String, onWahl: (String) -> Unit) {
                         contentDescription = "Symbol $s"
                     },
             ) {
-                Box(contentAlignment = Alignment.Center) { Text(s, style = MaterialTheme.typography.titleLarge) }
+                Box(contentAlignment = Alignment.Center) { Bildsymbol(s, groesse = 26.dp, farbe = if (an) schema.primary else schema.onSurfaceVariant) }
             }
         }
     }
@@ -289,7 +289,7 @@ fun AlsVorlageDialog(entwurf: Termin, onWeg: () -> Unit, onSpeichern: (symbol: S
     var mitUhrzeit by remember { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = onWeg,
-        icon = { Text(symbol, style = MaterialTheme.typography.displaySmall) },
+        icon = { Bildsymbol(symbol, groesse = 40.dp, farbe = MaterialTheme.colorScheme.primary) },
         title = { Text("„${entwurf.titel.trim()}“ als Vorlage") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

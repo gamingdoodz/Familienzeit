@@ -5,7 +5,7 @@ import java.time.LocalDate
 
 /** Eine Zeile im Abend-Hinweis: Bild und kurzer Satz. [wichtig] = Geburtstag morgen (kommt in den Titel). */
 data class Hinweis(val bild: String, val text: String, val wichtig: Boolean = false) {
-    val zeile: String get() = "$bild $text"
+    val zeile: String get() = text
 }
 
 /**

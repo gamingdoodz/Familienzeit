@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.daten
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbole
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -24,10 +25,11 @@ data class Person(
     val fotoStand: Long = 0,
 ) {
     /** Was im runden Bild steht, wenn es kein Foto gibt. */
-    val zeichen: String get() = symbol.ifBlank { name.trim().take(1).uppercase().ifBlank { "🙂" } }
+    val zeichen: String get() = symbol.takeIf { it.isNotBlank() && !Bildsymbole.istMensch(it) }
+        ?: name.trim().take(1).uppercase().ifBlank { "🙂" }
 
     /** Kein Emoji gewählt: der Buchstabe wird kräftig in der Personenfarbe gezeigt. */
-    val istBuchstabe: Boolean get() = symbol.isBlank()
+    val istBuchstabe: Boolean get() = symbol.isBlank() || Bildsymbole.istMensch(symbol)
 
     /** Alter am [tag] in Jahren, oder null ohne Geburtstag. Am 29. Februar Geborene feiern sonst am 28. */
     fun alterAm(tag: LocalDate): Int? {
@@ -192,7 +194,7 @@ class Kalenderdaten(
             val alter = p.alterAm(tag) ?: return@mapNotNull null
             Termin(
                 id = "geburtstag-${p.id}-${tag.year}",
-                titel = "${p.name} wird $alter 🎂",
+                titel = "${p.name} wird $alter",
                 beginn = tag,
                 personen = listOf(p.id),
                 geburtstagVon = p.id,

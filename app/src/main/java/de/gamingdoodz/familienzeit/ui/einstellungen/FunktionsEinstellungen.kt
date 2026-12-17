@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -65,7 +66,7 @@ private fun EmojiKachel(bild: String) {
             .size(40.dp)
             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f), MaterialTheme.shapes.small),
     ) {
-        Text(bild, fontSize = 20.sp)
+        Bildsymbol(bild, groesse = 24.dp, farbe = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }
 

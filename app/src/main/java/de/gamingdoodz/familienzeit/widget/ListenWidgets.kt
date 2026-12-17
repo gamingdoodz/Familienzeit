@@ -81,7 +81,7 @@ fun EinkaufInhalt(e: WidgetEinkauf, f: WidgetFarben, scrollen: Boolean = true) {
         Kopf(
             oben = "Einkaufsliste",
             titel = when (e.offen.size) {
-                0 -> "Alles da 🎉"
+                0 -> "Alles da!"
                 1 -> "1 Sache"
                 else -> "${e.offen.size} Sachen"
             },
@@ -201,8 +201,8 @@ fun AufgabenInhalt(a: WidgetAufgaben, f: WidgetFarben, scrollen: Boolean = true)
         Kopf(
             oben = obenText(a.fuer, "Aufgaben heute"),
             titel = when {
-                a.zeilen.isEmpty() -> "Nichts zu tun 🌿"
-                a.offen == 0 -> "Alles erledigt 🎉"
+                a.zeilen.isEmpty() -> "Nichts zu tun"
+                a.offen == 0 -> "Alles erledigt!"
                 a.offen == 1 -> "Noch 1 Aufgabe"
                 else -> "Noch ${a.offen} Aufgaben"
             },
@@ -222,11 +222,17 @@ fun AufgabenInhalt(a: WidgetAufgaben, f: WidgetFarben, scrollen: Boolean = true)
                         modifier = GlanceModifier.flaeche(f.personFlaeche(s.farbe), Form.KLEIN).padding(horizontal = 8.dp, vertical = 3.dp)
                             .semantics { contentDescription = "${s.name}: ${s.sterne} Sterne diese Woche" },
                     ) {
-                        Text(
-                            text = if (kompakt) "${s.zeichen} ⭐${s.sterne}" else "${s.zeichen} ${s.name} ⭐ ${s.sterne}",
-                            maxLines = 1,
-                            style = TextStyle(color = f.text, fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            WBild(s.zeichen, 14.dp, f.person(s.farbe))
+                            Spacer(GlanceModifier.width(4.dp))
+                            if (!kompakt) {
+                                Text(text = s.name, maxLines = 1, style = TextStyle(color = f.text, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                                Spacer(GlanceModifier.width(6.dp))
+                            }
+                            WBild("⭐", 13.dp, f.stern)
+                            Spacer(GlanceModifier.width(2.dp))
+                            Text(text = "${s.sterne}", maxLines = 1, style = TextStyle(color = f.text, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                        }
                     }
                 }
             }
@@ -263,7 +269,7 @@ private fun AufgabenZeile(z: WidgetAufgabe, f: WidgetFarben, kompakt: Boolean) {
         ) {
             Abhaken(z.erledigt, f.person(z.farbe), f, if (kompakt) 24.dp else 28.dp)
             Spacer(GlanceModifier.width(10.dp))
-            Text(text = z.bild, maxLines = 1, style = TextStyle(fontSize = if (kompakt) 16.sp else 20.sp))
+            WBild(z.bild, if (kompakt) 18.dp else 22.dp, if (z.erledigt) f.textLeise else f.person(z.farbe))
             Spacer(GlanceModifier.width(8.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
@@ -283,11 +289,10 @@ private fun AufgabenZeile(z: WidgetAufgabe, f: WidgetFarben, kompakt: Boolean) {
             }
             if (z.sterne > 0) {
                 Spacer(GlanceModifier.width(6.dp))
-                Text(
-                    text = if (z.sterne == 1) "⭐" else "⭐${z.sterne}",
-                    maxLines = 1,
-                    style = TextStyle(color = f.text, fontSize = 13.sp, fontWeight = FontWeight.Bold),
-                )
+                WBild("⭐", 14.dp, f.stern)
+                if (z.sterne > 1) {
+                    Text(text = "${z.sterne}", maxLines = 1, style = TextStyle(color = f.text, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                }
             }
         }
         Spacer(GlanceModifier.height(5.dp))
@@ -373,7 +378,7 @@ private fun CountdownKlein(c: WidgetCountdown, f: WidgetFarben) {
         modifier = GlanceModifier.fillMaxWidth().clickable(Ziele.countdown(context, c)).semantics { contentDescription = "${c.titel}: ${c.text}" },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(c.bild, maxLines = 1, style = TextStyle(fontSize = 30.sp, textAlign = TextAlign.Center))
+        WBild(c.bild, 32.dp, f.person(c.farbe))
         Text(
             text = zahl(c),
             maxLines = 1,
@@ -393,7 +398,7 @@ private fun CountdownBreit(c: WidgetCountdown, f: WidgetFarben) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(modifier = GlanceModifier.size(64.dp).flaeche(f.personFlaeche(c.farbe), Form.KREIS), contentAlignment = Alignment.Center) {
-            Text(c.bild, maxLines = 1, style = TextStyle(fontSize = 30.sp, textAlign = TextAlign.Center))
+            WBild(c.bild, 32.dp, f.person(c.farbe))
         }
         Spacer(GlanceModifier.width(14.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
@@ -432,7 +437,7 @@ private fun CountdownZeile(c: WidgetCountdown, f: WidgetFarben) {
                 .clickable(Ziele.countdown(context, c)).semantics { contentDescription = "${c.titel}: ${c.text}" },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(c.bild, maxLines = 1, style = TextStyle(fontSize = 18.sp))
+            WBild(c.bild, 20.dp, f.person(c.farbe))
             Spacer(GlanceModifier.width(10.dp))
             Text(c.titel, maxLines = 1, modifier = GlanceModifier.defaultWeight(), style = TextStyle(color = f.text, fontSize = 15.sp, fontWeight = FontWeight.Medium))
             Spacer(GlanceModifier.width(6.dp))
@@ -453,12 +458,12 @@ private fun einheit(c: WidgetCountdown): String = if (c.tage > 1 && !c.laeuft) "
 
 // ================================================================ gemeinsam
 
-/** Runder Haken zum Antippen: leer = offen, gefüllt mit ✓ = erledigt. */
+/** Runder Haken zum Antippen: leer = offen, gefüllt mit Haken = erledigt. */
 @Composable
 private fun Abhaken(an: Boolean, farbe: ColorProvider, f: WidgetFarben, groesse: Dp) {
     Box(modifier = GlanceModifier.size(groesse).flaeche(farbe, Form.KREIS), contentAlignment = Alignment.Center) {
         if (an) {
-            Text("✓", style = TextStyle(color = f.aufPrimaer, fontSize = (groesse.value * 0.55f).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
+            WBild("✓", groesse * 0.62f, f.aufPrimaer)
         } else {
             // Innen hell: wirkt wie ein Ring
             Box(modifier = GlanceModifier.size(groesse - 5.dp).flaeche(f.karte, Form.KREIS)) {}
@@ -483,7 +488,7 @@ fun AusInhalt(bild: String, name: String, f: WidgetFarben) {
     val context = LocalContext.current
     WidgetRahmen(f) {
         Column(modifier = GlanceModifier.fillMaxSize().clickable(Ziele.kalender(context)), verticalAlignment = Alignment.CenterVertically) {
-            Text(bild, style = TextStyle(fontSize = 28.sp))
+            WBild(bild, 30.dp, f.textLeise)
             Spacer(GlanceModifier.height(4.dp))
             Text("$name ist ausgeschaltet", maxLines = 2, style = TextStyle(color = f.text, fontSize = 16.sp, fontWeight = FontWeight.Bold))
             Text("Einschalten in der App unter Einstellungen → Funktionen", maxLines = 3, style = TextStyle(color = f.textLeise, fontSize = 13.sp))

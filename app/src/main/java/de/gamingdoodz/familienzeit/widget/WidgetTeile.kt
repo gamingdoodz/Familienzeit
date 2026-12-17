@@ -41,6 +41,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import de.gamingdoodz.familienzeit.MainActivity
 import de.gamingdoodz.familienzeit.R
+import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbole
 import java.time.LocalDate
 
 /** Runde Flächen: Formen als Bild, damit sie auch vor Android 12 rund sind. */
@@ -298,4 +299,24 @@ internal fun Punkt(farbe: ColorProvider) {
         modifier = GlanceModifier.size(6.dp),
         colorFilter = ColorFilter.tint(farbe),
     )
+}
+
+/** Gezeichnetes Bild statt Emoji (oder ein Buchstabe), eingefärbt. */
+@Composable
+internal fun WBild(zeichen: String, groesse: Dp, farbe: ColorProvider, modifier: GlanceModifier = GlanceModifier) {
+    if (Bildsymbole.istBild(zeichen)) {
+        Image(
+            ImageProvider(Bildsymbole.oderErsatz(zeichen)),
+            contentDescription = null,
+            modifier = modifier.size(groesse),
+            colorFilter = ColorFilter.tint(farbe),
+        )
+    } else {
+        Text(
+            zeichen,
+            maxLines = 1,
+            modifier = modifier,
+            style = TextStyle(color = farbe, fontSize = (groesse.value * 0.62f).sp, fontWeight = FontWeight.Bold, textAlign = androidx.glance.text.TextAlign.Center),
+        )
+    }
 }
