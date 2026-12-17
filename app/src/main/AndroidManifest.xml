@@ -34,10 +34,6 @@
         android:supportsRtl="true"
         android:usesCleartextTraffic="${klartext}"
         android:theme="@style/Theme.FamilienZeit">
-        <!-- QR-Scanner der Play-Dienste schon bei der Installation laden, nicht erst beim ersten Scan -->
-        <meta-data
-            android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="barcode_ui" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
