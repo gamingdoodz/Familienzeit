@@ -18,7 +18,7 @@ import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
- * Sieht im Hintergrund etwa alle 30 Minuten nach, ob jemand aus der Familie etwas geändert hat.
+ * Sieht im Hintergrund etwa alle 15 Minuten nach, ob jemand aus der Familie etwas geändert hat.
  * Ersatz für Push über Firebase: kein laufender Dienst, Android bündelt den Aufruf mit anderen Apps
  * und startet ihn nur mit Internet und nicht bei fast leerem Akku. Der Abruf ist winzig, wenn nichts passiert ist.
  * Die Serverabsprache wird beachtet: bei "sparsam" höchstens stündlich, bei "pause" gar nicht.
@@ -63,7 +63,7 @@ class NachsehenArbeit(context: Context, params: WorkerParameters) : CoroutineWor
                 wm.cancelUniqueWork(NAME)
                 return
             }
-            val arbeit = PeriodicWorkRequestBuilder<NachsehenArbeit>(30, TimeUnit.MINUTES, 10, TimeUnit.MINUTES)
+            val arbeit = PeriodicWorkRequestBuilder<NachsehenArbeit>(15, TimeUnit.MINUTES, 5, TimeUnit.MINUTES)
                 .setConstraints(
                     Constraints.Builder()
                         .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -71,7 +71,8 @@ class NachsehenArbeit(context: Context, params: WorkerParameters) : CoroutineWor
                         .build(),
                 )
                 .build()
-            wm.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, arbeit)
+            // UPDATE: stellt bestehende Pläne (vorher 30 Minuten) um, ohne den laufenden Takt neu zu starten
+            wm.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.UPDATE, arbeit)
         }
     }
 }
