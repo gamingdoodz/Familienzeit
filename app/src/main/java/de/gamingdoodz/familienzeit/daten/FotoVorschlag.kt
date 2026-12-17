@@ -34,6 +34,7 @@ data class FotoVorschlag(
                     von = f.von,
                     bis = f.bis,
                     ort = f.ort,
+                    wiederholung = f.wiederholung,
                     personen = personenIn(f.titel, personen),
                     erinnerungen = if (ganztags) Entwurf.vorschlagGanztags else Entwurf.vorschlagUhrzeit,
                 )
