@@ -58,6 +58,9 @@ geraetetest() { # $1 = Name, $2 = Testklasse, $3 = Minuten, weitere Argumente da
   absturz "$name"
 }
 geraetetest rundgang Rundgang 15
+# Termine vom Foto: echte Texterkennung mit Beispielfotos (gedruckt muss klappen, Handschrift wird gemessen)
+geraetetest foto FotoErkennung 6
+grep -h "FOTO " "ausgabe-emulator/foto.txt" | sed 's/^.*FOTO /  /' || true
 
 # ---------- 2. Zufallstest mit der Debug-App (mit Familie aus dem Rundgang? nein: frisch) ----------
 adb install -r app/build/outputs/apk/debug/app-debug.apk

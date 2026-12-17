@@ -106,6 +106,7 @@ dependencies {
     implementation(libs.androidx.work.runtime) // Abgleich im Hintergrund, wenn Änderungen warten
     implementation(libs.androidx.glance.appwidget) // Widgets für den Startbildschirm
     implementation(libs.zxing.core) // QR-Code für Einladungen
+    implementation(libs.mlkit.text) // Termine vom Foto: Texterkennung auf dem Handy, Modell in der App
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 

@@ -19,4 +19,5 @@
     <string name="widget_planer_name">Planer</string>
     <string name="widget_planer_beschreibung">Die Woche wie an der Kühlschranktür: jede Person eine Spalte</string>
     <string name="teilen_uebernehmen">In FamilienZeit übernehmen</string>
+    <string name="teilen_foto">Termine in FamilienZeit eintragen</string>
 </resources>
