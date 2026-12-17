@@ -12,7 +12,7 @@ import java.time.LocalDate
 
 /**
  * Fragt echte Abfallbetriebe ab (nur mit FZ_MUELL_LIVE=1, läuft im Workflow „Müllkalender-Orte“).
- * Prüft Zeitlarn (Kevs Ort, AWIDO), einen AbfallNavi- und einen Jumomind-Ort.
+ * Prüft Zeitlarn (Kevs Ort, AWIDO), AbfallNavi, Jumomind und Abfall+ (Aalen, Walddorfhäslach u. a.).
  */
 class MuellLiveTest {
     private fun orte(): Muellorte {
@@ -50,6 +50,12 @@ class MuellLiveTest {
             Triple("Aachen", "navi", null),
             Triple("Celle", "jumo", null),
             Triple("Darmstadt", "jumo", null),
+            Triple("Aalen", "aio", "Ebnater Hauptstraße"),
+            Triple("Landshut", "aio", null),
+            Triple("Blüthen", "aio", null),
+            Triple("Walddorfhäslach", "aio3", null),
+            Triple("Essen", "aio3", null),
+            Triple("Adelebsen", "aio3", null),
         ).forEach { (o, s, st) ->
             runCatching { pruefen(o, s, st) }.onFailure { fehler += "$o: $it"; println("FEHLER $o: $it") }
         }
