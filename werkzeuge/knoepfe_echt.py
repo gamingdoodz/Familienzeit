@@ -19,7 +19,7 @@ def adb(*args, check=False):
     return subprocess.run(["adb", *args], capture_output=True, text=True, check=check).stdout
 
 
-def baum():
+def roher_baum():
     for _ in range(3):
         adb("shell", "uiautomator", "dump", "/sdcard/fenster.xml")
         xml = adb("exec-out", "cat", "/sdcard/fenster.xml")
@@ -27,6 +27,23 @@ def baum():
             return ET.fromstring(xml[xml.index("<hierarchy"):])
         time.sleep(1)
     return ET.fromstring("<hierarchy/>")
+
+
+def baum():
+    """Fensterinhalt. Systemmeldung „… isn't responding“ (Launcher des Emulators, nicht die App) wird weggetippt."""
+    wurzel = roher_baum()
+    for _ in range(5):
+        if not any(re.search(r"isn.t responding|reagiert nicht", n.get("text", "")) for n in wurzel.iter("node")):
+            break
+        knopf = next((w for w in wurzel.iter("node") if re.fullmatch(r"Wait|Warten", w.get("text", ""))), None)
+        if knopf is None:
+            break
+        print(f"[{NAME}] Systemmeldung „reagiert nicht“ weggetippt")
+        x, y = mitte(knopf)
+        adb("shell", "input", "tap", str(x), str(y))
+        time.sleep(2)
+        wurzel = roher_baum()
+    return wurzel
 
 
 def knoten(muster, antippbar=False):
