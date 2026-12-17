@@ -119,7 +119,7 @@ fun terminFarbenFuer(
 }
 
 /** Kontrast, den vergangene Termine vor dem Durchsichtigmachen brauchen, damit danach noch 4,5 : 1 bleiben. */
-const val VORBEI_KONTRAST = 6.5f
+const val VORBEI_KONTRAST = 7.5f
 
 /** [text] mit Transparenz [alpha] auf [flaeche], aber nie unter 4,5 : 1 (sonst weniger durchsichtig). */
 private fun leiserText(text: Color, flaeche: Color, alpha: Float, min: Float = 4.5f): Color {

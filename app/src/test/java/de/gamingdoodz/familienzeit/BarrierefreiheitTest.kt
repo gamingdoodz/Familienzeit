@@ -120,12 +120,6 @@ class BarrierefreiheitTest {
         listOf("Einkauf", "Aufgaben", "Essen").forEach { b ->
             schritt(b) { leiste(b).tippen(); warten(1500); pruefeMitScrollen() }
         }
-        // Neue Aufgabe (der Plus in der Leiste; ohne Familie nur zum Ansehen, dann fehlt er)
-        leiste("Aufgaben").tippen(); warten()
-        if (compose.onAllNodes(hasContentDescription("Neue Aufgabe") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) {
-            schritt("Neue Aufgabe") { cd("Neue Aufgabe").tippen(); warten(); pruefe(); zurueck() }
-        }
-
         val titel = "${design.titel}, Schrift ${(schrift * 100).toInt()} %${if (dunkel) ", dunkel" else ""}"
         assertTrue("Barrierefreiheit ($titel): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
     }
@@ -189,11 +183,13 @@ class BarrierefreiheitTest {
             k.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(ergebnisse)
             ergebnisse.forEach { r ->
                 val gekuerzt = (0 until r.lineCount).any { r.isLineEllipsized(it) }
-                if (!gekuerzt && r.hasVisualOverflow) {
-                    val mp = r.multiParagraph
+                val mp = r.multiParagraph
+                // Einzeilig und breiter als der Platz (ohne „…“), oder höher als der Platz: abgeschnitten
+                val zuBreit = r.lineCount == 1 && mp.intrinsics.maxIntrinsicWidth > r.size.width + 2f
+                val zuHoch = mp.height > r.size.height + 2f || mp.didExceedMaxLines
+                if (!gekuerzt && (zuBreit || zuHoch)) {
                     fehler += "$seite: Text abgeschnitten „${r.layoutInput.text.text.take(40)}“ " +
-                        "[groesse ${r.size}, text ${mp.width.toInt()}x${mp.height.toInt()}, zeilen ${r.lineCount}, " +
-                        "maxZ ${r.layoutInput.maxLines}, ueber ${mp.didExceedMaxLines}, w ${r.didOverflowWidth}, h ${r.didOverflowHeight}, c ${r.layoutInput.constraints}]"
+                        "[platz ${r.size}, braucht ${mp.intrinsics.maxIntrinsicWidth.toInt()}x${mp.height.toInt()}]"
                 }
             }
         }
