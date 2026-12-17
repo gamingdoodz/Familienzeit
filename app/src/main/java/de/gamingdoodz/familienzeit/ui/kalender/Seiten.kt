@@ -511,8 +511,7 @@ fun MonatsSeite(
             .filter { it >= noetig && it <= erlaubt + luft }
             .minOrNull() ?: erlaubt
         // Reicht der Inhalt darunter nicht, kommt unten etwas Leerraum dazu, damit die Woche sauber oben anliegt
-        val letztes = info.visibleItemsInfo.last()
-        val moeglich = if (letztes.index == info.totalItemsCount - 1) letztes.offset + letztes.size - ende else Int.MAX_VALUE
+        val moeglich = auswahlOben + hoehe + with(dichte) { extraUnten.toPx() } - ende
         if (weg > moeglich) {
             extraUnten = with(dichte) { (weg - moeglich).toDp() } + extraUnten
             withFrameNanos { }
