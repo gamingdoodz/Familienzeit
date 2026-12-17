@@ -145,7 +145,6 @@ private fun UntereLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> 
             .background(kartenFarbe())
             .windowInsetsPadding(WindowInsets.navigationBars)
             .height(76.dp)
-            .padding(horizontal = 4.dp)
             .selectableGroup(),
         content = {
             Reiter(bereich == null, "Kalender", "Kalender", { wechseln(null) }) {
@@ -155,7 +154,7 @@ private fun UntereLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> 
                 val n = zahl(l)
                 Reiter(bereich == l, l.titel, if (n > 0) "${l.titel}, $n offen" else l.titel, { wechseln(l) }) { ListenSymbol(l, n) }
             }
-            plus?.let { a -> Box(contentAlignment = Alignment.Center) { RunderPlus(a, groesse = 56.dp) } }
+            plus?.let { a -> Box(contentAlignment = Alignment.Center) { RunderPlus(a, groesse = 54.dp) } }
         },
     ) { messbar, grenzen ->
         val breite = grenzen.maxWidth
@@ -176,7 +175,7 @@ private fun UntereLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> 
                 verteilen(reiter, 0, breite)
             } else {
                 val mitte = breite / 2
-                val rand = plusTeil.width / 2 + 6.dp.roundToPx()
+                val rand = plusTeil.width / 2 + 3.dp.roundToPx()
                 plusTeil.place(mitte - plusTeil.width / 2, (hoehe - plusTeil.height) / 2)
                 verteilen(reiter.take(links), 0, mitte - rand)
                 verteilen(reiter.drop(links), mitte + rand, breite)
@@ -195,7 +194,7 @@ private fun Reiter(gewaehlt: Boolean, titel: String, beschreibung: String, onCli
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxHeight()
-            .widthIn(min = 52.dp)
+            .widthIn(min = 44.dp)
             .selectable(
                 selected = gewaehlt,
                 onClick = onClick,
@@ -207,7 +206,7 @@ private fun Reiter(gewaehlt: Boolean, titel: String, beschreibung: String, onCli
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(width = 52.dp, height = 32.dp).background(markierung, CircleShape),
+            modifier = Modifier.size(width = 44.dp, height = 32.dp).background(markierung, CircleShape),
         ) {
             CompositionLocalProvider(LocalContentColor provides if (gewaehlt) schema.primary else schema.onSurfaceVariant) { bild() }
         }
@@ -216,7 +215,7 @@ private fun Reiter(gewaehlt: Boolean, titel: String, beschreibung: String, onCli
         BegrenzteSchrift(1.1f) {
             Text(
                 titel,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, letterSpacing = 0.sp),
                 color = if (gewaehlt) schema.primary else schema.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
@@ -276,7 +275,7 @@ private fun ListenSymbol(l: Liste, n: Int) {
             Badge(
                 containerColor = MaterialTheme.colorScheme.tertiary,
                 contentColor = MaterialTheme.colorScheme.onTertiary,
-                modifier = Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-4).dp),
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp),
             ) { Text(if (n > 99) "99+" else "$n", style = MaterialTheme.typography.labelSmall) }
         }
     }
