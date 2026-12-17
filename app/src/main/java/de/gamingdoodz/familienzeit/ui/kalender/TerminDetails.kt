@@ -116,6 +116,7 @@ fun TerminDetailsInhalt(
             val uhr = when {
                 termin.geburtstagVon != null -> personen.firstOrNull()?.geburtstag
                     ?.let { "Geboren am ${datumGeburt.format(it)}" } ?: "Geburtstag"
+                termin.geburtstagName != null -> termin.alter?.let { "Geboren ${termin.beginn.year - it}" } ?: "Geburtstag"
                 termin.ganztaegig -> "Ganztägig"
                 termin.bis != null -> "${uhrzeit.format(termin.von)} bis ${uhrzeit.format(termin.bis)} Uhr"
                 else -> "${uhrzeit.format(termin.von)} Uhr"
@@ -125,7 +126,7 @@ fun TerminDetailsInhalt(
             de.gamingdoodz.familienzeit.ui.termin.sichtKurz(termin, daten.personen)?.let { Zeile(Symbole.Schloss, it) }
             // Countdown: wie lange noch (bei Geburtstagen immer)
             val heute = LocalDate.now()
-            if ((termin.countdown || termin.geburtstagVon != null) && !termin.ende.isBefore(heute)) {
+            if ((termin.countdown || termin.istGeburtstag) && !termin.ende.isBefore(heute)) {
                 val v = Vorfreude(termin, Countdown.schlafen(heute, termin.beginn), laeuft = termin.beginn.isBefore(heute))
                 Zeile(
                     Symbole.Sanduhr,
@@ -162,11 +163,11 @@ fun TerminDetailsInhalt(
                 }
             }
             // Geburtstag: schöne Grußkarte statt Termin weitergeben
-            val geburtstagskind = personen.firstOrNull()
-            if (termin.geburtstagVon != null && onGruss != null && geburtstagskind != null) {
+            val geburtstagskind = if (termin.geburtstagVon != null) personen.firstOrNull()?.name else termin.geburtstagName
+            if (termin.istGeburtstag && onGruss != null && geburtstagskind != null) {
                 Button(
                     onClick = {
-                        Grusskarte.oeffnen(geburtstagskind.name, termin.alter)
+                        Grusskarte.oeffnen(geburtstagskind, termin.alter)
                         onGruss()
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),

@@ -39,7 +39,7 @@ data class FotoVorschlag(
                     erinnerungen = if (ganztags) Entwurf.vorschlagGanztags else Entwurf.vorschlagUhrzeit,
                 )
                 val k = Uebernahme.schluessel(t)
-                val da = schonDa.am(t.beginn).any { Uebernahme.schluessel(it.copy(beginn = t.beginn)) == k }
+                val da = schonDa.amRoh(t.beginn).any { Uebernahme.schluessel(it.copy(beginn = t.beginn)) == k }
                 val aehnlich = if (da) null else Uebernahme.aehnlicherVorhanden(t, schonDa)
                 val vorbei = t.ende.isBefore(heute)
                 FotoVorschlag(

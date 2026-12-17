@@ -122,13 +122,14 @@ object Uebernahme {
             }
         }
 
-        // Doppelte weglassen: schon im Kalender oder mehrfach in der Quelle
+        // Geburtstage („Geburtstag von Mila“, „Mila Geburtstag 1992“): ein sauberer jährlicher Termin je Geburtstag
+        val geordnet = Geburtstage.ordnen(neu, vorhanden.personen, heute, alle = true)
         val schonDa = if (vorhanden.beispiel) Kalenderdaten.LEER else vorhanden
         val gesehen = HashSet<String>()
-        var doppelt = 0
-        val ohneDoppelte = neu.filter { t ->
+        var doppelt = geordnet.doppelt.size
+        val ohneDoppelte = geordnet.behalten.filter { t ->
             val k = schluessel(t)
-            val da = !gesehen.add(k) || schonDa.am(t.beginn).any { schluessel(it.copy(beginn = t.beginn)) == k }
+            val da = !gesehen.add(k) || schonDa.amRoh(t.beginn).any { schluessel(it.copy(beginn = t.beginn)) == k }
             if (da) doppelt++
             !da
         }
@@ -143,8 +144,8 @@ object Uebernahme {
 
     /** Ein Termin am selben Tag, der vielleicht derselbe ist (exakt gleiche sind vorher schon aussortiert). */
     fun aehnlicherVorhanden(t: Termin, vorhanden: Kalenderdaten): Termin? =
-        vorhanden.am(t.beginn)
-            .filter { it.geburtstagVon == null && !it.imPapierkorb }
+        vorhanden.amRoh(t.beginn)
+            .filter { !it.imPapierkorb }
             .firstOrNull { vielleichtGleich(t, it) }
 
     /**

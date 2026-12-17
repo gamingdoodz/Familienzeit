@@ -48,7 +48,7 @@ object Countdown {
         for (t in daten.termine) {
             if (!t.countdown) continue
             if (person != null && t.personen.isNotEmpty() && person !in t.personen) continue
-            val v = naechstes(t, heute) ?: continue
+            val v = naechstes(t, heute)?.let(Geburtstage::dekorieren) ?: continue
             val laeuft = v.beginn.isBefore(heute)
             val tage = schlafen(heute, v.beginn)
             val seit = t.erstelltAm?.atZone(java.time.ZoneId.systemDefault())?.toLocalDate()
@@ -119,7 +119,7 @@ object Countdown {
 object Bildwahl {
     /** Bild für einen Termin: Emoji im Titel, sonst das der passenden Vorlage, sonst nach Stichwort. */
     fun fuer(termin: Termin, vorlagen: List<Vorlage> = emptyList()): String {
-        if (termin.geburtstagVon != null) return "🎂"
+        if (termin.istGeburtstag) return "🎂"
         emoji(termin.titel)?.takeIf { Bildsymbole.kennt(it) }?.let { return it }
         val name = ohneEmoji(termin.titel).lowercase()
         vorlagen.firstOrNull { it.titel.trim().lowercase() == name && it.symbol.isNotBlank() }?.let { return it.symbol }
@@ -129,6 +129,7 @@ object Bildwahl {
     /** Titel ohne Emoji, für große kindgerechte Schrift. Geburtstage: nur der Name. */
     fun titel(termin: Termin, daten: Kalenderdaten): String {
         termin.geburtstagVon?.let { id -> daten.person(id)?.let { return "${it.name} hat Geburtstag" } }
+        termin.geburtstagName?.let { return "$it hat Geburtstag" }
         return ohneEmoji(termin.titel).ifBlank { termin.titel }
     }
 
