@@ -45,6 +45,15 @@ class Einstellungen(context: Context) {
     var hintergrundFarben by mutableStateOf(speicher.getBoolean(HINTERGRUND_FARBEN, false))
         private set
 
+    /** Mehr Kontrast: leise Texte und Ränder dunkler (hell) bzw. heller (dunkel). Kommt auch vom Handy (Android 14+). */
+    var mehrKontrast by mutableStateOf(speicher.getBoolean(MEHR_KONTRAST, false))
+        private set
+
+    fun setzeMehrKontrast(wert: Boolean) {
+        mehrKontrast = wert
+        speicher.edit().putBoolean(MEHR_KONTRAST, wert).apply()
+    }
+
     /** Design der App (Farben, Schrift, Formen). */
     var design by mutableStateOf(Design.aus(speicher.getString(DESIGN, null)))
         private set
@@ -284,6 +293,7 @@ class Einstellungen(context: Context) {
         const val RUHE_VON = "ruhe_von"
         const val RUHE_BIS = "ruhe_bis"
         const val HINTERGRUND_FARBEN = "hintergrund_farben"
+        const val MEHR_KONTRAST = "mehr_kontrast"
         const val DESIGN = "design"
         const val ERINNERUNGEN = "erinnerungen"
         const val NUR_MEINE = "nur_meine"

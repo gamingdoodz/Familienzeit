@@ -267,6 +267,13 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
         }
     }
     SchriftEinstellung(einstellungen)
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text("Mehr Kontrast") },
+        supportingContent = { Text("Graue Texte und Ränder werden dunkler und damit leichter zu lesen.") },
+        trailingContent = { Switch(checked = einstellungen.mehrKontrast, onCheckedChange = null) },
+        modifier = Modifier.schalterZeile(einstellungen.mehrKontrast, einstellungen::setzeMehrKontrast),
+    )
     if (hintergrundFarbenMoeglich) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),

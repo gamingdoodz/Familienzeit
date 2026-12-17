@@ -8,6 +8,7 @@ import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
 import de.gamingdoodz.familienzeit.ui.theme.kontrast
 import de.gamingdoodz.familienzeit.ui.theme.lesbarUnter
 import de.gamingdoodz.familienzeit.ui.theme.terminFarbenFuer
+import de.gamingdoodz.familienzeit.ui.theme.mitMehrKontrast
 import de.gamingdoodz.familienzeit.ui.kalender.VORBEI_ALPHA
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -104,6 +105,18 @@ class DesignKontrastTest {
                         pruefe("$n vorbei leise", v.leise.compositeOver(vf).copy(alpha = VORBEI_ALPHA).compositeOver(vfBlass), vfBlass)
                     }
                 }
+            }
+        }
+    }
+
+    /** „Mehr Kontrast“: leise Texte wie normaler Text (7 : 1), Ränder mindestens 4,5 : 1. */
+    @Test fun mehrKontrast() {
+        Design.entries.forEach { d ->
+            listOf(false, true).forEach { dunkel ->
+                val s = mitMehrKontrast(d.werte.schema(dunkel))
+                val n = "${d.titel} ${if (dunkel) "dunkel" else "hell"} mehr Kontrast"
+                pruefe("$n leiser Text", s.onSurfaceVariant, s.surface, 7f)
+                pruefe("$n Rand", s.outline, s.surface)
             }
         }
     }
