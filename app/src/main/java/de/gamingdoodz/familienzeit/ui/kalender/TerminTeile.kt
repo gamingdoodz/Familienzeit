@@ -61,6 +61,7 @@ import de.gamingdoodz.familienzeit.ui.personen.fotoVon
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.LocalDesign
+import de.gamingdoodz.familienzeit.ui.theme.TerminStil
 import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
 import de.gamingdoodz.familienzeit.ui.theme.terminFarben
 import kotlinx.coroutines.delay
@@ -265,7 +266,7 @@ fun TerminKarte(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (tf.streifen || farben.size > 1) {
+            if (tf.streifen || (farben.size > 1 && LocalDesign.current.stil != TerminStil.VOLL)) {
                 FarbStreifen(farben, Modifier.fillMaxHeight())
                 Spacer(Modifier.width(14.dp))
             } else {
@@ -340,7 +341,7 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
             .background(tf.flaeche)
             .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
     ) {
-        if (tf.streifen || farben.size > 1) {
+        if (tf.streifen || (farben.size > 1 && LocalDesign.current.stil != TerminStil.VOLL)) {
             FarbStreifen(farben, Modifier.height(26.dp), breite = 4.dp)
             Spacer(Modifier.width(10.dp))
         } else {

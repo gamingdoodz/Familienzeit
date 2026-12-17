@@ -18,7 +18,7 @@ enum class TerminStil { SANFT, VOLL, LINIE, KRAEFTIG }
 enum class Design(val titel: String, val text: String) {
     SONNIG("Sonnig", "Fröhlich und warm"),
     RUHIG("Ruhig", "Sanftes Grün, wie bisher"),
-    BUNT("Bunt", "Kräftig und verspielt, für Kinder"),
+    BUNT("Bunt", "Kräftig, für Kinder"),
     KLAR("Klar", "Schlicht und elegant"),
     ;
 

@@ -56,11 +56,12 @@ val Inter = FontFamily(
 
 internal val KinderSchrift = schrift(Fredoka, Fredoka)
 
-// Inter läuft etwas breiter als Nunito: Fließtext eine Spur kleiner, damit nichts umbricht.
-internal val KlareSchrift = schrift(Inter, Inter, koerper = 0.95f)
+// Inter läuft breiter als Nunito: Überschriften und Fließtext etwas kleiner, damit nichts umbricht oder abgeschnitten wird.
+internal val KlareSchrift = schrift(Inter, Inter, koerper = 0.95f, titelFaktor = 0.88f)
 
-private fun schrift(titel: FontFamily, text: FontFamily, koerper: Float = 1f): Typography = Typography().run {
-    fun TextStyle.t(s: Int, z: Int, d: FontWeight, a: TextUnit = 0.em) = groesse(s.sp, z.sp, d, a).copy(fontFamily = titel)
+private fun schrift(titel: FontFamily, text: FontFamily, koerper: Float = 1f, titelFaktor: Float = 1f): Typography = Typography().run {
+    fun TextStyle.t(s: Int, z: Int, d: FontWeight, a: TextUnit = 0.em) =
+        groesse((s * titelFaktor).sp, (z * titelFaktor).sp, d, a).copy(fontFamily = titel)
     fun TextStyle.k(s: Int, z: Int, d: FontWeight, a: TextUnit = 0.em) = groesse((s * koerper).sp, (z * koerper).sp, d, a).copy(fontFamily = text)
     copy(
         displayLarge = displayLarge.t(56, 64, FontWeight.ExtraBold, (-0.02).em),
