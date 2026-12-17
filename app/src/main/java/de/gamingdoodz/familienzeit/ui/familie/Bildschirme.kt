@@ -64,20 +64,16 @@ private val Konto.darfBildschirme: Boolean get() = darfSchreiben && (rolle == Ro
 
 /**
  * Karte „Bildschirme“ im Familie-Bildschirm: verbundene Browser (PC, Tablet, Wandbildschirm), Trennen und Verbinden.
- * Ein gescannter QR-Code ([Konto.offeneKopplung]) öffnet das Verbinden von selbst.
+ * „Bildschirm verbinden“ setzt [Konto.offeneKopplung], den Dialog zeigt [BildschirmKopplung].
  */
 @Composable
-fun BildschirmeKarte(konto: Konto, kalender: Kalender) {
-    var verbinden by remember { mutableStateOf<String?>(null) }
+fun BildschirmeKarte(konto: Konto, modifier: Modifier = Modifier) {
     var trennen by remember { mutableStateOf<Bildschirm?>(null) }
     val haptik = rememberHaptik()
-    LaunchedEffect(konto.offeneKopplung) {
-        konto.offeneKopplung?.let { if (konto.darfBildschirme) verbinden = it; konto.offeneKopplung = null }
-    }
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.large,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
     ) {
@@ -121,7 +117,7 @@ fun BildschirmeKarte(konto: Konto, kalender: Kalender) {
             if (konto.darfBildschirme) {
                 Spacer(Modifier.height(14.dp))
                 OutlinedButton(
-                    onClick = { haptik.tippen(); verbinden = "" },
+                    onClick = { haptik.tippen(); konto.offeneKopplung = "" },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
                     Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -132,9 +128,6 @@ fun BildschirmeKarte(konto: Konto, kalender: Kalender) {
         }
     }
 
-    verbinden?.let { start ->
-        BildschirmVerbinden(konto, kalender, start, onFertig = { verbinden = null })
-    }
     trennen?.let { b ->
         val aktion = rememberAktion()
         Bestaetigen(
@@ -146,6 +139,21 @@ fun BildschirmeKarte(konto: Konto, kalender: Kalender) {
             onJa = { aktion.starte(nachErfolg = { trennen = null }) { konto.bildschirmTrennen(b) } },
             onAbbrechen = { trennen = null },
         )
+    }
+}
+
+/**
+ * Dialog zum Verbinden, außerhalb der Liste platziert (die Karte ist beim Öffnen evtl. noch nicht sichtbar).
+ * Öffnet sich bei einem gescannten QR-Code ([Konto.offeneKopplung]) oder über den Knopf der Karte.
+ */
+@Composable
+fun BildschirmKopplung(konto: Konto, kalender: Kalender) {
+    var verbinden by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(konto.offeneKopplung) {
+        konto.offeneKopplung?.let { if (konto.darfBildschirme) verbinden = it; konto.offeneKopplung = null }
+    }
+    verbinden?.let { start ->
+        BildschirmVerbinden(konto, kalender, start, onFertig = { verbinden = null })
     }
 }
 

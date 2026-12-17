@@ -131,6 +131,7 @@ fun FamilieBildschirm(
             }
         },
     ) { innen ->
+        BildschirmKopplung(konto, kalender)
         AnimatedContent(
             targetState = konto.hatFamilie,
             transitionSpec = { fadeIn().togetherWith(fadeOut()) },
@@ -176,7 +177,6 @@ fun FamilieBildschirm(
                         @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
                         VerschluesselungZeile(konto.familieId?.let { kalender.tresor.stand(it) })
                     }
-                    item(key = "bildschirme") { BildschirmeKarte(konto, kalender) }
                     item { Abschnitt("Personen im Kalender") }
                     items(personen, key = { "p" + it.id }) { p ->
                         PersonZeile(
@@ -200,6 +200,7 @@ fun FamilieBildschirm(
                             modifier = Modifier.animateItem(),
                         )
                     }
+                    item(key = "bildschirme") { BildschirmeKarte(konto, Modifier.padding(top = 16.dp)) }
                     // Mehrere Familien auf einem Handy (z. B. die eigene und die von Freunden)
                     if (familien.mehrere) {
                         item { Abschnitt("Deine Familien") }
