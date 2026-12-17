@@ -44,6 +44,20 @@ class SprachsatzTest {
         assertEquals(listOf(15), t.erinnerungen)
     }
 
+    /** So liefert das Sprachpaket (ohne Google) den Satz: klein, Zahlen als Wörter. */
+    @Test fun satzVomSprachpaket() {
+        val t = lies("Morgen fünfzehn uhr turnen lena")
+        assertEquals("Turnen", t.titel)
+        assertEquals(montag.plusDays(1), t.beginn)
+        assertEquals(uhr(15), t.von)
+        assertEquals(listOf("lena"), t.personen)
+        val z = lies("Am freitag um siebzehn uhr dreißig kinderarzt max")
+        assertEquals(LocalDate.of(2026, 12, 18), z.beginn)
+        assertEquals(uhr(17, 30), z.von)
+        assertEquals(listOf("max"), z.personen)
+        assertEquals("Kinderarzt", z.titel)
+    }
+
     @Test fun ganzerSatzMitFuellwoertern() {
         val t = lies("Lena hat am Freitag um halb vier Turnen")
         assertEquals("Turnen", t.titel)

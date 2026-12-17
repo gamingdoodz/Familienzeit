@@ -40,3 +40,8 @@ jobs:
           gh release create sprachmodell-de "$DATEI" "$DATEI.sha256" -R "$GITHUB_REPOSITORY" --target main \
             --title "Sprachmodell Deutsch (offline)" \
             --notes "Deutsches Offline-Sprachmodell für „Termin per Sprache“ auf Handys ohne eigene Spracherkennung. Quelle: Vosk (alphacephei.com/vosk/models), Lizenz Apache 2.0. Die App lädt es nur auf Wunsch."
+      - name: Öffentlich abrufbar?
+        run: |
+          sleep 5
+          curl -fsSL -o probe.zip "https://github.com/gamingdoodz/Familienzeit/releases/download/sprachmodell-de/$DATEI"
+          echo "b7e53c90b1f0a38456f4cd62b366ecd58803cd97cd42b06438e2c131713d5e43  probe.zip" | sha256sum -c -

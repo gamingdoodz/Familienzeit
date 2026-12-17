@@ -25,6 +25,8 @@ android {
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Ältere 32-Bit-Intel-Geräte gibt es praktisch nicht mehr; spart Platz (Spracherkennung bringt eigene Bibliotheken mit)
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         buildConfigField("String", "SERVER", "\"$serverAdresse\"")
         // Klartext (http) nur, wenn ausdrücklich ein lokaler Test-Server gewählt ist
         manifestPlaceholders["klartext"] = serverAdresse.startsWith("http://").toString()
@@ -112,6 +114,9 @@ dependencies {
     implementation(libs.camerax.view)
     implementation(libs.code.scanner) // QR-Code scannen (Einladung, Bildschirm koppeln): Play-Dienste, keine Kamera-Berechtigung
     implementation(libs.mlkit.text) // Termine vom Foto: Texterkennung auf dem Handy, Modell in der App
+    // Termin per Sprache ohne Google-Dienste: Erkennung auf dem Handy (Vosk, Apache 2.0), Sprachpaket nur auf Wunsch laden
+    implementation(libs.vosk.android) { artifact { type = "aar" } }
+    implementation(libs.jna) { artifact { type = "aar" } }
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 

@@ -9,3 +9,10 @@
 
 # Widgets: Glance startet Tipp-Aktionen (Blättern, Abhaken) über den Klassennamen
 -keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }
+
+# Spracherkennung ohne Google (Vosk): spricht die Bibliothek über JNA an, das Klassen und Felder per Name sucht
+-keep class com.sun.jna.** { *; }
+-keep class * implements com.sun.jna.** { *; }
+-keep class org.vosk.** { *; }
+-dontwarn java.awt.**
+-dontwarn com.sun.jna.**

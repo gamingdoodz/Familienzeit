@@ -47,6 +47,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -136,7 +138,8 @@ fun SprachBlatt(
     }
     // Gleich beim Öffnen zuhören (oder einmal um Erlaubnis bitten)
     LaunchedEffect(Unit) { if (text.isBlank()) zuhoeren() }
-    DisposableEffect(Unit) { onDispose { erkennung.beenden() } }
+    val offen = remember { java.util.concurrent.atomic.AtomicBoolean(true) }
+    DisposableEffect(Unit) { onDispose { offen.set(false); erkennung.beenden() } }
 
     val vorlagen = remember(daten) { daten.vorlagen + daten.vorschlaege }
     // Von mehreren Möglichkeiten die nehmen, aus der am meisten verstanden wird
@@ -171,9 +174,19 @@ fun SprachBlatt(
             onMikro = zuhoeren,
             onEintragen = { ergebnis?.let { onEintragen(it.termin) } },
             onAnpassen = { onAnpassen(text) },
+            paket = if (erkennung.paketHilft || Sprachmodell.zustand == PaketZustand.LAEDT) {
+                PaketAnzeige(Sprachmodell.zustand, Sprachmodell.fortschritt, Sprachmodell.fehler)
+            } else {
+                null
+            },
+            onPaketLaden = { Sprachmodell.laden(context) { if (offen.get()) zuhoeren() } },
+            onPaketAbbrechen = { Sprachmodell.abbrechen() },
         )
     }
 }
+
+/** Was die Karte zum Sprachpaket zeigt. */
+data class PaketAnzeige(val zustand: PaketZustand, val fortschritt: Float = 0f, val fehler: String? = null)
 
 private val tagFormat = DateTimeFormatter.ofPattern("EE, d. MMMM", Zeitraum.DEUTSCH)
 private val tagMitJahr = DateTimeFormatter.ofPattern("EE, d. MMMM yyyy", Zeitraum.DEUTSCH)
@@ -216,6 +229,9 @@ fun SprachInhalt(
     onEintragen: () -> Unit,
     onAnpassen: () -> Unit,
     heute: LocalDate = LocalDate.now(),
+    paket: PaketAnzeige? = null,
+    onPaketLaden: () -> Unit = {},
+    onPaketAbbrechen: () -> Unit = {},
 ) {
     val schema = MaterialTheme.colorScheme
     val hoert = zustand == SprachZustand.HOERT
@@ -239,7 +255,8 @@ fun SprachInhalt(
             SprachZustand.HOERT -> teilText.ifBlank { "Ich höre zu …" }
             SprachZustand.DENKT -> teilText.ifBlank { "Einen Moment …" }
             SprachZustand.FEHLER -> fehler ?: ""
-            SprachZustand.OHNE -> "Spracheingabe gibt es auf diesem Handy nicht. Tippe den Satz einfach, auch das Mikrofon der Tastatur geht."
+            SprachZustand.OHNE -> if (paket != null) "Dein Handy hat keine eigene Spracherkennung. Tippe den Satz einfach oder lade unten das Sprachpaket."
+                else "Spracheingabe gibt es auf diesem Handy nicht. Tippe den Satz einfach, auch das Mikrofon der Tastatur geht."
             SprachZustand.BEREIT -> if (text.isBlank()) "Tippe aufs Mikrofon und sag zum Beispiel, was, wann und für wen." else ""
         }
         AnimatedContent(
@@ -256,6 +273,14 @@ fun SprachInhalt(
                     modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
+        }
+
+        AnimatedVisibility(
+            visible = paket != null,
+            enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),
+            exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
+        ) {
+            if (paket != null) PaketKarte(paket, onPaketLaden, onPaketAbbrechen)
         }
 
         val farben = teilFarben()
@@ -319,6 +344,63 @@ fun SprachInhalt(
                             Spacer(Modifier.width(8.dp))
                             Text("Eintragen", style = MaterialTheme.typography.titleMedium)
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Angebot, das deutsche Sprachpaket zu laden, damit die Spracheingabe auch ohne Google-Dienste klappt. */
+@Composable
+private fun PaketKarte(paket: PaketAnzeige, laden: () -> Unit, abbrechen: () -> Unit) {
+    val schema = MaterialTheme.colorScheme
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = schema.secondaryContainer,
+        contentColor = schema.onSecondaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Symbole.Mikrofon, contentDescription = null, modifier = Modifier.size(28.dp))
+                Text(
+                    "Spracheingabe auf dem Handy",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            Text(
+                "Einmal das deutsche Sprachpaket laden (${Sprachmodell.GROESSE_MB} MB). Danach versteht dich die App " +
+                    "direkt auf dem Handy, auch ohne Internet. Deine Stimme verlässt das Handy nicht.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            when (paket.zustand) {
+                PaketZustand.LAEDT -> {
+                    val prozent = (paket.fortschritt * 100).toInt()
+                    LinearProgressIndicator(
+                        progress = { paket.fortschritt },
+                        modifier = Modifier.fillMaxWidth().height(8.dp),
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            if (prozent >= 97) "Wird eingerichtet …" else "Wird geladen … $prozent %",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                        TextButton(onClick = abbrechen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Abbrechen") }
+                    }
+                }
+                PaketZustand.DA -> Text("Fertig. Tippe aufs Mikrofon.", style = MaterialTheme.typography.bodyMedium)
+                else -> {
+                    paket.fehler?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = schema.error) }
+                    Button(onClick = laden, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                        Icon(Symbole.Wolke, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (paket.zustand == PaketZustand.FEHLER) "Noch mal versuchen" else "Sprachpaket laden",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                     }
                 }
             }
