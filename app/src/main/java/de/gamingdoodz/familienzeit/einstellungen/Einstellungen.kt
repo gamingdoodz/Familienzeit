@@ -142,7 +142,7 @@ class Einstellungen(context: Context) {
     var morgenZeit by mutableStateOf(speicher.getInt(MORGEN_ZEIT, 7 * 60))
         private set
 
-    /** Abends kurz, was morgen wichtig ist (Geburtstage, Aufgaben, Essen). */
+    /** Abends kurz, was morgen ansteht (Termine, Geburtstage, Aufgaben, Essen). */
     var abend by mutableStateOf(speicher.getBoolean(ABEND, true))
         private set
 

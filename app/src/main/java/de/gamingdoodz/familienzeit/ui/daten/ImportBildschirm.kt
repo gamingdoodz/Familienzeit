@@ -1,6 +1,9 @@
 package de.gamingdoodz.familienzeit.ui.daten
 
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+import androidx.compose.ui.semantics.stateDescription
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -238,14 +241,13 @@ fun ImportBildschirm(
         ohneFamilie = app.konto.familieId == null,
         darfSchreiben = darfSchreiben,
         laeuft = laeuft,
-        onUebernehmen = {
-            val e = ergebnis ?: return@ImportInhalt
+        onUebernehmen = { auswahl ->
             laeuft = true
             scope.launch {
                 runCatching {
                     // Vorher sichern: so lässt sich auch später alles zurückholen
-                    if (e.termine.size >= 20) app.sicherung.sichern(Sicherung.VOR_IMPORT)
-                    kalender.mehrereSpeichern(emptyList(), e.termine.take(HOECHSTENS))
+                    if (auswahl.size >= 20) app.sicherung.sichern(Sicherung.VOR_IMPORT)
+                    kalender.mehrereSpeichern(emptyList(), auswahl.take(HOECHSTENS))
                 }.onSuccess {
                     uebernommen = it
                     onUebernommen(it.size)
@@ -294,7 +296,8 @@ internal fun ImportInhalt(
     ohneFamilie: Boolean,
     darfSchreiben: Boolean,
     laeuft: Boolean,
-    onUebernehmen: () -> Unit,
+    /** Mit den Terminen, die dazukommen (auch angehakte „Vielleicht schon da“). */
+    onUebernehmen: (List<Termin>) -> Unit,
     anzahl: Int,
     onRueckgaengig: () -> Unit,
     onFertig: () -> Unit,
@@ -480,9 +483,12 @@ private fun Vorschau(
     onNurKommende: (Boolean) -> Unit,
     ohneFamilie: Boolean,
     laeuft: Boolean,
-    onUebernehmen: () -> Unit,
+    onUebernehmen: (List<Termin>) -> Unit,
 ) {
-    val zahl = ergebnis?.termine?.size?.coerceAtMost(HOECHSTENS) ?: 0
+    // Angehakte „Vielleicht schon da“ (Stelle in ergebnis.vielleicht), erst einmal keine
+    var dazu by remember(ergebnis) { mutableStateOf(emptySet<Int>()) }
+    val vielleicht = ergebnis?.vielleicht.orEmpty()
+    val zahl = ((ergebnis?.termine?.size ?: 0) + dazu.size).coerceAtMost(HOECHSTENS)
     val gezeigt by animateIntAsState(zahl, tween(600), label = "Anzahl")
     val liste = remember(ergebnis) { ergebnis?.termine.orEmpty().sortedWith(compareBy({ it.beginn }, { it.von })) }
     Column(Modifier.fillMaxSize()) {
@@ -543,7 +549,7 @@ private fun Vorschau(
                                         color = schema.onPrimaryContainer,
                                     )
                                 }
-                                if (e.termine.size > HOECHSTENS) {
+                                if (e.termine.size + dazu.size > HOECHSTENS) {
                                     Spacer(Modifier.height(8.dp))
                                     Text(
                                         "Es werden die ersten $HOECHSTENS übernommen.",
@@ -553,6 +559,23 @@ private fun Vorschau(
                                 }
                             }
                         }
+                    }
+                }
+            }
+            if (vielleicht.isNotEmpty()) {
+                item(key = "v_kopf") {
+                    Column(Modifier.padding(top = 12.dp, start = 4.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Vielleicht schon da", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                        Text(
+                            "Am selben Tag steht schon etwas Ähnliches im Kalender. Anhaken, wenn es trotzdem dazukommen soll.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                vielleicht.forEachIndexed { i, p ->
+                    item(key = "v_$i") {
+                        VielleichtZeile(p, an = i in dazu) { an -> dazu = if (an) dazu + i else dazu - i }
                     }
                 }
             }
@@ -635,7 +658,7 @@ private fun Vorschau(
         }
         Unterleiste {
             Button(
-                onClick = onUebernehmen,
+                onClick = { ergebnis?.let { e -> onUebernehmen(e.termine + dazu.sorted().map { vielleicht[it].neu }) } },
                 enabled = ergebnis != null && zahl > 0 && !laeuft,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
@@ -657,14 +680,73 @@ private fun Vorschau(
     }
 }
 
+private fun wannText(t: Termin): String = when {
+    t.mehrtaegig -> "bis " + DateTimeFormatter.ofPattern("EE d. MMM", Zeitraum.DEUTSCH).format(t.ende)
+    t.ganztaegig -> "Ganztägig"
+    t.bis != null -> "${uhrzeit.format(t.von)} – ${uhrzeit.format(t.bis)} Uhr"
+    else -> "${uhrzeit.format(t.von)} Uhr"
+}
+
+/** Neuer Termin mit Haken, darunter der ähnliche aus dem Kalender. */
+@Composable
+private fun VielleichtZeile(p: Uebernahme.Paar, an: Boolean, onAn: (Boolean) -> Unit) {
+    val t = p.neu
+    val schema = MaterialTheme.colorScheme
+    val form = MaterialTheme.shapes.large
+    Surface(
+        shape = form,
+        color = if (an) kartenFarbe() else schema.surfaceContainerLow,
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (an) Modifier.weicherSchatten(form, 3.dp) else Modifier),
+    ) {
+        Row(
+            Modifier
+                .toggleable(value = an, role = Role.Checkbox, onValueChange = rememberHaptik().schalterMit(onAn))
+                .semantics(mergeDescendants = true) {
+                    stateDescription = if (an) "kommt dazu" else "kommt nicht dazu"
+                }
+                .padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+                .heightIn(min = 56.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Checkbox(checked = an, onCheckedChange = null) }
+            Column(Modifier.width(44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tagZahl.format(t.beginn), style = MaterialTheme.typography.titleLarge, color = if (an) schema.primary else schema.onSurfaceVariant)
+                Text(monatKurz.format(t.beginn), style = MaterialTheme.typography.labelMedium, color = schema.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(t.titel, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    wochentag.format(t.beginn).replaceFirstChar { it.uppercase() } + " · " + wannText(t),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = schema.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(6.dp))
+                Surface(shape = MaterialTheme.shapes.medium, color = schema.surfaceContainerHighest) {
+                    Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Symbole.Heute, contentDescription = null, tint = schema.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "Im Kalender: ${p.vorhanden.titel} · ${wannText(p.vorhanden)}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = schema.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun VorschauZeile(t: Termin) {
-    val wann = when {
-        t.mehrtaegig -> "bis " + DateTimeFormatter.ofPattern("EE d. MMM", Zeitraum.DEUTSCH).format(t.ende)
-        t.ganztaegig -> "Ganztägig"
-        t.bis != null -> "${uhrzeit.format(t.von)} – ${uhrzeit.format(t.bis)} Uhr"
-        else -> "${uhrzeit.format(t.von)} Uhr"
-    }
+    val wann = wannText(t)
     val serie = t.wiederholung?.titel
     Surface(
         shape = MaterialTheme.shapes.large,

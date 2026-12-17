@@ -129,7 +129,9 @@ class Benachrichtigungen(
 
     /** Den einen Wecker auf den nächsten Zeitpunkt stellen. */
     fun planen() {
-        if (kalender?.geladen != true) return
+        // Auch wenn der Kalender noch lädt (z. B. direkt nach einem Update): Morgen- und Abend-Hinweis
+        // brauchen keine Termine zum Planen. Sonst stünde bis zum nächsten Öffnen gar kein Wecker.
+        if (kalender == null) return
         val jetzt = Instant.now()
         val kandidaten = mutableListOf<Instant>()
         if (einstellungen.erinnerungen) {
@@ -359,12 +361,17 @@ class Benachrichtigungen(
         // Ausgeschaltete Funktionen kommen im Hinweis nicht vor
         val aufgaben = if (einstellungen.an(Funktion.AUFGABEN)) k.aufgaben else emptyList()
         val essen = if (einstellungen.an(Funktion.ESSEN)) k.essen else emptyList()
-        val hinweise = Vorschau.hinweise(d.personen, aufgaben, k.haken, essen, heute, ich)
+        // Termine von morgen aus allen Familien auf dem Handy (z. B. Papiertonne), mit "nur meine"
+        val morgen = heute.plusDays(1)
+        val termine = alle.mapNotNull { q -> datenVon(q)?.let { q to it } }
+            .flatMap { (q, dq) -> dq.am(morgen).filter(filter(dq, q.konto)) }
+        val hinweise = Vorschau.hinweise(d.personen, aufgaben, k.haken, essen, heute, ich, termine)
         if (hinweise.isEmpty()) return
         val titel = Vorschau.titel(hinweise)
         val zeilen = hinweise.filter { it.text != titel }.map { it.zeile }
         val stil = NotificationCompat.InboxStyle().setBigContentTitle(titel)
         zeilen.take(7).forEach { stil.addLine(it) }
+        if (zeilen.size > 7) stil.setSummaryText("und ${zeilen.size - 7} weitere")
         val b = NotificationCompat.Builder(context, KANAL_ABEND)
             .setSilent(einstellungen.istRuhezeit())
             .setSmallIcon(R.drawable.ic_benachrichtigung)
@@ -477,7 +484,7 @@ class Benachrichtigungen(
                 NotificationChannel(KANAL_MORGEN, "Morgenübersicht", NotificationManager.IMPORTANCE_LOW)
                     .apply { description = "Morgens eine kurze Übersicht des Tages" },
                 NotificationChannel(KANAL_ABEND, "Für morgen", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Abends kurz, was morgen wichtig ist: Geburtstage, Aufgaben, Essen" },
+                    .apply { description = "Abends kurz, was morgen ansteht: Termine, Geburtstage, Aufgaben, Essen" },
             ),
         )
     }
