@@ -1,0 +1,354 @@
+/* FamilienZeit im Browser: gleicher Stil wie die App (Nunito, warme Papierflächen, weiße Karten, weiche Schatten). */
+@font-face { font-family: Nunito; src: url(nunito_regular.ttf) format("truetype"); font-weight: 400; font-display: swap }
+@font-face { font-family: Nunito; src: url(nunito_semibold.ttf) format("truetype"); font-weight: 600; font-display: swap }
+@font-face { font-family: Nunito; src: url(nunito_bold.ttf) format("truetype"); font-weight: 700; font-display: swap }
+@font-face { font-family: Nunito; src: url(nunito_extrabold.ttf) format("truetype"); font-weight: 800; font-display: swap }
+
+:root {
+  --hg: #F7F6F2; --karte: #FFFFFF; --text: #1A1D1C; --leise: #474B49; --blass: #767A77; --linie: #E3E4DF;
+  --prim: #1F6B5E; --aufprim: #FFFFFF; --primc: #BCEFE2; --aufprimc: #00201B; --akzent: #8A5A2B; --akzentc: #FFDCC0;
+  --flaeche: #EDECE6; --flaeche2: #E7E6E0; --fehler: #BA1A1A; --fehlerc: #FFDAD6;
+  --schatten: 0 1px 2px rgba(40, 35, 20, .06), 0 6px 24px rgba(40, 35, 20, .07);
+  --rund: 24px; --schrift: 1;
+  color-scheme: light;
+}
+:root.dunkel {
+  --hg: #0E1413; --karte: #151C1B; --text: #DEE4E1; --leise: #BEC9C5; --blass: #899390; --linie: #2C3433;
+  --prim: #8AD5C4; --aufprim: #003730; --primc: #005046; --aufprimc: #A6F2E0; --akzent: #F2BC8A; --akzentc: #6B3F14;
+  --flaeche: #1A2221; --flaeche2: #222A29; --fehler: #FFB4AB; --fehlerc: #93000A;
+  --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+html, body { margin: 0; height: 100% }
+body { font-family: Nunito, system-ui, sans-serif; background: var(--hg); color: var(--text); font-size: calc(16px * var(--schrift)); -webkit-font-smoothing: antialiased; overflow: hidden }
+button, input, select, textarea { font: inherit; color: inherit }
+button { cursor: pointer; border: 0; background: none; padding: 0 }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid color-mix(in srgb, var(--prim) 60%, transparent); outline-offset: 2px }
+.sym { width: 1.4em; height: 1.4em; flex: none; display: inline-block; vertical-align: middle }
+.versteckt { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+
+/* ---------- Grundgerüst ---------- */
+#app { display: grid; grid-template-columns: 248px minmax(0, 1fr); height: 100vh; height: 100dvh }
+#app.mit-spalte { grid-template-columns: 248px minmax(0, 1fr) 340px }
+.leiste { display: flex; flex-direction: column; gap: 4px; padding: 22px 14px; border-right: 1px solid var(--linie); overflow-y: auto }
+.marke { display: flex; align-items: center; gap: 12px; padding: 4px 10px 18px }
+.marke .logo { width: 44px; height: 44px; border-radius: 14px; background: var(--prim); color: var(--aufprim); display: grid; place-items: center }
+.marke b { display: block; font-size: 1.15em; font-weight: 800; letter-spacing: -.2px }
+.marke small { display: block; color: var(--leise); font-size: .85em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px }
+.nav { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 99px; font-weight: 700; color: var(--leise); transition: background .15s, color .15s; position: relative; width: 100% }
+.nav:hover { background: var(--flaeche) }
+.nav.an { background: var(--primc); color: var(--aufprimc) }
+.nav .zahl { margin-left: auto; background: var(--akzentc); color: var(--text); border-radius: 99px; padding: 1px 9px; font-size: .8em; font-weight: 800 }
+.nav-trenner { height: 1px; background: var(--linie); margin: 10px 8px }
+.leiste .unten { margin-top: auto; display: flex; flex-direction: column; gap: 4px }
+.stand { font-size: .8em; color: var(--blass); padding: 6px 14px; display: flex; gap: 6px; align-items: center }
+.stand .punkt { width: 8px; height: 8px; border-radius: 50%; background: #2E7D32 }
+.stand.weg .punkt { background: var(--fehler) }
+
+main { overflow: hidden; display: flex; flex-direction: column; min-width: 0 }
+.kopf { display: flex; align-items: center; gap: 14px; padding: 20px 28px 12px; flex-wrap: wrap }
+.kopf .titel { min-width: 0; margin-right: auto }
+.kopf .titel small { display: block; color: var(--prim); font-weight: 800; font-size: .9em; letter-spacing: .3px }
+.kopf .titel h1 { margin: 0; font-size: 1.9em; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; white-space: nowrap }
+.inhalt { flex: 1; overflow-y: auto; padding: 4px 28px 32px; scroll-behavior: smooth }
+.schalter { display: inline-flex; background: var(--karte); border-radius: 99px; padding: 4px; box-shadow: var(--schatten); gap: 2px }
+.schalter button { padding: 9px 16px; border-radius: 99px; font-weight: 700; color: var(--leise); display: inline-flex; gap: 7px; align-items: center; transition: background .15s }
+.schalter button:hover { background: var(--flaeche) }
+.schalter button.an { background: var(--prim); color: var(--aufprim) }
+.blaettern { display: inline-flex; align-items: center; gap: 4px; background: var(--karte); border-radius: 99px; padding: 4px; box-shadow: var(--schatten) }
+.blaettern button { min-width: 42px; height: 42px; border-radius: 99px; display: grid; place-items: center; font-weight: 800; padding: 0 12px }
+.blaettern button:hover { background: var(--flaeche) }
+.knopf { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--prim); color: var(--aufprim); font-weight: 800; padding: 12px 22px; border-radius: 99px; box-shadow: var(--schatten); transition: transform .12s, filter .15s; white-space: nowrap }
+.knopf:hover { filter: brightness(1.06) }
+.knopf:active { transform: scale(.97) }
+.knopf.leise { background: var(--karte); color: var(--prim) }
+.knopf.zart { background: var(--flaeche); color: var(--text); box-shadow: none }
+.knopf.rot { background: var(--fehlerc); color: var(--fehler); box-shadow: none }
+.knopf:disabled { opacity: .5; cursor: default }
+.rundknopf { width: 44px; height: 44px; border-radius: 99px; display: grid; place-items: center; color: var(--leise) }
+.rundknopf:hover { background: var(--flaeche) }
+
+.karte { background: var(--karte); border-radius: var(--rund); box-shadow: var(--schatten) }
+.leer { text-align: center; color: var(--leise); padding: 48px 20px }
+.leer .sym { width: 56px; height: 56px; color: var(--prim); opacity: .8 }
+.leer p { margin: 10px 0 0; font-weight: 600 }
+h2.abschnitt { font-size: 1.05em; font-weight: 800; color: var(--leise); margin: 26px 4px 10px; display: flex; align-items: center; gap: 8px }
+
+/* ---------- Personen ---------- */
+.bild { --f: #888; width: 2em; height: 2em; border-radius: 50%; display: inline-grid; place-items: center; flex: none; background: color-mix(in srgb, var(--f) 18%, var(--karte)); color: var(--f); font-weight: 800; overflow: hidden; font-size: 1em; border: 2px solid var(--karte) }
+.bild img { width: 100%; height: 100%; object-fit: cover }
+.bild .sym { width: 62%; height: 62% }
+.bilder { display: inline-flex }
+.bilder .bild + .bild { margin-left: -.6em }
+
+/* ---------- Termine ---------- */
+.pille { --f: var(--prim); display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--f) 13%, var(--karte)); border-left: 4px solid var(--f); transition: transform .12s, background .15s; line-height: 1.25 }
+.pille:hover { background: color-mix(in srgb, var(--f) 20%, var(--karte)) }
+.pille .zeit { font-weight: 800; font-size: .86em; color: color-mix(in srgb, var(--f) 70%, var(--text)); white-space: nowrap }
+.pille .was { font-weight: 700; min-width: 0; overflow-wrap: anywhere }
+.pille .wo { display: block; font-size: .82em; color: var(--leise); font-weight: 600 }
+.pille .pk { min-width: 0 }
+.pille .bilder { margin-left: auto; font-size: .72em }
+.eng .pille { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; row-gap: 1px }
+.eng .pille .pk { display: contents }
+.eng .pille .zeit { grid-column: 1; grid-row: 1; align-self: center }
+.eng .pille .bilder { grid-column: 2; grid-row: 1; margin: 0 }
+.eng .pille .was { grid-column: 1 / -1 }
+.eng .pille .wo { grid-column: 1 / -1 }
+.eng .pille .bildsym { display: none }
+.ganztags-text { display: none }
+.eng .ganztags-text { display: inline; opacity: .8 }
+@media (min-width: 861px) { .eng .pille .bis { display: none } }
+.nur-breit { display: contents }
+.pille.vorbei { opacity: .55 }
+.pille.ganz { border-left-width: 0; background: color-mix(in srgb, var(--f) 22%, var(--karte)) }
+.pille.geb { --f: var(--akzent) }
+.pille .bildsym { color: var(--f); width: 1.25em; height: 1.25em; margin-top: 1px }
+.schild { display: inline-flex; align-items: center; gap: 4px; font-size: .75em; font-weight: 800; padding: 2px 9px; border-radius: 99px; background: var(--akzentc); color: var(--text); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis }
+.schild.ferien { background: color-mix(in srgb, #5DA9E9 25%, var(--karte)) }
+
+/* Woche */
+.woche { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; align-items: start }
+.tagkarte { padding: 12px 10px 12px; min-height: 180px; display: flex; flex-direction: column; gap: 6px }
+.tagkarte.heute { outline: 3px solid var(--prim) }
+.tagkarte.wochenende { background: color-mix(in srgb, var(--karte) 85%, var(--hg)) }
+.tagkopf { display: flex; align-items: baseline; gap: 6px; padding: 0 4px 6px; flex-wrap: wrap }
+.tagkopf b { font-size: 1.6em; font-weight: 800; line-height: 1 }
+.tagkopf span { color: var(--leise); font-weight: 700 }
+.tagkopf .heute-tag { background: var(--prim); color: var(--aufprim); border-radius: 99px; padding: 1px 8px; font-size: .75em; font-weight: 800 }
+.tagkarte .neu { margin-top: auto; color: var(--blass); border-radius: 12px; padding: 6px; opacity: 0; transition: opacity .15s; display: flex; justify-content: center }
+.tagkarte:hover .neu { opacity: 1 }
+.tagkarte .neu:hover { background: var(--flaeche); color: var(--prim) }
+
+/* Tag */
+.tagansicht { display: grid; grid-template-columns: 1fr; gap: 14px }
+.ganztags { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px }
+.ganztags .pille { width: auto }
+.zeitraster { position: relative; padding: 8px 14px 8px 70px }
+.stunde { height: 64px; border-top: 1px solid var(--linie); position: relative }
+.stunde span { position: absolute; left: -58px; top: -10px; font-size: .82em; font-weight: 700; color: var(--blass) }
+.zeitraster .pille { position: absolute; overflow: hidden; align-items: flex-start }
+.jetzt { position: absolute; left: 62px; right: 14px; height: 2px; background: var(--fehler); z-index: 2 }
+.jetzt::before { content: ""; position: absolute; left: -6px; top: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--fehler) }
+
+/* Monat */
+.monat { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px }
+.monat .wt { text-align: center; font-weight: 800; color: var(--leise); font-size: .85em; padding: 4px 0 }
+.mtag { min-height: 108px; padding: 6px; display: flex; flex-direction: column; gap: 3px; text-align: left; border-radius: 18px; background: var(--karte); box-shadow: var(--schatten); overflow: hidden }
+.mtag.fremd { opacity: .45 }
+.mtag.heute .nr { background: var(--prim); color: var(--aufprim) }
+.mtag.gewaehlt { outline: 3px solid var(--akzent) }
+.mtag.ferien { background: color-mix(in srgb, #5DA9E9 10%, var(--karte)) }
+.mtag .nr { font-weight: 800; width: 1.9em; height: 1.9em; border-radius: 50%; display: grid; place-items: center }
+.mtag.feiertag .nr { box-shadow: inset 0 0 0 2px var(--akzent) }
+.mbalken { --f: var(--prim); font-size: .76em; font-weight: 700; padding: 2px 6px; border-radius: 7px; background: color-mix(in srgb, var(--f) 18%, var(--karte)); border-left: 3px solid var(--f); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mehr { font-size: .75em; color: var(--leise); font-weight: 800; padding-left: 4px }
+.monat-unten { margin-top: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px }
+
+/* Planer */
+.planer { border-collapse: separate; border-spacing: 6px; width: 100%; table-layout: fixed }
+.planer th { font-weight: 800; padding: 6px 4px; position: sticky; top: 0; background: var(--hg); z-index: 1 }
+.planer th .bild { font-size: 1.1em; margin-bottom: 4px }
+.planer th div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.planer td { background: var(--karte); border-radius: 14px; padding: 6px; vertical-align: top; box-shadow: var(--schatten) }
+.planer td.tag { width: 92px; text-align: left; font-weight: 800; box-shadow: none; background: transparent }
+.planer td.tag small { display: block; color: var(--leise); font-weight: 700 }
+.planer tr.heute td.tag b { color: var(--prim) }
+.planer td .pille { padding: 5px 7px; font-size: .88em; margin-bottom: 4px }
+.planer tr.wochentrenner td { background: none; box-shadow: none; padding: 14px 4px 0; font-weight: 800; color: var(--prim) }
+
+/* Agenda */
+.agenda { display: flex; flex-direction: column; gap: 12px; max-width: 820px }
+.agtag { display: grid; grid-template-columns: 96px 1fr; gap: 14px; padding: 14px; align-items: start }
+.agtag .datum b { display: block; font-size: 1.7em; font-weight: 800; line-height: 1 }
+.agtag .datum span { color: var(--leise); font-weight: 700; font-size: .9em }
+.agtag.heute .datum b { color: var(--prim) }
+.agtag .liste { display: flex; flex-direction: column; gap: 6px }
+
+/* Rechte Spalte */
+.spalte { border-left: 1px solid var(--linie); padding: 22px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px }
+.spalte h3 { margin: 4px 4px 0; font-size: 1em; font-weight: 800; color: var(--leise) }
+.countdowns { display: flex; flex-direction: column; gap: 8px }
+.countdown { display: flex; align-items: center; gap: 12px; padding: 10px 14px }
+.countdown .ring { --f: var(--prim); width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--f) 15%, var(--karte)); color: var(--f); flex: none }
+.countdown .ring .sym { width: 28px; height: 28px }
+.countdown b { display: block; font-weight: 800 }
+.countdown span { color: var(--leise); font-weight: 600; font-size: .9em }
+
+/* ---------- Listen: Einkauf, Aufgaben, Essen ---------- */
+.schmal { max-width: 760px }
+.eingabe { display: flex; gap: 10px; padding: 10px; align-items: center }
+.eingabe input { flex: 1; border: 0; background: transparent; padding: 10px 12px; font-size: 1.05em; font-weight: 600; min-width: 0 }
+.eingabe input:focus { outline: none }
+.gruppe { padding: 6px; margin-bottom: 12px }
+.gruppe h3 { margin: 10px 12px 6px; font-size: .95em; color: var(--leise); display: flex; gap: 8px; align-items: center }
+.zeile { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 16px; width: 100%; text-align: left; min-height: 52px }
+.zeile:hover { background: var(--flaeche) }
+.haken { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid var(--blass); display: grid; place-items: center; flex: none; transition: background .15s, border-color .15s }
+.haken .sym { width: 18px; height: 18px; opacity: 0 }
+.zeile.erledigt .haken { background: var(--prim); border-color: var(--prim); color: var(--aufprim) }
+.zeile.erledigt .haken .sym { opacity: 1 }
+.zeile.erledigt .text { text-decoration: line-through; color: var(--blass) }
+.zeile .text { font-weight: 700; flex: 1; min-width: 0; overflow-wrap: anywhere }
+.zeile .menge { color: var(--leise); font-weight: 600 }
+.zeile .sterne { color: #E0A100; display: inline-flex }
+.zeile .sterne .sym { width: 1.1em; height: 1.1em }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 2px 10px }
+.chip { padding: 8px 14px; border-radius: 99px; background: var(--karte); box-shadow: var(--schatten); font-weight: 700; display: inline-flex; gap: 8px; align-items: center }
+.chip.an { background: var(--prim); color: var(--aufprim) }
+.chip .bild { font-size: .8em; border: 0 }
+.sternetafel { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px }
+.sternetafel .karte { padding: 10px 16px; display: flex; gap: 10px; align-items: center; font-weight: 800 }
+.sternetafel .sym { color: #E0A100 }
+.essen { display: grid; grid-template-columns: 110px repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch }
+.essen .kopfzelle { font-weight: 800; color: var(--leise); padding: 6px 8px; display: flex; gap: 6px; align-items: center }
+.essen .tagzelle { font-weight: 800; padding: 12px 8px }
+.essen .tagzelle small { display: block; color: var(--leise); font-weight: 700 }
+.essen .tagzelle.heute { color: var(--prim) }
+.gericht { padding: 12px; border-radius: 16px; background: var(--karte); box-shadow: var(--schatten); text-align: left; min-height: 54px; font-weight: 700 }
+.gericht small { display: block; color: var(--leise); font-weight: 600; font-size: .82em; margin-top: 2px }
+.gericht.leer { background: transparent; box-shadow: inset 0 0 0 2px var(--linie); color: var(--blass); display: grid; place-items: center; padding: 0 }
+
+/* ---------- Dialoge ---------- */
+.schleier { position: fixed; inset: 0; background: rgba(10, 15, 14, .38); display: grid; place-items: center; z-index: 50; padding: 20px; animation: auf .18s ease-out }
+.dialog { background: var(--karte); border-radius: 32px; width: min(560px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; padding: 26px; box-shadow: 0 24px 80px rgba(0, 0, 0, .25); animation: hoch .22s cubic-bezier(.2, .8, .2, 1) }
+.dialog h2 { margin: 0 0 4px; font-size: 1.5em; font-weight: 800; letter-spacing: -.3px; overflow-wrap: anywhere }
+.dialog .unterzeile { color: var(--leise); font-weight: 700; margin: 0 0 18px }
+.dialog .knoepfe { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; flex-wrap: wrap }
+.dialog .knoepfe .links { margin-right: auto }
+@keyframes auf { from { opacity: 0 } }
+@keyframes hoch { from { opacity: 0; transform: translateY(18px) scale(.98) } }
+.info-zeile { display: flex; gap: 14px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--linie) }
+.info-zeile .sym { color: var(--prim); margin-top: 1px }
+.info-zeile a { color: var(--prim); font-weight: 700 }
+.feld { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px }
+.feld > span { font-weight: 800; font-size: .9em; color: var(--leise) }
+.feld input, .feld select, .feld textarea { border: 2px solid var(--linie); background: var(--hg); border-radius: 14px; padding: 11px 13px; font-weight: 600; width: 100% }
+.feld input:focus, .feld select:focus, .feld textarea:focus { border-color: var(--prim); outline: none }
+.reihe { display: flex; gap: 10px }
+.reihe > * { flex: 1; min-width: 0 }
+.umschalter { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; font-weight: 700; cursor: pointer }
+.umschalter input { appearance: none; width: 52px; height: 32px; border-radius: 99px; background: var(--flaeche2); position: relative; cursor: pointer; transition: background .15s; flex: none }
+.umschalter input::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--karte); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: left .15s }
+.umschalter input:checked { background: var(--prim) }
+.umschalter input:checked::after { left: 24px }
+.meldung { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--text); color: var(--hg); padding: 13px 22px; border-radius: 99px; font-weight: 700; z-index: 60; box-shadow: var(--schatten); animation: hoch .2s ease-out; max-width: calc(100vw - 40px) }
+
+/* ---------- Koppeln ---------- */
+.koppeln { height: 100vh; height: 100dvh; display: grid; place-items: center; padding: 24px; overflow-y: auto; background: radial-gradient(1200px 600px at 20% -10%, color-mix(in srgb, var(--prim) 16%, transparent), transparent), var(--hg) }
+.koppel-karte { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: center; padding: 40px; max-width: 980px; width: 100% }
+.koppel-karte h1 { font-size: 2.3em; margin: 0 0 12px; font-weight: 800; letter-spacing: -.6px; line-height: 1.1 }
+.koppel-karte ol { padding-left: 0; list-style: none; counter-reset: s; margin: 22px 0 0 }
+.koppel-karte li { counter-increment: s; display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px; font-weight: 600; color: var(--leise); line-height: 1.4 }
+.koppel-karte li::before { content: counter(s); width: 30px; height: 30px; border-radius: 50%; background: var(--primc); color: var(--aufprimc); display: grid; place-items: center; font-weight: 800; flex: none }
+.koppel-karte li b { color: var(--text) }
+.qr { background: #fff; padding: 18px; border-radius: 28px; box-shadow: var(--schatten); width: 300px; height: 300px }
+.qr svg { width: 100%; height: 100% }
+.codezeile { text-align: center; margin-top: 16px; color: var(--leise); font-weight: 700 }
+.codezeile b { display: block; font-size: 1.7em; letter-spacing: 4px; color: var(--text); font-family: ui-monospace, "Roboto Mono", monospace; margin-top: 4px }
+.schutz { display: flex; gap: 10px; align-items: center; color: var(--leise); font-size: .9em; font-weight: 600; margin-top: 18px; padding: 12px 14px; background: var(--flaeche); border-radius: 16px }
+.schutz .sym { color: var(--prim) }
+.lade { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--flaeche2); border-top-color: var(--prim); animation: dreh 1s linear infinite; display: inline-block; vertical-align: middle }
+@keyframes dreh { to { transform: rotate(360deg) } }
+
+/* ---------- Kinder ---------- */
+.kinder { display: flex; flex-direction: column; gap: 18px }
+.gruss { display: flex; align-items: center; gap: 18px; padding: 8px 4px }
+.gruss .sonne { width: 76px; height: 76px; border-radius: 50%; background: color-mix(in srgb, #F5C04A 35%, var(--karte)); color: #C88A00; display: grid; place-items: center }
+.gruss .sonne.mond { background: color-mix(in srgb, #9C7FE0 30%, var(--karte)); color: #6A4FC0 }
+.gruss .sonne .sym { width: 46px; height: 46px }
+.gruss h2 { margin: 0; font-size: 2em; font-weight: 800 }
+.gruss p { margin: 2px 0 0; color: var(--leise); font-weight: 700; font-size: 1.1em }
+.kinder-tage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px }
+.kindtag { padding: 20px }
+.kindtag h3 { margin: 0 0 14px; font-size: 1.5em; font-weight: 800 }
+.kindding { --f: var(--prim); display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 22px; background: color-mix(in srgb, var(--f) 12%, var(--karte)); margin-bottom: 10px }
+.kindding .gross { width: 72px; height: 72px; border-radius: 20px; background: var(--karte); color: var(--f); display: grid; place-items: center; flex: none }
+.kindding .gross .sym { width: 50px; height: 50px }
+.kindding b { font-size: 1.35em; font-weight: 800; display: block; line-height: 1.2 }
+.kindding .uhr { display: inline-flex; gap: 6px; align-items: center; color: var(--leise); font-weight: 800; margin-top: 4px }
+.schlafen { padding: 20px }
+.schlafen h3 { margin: 0 0 12px; font-size: 1.4em; font-weight: 800 }
+.schlafzeile { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--linie); flex-wrap: wrap }
+.schlafzeile:first-of-type { border-top: 0 }
+.schlafzeile .was { display: flex; align-items: center; gap: 12px; min-width: 220px; font-weight: 800; font-size: 1.2em }
+.schlafzeile .was .gross { width: 54px; height: 54px; border-radius: 16px; background: color-mix(in srgb, var(--f, var(--prim)) 14%, var(--karte)); color: var(--f, var(--prim)); display: grid; place-items: center }
+.schlafzeile .was .gross .sym { width: 36px; height: 36px }
+.monde { display: flex; flex-wrap: wrap; gap: 4px; color: #7E66D6; flex: 1 }
+.monde .sym { width: 30px; height: 30px }
+.schlafzeile .zahl { font-weight: 800; font-size: 1.3em; color: var(--leise); white-space: nowrap }
+.aemtchen .zeile { min-height: 64px; font-size: 1.15em }
+.aemtchen .haken { width: 38px; height: 38px }
+
+/* ---------- Wand ---------- */
+.wand { position: fixed; inset: 0; z-index: 40; background: var(--hg); display: grid; grid-template-rows: auto 1fr auto; gap: 2.2vh; padding: 3vh 3vw; overflow: hidden; font-size: clamp(14px, 1.55vh + .35vw, 34px); transition: filter 1.5s }
+.wand.nacht { filter: brightness(.45) }
+.wand-kopf { display: flex; align-items: flex-end; gap: 2.5vw }
+.wand-uhr { font-size: 4.6em; font-weight: 800; line-height: .9; letter-spacing: -2px }
+.wand-datum b { display: block; font-size: 1.7em; font-weight: 800; line-height: 1.1 }
+.wand-datum span { color: var(--leise); font-weight: 700; font-size: 1.05em }
+.wand-kopf .rechts { margin-left: auto; display: flex; gap: .6em; align-items: center }
+.wand-steuer { opacity: 0; transition: opacity .3s; display: flex; gap: 8px }
+.wand.zeigen .wand-steuer { opacity: 1 }
+.wand-steuer button { background: var(--karte); box-shadow: var(--schatten); border-radius: 99px; padding: .45em .9em; font-weight: 800; font-size: .75em; display: inline-flex; gap: 6px; align-items: center }
+.wand-steuer button.an { background: var(--prim); color: var(--aufprim) }
+.wand-mitte { display: grid; grid-template-columns: 1.25fr 2fr; gap: 2vw; min-height: 0 }
+.wand-heute { padding: 1.1em; display: flex; flex-direction: column; gap: .5em; min-height: 0; overflow: hidden }
+.wand-heute h2, .wand-tage h2 { margin: 0 0 .3em; font-size: 1.25em; font-weight: 800; display: flex; gap: .4em; align-items: center }
+.wand .pille { padding: .55em .7em; border-radius: .7em; font-size: 1em }
+.wand .pille .bilder { font-size: .8em }
+.wand-tage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1vw; min-height: 0 }
+.wand-tag { padding: .9em; display: flex; flex-direction: column; gap: .4em; overflow: hidden; min-height: 0 }
+.wand-tag .pille { font-size: .85em }
+.wand-unten { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 2vw }
+.wand-unten .karte { padding: .9em 1.1em; min-width: 0 }
+.wand-unten h3 { margin: 0 0 .4em; font-size: 1em; font-weight: 800; color: var(--leise); display: flex; gap: .4em; align-items: center }
+.wand-aufgaben { display: flex; flex-wrap: wrap; gap: .4em }
+.wand-aufgaben button { display: inline-flex; gap: .4em; align-items: center; padding: .35em .7em .35em .35em; border-radius: 99px; background: var(--flaeche); font-weight: 700; font-size: .9em }
+.wand-aufgaben button.erledigt { opacity: .5; text-decoration: line-through }
+.wand .leise-text { color: var(--leise); font-weight: 700 }
+.wand .kinder { font-size: 1.05em }
+.wand-kinder .kinder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2vw; align-items: start; align-content: start; height: 100% }
+.wand-kinder .kinder-tage { display: contents }
+.wand-kinder .schlafen { grid-column: 3; grid-row: 1 / span 2 }
+.wand-kinder .aemtchen { grid-column: 1 / span 2; grid-row: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px }
+.wand-kinder .aemtchen h3 { grid-column: 1 / -1 }
+.wand-kinder .kinder-tage .kindtag { grid-row: 1 }
+.wand-kinder .monde .sym { width: 1.2em; height: 1.2em }
+.wand-kinder .schlafzeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px }
+.wand-kinder .schlafzeile .monde { grid-column: 1 / -1; grid-row: 2 }
+.wand-kinder .schlafzeile .was { min-width: 0; font-size: 1em }
+.kindding { width: 100%; text-align: left }
+.wand-kinder { min-height: 0; overflow: hidden }
+
+/* ---------- schmale Bildschirme (Handy, kleines Tablet) ---------- */
+@media (max-width: 1640px) { #app.mit-spalte { grid-template-columns: 248px minmax(0, 1fr) } #app.mit-spalte .spalte { display: none } }
+@media (max-width: 1100px) {
+  .woche { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .tagkarte { min-height: 0 }
+  .tagkarte .neu { display: none }
+}
+@media (max-width: 860px) {
+  #app, #app.mit-spalte { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto }
+  .kopf .schalter { order: 5; width: 100%; overflow-x: auto; scrollbar-width: none }
+  .kopf .schalter button { flex: 1; justify-content: center; padding: 9px 10px }
+  .kopf .schalter button span { font-size: .9em }
+  .leiste { flex-direction: row; border-right: 0; border-top: 1px solid var(--linie); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); order: 2; overflow: visible; justify-content: space-around }
+  .leiste .marke, .leiste .nav-trenner, .leiste .stand, .leiste .nur-breit { display: none }
+  .leiste .unten { margin: 0; flex-direction: row }
+  .nav { flex-direction: column; gap: 2px; padding: 6px 8px; font-size: .72em; border-radius: 16px; width: auto }
+  .nav .zahl { position: absolute; top: 0; right: 0; margin: 0 }
+  .kopf { padding: 14px 16px 8px }
+  .kopf .titel h1 { font-size: 1.5em }
+  .inhalt { padding: 4px 14px 24px }
+  .woche { grid-template-columns: 1fr }
+  .kinder-tage, .wand-mitte, .wand-unten { grid-template-columns: 1fr }
+  .koppel-karte { grid-template-columns: 1fr; padding: 24px; justify-items: center }
+  .essen { grid-template-columns: 70px repeat(3, minmax(0, 1fr)); font-size: .88em }
+  .mtag { min-height: 64px }
+  .mbalken { font-size: 0; height: 6px; padding: 0 }
+  .wand-tage { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media print { .leiste, .kopf .blaettern, .kopf .knopf, .spalte { display: none } body { overflow: visible } #app { display: block; height: auto } .inhalt { overflow: visible } }

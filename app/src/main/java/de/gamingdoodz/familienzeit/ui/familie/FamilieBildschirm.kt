@@ -133,6 +133,7 @@ fun FamilieBildschirm(
             }
         },
     ) { innen ->
+        BildschirmKopplung(konto, kalender)
         AnimatedContent(
             targetState = konto.hatFamilie,
             transitionSpec = { fadeIn().togetherWith(fadeOut()) },
@@ -201,6 +202,7 @@ fun FamilieBildschirm(
                             modifier = Modifier.animateItem(),
                         )
                     }
+                    item(key = "bildschirme") { BildschirmeKarte(konto, Modifier.padding(top = 16.dp)) }
                     // Mehrere Familien auf einem Handy (z. B. die eigene und die von Freunden)
                     if (familien.mehrere) {
                         item { Abschnitt("Deine Familien") }
