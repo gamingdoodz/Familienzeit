@@ -209,7 +209,7 @@ fun KalenderBildschirm(
         kalender.oeffnen = null
         val t = kalender.termin(id)?.takeIf { !it.imPapierkorb }
         when {
-            t != null -> offenerTermin = (tag?.let { t.vorkommenAm(it) }) ?: t
+            t != null -> offenerTermin = de.gamingdoodz.familienzeit.daten.Geburtstage.dekorieren((tag?.let { t.vorkommenAm(it) }) ?: t)
             tag != null -> oeffneTag(tag)
         }
     }

@@ -194,7 +194,7 @@ fun FarbStreifen(farben: List<Color>, modifier: Modifier = Modifier, breite: Dp 
 }
 
 fun zeitText(termin: Termin, tag: LocalDate): String = when {
-    termin.geburtstagVon != null -> "Geburtstag"
+    termin.istGeburtstag -> "Geburtstag"
     termin.mehrtaegig -> {
         val nr = ChronoUnit.DAYS.between(termin.beginn, tag) + 1
         val alle = ChronoUnit.DAYS.between(termin.beginn, termin.ende) + 1

@@ -118,6 +118,8 @@ data class Termin(
     val geburtstagVon: String? = null,
     /** Alter, das an diesem Geburtstag erreicht wird. */
     val alter: Int? = null,
+    /** Als Geburtstag erkannter normaler Termin (z. B. übernommen): Name des Geburtstagskinds. Nur Anzeige, siehe [Geburtstage]. */
+    val geburtstagName: String? = null,
     /** Termin einer anderen Familie auf diesem Handy (Platz), nur zum Ansehen in der gemeinsamen Ansicht. */
     val familie: Int? = null,
     /** Wer den Termin sieht. */
@@ -127,6 +129,8 @@ data class Termin(
 ) {
     /** Nicht für alle sichtbar: erscheint nie auf gemeinsamen Bildschirmen (Wand, Kinderansicht, Abo, Google). */
     val privat: Boolean get() = sicht != Sicht.ALLE
+    /** Geburtstag einer Person der Familie oder als Geburtstag erkannter Termin: mit Torte zeigen. */
+    val istGeburtstag: Boolean get() = geburtstagVon != null || geburtstagName != null
     val ganztaegig: Boolean get() = von == null
     val mehrtaegig: Boolean get() = ende.isAfter(beginn)
     val imPapierkorb: Boolean get() = geloeschtAm != null
@@ -210,8 +214,11 @@ class Kalenderdaten(
 
     /** Termine eines Tages (Wiederholungen eingerechnet), dazu Geburtstage: erst ganztägige, dann nach Uhrzeit. */
     fun am(tag: LocalDate): List<Termin> =
-        (geburtstageAm(tag) + termine.mapNotNull { it.vorkommenAm(tag) })
-            .sortedWith(compareBy<Termin>({ !it.ganztaegig }, { it.geburtstagVon == null }, { it.von }, { it.titel }))
+        (geburtstageAm(tag) + termine.mapNotNull { it.vorkommenAm(tag)?.let(Geburtstage::dekorieren) })
+            .sortedWith(compareBy<Termin>({ !it.ganztaegig }, { !it.istGeburtstag }, { it.von }, { it.titel }))
+
+    /** Termine eines Tages, wie sie gespeichert sind (ohne Geburtstage der Personen, Titel nicht für die Anzeige geändert). */
+    fun amRoh(tag: LocalDate): List<Termin> = termine.mapNotNull { it.vorkommenAm(tag) }
 
     /** Geburtstage am [tag], jedes Jahr automatisch mit Alter. */
     fun geburtstageAm(tag: LocalDate): List<Termin> =
