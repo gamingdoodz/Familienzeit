@@ -632,7 +632,11 @@ internal fun Auswahl(
     Muell.mehrdeutig(arten.map { it.first }).takeIf { it.isNotEmpty() }?.let { l ->
         Hinweis("Bei ${l.joinToString(" und ") { it.titel }} gibt es mehrere Rhythmen. Hak an, was auf eurer Tonne steht oder was ihr bestellt habt.")
     }
-    arten.forEach { (art, naechste) ->
+    // Container, Sammlungen und Ähnliches erst auf Wunsch zeigen, damit die Liste kurz bleibt
+    var alle by remember { mutableStateOf(false) }
+    val haupt = arten.filter { (art, _) -> Muell.vorgewaehlt(art) || art in gewaehlt }
+    val weitere = arten - haupt.toSet()
+    (if (alle || haupt.isEmpty()) arten else haupt).forEach { (art, naechste) ->
         val an = art in gewaehlt
         val form = MaterialTheme.shapes.large
         Surface(
@@ -659,6 +663,11 @@ internal fun Auswahl(
                 }
                 Checkbox(checked = an, onCheckedChange = null)
             }
+        }
+    }
+    if (weitere.isNotEmpty() && haupt.isNotEmpty()) {
+        TextButton(onClick = { alle = !alle }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(if (alle) "Weniger zeigen" else "Weitere anzeigen (${weitere.size}): " + weitere.take(3).joinToString(", ") { it.first } + if (weitere.size > 3) " …" else "")
         }
     }
     Text("Erinnerung", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() })
