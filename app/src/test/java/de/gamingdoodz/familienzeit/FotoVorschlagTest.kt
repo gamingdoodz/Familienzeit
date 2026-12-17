@@ -43,6 +43,16 @@ class FotoVorschlagTest {
         assertEquals(Entwurf.vorschlagGanztags, zahnarzt.termin.erinnerungen)
     }
 
+    @Test fun vielleichtDoppeltNichtAngehakt() {
+        val da = Termin("t1", "Turnen", LocalDate.of(2027, 1, 12), von = LocalTime.of(15, 0))
+        val daten = Kalenderdaten(listOf(lena, max), listOf(da))
+        val e = Fototext.lesen("12.01.2027 15:30 Turnen Lena", heute)
+        val v = FotoVorschlag.aus(e.funde, daten, heute).single()
+        assertEquals(da, v.vielleicht)
+        assertFalse(v.schonDa)
+        assertFalse(v.an)
+    }
+
     @Test fun fuerAlleNurAngehakte() {
         val daten = Kalenderdaten(listOf(lena, max), emptyList())
         val e = Fototext.lesen("12.01.2027 Elternabend\n13.01.2027 Laternenbasteln", heute)

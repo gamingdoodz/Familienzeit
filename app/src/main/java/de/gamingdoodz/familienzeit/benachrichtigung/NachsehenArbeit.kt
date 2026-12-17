@@ -46,7 +46,9 @@ class NachsehenArbeit(context: Context, params: WorkerParameters) : CoroutineWor
             kalender.abgleichen(vonHand = kalender.lage == Lage.PAUSE)
         }
         app.benachrichtigungen.aenderungenPruefen()
-        app.benachrichtigungen.planen()
+        // Wie ein Wecker-Klingeln: holt Abend-/Morgen-Hinweis nach, falls das Handy den Wecker
+        // verschluckt hat (z. B. Samsung-Akkusparen), und stellt den nächsten Wecker
+        app.benachrichtigungen.klingeln()
         // Neues von der Familie gleich in den Google Kalender (falls die Spiegelung an ist)
         runCatching { app.spiegel.jetzt() }
         return Result.success()
