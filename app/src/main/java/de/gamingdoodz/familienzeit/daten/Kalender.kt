@@ -331,16 +331,14 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     suspend fun aufgabeAbhaken(p: Pflicht, erledigt: Boolean) = schreiben(kinderErlaubt = true) {
         if (erledigt) {
             if (p.erledigt != null) return@schreiben
-            val h = Haken(
-                id = neueId(),
-                aufgabe = p.aufgabe.id,
-                person = Aufgaben.fuerHaken(p, if (daten.beispiel) null else eigenePerson()),
-                tag = Aufgaben.hakenTag(p, LocalDate.now()),
-                sterne = p.aufgabe.sterne,
-            )
-            db.lokalAnlegen(Abgleich.HAKEN, h.id, Aufgaben.felder(h))
+            // Bei „Gemeinsam“ bekommt jeder seinen Haken (und seine Sterne)
+            val tag = Aufgaben.hakenTag(p, LocalDate.now())
+            Aufgaben.hakenFuerAlle(p, if (daten.beispiel) null else eigenePerson()).forEach { wer ->
+                val h = Haken(id = neueId(), aufgabe = p.aufgabe.id, person = wer, tag = tag, sterne = p.aufgabe.sterne)
+                db.lokalAnlegen(Abgleich.HAKEN, h.id, Aufgaben.felder(h))
+            }
         } else {
-            p.erledigt?.let { db.lokalLoeschen(Abgleich.HAKEN, it.id) }
+            Aufgaben.hakenDerZeile(p, haken).forEach { db.lokalLoeschen(Abgleich.HAKEN, it.id) }
         }
         Unit
     }
@@ -564,6 +562,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                     fotos.holen(withContext(Dispatchers.IO) { db.alle(Abgleich.PERSONEN) })
                     // Abo-Link in verschlüsselter Familie: lesbare Kopie auffrischen (nur wer einen Abo-Link hat)
                     runCatching { AboKopie.auffrischen(konto, db, e.abos) }
+                    // Übernommene Geburtstage („Geburtstag von Mila Geburtstag 1992“) zu sauberen jährlichen machen
+                    if (runCatching { geburtstageOrdnen() }.getOrDefault(false)) abgleich.senden(fam)
                 }
                 letzterAbruf = System.currentTimeMillis()
             }
@@ -585,6 +585,26 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
             neuLaden()
             if (wartend > 0 && zustand != AbgleichZustand.AKTUELL) AbgleichArbeit.planen(context)
         }
+    }
+
+    /**
+     * Als Geburtstag erkannte Termine einmal aufräumen: je Geburtstag ein jährlicher Termin „Geburtstag Name“,
+     * doppelte (z. B. ein Eintrag pro Jahr) in den Papierkorb. Auf allen Handys gleich, darum ohne Doppeltes.
+     * Gibt true zurück, wenn etwas geändert wurde.
+     */
+    private suspend fun geburtstageOrdnen(): Boolean {
+        if (!konto.darfSchreiben) return false
+        neuLaden()
+        val d = daten
+        if (d.beispiel) return false
+        val o = Geburtstage.ordnen(d.termine, d.personen)
+        if (o.behalten.isEmpty() && o.doppelt.isEmpty()) return false
+        withContext(Dispatchers.IO) {
+            o.behalten.forEach { speichern(Abgleich.TERMINE, it.id, Umwandlung.felder(it)) }
+            val jetzt = Umwandlung.text(Instant.now())
+            o.doppelt.forEach { db.lokalAendern(Abgleich.TERMINE, it.id, JSONObject().put("deleted_at", jetzt)) }
+        }
+        return true
     }
 
     private suspend fun familieGeaendert(fam: String?) {

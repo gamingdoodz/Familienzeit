@@ -42,7 +42,7 @@ BEDIEN = {
     "Herz": "heart", "Essen": "fork-knife", "Aufgaben": "check-circle", "Konfetti": "confetti",
     "Pokal": "trophy", "Kalender": "calendar-dots", "Blatt": "leaf",
     "Wand": "monitor", "Info": "info", "QrCode": "qr-code", "Scannen": "scan", "Bildschirm": "monitor", "AugeZu": "eye-slash",
-    "Geschenk": "gift", "Wuerfel": "dice-five", "Ballon": "balloon",
+    "Geschenk": "gift", "Wuerfel": "dice-five", "Ballon": "balloon", "Muell": "recycle",
 }
 
 # Emoji (ohne Variantenzeichen FE0F) -> Phosphor-Name
@@ -73,7 +73,7 @@ EMOJI = {
     "📍": "map-pin",
     # Haushalt
     "🛒": "shopping-cart-simple", "🍽️": "fork-knife", "🧹": "broom", "🧽": "spray-bottle",
-    "🗑️": "trash", "♻️": "recycle", "👕": "t-shirt", "🧦": "sock", "👟": "sneaker",
+    "🗑️": "trash", "♻️": "recycle", "📰": "newspaper", "🍾": "wine", "🛋️": "couch", "🔋": "battery-full", "🚛": "truck", "👕": "t-shirt", "🧦": "sock", "👟": "sneaker",
     "🐕": "dog", "🐶": "dog", "🐈": "cat", "🐱": "cat", "🐾": "paw-print", "🐹": "paw-print",
     "🐇": "rabbit", "🐰": "rabbit", "🐟": "fish", "🐠": "fish", "🐦": "bird", "🐮": "cow",
     "🦋": "butterfly", "🐞": "bug-beetle", "🪴": "potted-plant", "🌱": "plant", "🌿": "leaf",

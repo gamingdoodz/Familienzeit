@@ -202,7 +202,7 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
         val schonDa = HashSet<String>()
         val termine = i.termine.filter { !it.imPapierkorb }.mapNotNull { t ->
             val k = Uebernahme.schluessel(t)
-            if (!schonDa.add(k) || vorhanden.am(t.beginn).any { Uebernahme.schluessel(it) == k }) return@mapNotNull null
+            if (!schonDa.add(k) || vorhanden.amRoh(t.beginn).any { Uebernahme.schluessel(it) == k }) return@mapNotNull null
             t.copy(
                 id = "",
                 personen = t.personen.mapNotNull { zuordnung[it] },

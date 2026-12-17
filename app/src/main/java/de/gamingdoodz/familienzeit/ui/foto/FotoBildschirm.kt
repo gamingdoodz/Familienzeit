@@ -211,7 +211,7 @@ fun FotoBildschirm(kalender: Kalender, darfSchreiben: Boolean, start: Uri?, onFe
     // Kamera: Foto in den Cache (keine Kamera-Berechtigung nötig, die Kamera-App macht das Foto)
     val kameraDatei = remember { File(context.cacheDir, "kamera").apply { mkdirs() }.let { File(it, "termine.jpg") } }
     var kameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-    val kamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) kameraUri?.let(::lesen) }
+    val kamera = rememberKameraFoto(onFehler = { z.fehler = it; z.schritt = FotoSchritt.FEHLER }) { ok -> if (ok) kameraUri?.let(::lesen) }
     val galerie = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(::lesen) }
 
     LaunchedEffect(start) { start?.let(::lesen) }
@@ -226,7 +226,7 @@ fun FotoBildschirm(kalender: Kalender, darfSchreiben: Boolean, start: Uri?, onFe
             try {
                 val uri = FileProvider.getUriForFile(context, context.packageName + ".dateien", kameraDatei)
                 kameraUri = uri
-                kamera.launch(uri)
+                kamera(uri)
             } catch (_: ActivityNotFoundException) {
                 z.fehler = "Auf diesem Handy gibt es keine Kamera-App. Du kannst ein Bild aus der Galerie wählen."
                 z.schritt = FotoSchritt.FEHLER

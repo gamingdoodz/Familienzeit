@@ -153,7 +153,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
     }
     Schalter(
         titel = "Erinnerungen an Termine",
-        text = "Zur Zeit, die beim Termin eingestellt ist",
+        text = "Wie beim Termin eingestellt",
         an = einstellungen.erinnerungen,
         onAendern = einstellungen::setzeErinnerungen,
     )
@@ -164,7 +164,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
     ) {
         Schalter(
             titel = "Nur meine Termine",
-            text = "Bei denen du dabei bist, bringst oder abholst, und die für alle",
+            text = "Nur wo du dabei bist",
             an = einstellungen.nurMeine,
             onAendern = einstellungen::setzeNurMeine,
             eingerueckt = true,
@@ -172,19 +172,19 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
     }
     Schalter(
         titel = "Wenn jemand etwas ändert",
-        text = "Hinweis, wenn jemand aus der Familie einen Termin einträgt, ändert oder löscht",
+        text = "Neue, geänderte, gelöschte Termine",
         an = einstellungen.aenderungen,
         onAendern = einstellungen::setzeAenderungen,
     )
     Schalter(
         titel = "Geburtstage",
-        text = "Am Geburtstag um 9 Uhr, mit Knopf „Gruß senden“ für eine schöne Karte",
+        text = "Um 9 Uhr, mit Grußkarte",
         an = einstellungen.geburtstage,
         onAendern = einstellungen::setzeGeburtstage,
     )
     Schalter(
         titel = "Abends: was morgen ansteht",
-        text = "Um ${uhrzeit(einstellungen.abendZeit)} Uhr kurz Bescheid: Termine von morgen (z. B. Mülltonne), Geburtstage, offene Aufgaben, Essen",
+        text = "Um ${uhrzeit(einstellungen.abendZeit)} Uhr: Termine, Müll, Aufgaben",
         an = einstellungen.abend,
         onAendern = einstellungen::setzeAbend,
     )
@@ -197,7 +197,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
     }
     Schalter(
         titel = "Morgenübersicht",
-        text = if (einstellungen.morgen) "Jeden Morgen um ${uhrzeit(einstellungen.morgenZeit)} Uhr, was heute ansteht" else "Jeden Morgen kurz, was heute ansteht",
+        text = if (einstellungen.morgen) "Um ${uhrzeit(einstellungen.morgenZeit)} Uhr, was heute ansteht" else "Was heute ansteht",
         an = einstellungen.morgen,
         onAendern = einstellungen::setzeMorgen,
     )
@@ -211,9 +211,9 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
     Schalter(
         titel = "Ruhezeit",
         text = if (einstellungen.ruhe) {
-            "Von ${uhrzeit(einstellungen.ruheVon)} bis ${uhrzeit(einstellungen.ruheBis)} Uhr kommt alles still, ohne Ton und Vibration"
+            "${uhrzeit(einstellungen.ruheVon)} bis ${uhrzeit(einstellungen.ruheBis)} Uhr ohne Ton"
         } else {
-            "Zum Beispiel nachts: Benachrichtigungen kommen still, ohne Ton und Vibration"
+            "Nachts ohne Ton"
         },
         an = einstellungen.ruhe,
         onAendern = einstellungen::setzeRuhe,

@@ -60,7 +60,7 @@ fun FeiertagsEinstellungen(einstellungen: Einstellungen, konto: Konto, ueberschr
                 when {
                     land != null && konto.hatFamilie -> "${land.titel} · gilt für die ganze Familie"
                     land != null -> land.titel
-                    darfAendern -> "Noch keins gewählt. Dann gibt es nur die bundesweiten Feiertage und keine Ferien."
+                    darfAendern -> "Noch keins gewählt"
                     else -> "Noch keins gewählt"
                 },
             )
@@ -77,10 +77,10 @@ fun FeiertagsEinstellungen(einstellungen: Einstellungen, konto: Konto, ueberschr
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
         )
     }
-    Zeile("Feiertage zeigen", "Gesetzliche Feiertage im Kalender", einstellungen.feiertageZeigen, einstellungen::setzeFeiertageZeigen)
+    Zeile("Feiertage zeigen", "Im Kalender", einstellungen.feiertageZeigen, einstellungen::setzeFeiertageZeigen)
     Zeile(
         "Schulferien zeigen",
-        if (land == null) "Dafür bitte ein Bundesland wählen" else "Ferien als Band im Monat und als Hinweis am Tag",
+        if (land == null) "Erst Bundesland wählen" else "Im Kalender",
         einstellungen.ferienZeigen,
         einstellungen::setzeFerienZeigen,
     )

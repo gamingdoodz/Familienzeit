@@ -78,6 +78,7 @@ internal object BildsymbolTabelle {
         "\ud83c\udf73" -> R.drawable.sym_cooking_pot
         "\ud83c\udf7c" -> R.drawable.sym_baby_carriage
         "\ud83c\udf7d" -> R.drawable.sym_fork_knife
+        "\ud83c\udf7e" -> R.drawable.sym_wine
         "\ud83c\udf81" -> R.drawable.sym_gift
         "\ud83c\udf82" -> R.drawable.sym_cake
         "\ud83c\udf84" -> R.drawable.sym_tree_evergreen
@@ -177,8 +178,10 @@ internal object BildsymbolTabelle {
         "\ud83d\udcdc" -> R.drawable.sym_scroll
         "\ud83d\udcdd" -> R.drawable.sym_note_pencil
         "\ud83d\udcde" -> R.drawable.sym_phone
+        "\ud83d\udcf0" -> R.drawable.sym_newspaper
         "\ud83d\udcf6" -> R.drawable.sym_wifi_high
         "\ud83d\udd01" -> R.drawable.sym_repeat
+        "\ud83d\udd0b" -> R.drawable.sym_battery_full
         "\ud83d\udd0d" -> R.drawable.sym_magnifying_glass
         "\ud83d\udd0e" -> R.drawable.sym_magnifying_glass
         "\ud83d\udd11" -> R.drawable.sym_key
@@ -195,11 +198,13 @@ internal object BildsymbolTabelle {
         "\ud83d\ude93" -> R.drawable.sym_police_car
         "\ud83d\ude95" -> R.drawable.sym_taxi
         "\ud83d\ude97" -> R.drawable.sym_car_profile
+        "\ud83d\ude9b" -> R.drawable.sym_truck
         "\ud83d\udea8" -> R.drawable.sym_siren
         "\ud83d\udeb2" -> R.drawable.sym_bicycle
         "\ud83d\udebd" -> R.drawable.sym_toilet
         "\ud83d\udebf" -> R.drawable.sym_shower
         "\ud83d\udec1" -> R.drawable.sym_bathtub
+        "\ud83d\udecb" -> R.drawable.sym_couch
         "\ud83d\udecf" -> R.drawable.sym_bed
         "\ud83d\uded2" -> R.drawable.sym_shopping_cart_simple
         "\ud83d\udedd" -> R.drawable.sym_park

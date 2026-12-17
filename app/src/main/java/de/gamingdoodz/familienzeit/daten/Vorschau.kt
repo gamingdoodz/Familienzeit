@@ -47,8 +47,12 @@ object Vorschau {
             if (p.geburtstagIm(woche.year) == woche) ergebnis += Hinweis("🎁", "In einer Woche hat ${p.name} Geburtstag. Schon ein Geschenk?")
         }
 
+        // Müllabfuhr morgen: eine Zeile, die gleich sagt, was raus muss
+        val tonnen = termine.filter { Muell.ist(it) }
+        if (tonnen.isNotEmpty()) ergebnis += Hinweis("🗑️", Muell.rausstellen(tonnen.map { it.titel }), wichtig = true)
+
         // Termine von morgen: ganztägige zuerst, dann nach Uhrzeit
-        termine.filter { it.geburtstagVon == null }
+        termine.filter { it.geburtstagVon == null && !Muell.ist(it) }
             .sortedWith(compareBy<Termin>({ !it.ganztaegig }, { it.von }, { it.titel }))
             .forEach { t ->
                 val wann = if (t.ganztaegig || t.von == null) "Ganztägig" else "%d:%02d Uhr".format(t.von.hour, t.von.minute)
@@ -59,7 +63,7 @@ object Vorschau {
         val ids = personen.map { it.id }.toSet()
         val heuteListe = Aufgaben.liste(aufgaben, haken, heute, nur = ich, personen = ids)
         val meineOffen = (heuteListe.ueberfaellig + heuteListe.heute.filter { !it.istErledigt })
-            .filter { ich == null || it.person == null || it.person == ich }
+            .filter { ich == null || it.fuer(ich) }
             .map { Aufgaben.titelOhneBild(it.aufgabe) }.distinct()
         if (meineOffen.isNotEmpty()) ergebnis += Hinweis("✅", "Heute noch offen: " + aufzaehlen(meineOffen))
         val morgenFaellig = aufgaben.filter { !it.wiederkehrend && it.tag == morgen }

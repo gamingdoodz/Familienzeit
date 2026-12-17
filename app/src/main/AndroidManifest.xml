@@ -16,6 +16,12 @@
     <!-- Termin per Sprache: Mikrofon nur, solange man auf den Knopf getippt hat -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- QR-Code scannen auf Handys ohne Google Play-Dienste: eigener Scanner, Kamera nur dort und nur beim Scannen.
+         Kamera ist kein Muss, die App läuft auch auf Geräten ohne Kamera (Code eintippen). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
     <!-- Einladung direkt per WhatsApp senden, wenn installiert -->
     <queries>
         <!-- Spracherkennung des Handys finden (ab Android 11 nötig) -->
@@ -110,6 +116,10 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ui.scanner.ErsatzScannerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FamilienZeit" />
 
         <!-- Der eine Wecker für Erinnerungen und Morgenübersicht -->
         <receiver
