@@ -298,7 +298,8 @@ object Muellquellen {
         val versteckt = Aio.lesen(formular).felder.toList()
         val felder = versteckt + listOf(
             "calendar[street]" to strasse, "calendar[streetnr]" to nr,
-            "calendar[datefrom]" to heute.format(f), "calendar[dateto]" to heute.plusYears(1).format(f),
+            // Stuttgart erlaubt nur bis Ende Januar des nächsten Jahres
+            "calendar[datefrom]" to heute.format(f), "calendar[dateto]" to LocalDate.of(heute.year + 1, 1, 31).format(f),
         ) + arten.map { "calendar[wastetype][]" to it } + ("calendar[submit]" to "")
         return senden("$STUTTGART/abfuhrtermine", felder.joinToString("&") { "${k(it.first)}=${k(it.second)}" }, "application/x-www-form-urlencoded", emptyMap())
     }
