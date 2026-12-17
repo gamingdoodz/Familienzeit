@@ -632,7 +632,8 @@ class AppBilder {
 
     private fun familie(dunkel: Boolean) {
         starten(dunkel)
-        compose.onNodeWithContentDescription("Familie").tippen(); warten()
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.onAllNodes(hasText("Familie") and hasClickAction()).onFirst().tippen(); warten()
         foto("7_familie_${modus(dunkel)}")
     }
 

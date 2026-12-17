@@ -357,9 +357,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                     navigator.geheZu(Ziel.SUCHE)
                                 },
                                 onKinder = { navigator.geheZu(Ziel.KINDER) },
-                                // Handy mit Kinderschutz: oben bleibt die Kinderansicht (Familie braucht dort die PIN)
-                                onInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) && !konto.kinderschutz },
-                                onWand = { navigator.geheZu(Ziel.WAND) },
+                                // Handy mit Kinderschutz: oben bleibt die Kinderansicht (Einstellungen brauchen dort die PIN)
+                                kinderKnopf = konto.kinderschutz,
                                 countdown = einstellungen.countdownZeigen,
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,
                                 familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
@@ -462,6 +461,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onDaten = { navigator.geheZu(Ziel.DATEN) },
                 onGoogle = { navigator.geheZu(Ziel.GOOGLE) },
                 onMuell = { navigator.geheZu(Ziel.MUELL) },
+                onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
             )
             Ziel.MUELL -> MuellBildschirm(
                 (LocalContext.current.applicationContext as FamilienZeit).muell,

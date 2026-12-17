@@ -152,7 +152,8 @@ class HandyBilder {
 
     @Test fun familie() {
         starten()
-        compose.onNodeWithContentDescription("Familie").tippen(); warten()
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.onAllNodes(hasText("Familie") and hasClickAction()).onFirst().tippen(); warten()
         foto("h_9_familie")
     }
 
