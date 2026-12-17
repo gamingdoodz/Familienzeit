@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.konto
 
+import androidx.compose.ui.platform.LocalDensity
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -127,7 +128,10 @@ fun Bild(name: String, id: String, groesse: Dp = 48.dp, modifier: Modifier = Mod
             text = name.trim().firstOrNull()?.uppercase() ?: "?",
             color = if (dunkel) Color(0xFF10201C) else Color.White,
             fontWeight = FontWeight.Bold,
-            fontSize = (groesse.value * 0.42f).sp,
+            // Passt immer in den Kreis, auch bei großer Systemschrift
+            fontSize = with(LocalDensity.current) { (groesse * 0.42f).toSp() },
+            lineHeight = with(LocalDensity.current) { (groesse * 0.42f).toSp() },
+            maxLines = 1,
         )
     }
 }

@@ -305,7 +305,7 @@ fun FotoInhalt(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Termine vom Foto", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text("Termine vom Foto", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     if (z.schritt != FotoSchritt.FERTIG) {
                         IconButton(onClick = {

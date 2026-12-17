@@ -137,6 +137,9 @@ fun PersonBild(person: Person, groesse: Dp = 32.dp, modifier: Modifier = Modifie
                 color = farbe,
                 fontWeight = FontWeight.Bold,
                 fontSize = with(dichte) { (groesse * 0.42f).toSp() },
+                // Zeilenhöhe wie die Schrift, sonst ragt die Zeile bei großer Systemschrift aus dem Kreis
+                lineHeight = with(dichte) { (groesse * 0.42f).toSp() },
+                maxLines = 1,
             )
         } else {
             Bildsymbol(person.zeichen, groesse = groesse * 0.56f, farbe = farbe)
@@ -161,7 +164,10 @@ fun PersonenStapel(personen: List<Person>, groesse: Dp = 32.dp, max: Int = 3, ra
                     .padding(2.dp)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
             ) {
-                Text("+$rest", style = MaterialTheme.typography.labelSmall)
+                // Feste Größe passend zum Kreis (die Zahl wird nicht vorgelesen, der Termin nennt alle Personen)
+                val dichte = LocalDensity.current
+                val schrift = with(dichte) { (groesse * 0.36f).toSp() }
+                Text("+$rest", style = MaterialTheme.typography.labelSmall.copy(fontSize = schrift, lineHeight = schrift), maxLines = 1)
             }
         }
     }
@@ -219,7 +225,7 @@ private fun personenText(namen: List<String>): String =
     if (namen.size <= 1) namen.joinToString() else namen.dropLast(1).joinToString(", ") + " und " + namen.last()
 
 /** Vergangenes wird blasser, bleibt aber gut lesbar (Kontrast). */
-const val VORBEI_ALPHA = 0.7f
+const val VORBEI_ALPHA = 0.85f
 
 /** Ist der Termin an diesem Tag schon vorbei? */
 fun istVorbei(termin: Termin, tag: LocalDate, heute: LocalDate, jetzt: LocalTime): Boolean = when {
@@ -246,7 +252,7 @@ fun TerminKarte(
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     val form = MaterialTheme.shapes.large
-    val tf = terminFarben(farben.first(), kraeftig = termin.ganztaegig)
+    val tf = terminFarben(farben.first(), kraeftig = termin.ganztaegig, vorbei = vorbei)
     Surface(
         onClick = onClick,
         shape = form,
@@ -276,7 +282,7 @@ fun TerminKarte(
                 Text(
                     zeitText(termin, tag),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                    color = tf.text.copy(alpha = 0.85f),
+                    color = tf.leise,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (termin.privat) {
@@ -323,7 +329,7 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     val form = MaterialTheme.shapes.medium
-    val tf = terminFarben(farben.first(), kraeftig = termin.ganztaegig)
+    val tf = terminFarben(farben.first(), kraeftig = termin.ganztaegig, vorbei = vorbei)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

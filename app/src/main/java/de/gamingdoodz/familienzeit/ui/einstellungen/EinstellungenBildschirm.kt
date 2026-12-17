@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -102,7 +105,7 @@ fun EinstellungenBildschirm(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(seite?.titel ?: "Einstellungen", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(seite?.titel ?: "Einstellungen", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
                     IconButton(onClick = { if (seite != null) seite = null else onZurueck() }) {
                         Icon(Symbole.Zurueck, contentDescription = "Zurück")
@@ -266,17 +269,20 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
         }
     }
     SchriftEinstellung(einstellungen)
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text("Mehr Kontrast") },
+        supportingContent = { Text("Graue Texte und Ränder werden dunkler und damit leichter zu lesen.") },
+        trailingContent = { Switch(checked = einstellungen.mehrKontrast, onCheckedChange = null) },
+        modifier = Modifier.schalterZeile(einstellungen.mehrKontrast, einstellungen::setzeMehrKontrast),
+    )
     if (hintergrundFarbenMoeglich) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text("Farben vom Hintergrundbild") },
             supportingContent = { Text("Die App übernimmt die Farben deines Handys statt der Farben des Designs.") },
-            trailingContent = {
-                Switch(
-                    checked = einstellungen.hintergrundFarben,
-                    onCheckedChange = rememberHaptik().schalterMit(einstellungen::setzeHintergrundFarben),
-                )
-            },
+            trailingContent = { Switch(checked = einstellungen.hintergrundFarben, onCheckedChange = null) },
+            modifier = Modifier.schalterZeile(einstellungen.hintergrundFarben, einstellungen::setzeHintergrundFarben),
         )
     }
 }
@@ -322,7 +328,7 @@ private fun Ueberschrift(text: String) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 2.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 2.dp).semantics { heading() },
     )
 }
 

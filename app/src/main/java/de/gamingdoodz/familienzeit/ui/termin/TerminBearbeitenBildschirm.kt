@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -132,7 +134,8 @@ fun TerminBearbeitenBildschirm(
             TopAppBar(
                 title = {
                     Text(
-                        when {
+                        modifier = Modifier.semantics { heading() },
+                        text = when {
                             lage.neu -> "Neuer Termin"
                             lage.serie && auftrag.nurDieses -> "Nur diesen Termin ändern"
                             lage.serie -> "Termin und folgende ändern"

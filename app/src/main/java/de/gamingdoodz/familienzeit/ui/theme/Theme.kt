@@ -21,17 +21,20 @@ fun FamilienZeitTheme(
     /** Gewähltes Design (Farben, Schrift, Ecken, Terminstil). */
     design: Design = Design.STANDARD,
     hintergrundFarben: Boolean = false,
+    /** Mehr Kontrast (Einstellung in der App); die Handy-Einstellung „Kontrast“ (Android 14+) zählt auch. */
+    mehrKontrast: Boolean = false,
     /** Schriftgröße der App zusätzlich zur Handy-Einstellung (1 = wie Handy). */
     schrift: Float = 1f,
     content: @Composable () -> Unit,
 ) {
     val werte = design.werte
-    val farben = if (hintergrundFarben && hintergrundFarbenMoeglich) {
-        val context = LocalContext.current
+    val context = LocalContext.current
+    val grundFarben = if (hintergrundFarben && hintergrundFarbenMoeglich) {
         if (dunkel) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
         werte.schema(dunkel)
     }
+    val farben = if (mehrKontrast || handyWillMehrKontrast(context)) mitMehrKontrast(grundFarben) else grundFarben
     MaterialTheme(
         colorScheme = farben,
         typography = werte.schrift,
@@ -42,8 +45,30 @@ fun FamilienZeitTheme(
         CompositionLocalProvider(
             LocalContentColor provides farben.onSurface,
             LocalDesign provides werte,
-            LocalDensity provides if (schrift == 1f) dichte else Density(dichte.density, dichte.fontScale * schrift),
+            LocalDensity provides if (schrift == 1f) dichte else Density(dichte.density, appSchrift(dichte.fontScale, schrift)),
             content = content,
         )
     }
 }
+
+/**
+ * Schriftgröße der App zusätzlich zur Handy-Einstellung, aber zusammen höchstens 200 %
+ * (sonst passt bei großer Handyschrift plus „Sehr groß“ kaum noch etwas auf den Bildschirm).
+ * Ist die Handyschrift selbst schon größer, bleibt sie, wie sie ist.
+ */
+fun appSchrift(handy: Float, faktor: Float): Float =
+    if (faktor <= 1f) handy * faktor else minOf(handy * faktor, maxOf(handy, 2f))
+
+/** Handy-Einstellung „Kontrast“ (Android 14+) auf mittel oder hoch? */
+fun handyWillMehrKontrast(context: android.content.Context): Boolean {
+    if (Build.VERSION.SDK_INT < 34) return false
+    val ui = context.getSystemService(android.app.UiModeManager::class.java) ?: return false
+    return ui.contrast >= 0.5f
+}
+
+/** Leise Texte so deutlich wie normaler Text, Ränder kräftiger (Schalter, Felder, Karten im Design „Klar“). */
+fun mitMehrKontrast(s: androidx.compose.material3.ColorScheme): androidx.compose.material3.ColorScheme = s.copy(
+    onSurfaceVariant = s.onSurface,
+    outline = s.onSurfaceVariant,
+    outlineVariant = s.outline,
+)

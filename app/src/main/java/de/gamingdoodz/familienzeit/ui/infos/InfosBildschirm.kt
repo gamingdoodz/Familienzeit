@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.infos
 
+import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import android.content.Intent
 import android.net.Uri
@@ -354,6 +355,8 @@ private fun Leer(darfSchreiben: Boolean, onVorschlag: (String) -> Unit) {
                         label = { Text(v, maxLines = 1) },
                         icon = { Bildsymbol(Infos.bild(Info("", v)), groesse = 18.dp) },
                         shape = CircleShape,
+                        // Volle 48 dp Tippfläche, auch wenn die Vorschläge bei großer Schrift mehrzeilig stehen
+                        modifier = Modifier.heightIn(min = 48.dp),
                     )
                 }
             }
@@ -401,9 +404,9 @@ private fun InfoBearbeiten(info: Info, onSpeichern: (Info) -> Unit, onLoeschen: 
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().schalterZeile(oben) { oben = it }) {
                     Text("Oben anheften", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Switch(checked = oben, onCheckedChange = haptik.schalterMit { oben = it })
+                    Switch(checked = oben, onCheckedChange = null)
                 }
             }
         },
