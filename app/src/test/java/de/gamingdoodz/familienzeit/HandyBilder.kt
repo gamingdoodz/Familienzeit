@@ -12,6 +12,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
@@ -104,7 +106,10 @@ class HandyBilder {
         starten()
         compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
         foto("h_7_einstellungen")
-        compose.onAllNodes(hasText("Google Kalender und Abo") and hasClickAction()).onFirst().tippen(); warten(1500)
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("nacht"); warten()
+        foto("h_22_einstellungen_suche")
+        compose.onNodeWithContentDescription("Suche leeren").tippen(); warten()
+        compose.onAllNodes(hasText("Google und Alexa") and hasClickAction()).onFirst().tippen(); warten(1500)
         foto("h_8_google")
     }
 
@@ -125,11 +130,12 @@ class HandyBilder {
         compose.onAllNodes(hasText("Kinder und Wand") and hasClickAction()).onFirst().tippen(); warten()
         foto("h_21_kinder_und_wand")
         compose.onNodeWithContentDescription("Zurück").tippen(); warten()
-        compose.onAllNodes(hasText("Benachrichtigungen") and hasClickAction()).onFirst().tippen(); warten()
+        compose.onAllNodes(hasText("Erinnerungen") and hasClickAction()).onFirst().tippen(); warten()
         compose.onAllNodes(hasText("Ruhezeit") and hasClickAction()).onFirst().apply { performScrollTo() }.tippen(); warten()
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Bis")); warten()
         foto("h_17_ruhezeit")
         compose.onNodeWithContentDescription("Zurück").tippen(); warten()
+        compose.onAllNodes(hasText("Kinder und Wand") and hasClickAction()).onFirst().tippen(); warten()
         compose.onAllNodes(hasText("Kinderschutz") and hasClickAction()).onFirst().apply { performScrollTo() }; warten()
         foto("h_18_kinderschutz")
         compose.onAllNodes(hasText("Kinderschutz") and hasClickAction()).onFirst().tippen(); warten()
