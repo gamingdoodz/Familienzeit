@@ -146,6 +146,12 @@ class Einstellungen(context: Context) {
     var abend by mutableStateOf(speicher.getBoolean(ABEND, true))
         private set
 
+    /** Am Geburtstag morgens ein Hinweis mit Knopf „Gruß senden“. */
+    var geburtstage by mutableStateOf(speicher.getBoolean(GEBURTSTAGE, true))
+        private set
+
+    fun setzeGeburtstage(wert: Boolean) { geburtstage = wert; speicher.edit().putBoolean(GEBURTSTAGE, wert).apply() }
+
     /** Uhrzeit des Abend-Hinweises in Minuten nach Mitternacht (Standard 18 Uhr). */
     var abendZeit by mutableStateOf(speicher.getInt(ABEND_ZEIT, 18 * 60))
         private set
@@ -274,6 +280,7 @@ class Einstellungen(context: Context) {
         const val MORGEN = "morgen"
         const val MORGEN_ZEIT = "morgen_zeit"
         const val ABEND = "abend"
+        const val GEBURTSTAGE = "geburtstage_hinweis"
         const val ABEND_ZEIT = "abend_zeit"
         const val FUNKTIONEN_AUS = "funktionen_aus"
         const val WAND_START = "wand_start"

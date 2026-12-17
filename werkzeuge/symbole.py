@@ -42,6 +42,7 @@ BEDIEN = {
     "Herz": "heart", "Essen": "fork-knife", "Aufgaben": "check-circle", "Konfetti": "confetti",
     "Pokal": "trophy", "Kalender": "calendar-dots", "Blatt": "leaf",
     "Wand": "monitor", "Info": "info", "QrCode": "qr-code", "Scannen": "scan", "Bildschirm": "monitor", "AugeZu": "eye-slash",
+    "Geschenk": "gift", "Wuerfel": "dice-five", "Ballon": "balloon",
 }
 
 # Emoji (ohne Variantenzeichen FE0F) -> Phosphor-Name
