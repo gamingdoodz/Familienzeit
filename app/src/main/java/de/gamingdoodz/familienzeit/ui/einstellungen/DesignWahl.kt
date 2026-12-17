@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -134,7 +135,8 @@ private fun Vorschau() {
             Modifier.size(30.dp, 38.dp).clip(MaterialTheme.shapes.small).background(schema.primary),
             contentAlignment = Alignment.Center,
         ) {
-            Text("17", style = MaterialTheme.typography.labelLarge, color = schema.onPrimary, maxLines = 1)
+            // Kleine Vorschau: Schrift wächst nur begrenzt mit
+            BegrenzteSchrift { Text("17", style = MaterialTheme.typography.labelLarge, color = schema.onPrimary, maxLines = 1) }
         }
         Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

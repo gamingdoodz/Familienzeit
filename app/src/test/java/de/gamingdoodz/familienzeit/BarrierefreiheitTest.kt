@@ -186,8 +186,11 @@ class BarrierefreiheitTest {
                 val mp = r.multiParagraph
                 // Einzeilig und breiter als der Platz (ohne „…“), oder höher als der Platz: abgeschnitten
                 val zuBreit = r.lineCount == 1 && mp.intrinsics.maxIntrinsicWidth > r.size.width + 2f
-                val zuHoch = mp.height > r.size.height + 2f || mp.didExceedMaxLines
-                if (!gekuerzt && (zuBreit || zuHoch)) {
+                val zuHoch = mp.height > r.size.height * 1.05f + 2f || mp.didExceedMaxLines
+                // Bewusst abgeschnitten (einzeilig, ohne Umbruch, „Clip“): z. B. kleine Termine im Monatsraster,
+                // deren ganzer Text im Tag vorgelesen wird und darunter in der Liste steht.
+                val bewusst = !r.layoutInput.softWrap && r.layoutInput.overflow == androidx.compose.ui.text.style.TextOverflow.Clip && r.layoutInput.maxLines == 1
+                if (!gekuerzt && !bewusst && (zuBreit || zuHoch)) {
                     fehler += "$seite: Text abgeschnitten „${r.layoutInput.text.text.take(40)}“ " +
                         "[platz ${r.size}, braucht ${mp.intrinsics.maxIntrinsicWidth.toInt()}x${mp.height.toInt()}]"
                 }

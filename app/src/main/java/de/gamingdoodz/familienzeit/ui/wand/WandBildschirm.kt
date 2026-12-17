@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.wand
 
+import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.Crossfade
@@ -323,7 +324,8 @@ private fun Umschalter(art: WandArt, onArt: (WandArt) -> Unit) {
                 val farbe = if (an) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                 Icon(if (a == WandArt.KINDER) Symbole.Kinder else Symbole.Familie, contentDescription = null, tint = farbe, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(a.titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = farbe, maxLines = 1)
+                // Zwei Knöpfe nebeneinander: Schrift wächst nur bis 130 %, sonst passt „Kinder“ nicht mehr
+                BegrenzteSchrift { Text(a.titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = farbe, maxLines = 1) }
             }
         }
     }

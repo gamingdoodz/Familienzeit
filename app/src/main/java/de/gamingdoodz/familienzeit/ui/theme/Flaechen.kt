@@ -123,6 +123,8 @@ const val VORBEI_KONTRAST = 7.5f
 
 /** [text] mit Transparenz [alpha] auf [flaeche], aber nie unter 4,5 : 1 (sonst weniger durchsichtig). */
 private fun leiserText(text: Color, flaeche: Color, alpha: Float, min: Float = 4.5f): Color {
+    // Vergangene Termine werden schon als Ganzes blasser: dort keine zusätzliche Transparenz
+    if (min > 4.5f) return text
     var a = alpha
     while (a < 1f && kontrast(text.copy(alpha = a).compositeOver(flaeche), flaeche) < min) a += 0.05f
     return text.copy(alpha = a.coerceAtMost(1f))

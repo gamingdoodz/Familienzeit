@@ -137,6 +137,9 @@ fun PersonBild(person: Person, groesse: Dp = 32.dp, modifier: Modifier = Modifie
                 color = farbe,
                 fontWeight = FontWeight.Bold,
                 fontSize = with(dichte) { (groesse * 0.42f).toSp() },
+                // Zeilenhöhe wie die Schrift, sonst ragt die Zeile bei großer Systemschrift aus dem Kreis
+                lineHeight = with(dichte) { (groesse * 0.42f).toSp() },
+                maxLines = 1,
             )
         } else {
             Bildsymbol(person.zeichen, groesse = groesse * 0.56f, farbe = farbe)
@@ -161,7 +164,10 @@ fun PersonenStapel(personen: List<Person>, groesse: Dp = 32.dp, max: Int = 3, ra
                     .padding(2.dp)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
             ) {
-                Text("+$rest", style = MaterialTheme.typography.labelSmall)
+                // Feste Größe passend zum Kreis (die Zahl wird nicht vorgelesen, der Termin nennt alle Personen)
+                val dichte = LocalDensity.current
+                val schrift = with(dichte) { (groesse * 0.36f).toSp() }
+                Text("+$rest", style = MaterialTheme.typography.labelSmall.copy(fontSize = schrift, lineHeight = schrift), maxLines = 1)
             }
         }
     }

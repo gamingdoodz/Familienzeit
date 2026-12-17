@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.daten
 
+import androidx.compose.ui.text.style.TextAlign
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -235,8 +236,8 @@ fun DatenInhalt(
             SicherungsKarte(staende.firstOrNull())
             staende.take(Sicherung.BEHALTEN).forEach { s -> StandZeile(s, darfSchreiben) { onZurueckholen(s) } }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = onJetztSichern, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Jetzt sichern", maxLines = 1) }
-                OutlinedButton(onClick = onAlsDatei, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Als Datei", maxLines = 1) }
+                OutlinedButton(onClick = onJetztSichern, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Jetzt sichern", textAlign = TextAlign.Center) }
+                OutlinedButton(onClick = onAlsDatei, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Als Datei", textAlign = TextAlign.Center) }
             }
             if (darfSchreiben) {
                 TextButton(onClick = onAusDatei, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
