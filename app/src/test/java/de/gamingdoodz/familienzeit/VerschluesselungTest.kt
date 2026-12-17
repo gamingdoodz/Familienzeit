@@ -92,6 +92,26 @@ class VerschluesselungTest {
         assertFalse(zurueck.has("geheim"))
     }
 
+    @Test fun nachDemSchluesselwechselMitAltemLesbarUndNeuZuVerschluesseln() {
+        val neu = Verschluesselung.neuerSchluessel()
+        val lokal = JSONObject().put("id", "t1").put("title", "Zahnarzt").put("start_at", "2026-12-20 10:00:00.000Z")
+        val mitAltem = Geheimfelder.zu("events", "t1", lokal, null, k).put("id", "t1")
+        // ohne alten Schlüssel unlesbar, mit ihm lesbar
+        assertEquals("", Geheimfelder.auf("events", mitAltem, neu).getString("title"))
+        val offen = Geheimfelder.auf("events", mitAltem, neu, listOf(k))
+        assertEquals("Zahnarzt", offen.getString("title"))
+        assertEquals("2026-12-20 10:00:00.000Z", offen.getString("start_at"))
+        assertTrue(Geheimfelder.veraltet("events", mitAltem, neu, listOf(k)))
+        assertFalse(Geheimfelder.veraltet("events", mitAltem, neu, emptyList()))
+        // mit dem neuen verschlüsselt: nicht mehr veraltet
+        val mitNeuem = Geheimfelder.zu("events", "t1", Geheimfelder.zumNeuVerschluesseln("events", offen), offen, neu).put("id", "t1")
+        assertFalse(Geheimfelder.veraltet("events", mitNeuem, neu, listOf(k)))
+        assertEquals("Zahnarzt", Geheimfelder.auf("events", mitNeuem, neu).getString("title"))
+        // Kaputtes (kein Schlüssel öffnet es) wird nicht überschrieben
+        val kaputt = JSONObject().put("id", "t1").put("title", "fz1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        assertFalse(Geheimfelder.veraltet("events", kaputt, neu, listOf(k)))
+    }
+
     @Test fun teilAenderungNimmtDasGanzeZeitbuendel() {
         val lokal = JSONObject().put("id", "t1").put("title", "A").put("start_at", "2026-12-20 10:00:00.000Z")
             .put("end_at", "2026-12-20 12:00:00.000Z").put("all_day", false).put("time_zone", "Europe/Berlin")

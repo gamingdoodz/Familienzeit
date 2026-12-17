@@ -588,7 +588,11 @@ private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit, ansi
         FilledTonalButton(
             onClick = { onWillkommen(Schritt.BEITRETEN) },
             modifier = Modifier.fillMaxWidth().height(60.dp),
-        ) { Text("Ich habe einen Einladungscode", style = MaterialTheme.typography.titleSmall) }
+        ) {
+            Icon(Symbole.QrCode, contentDescription = null, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.size(10.dp))
+            Text("Ich habe eine Einladung", style = MaterialTheme.typography.titleSmall)
+        }
         Spacer(Modifier.height(24.dp))
         ansichten()
     }

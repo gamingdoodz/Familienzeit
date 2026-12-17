@@ -41,7 +41,7 @@ BEDIEN = {
     "Kind": "smiley", "Stern": "star", "Telefon": "phone", "Pin": "push-pin", "Sirene": "siren",
     "Herz": "heart", "Essen": "fork-knife", "Aufgaben": "check-circle", "Konfetti": "confetti",
     "Pokal": "trophy", "Kalender": "calendar-dots", "Blatt": "leaf",
-    "Wand": "monitor", "Info": "info",
+    "Wand": "monitor", "Info": "info", "QrCode": "qr-code", "Scannen": "scan",
     "Geschenk": "gift", "Wuerfel": "dice-five", "Ballon": "balloon",
 }
 

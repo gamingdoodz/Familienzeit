@@ -128,6 +128,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
             }
             val k = if (t.stand == Tresor.Stand.BEREIT) tresor.schluessel(familie) else null
             val umstellen = k != null && konto.rolle != Rolle.KIND && konto.rolle != null
+            val alte = if (k != null) tresor.alteSchluessel(familie) else emptyList()
             if (k != null) antwort.optJSONObject("tresor")?.optJSONArray("abos")?.let { a ->
                 abos = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { it.optString("person") to it.optString("stand") }
             }
@@ -139,12 +140,13 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
                 if (coll == TOMBSTONES) {
                     liste.groupBy { it.optString("coll") }.forEach { (c, l) -> db.entfernt(c, l.map { it.optString("record") }) }
                 } else {
-                    val lesbar = liste.map { Geheimfelder.auf(coll, it, k) }
-                    db.vomServer(coll, lesbar)
+                    val offen = liste.map { lesbar(coll, it, k) }
+                    db.vomServer(coll, offen)
                     // Noch lesbar beim Server (vor der Verschlüsselung angelegt): verschlüsselt zurückschicken
                     if (umstellen) liste.forEachIndexed { i, roh ->
-                        if (Geheimfelder.nochLesbar(coll, roh)) {
-                            val felder = Geheimfelder.zumNeuVerschluesseln(coll, lesbar[i])
+                        // oder noch mit dem Schlüssel von vor einem Schlüsselwechsel: mit dem neuen zurückschicken
+                        if (Geheimfelder.nochLesbar(coll, roh) || Geheimfelder.veraltet(coll, roh, k!!, alte)) {
+                            val felder = Geheimfelder.zumNeuVerschluesseln(coll, offen[i])
                             if (felder.length() > 0) db.lokalAendern(coll, roh.optString("id"), felder)
                         }
                     }
@@ -176,7 +178,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         val ergebnisse = antwort.optJSONArray("liste") ?: JSONArray()
         stueck.forEachIndexed { i, a ->
             val body = ergebnisse.optJSONObject(i)?.optJSONObject("body")
-            db.gesendet(a, body?.takeIf { it.has("id") }?.let { Geheimfelder.auf(a.coll, it, k) })
+            db.gesendet(a, body?.takeIf { it.has("id") }?.let { lesbar(a.coll, it, k) })
         }
     }
 
@@ -184,7 +186,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
     private suspend fun einzeln(familie: String, a: Aenderung, k: ByteArray?): Boolean {
         try {
             val antwort = konto.anfrage(methode(a), pfad(a), koerper(familie, a, k))
-            db.gesendet(a, antwort.takeIf { it.has("id") }?.let { Geheimfelder.auf(a.coll, it, k) })
+            db.gesendet(a, antwort.takeIf { it.has("id") }?.let { lesbar(a.coll, it, k) })
             return true
         } catch (e: ServerFehler) {
             if (voruebergehend(e)) throw e
@@ -196,7 +198,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
                     val geaendert = runCatching {
                         konto.anfrage("PATCH", "/api/collections/${a.coll}/records/${a.id}", verschluesselt(a, ohneKennung(a.felder), k))
                     }.getOrNull()
-                    if (geaendert != null) { db.gesendet(a, Geheimfelder.auf(a.coll, geaendert, k)); return true }
+                    if (geaendert != null) { db.gesendet(a, lesbar(a.coll, geaendert, k)); return true }
                 }
             }
             db.verwerfen(a)
@@ -208,7 +210,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
     /** Nach einer Ablehnung den echten Stand vom Server holen, damit das Handy nichts Falsches zeigt. */
     private suspend fun nachladen(coll: String, id: String, k: ByteArray?) {
         try {
-            db.vomServer(coll, Geheimfelder.auf(coll, konto.anfrage("GET", "/api/collections/$coll/records/$id"), k))
+            db.vomServer(coll, lesbar(coll, konto.anfrage("GET", "/api/collections/$coll/records/$id"), k))
         } catch (e: ServerFehler) {
             if (e.status == 404) db.entfernt(coll, listOf(id))
         }
@@ -228,6 +230,10 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         Aktion.AENDERN -> verschluesselt(a, ohneKennung(a.felder), k)
         Aktion.LOESCHEN -> null
     }
+
+    /** Vom Server Empfangenes entschlüsseln (auch mit Schlüsseln von vor einem Schlüsselwechsel). */
+    private fun lesbar(coll: String, json: JSONObject, k: ByteArray?): JSONObject =
+        Geheimfelder.auf(coll, json, k, if (k != null) konto.familieId?.let(tresor::alteSchluessel).orEmpty() else emptyList())
 
     /** Mit Familienschlüssel: geschützte Felder verschlüsseln (siehe [Geheimfelder]). */
     private fun verschluesselt(a: Aenderung, felder: JSONObject, k: ByteArray?): JSONObject =
