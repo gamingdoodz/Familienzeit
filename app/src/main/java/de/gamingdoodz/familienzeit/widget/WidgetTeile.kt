@@ -240,7 +240,8 @@ internal fun TerminZeile(t: WidgetTermin, f: WidgetFarben, kompakt: Boolean, kli
                     maxLines = 2,
                     style = TextStyle(color = textFarbe, fontSize = if (eng) 13.sp else if (kompakt) 14.sp else 15.sp, fontWeight = FontWeight.Medium),
                 )
-                Text(
+                // Niedrige Widgets: nur der Titel, sonst ist die Karte halb abgeschnitten
+                if (LocalSize.current.height >= 150.dp) Text(
                     text = if (kompakt || t.wer.isBlank()) t.zeit else "${t.zeit}  ·  ${t.wer}",
                     maxLines = 2,
                     style = TextStyle(color = if (t.laeuft) f.aufKarteJetzt else f.textLeise, fontSize = if (kompakt) 12.sp else 13.sp),

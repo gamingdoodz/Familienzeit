@@ -253,6 +253,8 @@ fun AufgabenInhalt(a: WidgetAufgaben, f: WidgetFarben, scrollen: Boolean = true)
 
 @Composable
 private fun AufgabenZeile(z: WidgetAufgabe, f: WidgetFarben, kompakt: Boolean) {
+    val g = LocalSize.current
+    val eng = g.width < 200.dp
     val klick = actionRunCallback<AufgabeAbhaken>(actionParametersOf(AufgabeAbhaken.SCHLUESSEL to z.schluessel, AufgabeAbhaken.ERLEDIGT to !z.erledigt))
     Column(modifier = GlanceModifier.fillMaxWidth()) {
         Row(
@@ -272,8 +274,8 @@ private fun AufgabenZeile(z: WidgetAufgabe, f: WidgetFarben, kompakt: Boolean) {
                 },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Abhaken(z.erledigt, f.person(z.farbe), f, if (kompakt) 24.dp else 28.dp)
-            Spacer(GlanceModifier.width(10.dp))
+            Abhaken(z.erledigt, f.person(z.farbe), f, if (eng) 20.dp else if (kompakt) 24.dp else 28.dp)
+            Spacer(GlanceModifier.width(if (eng) 6.dp else 10.dp))
             // Ganz schmal ohne Bild, damit der Name der Aufgabe Platz hat
             if (LocalSize.current.width >= 180.dp) {
                 WBild(z.bild, if (kompakt) 18.dp else 22.dp, if (z.erledigt) f.textLeise else f.person(z.farbe))
@@ -282,20 +284,20 @@ private fun AufgabenZeile(z: WidgetAufgabe, f: WidgetFarben, kompakt: Boolean) {
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
                     text = z.titel,
-                    maxLines = 2,
+                    maxLines = if (eng) 3 else 2,
                     style = TextStyle(
                         color = if (z.erledigt) f.textLeise else f.text,
-                        fontSize = if (kompakt) 14.sp else 16.sp,
+                        fontSize = if (eng) 13.sp else if (kompakt) 14.sp else 16.sp,
                         fontWeight = FontWeight.Medium,
                         textDecoration = if (z.erledigt) TextDecoration.LineThrough else TextDecoration.None,
                     ),
                 )
                 val unten = listOf(z.wer, z.hinweis).filter { it.isNotBlank() }.joinToString(" · ")
-                if (unten.isNotBlank() && !kompakt) {
+                if (unten.isNotBlank() && !kompakt && g.height >= 150.dp) {
                     Text(text = unten, maxLines = 2, style = TextStyle(color = f.textLeise, fontSize = 12.sp))
                 }
             }
-            if (z.sterne > 0) {
+            if (z.sterne > 0 && !eng) {
                 Spacer(GlanceModifier.width(6.dp))
                 WBild("⭐", 14.dp, f.stern)
                 if (z.sterne > 1) {

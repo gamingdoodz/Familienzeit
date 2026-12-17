@@ -380,7 +380,7 @@ private fun PersonZeile(p: PersonNaechstes, f: WidgetFarben, kompakt: Boolean) {
                     maxLines = 2,
                     style = TextStyle(color = f.text, fontSize = if (kompakt) 14.sp else 15.sp, fontWeight = FontWeight.Medium),
                 )
-                Text(
+                if (LocalSize.current.height >= 150.dp) Text(
                     text = when {
                         t == null -> "Diese Woche frei"
                         kompakt -> "${p.wann} · ${t.zeit}"
