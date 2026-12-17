@@ -1,0 +1,42 @@
+name: Sprachmodell
+
+# Legt das deutsche Offline-Sprachmodell (Vosk „vosk-model-small-de-0.15“, Apache 2.0, alphacephei.com/vosk/models)
+# als Release „sprachmodell-de“ in dieses Repo. Die App lädt es nur auf Wunsch von dort, wenn das Handy keine
+# eigene Spracherkennung hat (z. B. ohne Google-Dienste). Die Prüfsumme steht fest in der App (Sprachmodell.kt).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/sprachmodell.yml
+
+permissions:
+  contents: write
+
+jobs:
+  modell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DATEI: vosk-model-small-de-0.15.zip
+    steps:
+      - name: Schon da?
+        id: da
+        run: |
+          if gh release view sprachmodell-de -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "ja=1" >> "$GITHUB_OUTPUT"
+            gh release view sprachmodell-de -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size) \(.digest)"'
+          fi
+      - name: Laden und prüfen
+        if: steps.da.outputs.ja != '1'
+        run: |
+          curl -fsSL -o "$DATEI" "https://alphacephei.com/vosk/models/$DATEI"
+          unzip -l "$DATEI" | tail -n 25
+          ls -l "$DATEI"
+          sha256sum "$DATEI" | tee "$DATEI.sha256"
+      - name: Release anlegen
+        if: steps.da.outputs.ja != '1'
+        run: |
+          gh release create sprachmodell-de "$DATEI" "$DATEI.sha256" -R "$GITHUB_REPOSITORY" --target main \
+            --title "Sprachmodell Deutsch (offline)" \
+            --notes "Deutsches Offline-Sprachmodell für „Termin per Sprache“ auf Handys ohne eigene Spracherkennung. Quelle: Vosk (alphacephei.com/vosk/models), Lizenz Apache 2.0. Die App lädt es nur auf Wunsch."
