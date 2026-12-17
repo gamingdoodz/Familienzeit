@@ -21,7 +21,7 @@ enum class Fenster {
     /** Leiste seitlich statt unten, Woche in zwei Spalten. */
     val gross: Boolean get() = this != SCHMAL
 
-    /** Zweite Spalte neben dem Kalender (Termin-Details, Demnächst). */
+    /** Zweite Spalte neben dem Kalender (Termin-Details, Agenda). */
     val zweiSpalten: Boolean get() = this == BREIT
 
     companion object {

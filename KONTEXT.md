@@ -178,6 +178,7 @@ Wichtige Infos an einem Ort, zum Beispiel Kinderarzt und Kita-Telefon.
 - 16.12.2026: Eigene Symbole statt Emojis (Kevs Wunsch): überall einheitliche gezeichnete Symbole (Phosphor Icons, MIT, Stil „duotone“), einfärbbar in Personenfarbe: Leisten, Personen, Termin-Bilder, Kinderansicht, Countdown, Vorlagen, Einkauf, Aufgaben (gezeichnete Sterne), Essen, Infos, Wandmodus, Widgets, Umzug-Assistent. Ansichten oben jetzt Tag · Woche · Monat · Planer · Demnächst („Alle“ heißt „Demnächst“), rechte Tablet-Spalte „Als Nächstes“.
 - 16.12.2026: Termine vom Foto (Kevs Wunsch, aus „Später“ vorgezogen): Terminkarte, Elternbrief, Einladung oder ganzen gedruckten Kalender (Schule, Müll) abfotografieren oder ein Bild an FamilienZeit teilen. Texterkennung auf dem Handy, Vorschau aller Termine zum Anhaken und Ändern, Für wen (alle oder einzeln), In welche Familie, dann eintragen mit Rückgängig. Einstieg: „Vom Foto“ oben im neuen Termin, „Papier oder Brief“ im Import-Assistenten, Teilen. Handschrift (Emulator-Test): ordentliche Druckbuchstaben klappen, eilige Schrift nicht.
 - 17.12.2026: Plus genau mittig (Kevs Wahl): unten nur noch vier Bereiche, „Wichtige Infos“ stehen jetzt unter Familie (eigene Seite). Klares einfarbiges Plus auf allen runden Knöpfen.
+- 17.12.2026: Ansicht „Demnächst“ heißt jetzt „Agenda“ (Kevs Wunsch, kürzer).
 
 ## Offene Aufgaben – Aufteilung in Chats
 
