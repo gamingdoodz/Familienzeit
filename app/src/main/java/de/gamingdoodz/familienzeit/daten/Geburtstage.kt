@@ -16,7 +16,7 @@ object Geburtstage {
     data class Treffer(val name: String, val jahr: Int?)
 
     private const val WORT = "(?:geburtstag|geb|bday|b-day|birthday|geburtstagskind)"
-    private val STICHWORT = Regex("(?iu)(?<![\\p{L}])$WORT(?![\\p{L}])\\.?|🎂|🎉|🎁|🥳|🎈")
+    private val STICHWORT = Regex("(?iu)(?<![\\p{L}])$WORT(?![\\p{L}])\\.?|🎂|🎉|🎁|🎈")
     private val WIRD = Regex("(?iu)\\bwird\\s+(\\d{1,3})\\b\\.?")
     /** Dann ist es eher eine Feier oder eine Erinnerung als der Geburtstag selbst. */
     private val KEIN = Regex(
