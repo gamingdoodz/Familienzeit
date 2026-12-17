@@ -46,7 +46,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,11 +65,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import android.net.Uri
 import de.gamingdoodz.familienzeit.ui.scanner.QrErgebnis
 import de.gamingdoodz.familienzeit.ui.scanner.SCANNER_FEHLT
-import de.gamingdoodz.familienzeit.ui.scanner.scanneQr
+import de.gamingdoodz.familienzeit.ui.scanner.rememberQrScanner
 import de.gamingdoodz.familienzeit.konto.EinladungsCode
 import de.gamingdoodz.familienzeit.konto.EinladungsVorschau
 import de.gamingdoodz.familienzeit.konto.Konto
@@ -313,17 +311,15 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
     val bereit = name.isNotBlank() && code.length == EinladungsCode.LAENGE && !ungueltig
     val los = { if (bereit) aktion.starte(onErfolg) { konto.beitreten(code, name) } }
 
-    val scope = rememberCoroutineScope()
-    val scannen: () -> Unit = {
-        scope.launch {
-            when (val e = scanneQr(context)) {
-                is QrErgebnis.Gelesen -> {
-                    val gelesen = EinladungsCode.ausLink(runCatching { Uri.parse(e.text.trim()) }.getOrNull())
-                    if (gelesen != null) { code = gelesen; aktion.fehler = null } else aktion.fehler = "Das ist kein Einladungs-QR-Code von FamilienZeit."
-                }
-                QrErgebnis.NichtVerfuegbar -> aktion.fehler = SCANNER_FEHLT
-                QrErgebnis.Abgebrochen -> Unit
+    // Mit Google-Scanner oder (ohne Play-Dienste) eigenem Scanner
+    val scannen = rememberQrScanner { e ->
+        when (e) {
+            is QrErgebnis.Gelesen -> {
+                val gelesen = EinladungsCode.ausLink(runCatching { Uri.parse(e.text.trim()) }.getOrNull())
+                if (gelesen != null) { code = gelesen; aktion.fehler = null } else aktion.fehler = "Das ist kein Einladungs-QR-Code von FamilienZeit."
             }
+            QrErgebnis.NichtVerfuegbar -> aktion.fehler = SCANNER_FEHLT
+            QrErgebnis.Abgebrochen -> Unit
         }
     }
 

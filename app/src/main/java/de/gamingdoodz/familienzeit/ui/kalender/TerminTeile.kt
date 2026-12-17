@@ -1,6 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
+import de.gamingdoodz.familienzeit.daten.Muell
+import de.gamingdoodz.familienzeit.daten.Tonne
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
@@ -88,6 +90,17 @@ fun farbeVon(person: Person?): Color {
 @ReadOnlyComposable
 fun farbenVon(personen: List<Person>): List<Color> =
     if (personen.isEmpty()) listOf(farbeVon(null)) else personen.map { farbeVon(it) }
+
+/** Farben eines Termins: Müllabfuhr in der Farbe der Tonne, sonst die der Personen. */
+@Composable
+@ReadOnlyComposable
+fun farbenVon(termin: Termin, personen: List<Person>): List<Color> =
+    Muell.tonneVon(termin)?.let { listOf(tonnenFarbeRoh(it)) } ?: farbenVon(personen)
+
+@Composable
+@ReadOnlyComposable
+fun tonnenFarbeRoh(t: Tonne): Color =
+    Color(if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) t.farbeDunkel else t.farbeHell)
 
 /** Leicht versetztes Einblenden, damit Listen sanft aufgebaut werden. */
 @Composable
@@ -194,7 +207,7 @@ fun FarbStreifen(farben: List<Color>, modifier: Modifier = Modifier, breite: Dp 
 }
 
 fun zeitText(termin: Termin, tag: LocalDate): String = when {
-    termin.geburtstagVon != null -> "Geburtstag"
+    termin.istGeburtstag -> "Geburtstag"
     termin.mehrtaegig -> {
         val nr = ChronoUnit.DAYS.between(termin.beginn, tag) + 1
         val alle = ChronoUnit.DAYS.between(termin.beginn, termin.ende) + 1
@@ -248,7 +261,8 @@ fun TerminKarte(
     modifier: Modifier = Modifier,
 ) {
     val personen = daten.personenVon(termin)
-    val farben = farbenVon(personen)
+    val farben = farbenVon(termin, personen)
+    val tonne = Muell.tonneVon(termin)
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     val form = MaterialTheme.shapes.large
@@ -285,6 +299,10 @@ fun TerminKarte(
                     color = tf.leise,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (tonne != null) {
+                        Bildsymbol(tonne.symbol, groesse = 22.dp, farbe = tf.text)
+                        Spacer(Modifier.width(6.dp))
+                    }
                     if (termin.privat) {
                         Icon(Symbole.Schloss, contentDescription = null, tint = tf.leise, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -325,7 +343,8 @@ fun TerminKarte(
 @Composable
 fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Boolean, onClick: () -> Unit) {
     val personen = daten.personenVon(termin)
-    val farben = farbenVon(personen)
+    val farben = farbenVon(termin, personen)
+    val tonne = Muell.tonneVon(termin)
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     val form = MaterialTheme.shapes.medium
@@ -360,6 +379,10 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
                 color = tf.text,
                 modifier = Modifier.widthIn(min = 46.dp).padding(end = 6.dp),
             )
+        }
+        if (tonne != null) {
+            Bildsymbol(tonne.symbol, groesse = 20.dp, farbe = tf.text)
+            Spacer(Modifier.width(6.dp))
         }
         if (termin.privat) {
             Icon(Symbole.Schloss, contentDescription = null, tint = tf.leise, modifier = Modifier.size(16.dp))
