@@ -154,10 +154,24 @@ adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
 time.sleep(4)
 tippe(r"^Familie gründen$")
 time.sleep(1)
-felder = [n for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
-for feld, wert in zip(felder, ["Kev", "Familie%sEcht"]):
-    tippe_element(feld)
-    adb("shell", "input", "text", wert)
+# Bis zu drei Versuche: eine Systemmeldung des Emulators („reagiert nicht“) kann die Eingabe verschlucken,
+# dann bleiben die Felder leer. Erst weiter, wenn beide Texte wirklich drinstehen.
+for versuch in range(3):
+    felder = [n for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
+    if not felder:  # Antippen von „Familie gründen“ kam nicht an
+        tippe(r"^Familie gründen$")
+        time.sleep(1)
+        felder = [n for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
+    for feld, wert in zip(felder, ["Kev", "Familie%sEcht"]):
+        if wert.replace("%s", " ") in (feld.get("text") or ""):
+            continue
+        tippe_element(feld)
+        adb("shell", "input", "text", wert)
+    time.sleep(1)
+    texte = [n.get("text") or "" for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
+    if any("Kev" in t for t in texte) and any("Familie Echt" in t for t in texte):
+        break
+    print(f"[{NAME}] Eingabe kam nicht an (Versuch {versuch + 1}), noch einmal")
 adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")
 time.sleep(1)
 tippe(r"^Familie gründen$")
