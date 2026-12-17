@@ -10,6 +10,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
 import de.gamingdoodz.familienzeit.daten.Spiegel
@@ -18,10 +20,14 @@ import de.gamingdoodz.familienzeit.konto.EinladungsCode
 import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
+import de.gamingdoodz.familienzeit.aktualisierung.NeueVersion
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
+    /** Neuere APK-Version, an die gerade erinnert wird (nur bei APK-Installationen, nie aus Play). */
+    private var neueVersion by androidx.compose.runtime.mutableStateOf<Int?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Erinnerung oder Hinweis aus einer anderen Familie auf diesem Handy: erst dorthin wechseln
@@ -56,6 +62,31 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.foundation.LocalOverscrollFactory provides null,
                 ) {
                     FamilienZeitApp(einstellungen, konto, (application as FamilienZeit).kalender)
+                    if (neueVersion != null) {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { neueVersion = null },
+                            title = { androidx.compose.material3.Text("Neue Version verfügbar") },
+                            text = {
+                                androidx.compose.material3.Text(
+                                    "Es gibt eine neuere FamilienZeit. Tippe auf „Herunterladen“, öffne danach die Datei " +
+                                        "und tippe auf „Aktualisieren“. Deine Termine bleiben erhalten.",
+                                )
+                            },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(onClick = {
+                                    neueVersion = null
+                                    runCatching {
+                                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(NeueVersion.LINK)))
+                                    }
+                                }) { androidx.compose.material3.Text("Herunterladen") }
+                            },
+                            dismissButton = {
+                                androidx.compose.material3.TextButton(onClick = { neueVersion = null }) {
+                                    androidx.compose.material3.Text("Später")
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -76,6 +107,12 @@ class MainActivity : ComponentActivity() {
             }
             val alt = k.zuletzt?.let { java.time.Duration.between(it, java.time.Instant.now()).toMinutes() >= 30 } ?: true
             if (alt) lifecycleScope.launch { runCatching { k.abgleichen() } }
+        }
+        // Als APK installiert (ohne Play): ab und zu auf eine neuere Version hinweisen
+        lifecycleScope.launch {
+            val neu = runCatching { NeueVersion.pruefen(this@MainActivity) }.getOrNull() ?: return@launch
+            NeueVersion.gezeigt(this@MainActivity)
+            neueVersion = neu
         }
         // Einmal am Tag still sichern (nur auf dem Handy, kostet keinen Server)
         lifecycleScope.launch { runCatching { (application as FamilienZeit).sicherung.automatisch() } }

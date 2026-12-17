@@ -160,7 +160,7 @@ function tresorLage(app, auth, fam) {
   const famRec = app.findRecordById("families", fam)
   const id = famRec.getString("schluessel")
   const mitglieder = app.findRecordsByFilter("users", "family = {:f}", "", 0, 0, { f: fam })
-  const lage = { id, pub: auth.getString("pub"), alle: mitglieder.every((m) => !!m.getString("pub")), meine: [], fehlen: [], abos: [] }
+  const lage = { id, wechsel: !!id && famRec.getBool("wechsel"), pub: auth.getString("pub"), alle: mitglieder.every((m) => !!m.getString("pub")), meine: [], fehlen: [], abos: [] }
   if (!id) return lage
   for (const r of app.findRecordsByFilter("schluessel", "family = {:f} && user = {:u}", "", 0, 0, { f: fam, u: auth.id })) {
     lage.meine.push({ art: r.getString("art"), fuer: r.getString("fuer"), inhalt: r.getString("inhalt") })
@@ -179,8 +179,21 @@ function tresorLage(app, auth, fam) {
   return lage
 }
 
+// Jemand hat eine verschlüsselte Familie verlassen (entfernt, selbst gegangen, Konto gelöscht): das nächste Handy der
+// Familie erzeugt einen neuen Familienschlüssel (tresor/wechsel), damit der alte Schlüssel für Neues nichts mehr taugt.
+function wechselVormerken(app, fam) {
+  if (!fam) return
+  try {
+    const f = app.findRecordById("families", fam)
+    if (!f.getString("schluessel") || f.getBool("wechsel")) return
+    f.set("wechsel", true)
+    app.save(f)
+  } catch (_) {}
+}
+
 module.exports = {
   CODE_ZEICHEN,
+  wechselVormerken,
   weitererZugang,
   weitereKonten,
   anmeldePasswort,

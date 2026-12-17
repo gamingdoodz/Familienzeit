@@ -40,7 +40,8 @@ BEDIEN = {
     "Kamera": "camera", "Galerie": "images", "Torte": "cake", "Handy": "device-mobile",
     "Kind": "smiley", "Stern": "star", "Telefon": "phone", "Pin": "push-pin", "Sirene": "siren",
     "Herz": "heart", "Essen": "fork-knife", "Aufgaben": "check-circle", "Konfetti": "confetti",
-    "Pokal": "trophy", "Kalender": "calendar-dots", "Blatt": "leaf", "Bildschirm": "monitor",
+    "Pokal": "trophy", "Kalender": "calendar-dots", "Blatt": "leaf",
+    "Wand": "monitor", "Info": "info", "Bildschirm": "monitor",
 }
 
 # Emoji (ohne Variantenzeichen FE0F) -> Phosphor-Name
