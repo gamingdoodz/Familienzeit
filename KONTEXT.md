@@ -118,7 +118,6 @@ Gemeinsame freie Zeit der Familie finden.
 Ferienbetreuung planen: Tage ohne Betreuung sichtbar machen.
 Gemeinsame Einkaufsliste, live geteilt und abhakbar.
 Wichtige Infos an einem Ort, zum Beispiel Kinderarzt und Kita-Telefon.
-Familienschlüssel wechseln, wenn jemand entfernt wird (heute behält ein entferntes Handy den alten Schlüssel, kommt aber nicht mehr an die Daten).
 
 ---
 
@@ -181,6 +180,7 @@ Familienschlüssel wechseln, wenn jemand entfernt wird (heute behält ein entfer
 - 17.12.2026: Plus genau mittig (Kevs Wahl): unten nur noch vier Bereiche, „Wichtige Infos“ stehen jetzt unter Familie (eigene Seite). Klares einfarbiges Plus auf allen runden Knöpfen.
 - 17.12.2026: Ansicht „Demnächst“ heißt jetzt „Agenda“ (Kevs Wunsch, kürzer).
 - 17.12.2026: Ende-zu-Ende-Verschlüsselung (Kevs Wunsch „alles Private verschlüsselt“): Jede Familie hat einen Schlüssel nur auf ihren Handys. Termine (auch Zeiten), Vorlagen-Texte, Personen (Name, Symbol, Geburtstag, Foto), Einkaufsliste, Aufgaben-Titel, Essensplan und Infos liegen auf dem Server nur verschlüsselt. Startet von selbst, sobald alle in der Familie die neue App haben; Bestehendes wird automatisch verschlüsselt. Neue Mitglieder bekommen den Schlüssel vom nächsten Handy der Familie, neue Handys über den Wiederherstellungscode. Familie-Bildschirm zeigt den Stand. Abo-Link bleibt als Ausnahme (lesbare Kopie nur für eingeschaltete Links, deutliche Warnung beim Einschalten und Weitergeben, Kevs Wahl). Datenschutzerklärung angepasst.
+- 17.12.2026: Mitglieder entfernen (Kevs Frage): Nur der Ersteller kann entfernen (Familie → Mitglied → Entfernen). Der Server sperrt sofort, das Handy des Entfernten löscht beim nächsten Abgleich alle Familiendaten. Neu: Verlässt jemand die Familie (entfernt, gegangen, Konto gelöscht), wechselt das nächste Handy (kein Kind) automatisch den Familienschlüssel und verschlüsselt alles neu, auch Fotos. Ein alter Schlüssel kann danach nichts Neues mehr lesen. Außerdem: erster Start nach dem Update ohne „Server nicht erreichbar“.
 
 ## Offene Aufgaben – Aufteilung in Chats
 

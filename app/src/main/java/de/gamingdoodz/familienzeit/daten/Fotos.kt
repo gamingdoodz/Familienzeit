@@ -84,6 +84,10 @@ class Fotos(context: Context, private val konto: Konto, private val db: Datenban
         val fam = konto.familieId
         val k = fam?.let { tresor.schluessel(it) }
         val umstellen = k != null && konto.darfSchreiben
+        // Nach einem Schlüsselwechsel einmal alle Fotos prüfen: noch mit dem alten Schlüssel? Dann neu hochladen.
+        val alte = fam?.takeIf { k != null }?.let { tresor.alteSchluessel(it) }.orEmpty()
+        val kid = k?.let(Verschluesselung::schluesselId)
+        val nochmal = kid != null && alte.isNotEmpty() && speicher.getString(GEPRUEFT, null) != kid
         val offen = warten()
         var geaendert = false
         var dateiToken: String? = null
@@ -101,19 +105,24 @@ class Fotos(context: Context, private val konto: Konto, private val db: Datenban
                 }
                 continue
             }
-            if (name == hier && datei(id) != null) continue
+            if (name == hier && datei(id) != null && !nochmal) continue
             if (dateiToken == null) dateiToken = konto.anfrage("POST", "/api/files/token").optString("token")
             val roh = Server.datei("/api/files/${Abgleich.PERSONEN}/$id/${Server.kodiert(name)}?token=${Server.kodiert(dateiToken.orEmpty())}")
             val verschluesselt = roh != null && Verschluesselung.istVerschluesselteDatei(roh)
             // Verschlüsselt, aber (noch) kein Schlüssel: später noch mal
             if (verschluesselt && k == null) continue
-            val bytes = if (roh != null && k != null) Verschluesselung.dateiEntschluesseln(k, Verschluesselung.aad(Abgleich.PERSONEN, id, "photo"), roh) else roh
+            val aad = Verschluesselung.aad(Abgleich.PERSONEN, id, "photo")
+            val mitAktuellem = if (roh != null && k != null) Verschluesselung.dateiEntschluesseln(k, aad, roh) else roh
+            val mitAltem = mitAktuellem == null && verschluesselt && roh != null
+            val bytes = mitAktuellem ?: if (mitAltem) alte.firstNotNullOfOrNull { Verschluesselung.dateiEntschluesseln(it, aad, roh!!) } else null
+            // Mit keinem Schlüssel lesbar (z. B. noch nicht neu verschlüsselt): später noch mal
+            if (verschluesselt && bytes == null) continue
             synchronized(this@Fotos) {
                 if (id in warten()) return@synchronized
                 if (bytes != null) schreiben(id, bytes)
                 speicher.edit().putString(NAME + id, name).apply()
-                // Foto von vor der Verschlüsselung: verschlüsselt neu hochladen
-                if (bytes != null && !verschluesselt && umstellen) speicher.edit().putStringSet(WARTEN, warten() + id).apply()
+                // Foto von vor der Verschlüsselung oder mit altem Schlüssel: mit dem aktuellen neu hochladen
+                if (bytes != null && (!verschluesselt || mitAltem) && umstellen) speicher.edit().putStringSet(WARTEN, warten() + id).apply()
             }
             geaendert = true
         }
@@ -126,6 +135,7 @@ class Fotos(context: Context, private val konto: Konto, private val db: Datenban
                 geaendert = true
             }
         }
+        if (nochmal) speicher.edit().putString(GEPRUEFT, kid).apply()
         geaendert
     }
 
@@ -148,5 +158,6 @@ class Fotos(context: Context, private val konto: Konto, private val db: Datenban
     private companion object {
         const val WARTEN = "warten"
         const val NAME = "name_"
+        const val GEPRUEFT = "geprueft_mit"
     }
 }
