@@ -6,6 +6,7 @@ import de.gamingdoodz.familienzeit.daten.Fototext
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Wiederholung
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -76,5 +77,14 @@ class FotoVorschlagTest {
         val daten = Kalenderdaten(listOf(lena), emptyList(), beispiel = true)
         val v = FotoVorschlag.aus(Fototext.lesen("12.01.2027 Zahnarzt Lena", heute).funde, daten, heute)
         assertTrue(v.single().termin.personen.isEmpty())
+    }
+
+    @Test fun wochentagWirdWiederholung() {
+        val e = Fototext.lesen("Turnen Lena dienstags 16 Uhr", heute)
+        val v = FotoVorschlag.aus(e.funde, Kalenderdaten(listOf(lena, max), emptyList()), heute).single()
+        assertEquals(Wiederholung.WOECHENTLICH, v.termin.wiederholung)
+        assertEquals(LocalDate.of(2026, 12, 22), v.termin.beginn)
+        assertEquals(listOf("lena"), v.termin.personen)
+        assertTrue(v.an)
     }
 }
