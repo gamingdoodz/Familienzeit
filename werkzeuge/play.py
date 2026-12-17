@@ -108,7 +108,13 @@ def anzeigen(s, e):
     for track in ("internal", "alpha"):
         r = s.get(f"{API}/edits/{e}/testers/{track}")
         if r.ok:
-            print(f"Tester {track}: {r.json().get('googleGroups', [])}")
+            print(f"Tester {track}: Google-Gruppen {r.json().get('googleGroups', [])} (E-Mail-Listen zeigt die API nicht)")
+        r = s.get(f"{API}/edits/{e}/countryAvailability/{track}")
+        if r.ok:
+            l = r.json()
+            print(f"Länder {track}: {len(l.get('countries', []))} {[c.get('countryCode') for c in l.get('countries', [])][:20]}, Rest der Welt: {l.get('restOfWorld')}")
+        else:
+            print(f"Länder {track}: HTTP {r.status_code}")
 
 
 def datensicherheit(s):
