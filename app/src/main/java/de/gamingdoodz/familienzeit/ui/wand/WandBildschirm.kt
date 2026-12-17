@@ -120,7 +120,7 @@ fun WandBildschirm(kalender: Kalender, einstellungen: Einstellungen, onZurueck: 
         scope.launch { runCatching { kalender.aufgabeAbhaken(p, an) } }
     }
     WandInhalt(
-        daten = kalender.daten,
+        daten = remember(kalender.daten) { kalender.daten.ohnePrivate() }, // private Termine nie an der Wand
         // Ausgeschaltete Funktionen zeigt die Wand nicht
         aufgaben = if (Funktion.AUFGABEN in funktionen) kalender.aufgaben else emptyList(),
         haken = kalender.haken,

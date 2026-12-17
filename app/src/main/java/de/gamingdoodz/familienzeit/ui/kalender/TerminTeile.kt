@@ -206,6 +206,7 @@ fun terminBeschreibung(termin: Termin, tag: LocalDate, personen: List<Person>, v
     )
     termin.ort?.let { add("Ort $it") }
     if (personen.isNotEmpty()) add("mit " + personenText(personen.map { it.name }))
+    if (termin.privat) add("privat, nicht alle sehen ihn")
     if (vorbei) add("vorbei")
 }.joinToString(", ")
 
@@ -266,12 +267,18 @@ fun TerminKarte(
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = schema.onSurface.copy(alpha = 0.8f),
                 )
-                Text(
-                    termin.titel,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (termin.privat) {
+                        Icon(Symbole.Schloss, contentDescription = null, tint = schema.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(
+                        termin.titel,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 termin.ort?.let { ort ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Symbole.Ort, null, Modifier.size(16.dp), tint = schema.onSurfaceVariant)
@@ -331,6 +338,10 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
                 color = schema.onSurface,
                 modifier = Modifier.widthIn(min = 46.dp).padding(end = 6.dp),
             )
+        }
+        if (termin.privat) {
+            Icon(Symbole.Schloss, contentDescription = null, tint = schema.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
         }
         Text(
             termin.titel,

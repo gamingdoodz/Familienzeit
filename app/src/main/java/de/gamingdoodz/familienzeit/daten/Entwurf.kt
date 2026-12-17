@@ -121,7 +121,15 @@ object Entwurf {
         wiederholenBis = if (t.wiederholung == null) null else t.wiederholenBis?.takeIf { !it.isBefore(t.beginn) },
         ausgelassen = if (t.wiederholung == null) emptySet() else t.ausgelassen,
         erinnerungen = t.erinnerungen.distinct().sorted(),
-    )
+    ).let { neu ->
+        // „Alle außer …“ ohne gültige Person heißt: alle sehen ihn
+        val ohne = neu.verborgenVor.filter { it in personen }.distinct()
+        when {
+            neu.sicht != Sicht.OHNE -> neu.copy(verborgenVor = emptyList())
+            ohne.isEmpty() -> neu.copy(sicht = Sicht.ALLE, verborgenVor = emptyList())
+            else -> neu.copy(verborgenVor = ohne)
+        }
+    }
 
     /**
      * Nur ein Vorkommen einer Serie ändern: Die Serie lässt den Tag aus, das geänderte Vorkommen
