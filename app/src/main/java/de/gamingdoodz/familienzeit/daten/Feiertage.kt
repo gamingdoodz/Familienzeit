@@ -160,6 +160,20 @@ class BesondereTage(
 
     fun ferienAm(tag: LocalDate): Ferien? = ferien.firstOrNull { !tag.isBefore(it.von) && !tag.isAfter(it.bis) }
 
+    /** Kommende Schulferien, die ab [tag] beginnen (einzelne bewegliche Ferientage ohne „ferien“ im Namen bleiben weg). */
+    fun ferienAb(tag: LocalDate): List<Ferien> =
+        ferien.filter { !it.von.isBefore(tag) && (it.bis.isAfter(it.von) || it.name.contains("ferien", ignoreCase = true)) }
+
+    /** Kommende Feiertage ab [tag] (eingeschlossen) in den nächsten [tage] Tagen, mit Namen. */
+    fun feiertageAb(tag: LocalDate, tage: Int = 366): List<Pair<LocalDate, String>> {
+        if (!feiertage) return emptyList()
+        val bis = tag.plusDays(tage.toLong())
+        return (tag.year..bis.year).flatMap { j -> jahre.getOrPut(j) { Feiertage.imJahr(j, land) }.entries }
+            .filter { !it.key.isBefore(tag) && !it.key.isAfter(bis) }
+            .sortedBy { it.key }
+            .map { it.key to it.value }
+    }
+
     fun am(tag: LocalDate): Besonderes? {
         val f = feiertagAm(tag)
         val s = ferienAm(tag)?.name

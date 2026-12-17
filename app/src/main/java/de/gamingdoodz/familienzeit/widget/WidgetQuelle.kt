@@ -52,10 +52,10 @@ internal class WidgetQuelle private constructor(private val app: FamilienZeit) {
     fun aufgaben(person: String?): WidgetAufgaben =
         WidgetAufgaben.erstellen(app.kalender.daten, app.kalender.aufgaben, app.kalender.haken, LocalDate.now(), person)
 
-    /** Gewählter Countdown, sonst alle kommenden (der nächste zuerst). */
+    /** Gewählter, sonst alle Countdowns, sonst von selbst die nächsten besonderen Tage (der nächste zuerst). */
     @Composable
     fun countdowns(gewaehlt: String?): List<WidgetCountdown> =
-        WidgetCountdown.fuerWidget(WidgetCountdown.alle(app.kalender.daten, LocalDate.now(), app.einstellungen.geburtstagCountdown), gewaehlt)
+        WidgetCountdown.fuerWidget(app.kalender.daten, LocalDate.now(), app.einstellungen.geburtstagCountdown, gewaehlt)
 
     @Composable
     fun farben(): WidgetFarben = WidgetFarben(app.einstellungen.darstellung, app.einstellungen.design)

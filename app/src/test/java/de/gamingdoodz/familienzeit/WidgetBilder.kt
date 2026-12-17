@@ -87,6 +87,12 @@ class WidgetBilder {
         bild("w12_countdown_${name(d)}", DpSize(320.dp, 300.dp), d) { CountdownInhalt(WidgetQuelle.beispielCountdowns(), f) }
         bild("w13_countdown_flach_${name(d)}", DpSize(320.dp, 120.dp), d) { CountdownInhalt(WidgetQuelle.beispielCountdowns(), f) }
         bild("w14_countdown_klein_${name(d)}", DpSize(150.dp, 170.dp), d) { CountdownInhalt(WidgetQuelle.beispielCountdowns(), f) }
+        // Ohne „Tage bis dahin zählen“: von selbst Geburtstag, Ferien, Feiertag
+        val ohne = de.gamingdoodz.familienzeit.daten.Kalenderdaten(daten.personen, daten.termine.map { it.copy(countdown = false) }, besondere = daten.besondere)
+        val auto = de.gamingdoodz.familienzeit.widget.WidgetCountdown.fuerWidget(ohne, jetzt.toLocalDate(), true, null)
+        bild("w18_countdown_auto_${name(d)}", DpSize(320.dp, 300.dp), d) { CountdownInhalt(auto, f) }
+        bild("w19_countdown_auto_klein_${name(d)}", DpSize(150.dp, 170.dp), d) { CountdownInhalt(auto, f) }
+        bild("w20_countdown_auto_flach_${name(d)}", DpSize(270.dp, 90.dp), d) { CountdownInhalt(auto, f) }
         bild("w15_einkauf_aus_${name(d)}", DpSize(220.dp, 180.dp), d) { AusInhalt("🛒", "Einkaufsliste", f) }
     }
 

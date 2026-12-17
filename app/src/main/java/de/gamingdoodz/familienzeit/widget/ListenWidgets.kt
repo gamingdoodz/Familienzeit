@@ -319,7 +319,10 @@ class AufgabeAbhaken : ActionCallback {
 
 // ================================================================ Countdown
 
-/** Widget "Countdown": „Noch 5 Tage bis Urlaub“, mit Bild und Balken, der sich füllt. */
+/**
+ * Widget "Countdown": „Noch 5 Tage bis Urlaub“, mit Bild und Balken, der sich füllt.
+ * Ohne Countdown zeigt es von selbst den nächsten Geburtstag, Ferien, Feiertag oder Termin; Tippen öffnet dann die Auswahl.
+ */
 class CountdownWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Exact
     override val previewSizeMode = SizeMode.Responsive(setOf(DpSize(260.dp, 130.dp)))
@@ -328,7 +331,9 @@ class CountdownWidget : GlanceAppWidget() {
         val quelle = WidgetQuelle.laden(context)
         WidgetWahl.laden(context)
         val nr = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        provideContent { CountdownInhalt(quelle.countdowns(WidgetWahl.von(nr).countdown), quelle.farben()) }
+        provideContent {
+            CountdownInhalt(quelle.countdowns(WidgetWahl.von(nr).countdown), quelle.farben(), waehlen = Ziele.einrichten(context, nr))
+        }
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
@@ -340,77 +345,147 @@ class CountdownEmpfaenger : KalenderEmpfaenger() {
     override val glanceAppWidget: GlanceAppWidget = CountdownWidget()
 }
 
+/** [waehlen] öffnet die Auswahl „Welcher Countdown?“ (null nur in Bildern und Vorschau). */
 @Composable
-fun CountdownInhalt(liste: List<WidgetCountdown>, f: WidgetFarben) {
+fun CountdownInhalt(liste: List<WidgetCountdown>, f: WidgetFarben, waehlen: Action? = null) {
     val context = LocalContext.current
     val groesse = LocalSize.current
     val c = liste.firstOrNull()
     WidgetRahmen(f) {
         if (c == null) {
-            Column(modifier = GlanceModifier.fillMaxSize().clickable(Ziele.kalender(context)), verticalAlignment = Alignment.CenterVertically) {
-                Text("⏳", style = TextStyle(fontSize = 28.sp))
-                Spacer(GlanceModifier.height(4.dp))
-                Text("Noch kein Countdown", maxLines = 1, style = TextStyle(color = f.text, fontSize = 16.sp, fontWeight = FontWeight.Bold))
-                Text(
-                    "Im Termin „Tage bis dahin zählen“ einschalten",
-                    maxLines = 2,
-                    style = TextStyle(color = f.textLeise, fontSize = 13.sp),
-                )
-            }
+            CountdownLeer(f, waehlen ?: Ziele.kalender(context), groesse)
             return@WidgetRahmen
         }
-        val schmal = groesse.width < 220.dp
-        if (schmal) CountdownKlein(c, f) else CountdownBreit(c, f)
-        // Groß genug: die nächsten Countdowns darunter
+        // Automatisch gewählt: Tippen öffnet die Auswahl, sonst den Termin
+        val klick = if (c.automatisch && waehlen != null) waehlen else Ziele.countdown(context, c)
+        when {
+            groesse.height < 100.dp -> CountdownFlach(c, f, klick, groesse)
+            groesse.width < 220.dp -> CountdownKlein(c, f, klick, groesse)
+            else -> CountdownBreit(c, f, klick, groesse)
+        }
+        // Groß genug: die nächsten darunter
         val weitere = liste.drop(1)
-        if (weitere.isNotEmpty() && groesse.height >= 230.dp) {
+        if (weitere.isNotEmpty() && groesse.width >= 220.dp && groesse.height >= 230.dp) {
             Spacer(GlanceModifier.height(10.dp))
             val platz = ((groesse.height.value - 150f) / 52f).toInt().coerceIn(1, 5)
-            weitere.take(platz).forEach { w -> CountdownZeile(w, f) }
+            weitere.take(platz).forEach { w -> CountdownZeile(w, f, if (w.automatisch && waehlen != null) waehlen else Ziele.countdown(context, w)) }
         }
     }
 }
 
+/** Steht gar nichts an: freundlich zum Auswählen einladen. */
 @Composable
-private fun CountdownKlein(c: WidgetCountdown, f: WidgetFarben) {
-    val context = LocalContext.current
-    Column(
-        modifier = GlanceModifier.fillMaxWidth().clickable(Ziele.countdown(context, c)).semantics { contentDescription = "${c.titel}: ${c.text}" },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        WBild(c.bild, 32.dp, f.person(c.farbe))
+private fun CountdownLeer(f: WidgetFarben, klick: Action, groesse: DpSize) {
+    val flach = groesse.height < 100.dp
+    val schmal = groesse.width < 160.dp
+    val m = GlanceModifier.fillMaxSize().clickable(klick).semantics { contentDescription = "Countdown wählen" }
+    if (flach) {
+        Row(modifier = m, verticalAlignment = Alignment.CenterVertically) {
+            WBild("⏳", 26.dp, f.primaer)
+            Spacer(GlanceModifier.width(10.dp))
+            Text("Countdown wählen", maxLines = 2, modifier = GlanceModifier.defaultWeight(), style = TextStyle(color = f.text, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+        }
+        return
+    }
+    Column(modifier = m, verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
+        WBild("⏳", if (schmal) 28.dp else 34.dp, f.primaer)
+        Spacer(GlanceModifier.height(6.dp))
         Text(
-            text = zahl(c),
-            maxLines = 1,
-            style = TextStyle(color = f.primaer, fontSize = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+            "Countdown wählen",
+            maxLines = 2,
+            style = TextStyle(color = f.text, fontSize = if (schmal) 14.sp else 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
         )
-        Text(text = einheit(c), maxLines = 1, style = TextStyle(color = f.textLeise, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
-        Spacer(GlanceModifier.height(4.dp))
-        Text(text = c.titel, maxLines = 2, style = TextStyle(color = f.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center))
+        if (groesse.height >= 130.dp) {
+            Text(
+                "Tippen und Termin aussuchen",
+                maxLines = 2,
+                style = TextStyle(color = f.textLeise, fontSize = 12.sp, textAlign = TextAlign.Center),
+            )
+        }
     }
 }
 
+/** Kleine Zeile über dem Titel: bei automatischen „Nächster Geburtstag“, sonst das Datum. */
+private fun oben(c: WidgetCountdown, mitDatum: Boolean = true): String =
+    if (c.automatisch) c.quelle.art + if (mitDatum) " · ${c.datum}" else "" else c.datum
+
+/** Nur eine Zeile hoch (bis 100 dp): Bild, Titel, rechts die Tage. */
 @Composable
-private fun CountdownBreit(c: WidgetCountdown, f: WidgetFarben) {
-    val context = LocalContext.current
+private fun CountdownFlach(c: WidgetCountdown, f: WidgetFarben, klick: Action, groesse: DpSize) {
+    val mitBild = groesse.width >= 170.dp
+    val mitOben = groesse.height >= 80.dp
     Row(
-        modifier = GlanceModifier.fillMaxWidth().clickable(Ziele.countdown(context, c)).semantics { contentDescription = "${c.titel}: ${c.text}, ${c.datum}" },
+        modifier = GlanceModifier.fillMaxSize().clickable(klick).semantics { contentDescription = beschreibung(c) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(modifier = GlanceModifier.size(64.dp).flaeche(f.personFlaeche(c.farbe), Form.KREIS), contentAlignment = Alignment.Center) {
-            WBild(c.bild, 32.dp, f.person(c.farbe))
+        if (mitBild) {
+            Box(modifier = GlanceModifier.size(40.dp).flaeche(f.personFlaeche(c.farbe), Form.KREIS), contentAlignment = Alignment.Center) {
+                WBild(c.bild, 22.dp, f.person(c.farbe))
+            }
+            Spacer(GlanceModifier.width(10.dp))
         }
-        Spacer(GlanceModifier.width(14.dp))
         Column(modifier = GlanceModifier.defaultWeight()) {
-            // Große Zahl rechts zeigt die Tage, oben dann nur das Datum (sonst „Morgen“, „Heute“ …)
-            val mitZahl = c.tage > 1 && !c.laeuft
+            if (mitOben) {
+                Text(oben(c, mitDatum = groesse.width >= 260.dp).uppercase(), maxLines = 1, style = TextStyle(color = f.primaer, fontSize = 11.sp, fontWeight = FontWeight.Bold))
+            }
+            Text(c.titel, maxLines = if (mitOben) 1 else 2, style = TextStyle(color = f.text, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+        }
+        Spacer(GlanceModifier.width(8.dp))
+        TageBlock(c, f, gross = 26.sp)
+    }
+}
+
+/** Schmal (unter 220 dp): Zahl groß, Titel darunter; niedrig mit Bild und Zahl nebeneinander. */
+@Composable
+private fun CountdownKlein(c: WidgetCountdown, f: WidgetFarben, klick: Action, groesse: DpSize) {
+    val eng = groesse.width < 140.dp
+    val titelGroesse = if (eng) 13.sp else 14.sp
+    val m = GlanceModifier.fillMaxSize().clickable(klick).semantics { contentDescription = beschreibung(c) }
+    if (groesse.height >= 165.dp) {
+        Column(modifier = m, verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
+            WBild(c.bild, 28.dp, f.person(c.farbe))
+            TageBlock(c, f, gross = if (eng) 30.sp else 34.sp)
+            Spacer(GlanceModifier.height(4.dp))
+            Text(c.titel, maxLines = 2, style = TextStyle(color = f.text, fontSize = titelGroesse, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center))
             Text(
-                text = (if (mitZahl) c.datum else "${c.text} · ${c.datum}").uppercase(),
+                oben(c, mitDatum = false),
                 maxLines = 1,
-                style = TextStyle(color = f.primaer, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = f.textLeise, fontSize = 11.sp, textAlign = TextAlign.Center),
             )
-            Text(text = c.titel, maxLines = 1, style = TextStyle(color = f.text, fontSize = 20.sp, fontWeight = FontWeight.Bold))
-            Spacer(GlanceModifier.height(8.dp))
+        }
+        return
+    }
+    Column(modifier = m, verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            WBild(c.bild, if (eng) 22.dp else 26.dp, f.person(c.farbe))
+            Spacer(GlanceModifier.width(8.dp))
+            TageBlock(c, f, gross = if (eng) 24.sp else 28.sp, nebeneinander = true, modifier = GlanceModifier.defaultWeight())
+        }
+        Spacer(GlanceModifier.height(4.dp))
+        Text(c.titel, maxLines = if (groesse.height >= 130.dp) 2 else 1, style = TextStyle(color = f.text, fontSize = titelGroesse, fontWeight = FontWeight.Bold))
+    }
+}
+
+@Composable
+private fun CountdownBreit(c: WidgetCountdown, f: WidgetFarben, klick: Action, groesse: DpSize) {
+    val hoch = groesse.height >= 130.dp
+    Row(
+        modifier = (if (groesse.height < 230.dp) GlanceModifier.fillMaxSize() else GlanceModifier.fillMaxWidth())
+            .clickable(klick).semantics { contentDescription = beschreibung(c) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val bild = if (groesse.width >= 260.dp) 64.dp else 52.dp
+        Box(modifier = GlanceModifier.size(bild).flaeche(f.personFlaeche(c.farbe), Form.KREIS), contentAlignment = Alignment.Center) {
+            WBild(c.bild, bild / 2, f.person(c.farbe))
+        }
+        Spacer(GlanceModifier.width(12.dp))
+        Column(modifier = GlanceModifier.defaultWeight()) {
+            // Große Zahl rechts zeigt die Tage, oben dann Art/Datum (sonst „Morgen“, „Heute“ …)
+            val mitZahl = c.tage > 1 && !c.laeuft
+            val obenText = if (mitZahl || c.automatisch) oben(c, mitDatum = groesse.width >= 300.dp || !c.automatisch) else "${c.text} · ${c.datum}"
+            Text(obenText.uppercase(), maxLines = 1, style = TextStyle(color = f.primaer, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+            Text(c.titel, maxLines = if (hoch) 2 else 1, style = TextStyle(color = f.text, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+            Spacer(GlanceModifier.height(6.dp))
             LinearProgressIndicator(
                 progress = if (c.laeuft || c.tage == 0) 1f else c.fortschritt,
                 modifier = GlanceModifier.fillMaxWidth().height(6.dp),
@@ -418,23 +493,54 @@ private fun CountdownBreit(c: WidgetCountdown, f: WidgetFarben) {
                 backgroundColor = f.linie,
             )
         }
-        if (c.tage > 1 && !c.laeuft) {
-            Spacer(GlanceModifier.width(12.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = c.tage.toString(), maxLines = 1, style = TextStyle(color = f.primaer, fontSize = 34.sp, fontWeight = FontWeight.Bold))
-                Text(text = "Tage", maxLines = 1, style = TextStyle(color = f.textLeise, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+        Spacer(GlanceModifier.width(10.dp))
+        TageBlock(c, f, gross = 32.sp)
+    }
+}
+
+/**
+ * Die Tage: große Zahl mit „Tage“ darunter (oder daneben), bei Heute/Morgen/Jetzt das Wort etwas kleiner,
+ * damit es auch in schmalen Widgets ganz zu lesen ist.
+ */
+@Composable
+private fun TageBlock(
+    c: WidgetCountdown,
+    f: WidgetFarben,
+    gross: androidx.compose.ui.unit.TextUnit,
+    nebeneinander: Boolean = false,
+    modifier: GlanceModifier = GlanceModifier,
+) {
+    val zahl = c.tage > 1 && !c.laeuft
+    val wort = when {
+        c.laeuft -> "Jetzt"
+        c.tage == 0 -> "Heute"
+        c.tage == 1 -> "Morgen"
+        else -> c.tage.toString()
+    }
+    val stil = TextStyle(color = f.primaer, fontSize = if (zahl) gross else (gross.value * 0.62f).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    val einheit = TextStyle(color = f.textLeise, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    if (nebeneinander) {
+        Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+            Text(wort, maxLines = 1, style = stil)
+            if (zahl) {
+                Spacer(GlanceModifier.width(4.dp))
+                Text("Tage", maxLines = 1, style = einheit)
             }
+        }
+    } else {
+        Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(wort, maxLines = 1, style = stil)
+            if (zahl) Text("Tage", maxLines = 1, style = einheit)
         }
     }
 }
 
 @Composable
-private fun CountdownZeile(c: WidgetCountdown, f: WidgetFarben) {
-    val context = LocalContext.current
+private fun CountdownZeile(c: WidgetCountdown, f: WidgetFarben, klick: Action) {
     Column(modifier = GlanceModifier.fillMaxWidth()) {
         Row(
             modifier = GlanceModifier.fillMaxWidth().flaeche(f.karte, Form.KARTE).padding(horizontal = 10.dp, vertical = 8.dp)
-                .clickable(Ziele.countdown(context, c)).semantics { contentDescription = "${c.titel}: ${c.text}" },
+                .clickable(klick).semantics { contentDescription = beschreibung(c) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             WBild(c.bild, 20.dp, f.person(c.farbe))
@@ -447,14 +553,8 @@ private fun CountdownZeile(c: WidgetCountdown, f: WidgetFarben) {
     }
 }
 
-private fun zahl(c: WidgetCountdown): String = when {
-    c.laeuft -> "Jetzt"
-    c.tage == 0 -> "Heute"
-    c.tage == 1 -> "Morgen"
-    else -> c.tage.toString()
-}
-
-private fun einheit(c: WidgetCountdown): String = if (c.tage > 1 && !c.laeuft) "TAGE" else ""
+private fun beschreibung(c: WidgetCountdown): String =
+    "${if (c.automatisch) c.quelle.art + ": " else ""}${c.titel}, ${c.text}, ${c.datum}" + if (c.automatisch) ". Tippen, um einen Termin zu wählen" else ""
 
 // ================================================================ gemeinsam
 

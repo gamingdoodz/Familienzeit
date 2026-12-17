@@ -156,7 +156,7 @@ fun MonatInhalt(m: WidgetMonat, f: WidgetFarben, darfSchreiben: Boolean, versatz
         Kopf(
             oben = when {
                 kompakt -> ""
-                !m.istAktuell -> "Zurück zu heute ↩"
+                !m.istAktuell -> "Zurück zu heute"
                 else -> obenText(m.fuer, "Monat")
             },
             titel = m.titel,

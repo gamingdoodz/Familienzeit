@@ -87,6 +87,14 @@ internal object Ziele {
     fun liste(context: Context, liste: String): Action =
         actionStartActivity(app(context, "liste/$liste").putExtra(MainActivity.LISTE, liste))
 
+    /** Einstellungen dieses Widgets öffnen (z. B. „Welcher Countdown?“). */
+    fun einrichten(context: Context, nr: Int): Action = actionStartActivity(
+        Intent(context, WidgetEinrichten::class.java)
+            .setData(Uri.parse("familienzeit-widget://einrichten/$nr"))
+            .putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, nr)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+    )
+
     fun countdown(context: Context, c: WidgetCountdown): Action {
         val id = c.terminId ?: return tag(context, c.tag)
         return actionStartActivity(
