@@ -416,6 +416,7 @@ class Benachrichtigungen(
     private fun wer(t: Termin, d: Kalenderdaten, k: Konto): String =
         k.mitglieder.firstOrNull { it.id == t.geaendertVon }?.name?.ifBlank { null }
             ?: d.personen.firstOrNull { it.nutzer != null && it.nutzer == t.geaendertVon }?.name
+            ?: k.bildschirme.firstOrNull { it.id == t.geaendertVon }?.let { "Bildschirm ${it.name}" }
             ?: "Jemand"
 
     private fun was(t: Termin): String = when {
