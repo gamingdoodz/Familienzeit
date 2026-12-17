@@ -183,7 +183,13 @@ def proben(anbieter, orte):
                     zeig("streets", st[:3])
                     area = st[0]["area_id"]
                 zeig("trash", holen(url, {"r": "trash", "city_id": cid, "area_id": area}))
-                zeig("dates", holen(url, {"r": "dates/0", "city_id": cid, "area_id": area, "ws": 3})[:4])
+                for params in ({"r": "dates/0", "ws": 3}, {"r": "dates"}, {"r": "dates/0"}, {"r": "dates/0", "ws": 60}, {"r": "dates/1"}, {"r": "dates/2027"}):
+                    try:
+                        d = holen(url, dict(params, city_id=cid, area_id=area))
+                        tage = [x.get("day") for x in d] if isinstance(d, list) else str(d)[:200]
+                        print(f"    dates {params}: {len(d)} -> {tage[:2]} … {tage[-2:]}", file=sys.stderr)
+                    except Exception as e:  # noqa: BLE001
+                        print(f"    dates {params}: Fehler {e}", file=sys.stderr)
         except Exception as e:  # noqa: BLE001
             print(f"    Fehler: {e}", file=sys.stderr)
 
