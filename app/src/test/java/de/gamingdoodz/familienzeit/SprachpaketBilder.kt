@@ -67,7 +67,7 @@ class SprachpaketBilder {
             }
         }
         warten(1500)
-        captureScreenRoboImage("build/bilder/sprachpaket/$name.png")
+        captureScreenRoboImage("build/bilder/$name.png")
     }
 
     private fun warten(ms: Long = 1000) {
