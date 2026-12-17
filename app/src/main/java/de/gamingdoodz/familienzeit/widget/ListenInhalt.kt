@@ -76,12 +76,14 @@ data class WidgetAufgaben(
             val pflichten = (l.ueberfaellig + l.heute).sortedBy { it.istErledigt }
             val zeilen = pflichten.map { pf ->
                 val wer = pf.person?.let { daten.person(it) }
+                // Gemeinsam: alle Namen, Farbe der ersten Person
+                val zusammen = pf.gemeinsam.mapNotNull { daten.person(it) }
                 WidgetAufgabe(
                     schluessel = pf.schluessel,
                     titel = Aufgaben.titelOhneBild(pf.aufgabe),
                     bild = Aufgaben.bild(pf.aufgabe),
-                    wer = wer?.name.orEmpty(),
-                    farbe = wer?.farbe ?: -1,
+                    wer = wer?.name ?: de.gamingdoodz.familienzeit.daten.namenListe(zusammen.map { it.name }),
+                    farbe = wer?.farbe ?: zusammen.firstOrNull()?.farbe ?: -1,
                     sterne = pf.aufgabe.sterne,
                     erledigt = pf.istErledigt,
                     hinweis = if (pf.tag != null && pf.tag < heute) Aufgaben.wann(pf.tag, heute) else "",

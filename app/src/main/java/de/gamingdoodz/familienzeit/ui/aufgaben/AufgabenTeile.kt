@@ -1,6 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
 import de.gamingdoodz.familienzeit.ui.symbole.SternZahl
+import de.gamingdoodz.familienzeit.daten.AufgabenArt
+import de.gamingdoodz.familienzeit.daten.namenListe
 import de.gamingdoodz.familienzeit.ui.symbole.Sterne
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.animation.animateColorAsState
@@ -90,6 +92,23 @@ private fun unterzeile(p: Pflicht, heute: LocalDate): String = buildList {
     if (a.wiederkehrend) add(if (a.takt == AufgabenTakt.WOECHENTLICH) "jeden ${WOCHENTAG_LANG[(a.tag?.dayOfWeek ?: DayOfWeek.MONDAY).value - 1]}" else a.takt.text)
 }.joinToString(" · ")
 
+/** „Zusammen“ bei Gemeinsam, „Danach Tim“ bei Abwechselnd. */
+private fun artHinweis(p: Pflicht, personen: List<Person>, heute: LocalDate): String {
+    val a = p.aufgabe
+    return when (a.wirkArt) {
+        AufgabenArt.GEMEINSAM -> "Zusammen"
+        AufgabenArt.ABWECHSELND -> {
+            val ids = personen.map { it.id }.toSet()
+            val leute = a.personen.filter { it in ids }
+            if (leute.size < 2) return ""
+            val naechster = Aufgaben.naechsterTag(a, (p.tag ?: heute).plusDays(1)) ?: return "Abwechselnd"
+            val wer = Aufgaben.dranIst(a, naechster, leute)?.let { id -> personen.firstOrNull { it.id == id }?.name }
+            if (wer != null) "Danach $wer" else "Abwechselnd"
+        }
+        AufgabenArt.JEDER -> ""
+    }
+}
+
 private val WOCHENTAG_LANG = listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
 private val WOCHENTAG_KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
@@ -97,6 +116,7 @@ private val WOCHENTAG_KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
  * Eine Aufgabe auf der Liste: großer runder Haken, Bild, Titel fett, darunter wann und wie oft,
  * rechts Sterne und wer. [gross] = kindgerecht für die Kinderansicht.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AufgabeZeile(
     p: Pflicht,
@@ -122,7 +142,8 @@ fun AufgabeZeile(
         grund != null -> grund.copy(alpha = if (dunkel) 0.28f else 0.16f).compositeOver(kartenFarbe())
         else -> kartenFarbe()
     }
-    val unter = unterzeile(p, heute)
+    val mit = p.gemeinsam.mapNotNull { id -> personen.firstOrNull { it.id == id } }
+    val unter = listOf(unterzeile(p, heute), artHinweis(p, personen, heute)).filter { it.isNotBlank() }.joinToString(" · ")
     val titel = Aufgaben.titelOhneBild(p.aufgabe)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -142,6 +163,7 @@ fun AufgabeZeile(
                     contentDescription = buildList {
                         add(titel)
                         person?.let { add("für ${it.name}") }
+                        if (mit.isNotEmpty()) add("für ${namenListe(mit.map { it.name })} zusammen")
                         if (unter.isNotBlank()) add(unter)
                         if (p.aufgabe.sterne > 0) add(if (p.aufgabe.sterne == 1) "1 Stern" else "${p.aufgabe.sterne} Sterne")
                     }.joinToString(", ")
@@ -171,23 +193,43 @@ fun AufgabeZeile(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (unter.isNotBlank() && !gross) {
-                    Text(
-                        unter,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (p.tag != null && p.tag < heute && !erledigt) schema.error else schema.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                // Sterne stehen unter dem Titel, damit der Titel rechts genug Platz hat (nichts abgeschnitten)
+                if ((unter.isNotBlank() || p.aufgabe.sterne > 0) && !gross) {
+                    // Passt der Text nicht neben die Sterne, rutscht er ganz darunter (statt schmal umzubrechen)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                        if (p.aufgabe.sterne > 0) Sterne(p.aufgabe.sterne, 16.dp)
+                        if (unter.isNotBlank()) {
+                            Text(
+                                unter,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (p.tag != null && p.tag < heute && !erledigt) schema.error else schema.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
-            if (p.aufgabe.sterne > 0) {
+            if (p.aufgabe.sterne > 0 && gross) {
                 Spacer(Modifier.width(6.dp))
-                Sterne(p.aufgabe.sterne, if (gross) 22.dp else 16.dp)
+                Sterne(p.aufgabe.sterne, 22.dp)
             }
             if (person != null && zeigePerson) {
                 Spacer(Modifier.width(8.dp))
                 PersonBild(person, groesse = if (gross) 36.dp else 28.dp)
+            }
+            if (mit.isNotEmpty()) {
+                // Gemeinsam: Bilder leicht übereinander, damit klar ist, dass es eine Aufgabe für alle ist
+                Spacer(Modifier.width(8.dp))
+                val bildGroesse = if (gross) 36.dp else 28.dp
+                Box {
+                    mit.take(3).forEachIndexed { i, m ->
+                        PersonBild(m, groesse = bildGroesse, rand = kartenFarbe(), modifier = Modifier.padding(start = bildGroesse * 0.62f * i))
+                    }
+                }
+                if (mit.size > 3) {
+                    Text("+${mit.size - 3}", style = MaterialTheme.typography.labelMedium, color = schema.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
+                }
             }
         }
         if (onBearbeiten != null) {
@@ -270,6 +312,7 @@ fun AufgabeBearbeiten(
 ) {
     var titel by remember { mutableStateOf(aufgabe.titel) }
     var wer by remember { mutableStateOf(aufgabe.personen.toSet()) }
+    var art by remember { mutableStateOf(aufgabe.art) }
     var takt by remember { mutableStateOf(aufgabe.takt) }
     var tag by remember { mutableStateOf(aufgabe.tag) }
     var wochentag by remember { mutableStateOf(aufgabe.tag?.dayOfWeek ?: heute.dayOfWeek) }
@@ -281,10 +324,15 @@ fun AufgabeBearbeiten(
         val t = when (takt) {
             AufgabenTakt.EINMAL -> tag
             AufgabenTakt.WOECHENTLICH -> heute.with(TemporalAdjusters.nextOrSame(wochentag))
-            // Jeden Tag / werktags: ab heute (beim Ändern den alten Beginn behalten)
-            else -> if (aufgabe.wiederkehrend && aufgabe.tag != null && aufgabe.takt == takt) aufgabe.tag else null
+            // Jeden Tag / werktags: ab heute (beim Ändern den alten Beginn behalten).
+            // Abwechselnd braucht einen Start, damit der Erste heute dran ist.
+            else -> if (aufgabe.wiederkehrend && aufgabe.tag != null && aufgabe.takt == takt) aufgabe.tag
+            else if (art == AufgabenArt.ABWECHSELND) heute else null
         }
-        return aufgabe.copy(titel = titel.trim(), personen = personen.map { it.id }.filter { it in wer }, takt = takt, tag = t, sterne = sterne)
+        val leute = personen.map { it.id }.filter { it in wer }
+        // Was nicht passt (eine Person, Abwechselnd ohne Wiederholung), wird zu „Jeder für sich“
+        val a = aufgabe.copy(titel = titel.trim(), personen = leute, takt = takt, tag = t, sterne = sterne, art = art)
+        return a.copy(art = a.wirkArt)
     }
 
     AlertDialog(
@@ -325,17 +373,66 @@ fun AufgabeBearbeiten(
                             )
                         }
                     }
-                    Text(
-                        if (wer.isEmpty()) "Niemand gewählt: egal wer, einer hakt ab." else if (wer.size > 1) "Jeder hakt für sich ab." else "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (wer.isEmpty()) {
+                        Text(
+                            "Niemand gewählt: egal wer, einer hakt ab.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 Text("Wie oft", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AufgabenTakt.entries.forEach { t ->
-                        FilterChip(selected = takt == t, onClick = { takt = t }, label = { Text(t.text, maxLines = 1) }, shape = CircleShape)
+                        FilterChip(
+                            selected = takt == t,
+                            onClick = {
+                                takt = t
+                                if (t == AufgabenTakt.EINMAL && art == AufgabenArt.ABWECHSELND) art = AufgabenArt.JEDER
+                            },
+                            label = { Text(t.text, maxLines = 1) },
+                            shape = CircleShape,
+                        )
                     }
+                }
+                if (wer.size > 1) {
+                    Text("Wie aufteilen", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AufgabenArt.entries.forEach { x ->
+                            val geht = x != AufgabenArt.ABWECHSELND || takt != AufgabenTakt.EINMAL
+                            FilterChip(
+                                selected = art == x,
+                                onClick = { art = x },
+                                enabled = geht,
+                                label = { Text(x.text, maxLines = 1) },
+                                leadingIcon = {
+                                    Icon(
+                                        when (x) {
+                                            AufgabenArt.JEDER -> Symbole.Person
+                                            AufgabenArt.ABWECHSELND -> Symbole.Wiederholen
+                                            AufgabenArt.GEMEINSAM -> Symbole.Familie
+                                        },
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                },
+                                shape = CircleShape,
+                            )
+                        }
+                    }
+                    val namen = personen.filter { it.id in wer }.map { it.name }
+                    Text(
+                        when (art) {
+                            AufgabenArt.JEDER -> "Jeder hakt für sich ab und bekommt seine Sterne."
+                            AufgabenArt.ABWECHSELND ->
+                                if (takt == AufgabenTakt.EINMAL) "Abwechselnd geht bei Aufgaben, die sich wiederholen."
+                                else "Reihum: ${namen.joinToString(", ")}. " +
+                                    (if (takt == AufgabenTakt.WOECHENTLICH) "Jede Woche ist ein anderer dran." else "Jedes Mal ist ein anderer dran.")
+                            AufgabenArt.GEMEINSAM -> "Einer hakt für alle ab, jeder bekommt die Sterne."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 when (takt) {
                     AufgabenTakt.EINMAL -> {

@@ -110,7 +110,8 @@ fun AufgabenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: ((
             versuchen {
                 kalender.aufgabeAbhaken(p, an)
                 if (an && p.aufgabe.sterne > 0) {
-                    val wer = Aufgaben.fuerHaken(p, kalender.eigenePerson())?.let { id -> personen.firstOrNull { it.id == id }?.name }
+                    val namen = Aufgaben.hakenFuerAlle(p, kalender.eigenePerson()).mapNotNull { id -> personen.firstOrNull { it.id == id }?.name }
+                    val wer = de.gamingdoodz.familienzeit.daten.namenListe(namen).ifBlank { null }
                     melden("+${p.aufgabe.sterne} " + (if (p.aufgabe.sterne == 1) "Stern" else "Sterne") + (wer?.let { " für $it" } ?: "") + "!")
                 }
             }
