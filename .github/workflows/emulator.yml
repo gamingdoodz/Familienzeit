@@ -7,9 +7,9 @@ name: Emulator
 on:
   push:
     branches: [main]
-    paths: ["app/**", "server/**", "gradle/**", "*.kts", ".github/workflows/emulator.yml"]
+    paths: ["app/**", "server/**", "gradle/**", "*.kts", ".github/workflows/emulator.yml", "werkzeuge/knoepfe_echt.py"]
   pull_request:
-    paths: ["app/**", "server/**", "gradle/**", "*.kts", ".github/workflows/emulator.yml"]
+    paths: ["app/**", "server/**", "gradle/**", "*.kts", ".github/workflows/emulator.yml", "werkzeuge/knoepfe_echt.py"]
   workflow_dispatch:
 
 concurrency:
