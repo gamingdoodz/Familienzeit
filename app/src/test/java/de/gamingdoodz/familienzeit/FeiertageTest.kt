@@ -5,6 +5,7 @@ import de.gamingdoodz.familienzeit.daten.Bundesland
 import de.gamingdoodz.familienzeit.daten.Feiertage
 import de.gamingdoodz.familienzeit.daten.Ferien
 import de.gamingdoodz.familienzeit.daten.Ferientabelle
+import de.gamingdoodz.familienzeit.ui.einstellungen.zeigeBundeslandHinweis
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -16,7 +17,7 @@ class FeiertageTest {
     private fun d(s: String) = LocalDate.parse(s)
 
     @Test fun bundeslandHinweis() {
-        val z = de.gamingdoodz.familienzeit.ui.einstellungen::zeigeBundeslandHinweis
+        val z = ::zeigeBundeslandHinweis
         assertTrue(z(true, true, false, false))
         assertTrue(!z(false, false, false, false)) // ohne Familie: Beispielfamilie, kein Hinweis
         assertTrue(!z(true, false, false, false)) // nur der Ersteller darf wählen
