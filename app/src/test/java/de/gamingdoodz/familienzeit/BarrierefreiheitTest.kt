@@ -98,8 +98,6 @@ class BarrierefreiheitTest {
 
         // Familie und was darunter liegt
         schritt("Familie") { cd("Familie").tippen(); warten(); pruefeMitScrollen() }
-        schritt("Kinderansicht") { text("Kinderansicht").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
-        schritt("Wandmodus") { text("Wandmodus").apply { performScrollTo() }.tippen(); warten(); pruefe(); zurueck() }
         // „Jemanden einladen“ gibt es nur mit eigener Familie (hier: Beispielfamilie)
         if (compose.onAllNodes(hasText("Jemanden einladen")).fetchSemanticsNodes().isNotEmpty()) {
             schritt("Einladen") { text("Jemanden einladen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
@@ -114,6 +112,9 @@ class BarrierefreiheitTest {
         listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Google und Alexa").forEach { s ->
             schritt(s) { text(s).apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
         }
+        // Kinderansicht und Wandmodus: nur noch unter Einstellungen → Kinder und Wand
+        schritt("Kinderansicht") { text("Kinder und Wand").apply { performScrollTo() }.tippen(); warten(); text("Kinderansicht öffnen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
+        schritt("Wandmodus") { text("Wandmodus öffnen").apply { performScrollTo() }.tippen(); warten(); pruefe(); zurueck(); zurueck() }
         schritt("Einstellungen verlassen") { zurueck() }
 
         // Untere Leiste

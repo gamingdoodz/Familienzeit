@@ -431,8 +431,6 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 },
                 onWeitere = { starteWeitere(Schritt.START, null) },
                 onInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) },
-                onKinder = { navigator.geheZu(Ziel.KINDER) },
-                onWand = { navigator.geheZu(Ziel.WAND) },
             )
             Ziel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
             Ziel.GRUSS -> if (grussName.isBlank()) {
