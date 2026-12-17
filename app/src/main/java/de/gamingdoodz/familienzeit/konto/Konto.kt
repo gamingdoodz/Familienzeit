@@ -70,7 +70,6 @@ class Konto(
 
     /** Code aus einem Bildschirm-QR-Code ("CODE" oder "CODE#fingerabdruck"), der Familie-Bildschirm fragt dann nach. */
     var offeneKopplung by mutableStateOf<String?>(null)
-        private set
 
     /** Willkommen schon gesehen (gegründet, beigetreten oder „erst mal umsehen“). */
     var willkommenErledigt by mutableStateOf(speicher.getBoolean(WILLKOMMEN, false))
