@@ -355,6 +355,8 @@ private fun Leer(darfSchreiben: Boolean, onVorschlag: (String) -> Unit) {
                         label = { Text(v, maxLines = 1) },
                         icon = { Bildsymbol(Infos.bild(Info("", v)), groesse = 18.dp) },
                         shape = CircleShape,
+                        // Volle 48 dp Tippfläche, auch wenn die Vorschläge bei großer Schrift mehrzeilig stehen
+                        modifier = Modifier.heightIn(min = 48.dp),
                     )
                 }
             }

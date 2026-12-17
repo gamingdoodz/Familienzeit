@@ -112,7 +112,8 @@ fun terminFarbenFuer(
         TerminStil.VOLL -> {
             // Voll gefüllt: hell kräftige Farbe mit weißer Schrift, dunkel sanfte Farbe mit dunkler Schrift
             val text = if (dunkel) Color(0xFF14102A) else Color.White
-            val flaeche = lesbarUnter(if (dunkel) lerp(grund, farbe, 0.8f) else farbe, text, min)
+            // Vorbei: die volle Fläche wird beim Durchsichtigmachen deutlich heller, darum noch etwas mehr Abstand
+            val flaeche = lesbarUnter(if (dunkel) lerp(grund, farbe, 0.8f) else farbe, text, if (vorbei) min + 1.5f else min)
             TerminFarben(flaeche, text, leiserText(text, flaeche, 0.9f, min), false, bildRand = text)
         }
     }
