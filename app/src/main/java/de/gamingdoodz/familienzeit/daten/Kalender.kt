@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import de.gamingdoodz.familienzeit.konto.Familien
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.konto.Tresor
 import de.gamingdoodz.familienzeit.konto.ServerFehler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,8 @@ enum class AbgleichZustand {
     OFFLINE,
     /** Server antwortet gerade nicht richtig: später noch mal. */
     STOERUNG,
+    /** Familie ist verschlüsselt, der Schlüssel kommt, sobald jemand aus der Familie die App öffnet. */
+    SCHLUESSEL,
 }
 
 /**
@@ -44,8 +47,10 @@ enum class AbgleichZustand {
  */
 class Kalender(private val context: Context, val konto: Konto, private val scope: CoroutineScope) {
     private val db = Datenbank(context, konto.platz)
-    private val abgleich = Abgleich(konto, db)
-    private val fotos = Fotos(context, konto, db)
+    /** Familienschlüssel auf diesem Handy (Ende-zu-Ende-Verschlüsselung). */
+    val tresor = Tresor(context, konto)
+    private val abgleich = Abgleich(konto, db, tresor)
+    private val fotos = Fotos(context, konto, db, tresor)
     private val speicher = context.getSharedPreferences(Familien.name("kalender", konto.platz), Context.MODE_PRIVATE)
     private val sperre = Mutex()
     /** Einkaufs-Gewohnheiten der Familie, nur auf diesem Handy (siehe [Gewohnheiten]). */
@@ -110,6 +115,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     private var letzterAbruf = 0L
 
     init {
+        // Jemand ist gerade beigetreten (Einladen-Bildschirm): gleich abgleichen, dann bekommt er den Schlüssel
+        konto.neuesMitglied = { abgleichen(vonHand = true) }
         scope.launch {
             neuLaden()
             // Familie gewechselt, verlassen oder entfernt: lokale Daten passend machen und abgleichen
@@ -490,10 +497,12 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
             if (System.currentTimeMillis() - letzterAbruf > 60_000) abgleichen()
             while (isActive) {
                 delay(
-                    when (lage) {
-                        Lage.FREI -> 5 * 60_000L
-                        Lage.SPARSAM -> 15 * 60_000L
-                        Lage.PAUSE -> 30 * 60_000L
+                    when {
+                        // Wartet auf den Familienschlüssel (gerade beigetreten): öfter nachsehen
+                        zustand == AbgleichZustand.SCHLUESSEL -> 30_000L
+                        lage == Lage.FREI -> 5 * 60_000L
+                        lage == Lage.SPARSAM -> 15 * 60_000L
+                        else -> 30 * 60_000L
                     },
                 )
                 abgleichen()
@@ -540,11 +549,23 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                 hinweis = if (abgelehnt == 1) "Eine Änderung hat der Server nicht angenommen." else "$abgelehnt Änderungen hat der Server nicht angenommen."
             }
             // Bei "pause" nur Eigenes senden, außer von Hand
+            var wartet = false
             if (!nurSenden && (lage != Lage.PAUSE || vonHand || zuletzt == null)) {
                 val e = abgleich.holen(fam)
                 lage = e.lage
-                if (!e.familieGeaendert) fotos.holen(withContext(Dispatchers.IO) { db.alle(Abgleich.PERSONEN) })
+                wartet = e.wartetAufSchluessel
+                if (!e.familieGeaendert && !wartet) {
+                    // Beim Holen kann Neu-Verschlüsseln dazugekommen sein (Umstellung bestehender Daten): gleich los
+                    if (withContext(Dispatchers.IO) { db.wartend() } > 0) abgleich.senden(fam)
+                    fotos.holen(withContext(Dispatchers.IO) { db.alle(Abgleich.PERSONEN) })
+                    // Abo-Link in verschlüsselter Familie: lesbare Kopie auffrischen (nur wer einen Abo-Link hat)
+                    runCatching { AboKopie.auffrischen(konto, db, e.abos) }
+                }
                 letzterAbruf = System.currentTimeMillis()
+            }
+            if (wartet) {
+                zustand = AbgleichZustand.SCHLUESSEL
+                return@withLock false
             }
             zuletzt = Instant.now()
             speicher.edit().putLong(ZULETZT, zuletzt!!.toEpochMilli()).apply()
@@ -569,6 +590,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                 withContext(Dispatchers.IO) {
                     // Neue Familie gegründet oder beigetreten: was vorher ohne Familie angelegt wurde, darf mit.
                     // Familie verlassen, entfernt oder gewechselt: alles der alten Familie vom Handy löschen.
+                    tresor.nurBehalten(fam)
                     if (vorher != null) {
                         db.leeren()
                         fotos.leeren()

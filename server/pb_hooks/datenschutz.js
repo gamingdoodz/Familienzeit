@@ -29,13 +29,19 @@ a{color:var(--prim)}
 <h1>Datenschutzerklärung</h1>
 <p class="stand">FamilienZeit · Stand: Dezember 2026</p>
 
-<div class="kurz"><p><b>Kurz gesagt:</b> FamilienZeit speichert nur, was du für euren Familienkalender einträgst, und zeigt es nur deiner Familie. Keine Anmeldung, keine Werbung, kein Tracking, keine Weitergabe an Dritte.</p></div>
+<div class="kurz"><p><b>Kurz gesagt:</b> FamilienZeit speichert nur, was du für euren Familienkalender einträgst, und zeigt es nur deiner Familie. Termine, Listen, Infos und Fotos sind <b>Ende-zu-Ende-verschlüsselt</b>: Lesen können sie nur die Handys eurer Familie, nicht wir und nicht der Server. Keine Anmeldung, keine Werbung, kein Tracking, keine Weitergabe an Dritte.</p></div>
 
 <h2>Verantwortlich</h2>
 <p>${lib.VERANTWORTLICH}<br>E-Mail: <a href="mailto:${mail}">${mail}</a></p>
 
 <h2>Konto ohne Anmeldung</h2>
-<p>Beim ersten Start legt die App ein Konto für dein Handy an: eine zufällige Kennung und ein zufälliges Passwort. Beides zusammen ist dein <b>Wiederherstellungscode</b>. Du gibst keine E-Mail-Adresse und keine Telefonnummer an. Gespeichert wird außerdem der Name, den du in der App eingibst.</p>
+<p>Beim ersten Start legt die App ein Konto für dein Handy an: eine zufällige Kennung und ein zufälliges Passwort. Beides zusammen ist dein <b>Wiederherstellungscode</b>. Du gibst keine E-Mail-Adresse und keine Telefonnummer an. Gespeichert wird außerdem der Name, den du in der App eingibst. Der Server bekommt nicht den Code selbst, sondern nur ein daraus abgeleitetes Passwort, und auch davon nur einen nicht umkehrbaren Prüfwert.</p>
+
+<h2>Ende-zu-Ende-Verschlüsselung</h2>
+<p>Jede Familie hat einen eigenen Schlüssel. Er entsteht auf einem Handy der Familie und verlässt die Handys nie im Klartext. Neue Mitglieder und neue Handys bekommen ihn verschlüsselt von einem Handy der Familie (für jedes Handy einzeln eingepackt). Zusätzlich liegt eine Kopie auf dem Server, die nur mit deinem Wiederherstellungscode zu öffnen ist, damit du auf einem neuen Handy weitermachen kannst. Verschlüsselt wird mit AES-256-GCM, weitergegeben mit Schlüsselaustausch über elliptische Kurven (ECDH P-256).</p>
+<p><b>Verschlüsselt</b> (für uns und den Server nicht lesbar): Titel, Zeiten, Wiederholungen, Erinnerungen, Orte und Notizen von Terminen, Titel, Orte, Notizen und Symbole von Vorlagen, Namen, Symbole, Geburtstage und Fotos von Personen, die Einkaufsliste, Titel von Aufgaben, Gerichte und Zutaten im Essensplan, alle wichtigen Infos.</p>
+<p><b>Lesbar</b>, weil der Server sie für seine Arbeit braucht: Name der Familie und die Namen, die ihr euch in der App gebt (für die Einladung „… lädt dich ein“ und die Löschseite), Rollen, Bundesland, Personenfarben, welche Personen zu einem Termin gehören (nur als zufällige Kennung), ob etwas abgehakt oder im Papierkorb ist, beim Essensplan Tag und Mahlzeit, bei Aufgaben Fälligkeit, Wiederholung, Sterne und wer sie erledigt hat, bei Vorlagen Uhrzeit, Dauer, Wiederholung und Erinnerung, und wann etwas geändert wurde.</p>
+<p>Wichtig: Wir können verschlüsselte Daten nicht wiederherstellen. Solange noch ein Handy der Familie den Schlüssel hat oder jemand seinen Wiederherstellungscode kennt, ist nichts verloren.</p>
 
 <h2>Was auf dem Server gespeichert wird</h2>
 <p>Damit alle in der Familie denselben Kalender sehen, liegen diese Angaben auf dem FamilienZeit-Server:</p>
@@ -50,19 +56,19 @@ a{color:var(--prim)}
 <li><b>Wichtige Infos:</b> was ihr dort eintragt, zum Beispiel Kinderarzt mit Telefonnummer oder Notizen, und wer es eingetragen hat.</li>
 <li><b>Einladungen:</b> Einladungscodes gelten einmal und höchstens 48 Stunden.</li>
 </ul>
-<p>Zweck ist allein die Funktion des Kalenders (Art. 6 Abs. 1 lit. b DSGVO). Nur Mitglieder deiner Familie können diese Daten sehen. Kinder können sie nur ansehen, nicht ändern.</p>
+<p>Was davon verschlüsselt ist, steht oben unter „Ende-zu-Ende-Verschlüsselung“. Zweck ist allein die Funktion des Kalenders (Art. 6 Abs. 1 lit. b DSGVO). Nur Mitglieder deiner Familie können diese Daten sehen. Kinder können sie nur ansehen, nicht ändern.</p>
 
 <h2>Wo der Server steht</h2>
 <p>Der Server ist ein eigener Server bei Oracle Cloud im Rechenzentrum <b>Frankfurt am Main</b>. Oracle stellt nur die Technik bereit und verarbeitet die Daten in unserem Auftrag. Alle Verbindungen sind verschlüsselt (HTTPS). Der Server speichert <b>keine Zugriffsprotokolle mit IP-Adressen</b>, nur technische Fehlermeldungen für höchstens 3 Tage.</p>
 
 <h2>Auf deinem Handy</h2>
-<p>Die App speichert eine Kopie eures Kalenders auf dem Handy, damit sie auch offline funktioniert. Deine Zugangsdaten bleiben auf dem Handy. Hast du die Android-Sicherung eingeschaltet, sind sie darin enthalten, damit du nach einem Handywechsel weitermachen kannst (dafür gelten die Bedingungen deines Sicherungsanbieters, meist Google).</p>
+<p>Die App speichert eine Kopie eures Kalenders auf dem Handy, damit sie auch offline funktioniert. Deine Zugangsdaten und der Familienschlüssel bleiben auf dem Handy. Hast du die Android-Sicherung eingeschaltet, sind sie darin enthalten, damit du nach einem Handywechsel weitermachen kannst (dafür gelten die Bedingungen deines Sicherungsanbieters, meist Google).</p>
 
 <h2>Benachrichtigungen</h2>
 <p>Erinnerungen und die Morgenübersicht berechnet das Handy selbst. Hinweise auf neue oder geänderte Termine holt sich die App ab und zu direkt von unserem Server. Es wird kein fremder Benachrichtigungsdienst verwendet.</p>
 
 <h2>Fotos</h2>
-<p>Wählst du für eine Person ein Foto aus der Galerie oder machst eins mit der Kamera, wird es auf dem Handy zugeschnitten und verkleinert und dann auf den Server geladen. Es ist nur für deine Familie abrufbar. Die App hat keinen eigenen Zugriff auf Kamera oder Galerie, sie nutzt die Auswahl von Android.</p>
+<p>Wählst du für eine Person ein Foto aus der Galerie oder machst eins mit der Kamera, wird es auf dem Handy zugeschnitten, verkleinert, verschlüsselt und dann auf den Server geladen. Es ist nur für deine Familie abrufbar und nur auf ihren Handys zu sehen. Die App hat keinen eigenen Zugriff auf Kamera oder Galerie, sie nutzt die Auswahl von Android.</p>
 
 <h2>Termin per Sprache</h2>
 <p>Tippst du auf das Mikrofon, hört die App erst dann zu, und nur bis du fertig gesprochen hast. Dafür fragt Android einmal nach der Erlaubnis für das Mikrofon. Die Sprache wandelt die Spracherkennung deines Handys in Text um, wenn möglich direkt auf dem Gerät. Je nach Handy kann das ein Dienst des Herstellers sein (meist Google), dafür gilt dessen Datenschutzerklärung. FamilienZeit speichert keine Aufnahmen und schickt keine Sprache an unseren Server. Den erkannten Satz versteht die App selbst auf dem Handy, erst den fertigen Termin speicherst du wie jeden anderen.</p>
@@ -75,13 +81,13 @@ a{color:var(--prim)}
 
 <h2>Google Kalender und Abo-Link</h2>
 <p>Nur wenn du es in den Einstellungen einschaltest: Die App trägt eure Termine in einen Kalender auf deinem Handy ein, den du auswählst, meist einen Google Kalender. Dafür fragt Android nach der Erlaubnis für deine Kalender. Android gleicht diesen Kalender dann mit deinem Google-Konto ab, dafür gilt die Datenschutzerklärung von Google. Unser Server ist daran nicht beteiligt. Ausschalten nimmt die Einträge wieder heraus.</p>
-<p>Einen <b>Abo-Link</b> erstellst du nur auf Knopfdruck. Er enthält ein langes, zufälliges Geheimnis. Jede Kalender-App, der du den Link gibst, kann damit die Termine der ganzen Familie oder einer Person lesen (Titel, Zeit, Ort, Notiz, beteiligte Personen, Geburtstage). Du kannst den Link jederzeit abschalten oder einen neuen machen, dann gilt der alte nicht mehr. Verlässt du die Familie, wird er gelöscht. Gespeichert wird nur, wann der Link zuletzt abgerufen wurde, keine IP-Adressen.</p>
+<p>Einen <b>Abo-Link</b> erstellst du nur auf Knopfdruck. Er ist die einzige Ausnahme von der Verschlüsselung: Kalender-Apps wie Outlook oder der Apple-Kalender können nichts entschlüsseln. Darum legt dein Handy für den Link eine <b>lesbare Kopie</b> genau der Termine auf den Server, die der Link zeigt (die ganze Familie oder eine Person, Vergangenes bis ein Jahr zurück), und hält sie aktuell. Der Link enthält ein langes, zufälliges Geheimnis. Jeder, der den Link hat, kann damit diese Termine lesen (Titel, Zeit, Ort, Notiz, beteiligte Personen, Geburtstage), ohne App und ohne Anmeldung. Gib ihn darum nur an Menschen, denen du vertraust. Du kannst den Link jederzeit abschalten oder einen neuen machen, dann gilt der alte nicht mehr. Abschalten löscht auch die lesbare Kopie. Verlässt du die Familie, wird er gelöscht. Gespeichert wird nur, wann der Link zuletzt abgerufen wurde, keine IP-Adressen.</p>
 
 <h2>Andere Apps</h2>
 <p>Tippst du auf einen Ort, öffnet sich Google Maps. Teilst du einen Termin oder eine Einladung, zum Beispiel per WhatsApp, geht der Text an die App, die du auswählst. Für diese Apps gelten deren Datenschutzerklärungen. FamilienZeit selbst enthält keine Werbung und keine Analyse- oder Tracking-Werkzeuge. Der einzige Baustein eines Drittanbieters ist die Texterkennung für Termine vom Foto (siehe oben).</p>
 
 <h2>Sicherungen</h2>
-<p>Damit nichts verloren geht, sichert der Server einmal täglich alle Daten. Die Sicherungen bleiben 7 Tage auf dem Server. Eine zusätzlich <b>verschlüsselte</b> Kopie wird 30 Tage bei GitHub (Microsoft) aufbewahrt. Sie lässt sich nur mit unserem Schlüssel öffnen. Danach werden die Sicherungen automatisch gelöscht.</p>
+<p>Damit nichts verloren geht, sichert der Server einmal täglich alle Daten, so wie sie auf dem Server liegen, Verschlüsseltes also verschlüsselt. Die Sicherungen bleiben 7 Tage auf dem Server. Eine zusätzlich <b>verschlüsselte</b> Kopie wird 30 Tage bei GitHub (Microsoft) aufbewahrt. Sie lässt sich nur mit unserem Schlüssel öffnen. Danach werden die Sicherungen automatisch gelöscht.</p>
 
 <h2>Wie lange Daten bleiben</h2>
 <ul>

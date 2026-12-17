@@ -476,6 +476,9 @@ private fun AboTeil(
     val schema = MaterialTheme.colorScheme
     var wer by remember { mutableStateOf("") }
     var neuFragen by remember { mutableStateOf(false) }
+    // Abo-Link gibt Termine lesbar heraus: vor Einschalten und Weitergeben deutlich nachfragen
+    var einschaltenFragen by remember { mutableStateOf(false) }
+    var weitergeben by remember { mutableStateOf<(() -> Unit)?>(null) }
     Text(
         "Für Outlook, Apple-Kalender, Thunderbird und andere: Sie abonnieren den Link und holen Änderungen selbst, meist alle paar Stunden. " +
             "Für Google ist die Spiegelung oben schneller.",
@@ -501,7 +504,7 @@ private fun AboTeil(
             CircularProgressIndicator(Modifier.size(28.dp))
         }
         link == null -> Button(
-            onClick = { onAbo(wer, "holen") },
+            onClick = { einschaltenFragen = true },
             enabled = !laeuft,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) {
@@ -522,12 +525,12 @@ private fun AboTeil(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = { onKopieren(link.url) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                    OutlinedButton(onClick = { weitergeben = { onKopieren(link.url) } }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                         Icon(KontoSymbole.Kopieren, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Kopieren", maxLines = 1)
                     }
-                    Button(onClick = { onTeilen(link.url) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                    Button(onClick = { weitergeben = { onTeilen(link.url) } }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                         Icon(KontoSymbole.Teilen, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Teilen", maxLines = 1)
@@ -545,13 +548,52 @@ private fun AboTeil(
             }
         }
     }
-    Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(horizontal = 4.dp)) {
-        Icon(KontoSymbole.Schluessel, contentDescription = null, tint = schema.onSurfaceVariant, modifier = Modifier.size(18.dp).padding(top = 2.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(
-            "Wer den Link hat, sieht diese Termine. Verlässt du die Familie, gilt er nicht mehr.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = schema.onSurfaceVariant,
+    Surface(shape = MaterialTheme.shapes.large, color = schema.errorContainer, modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(14.dp)) {
+            Icon(KontoSymbole.Schluessel, contentDescription = null, tint = schema.onErrorContainer, modifier = Modifier.size(20.dp).padding(top = 2.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                ABO_WARNUNG + " Verlässt du die Familie, gilt der Link nicht mehr.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = schema.onErrorContainer,
+            )
+        }
+    }
+    if (einschaltenFragen) {
+        AlertDialog(
+            onDismissRequest = { einschaltenFragen = false },
+            icon = { Icon(KontoSymbole.Schluessel, contentDescription = null) },
+            title = { Text("Abo-Link einschalten?") },
+            text = {
+                Text(
+                    "Eure Termine sind verschlüsselt, nur eure Handys können sie lesen. Kalender-Apps wie Outlook oder das iPhone können " +
+                        "das nicht. Für den Abo-Link legt FamilienZeit darum eine lesbare Kopie der Termine von $name auf den Server.\n\n" +
+                        "Jeder, der den Link hat, kann diese Termine lesen. Alles andere bleibt verschlüsselt.",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    einschaltenFragen = false
+                    onAbo(wer, "holen")
+                }) { Text("Einschalten") }
+            },
+            dismissButton = { TextButton(onClick = { einschaltenFragen = false }) { Text("Abbrechen") } },
+        )
+    }
+    weitergeben?.let { aktion ->
+        AlertDialog(
+            onDismissRequest = { weitergeben = null },
+            icon = { Icon(KontoSymbole.Schluessel, contentDescription = null) },
+            title = { Text("Nur an Menschen, denen du vertraust") },
+            text = { Text(ABO_WARNUNG, style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = {
+                TextButton(onClick = {
+                    weitergeben = null
+                    aktion()
+                }) { Text("Verstanden") }
+            },
+            dismissButton = { TextButton(onClick = { weitergeben = null }) { Text("Abbrechen") } },
         )
     }
     if (neuFragen) {
@@ -570,6 +612,11 @@ private fun AboTeil(
         )
     }
 }
+
+/** Warnhinweis zum Abo-Link (Kevs Wunsch): Weitergeben gibt private Termine frei. */
+private const val ABO_WARNUNG =
+    "Jeder, der diesen Link hat, kann diese Termine lesen, ohne App und ohne Anmeldung. Gib ihn nur an Menschen, denen du vertraust. " +
+        "Zu weit weitergegeben? „Neuer Link“ macht den alten sofort ungültig."
 
 @Composable
 private fun FamilieChip(an: Boolean, onClick: () -> Unit) {

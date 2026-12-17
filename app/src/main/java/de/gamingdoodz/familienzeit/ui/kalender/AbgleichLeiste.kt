@@ -57,6 +57,11 @@ fun AbgleichLeiste(kalender: Kalender, onFamilie: () -> Unit) {
             farben.tertiary,
             null,
         )
+        kalender.zustand == AbgleichZustand.SCHLUESSEL -> Meldung(
+            "Eure Daten sind verschlüsselt. Der Schlüssel kommt, sobald jemand aus der Familie FamilienZeit öffnet.",
+            farben.primary,
+            null,
+        )
         kalender.zustand == AbgleichZustand.STOERUNG -> Meldung(
             if (warten > 0) "Server gerade nicht erreichbar. Deine Änderungen sind sicher gespeichert." else "Server gerade nicht erreichbar. Du siehst den letzten Stand.",
             farben.tertiary,
