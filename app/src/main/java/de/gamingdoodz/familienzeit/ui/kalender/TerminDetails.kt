@@ -18,7 +18,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
+import de.gamingdoodz.familienzeit.ui.gruss.Grusskarte
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,19 +60,35 @@ private val datumKurz = DateTimeFormatter.ofPattern("EE d. MMM", Zeitraum.DEUTSC
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun TerminDetails(termin: Termin, daten: Kalenderdaten, onSchliessen: () -> Unit, onBearbeiten: ((Auftrag) -> Unit)? = null) {
+fun TerminDetails(
+    termin: Termin,
+    daten: Kalenderdaten,
+    onSchliessen: () -> Unit,
+    onBearbeiten: ((Auftrag) -> Unit)? = null,
+    gruss: Boolean = true,
+) {
     ModalBottomSheet(
         onDismissRequest = onSchliessen,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        TerminDetailsInhalt(termin, daten, onBearbeiten, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp))
+        TerminDetailsInhalt(
+            termin, daten, onBearbeiten, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+            onGruss = if (gruss) { { onSchliessen() } } else null,
+        )
     }
 }
 
 /** Inhalt der Termin-Details: im Blatt von unten (Handy) oder in der Spalte neben dem Kalender (Tablet). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TerminDetailsInhalt(termin: Termin, daten: Kalenderdaten, onBearbeiten: ((Auftrag) -> Unit)?, modifier: Modifier = Modifier) {
+fun TerminDetailsInhalt(
+    termin: Termin,
+    daten: Kalenderdaten,
+    onBearbeiten: ((Auftrag) -> Unit)?,
+    modifier: Modifier = Modifier,
+    /** Geburtstag: Knopf „Gruß senden“ zeigen; wird nach dem Öffnen der Karte aufgerufen (Blatt schließen). null = kein Knopf. */
+    onGruss: (() -> Unit)? = {},
+) {
     val context = LocalContext.current
     // Termin einer anderen Familie (gemeinsame Ansicht): nur ansehen, ändern geht dort
     val fremd = termin.familie
@@ -141,8 +159,24 @@ fun TerminDetailsInhalt(termin: Termin, daten: Kalenderdaten, onBearbeiten: ((Au
                     }
                 }
             }
-            // Weitergeben per WhatsApp, Teilen oder als Kalendereintrag
-            TerminTeilenKnoepfe(termin, daten)
+            // Geburtstag: schöne Grußkarte statt Termin weitergeben
+            val geburtstagskind = personen.firstOrNull()
+            if (termin.geburtstagVon != null && onGruss != null && geburtstagskind != null) {
+                Button(
+                    onClick = {
+                        Grusskarte.oeffnen(geburtstagskind.name, termin.alter)
+                        onGruss()
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                ) {
+                    Icon(Symbole.Geschenk, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text("Gruß senden", style = MaterialTheme.typography.titleMedium)
+                }
+            } else {
+                // Weitergeben per WhatsApp, Teilen oder als Kalendereintrag
+                TerminTeilenKnoepfe(termin, daten)
+            }
             if (fremd != null) {
                 val familien = (context.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
                 val name = daten.person(de.gamingdoodz.familienzeit.daten.Gemeinsam.personId(fremd))?.name ?: "der anderen Familie"

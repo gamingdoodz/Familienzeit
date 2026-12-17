@@ -55,6 +55,9 @@ import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufBildschirm
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenBildschirm
 import de.gamingdoodz.familienzeit.ui.essen.EssenBildschirm
 import de.gamingdoodz.familienzeit.ui.infos.InfosBildschirm
+import de.gamingdoodz.familienzeit.ui.gruss.GrussAuftrag
+import de.gamingdoodz.familienzeit.ui.gruss.GrussBildschirm
+import de.gamingdoodz.familienzeit.ui.gruss.Grusskarte
 import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
@@ -248,6 +251,18 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             }
         }
     }
+    // Grußkarte zum Geburtstag: aus der Benachrichtigung oder vom Geburtstag im Kalender
+    var grussName by rememberSaveable { mutableStateOf("") }
+    var grussAlter by rememberSaveable { mutableStateOf(-1) }
+    LaunchedEffect(Grusskarte.auftrag) {
+        val g = Grusskarte.auftrag ?: return@LaunchedEffect
+        Grusskarte.auftrag = null
+        if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
+        if (navigator.aktuell == Ziel.GRUSS) navigator.zurueck()
+        grussName = g.name
+        grussAlter = g.alter ?: -1
+        navigator.geheZu(Ziel.GRUSS)
+    }
     zusaetzlich?.let { code ->
         ZusaetzlichBeitreten(
             familie = konto.familienName,
@@ -409,6 +424,17 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) },
             )
             Ziel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+            Ziel.GRUSS -> if (grussName.isBlank()) {
+                LaunchedEffect(Unit) { navigator.zurueck() }
+            } else {
+                // Absender: eigene Person in der Familie, sonst der Name im Konto
+                val ich = kalender.daten.personen.firstOrNull { it.nutzer != null && it.nutzer == konto.nutzerId }?.name
+                GrussBildschirm(
+                    GrussAuftrag(grussName, grussAlter.takeIf { it > 0 }),
+                    von = ich ?: konto.name,
+                    onZurueck = navigator::zurueck,
+                )
+            }
             Ziel.PERSON -> PersonBildschirm(kalender, konto, personId, onZurueck = navigator::zurueck)
             Ziel.EINLADEN -> EinladenBildschirm(konto, onZurueck = navigator::zurueck)
             Ziel.EINSTELLUNGEN -> EinstellungenBildschirm(

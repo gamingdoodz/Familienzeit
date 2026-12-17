@@ -177,6 +177,12 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
         onAendern = einstellungen::setzeAenderungen,
     )
     Schalter(
+        titel = "Geburtstage",
+        text = "Am Geburtstag um 9 Uhr, mit Knopf „Gruß senden“ für eine schöne Karte",
+        an = einstellungen.geburtstage,
+        onAendern = einstellungen::setzeGeburtstage,
+    )
+    Schalter(
         titel = "Abends: was morgen ansteht",
         text = "Um ${uhrzeit(einstellungen.abendZeit)} Uhr kurz Bescheid: Termine von morgen (z. B. Mülltonne), Geburtstage, offene Aufgaben, Essen",
         an = einstellungen.abend,

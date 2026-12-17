@@ -78,6 +78,7 @@ class Benachrichtigungen(
                     spiegel?.an == true,
                     einstellungen.abend,
                     einstellungen.abendZeit,
+                    einstellungen.geburtstage,
                     andere.map { it.daten to it.konto.familieId },
                 )
             }.collect { s ->
@@ -97,6 +98,7 @@ class Benachrichtigungen(
         val spiegel: Boolean = false,
         val abend: Boolean = false,
         val abendZeit: Int = 18 * 60,
+        val geburtstage: Boolean = true,
         val weitere: List<Pair<Kalenderdaten, String?>> = emptyList(),
     )
 
@@ -142,6 +144,7 @@ class Benachrichtigungen(
         }
         naechsterMorgen(jetzt)?.let(kandidaten::add)
         naechsterAbend(jetzt)?.let(kandidaten::add)
+        naechsterGeburtstag(jetzt)?.let(kandidaten::add)
         schlummern().minOfOrNull { it.zeit }?.let(kandidaten::add)
         // Sicherheitshalber zweimal am Tag nachrechnen (z. B. wenn Erinnerungen weiter als 14 Tage voraus liegen)
         kandidaten += jetzt.plus(Duration.ofHours(12))
@@ -193,6 +196,7 @@ class Benachrichtigungen(
             if (faellig.isNotEmpty()) schlummernSpeichern(rest)
 
             morgenPruefen(jetzt)
+            runCatching { geburtstagPruefen(jetzt) }
             datenVon(k)?.let { d -> runCatching { abendPruefen(d, jetzt) } }
         }
         planen()
@@ -328,6 +332,69 @@ class Benachrichtigungen(
             .setAutoCancel(true)
             .setContentIntent(oeffnen(null, heute, ID_MORGEN))
         NotificationManagerCompat.from(context).notify(ID_MORGEN, b.build())
+    }
+
+    // ---------------- Geburtstag: Hinweis mit „Gruß senden“ ----------------
+
+    /** Wer hat am [tag] Geburtstag? Aus allen Familien auf dem Handy, ohne mich selbst, jeder nur einmal. */
+    private fun geburtstageAm(tag: LocalDate): List<Pair<de.gamingdoodz.familienzeit.daten.Person, Int?>> =
+        alle.mapNotNull { q -> datenVon(q)?.let { q to it } }
+            .flatMap { (q, d) -> d.personen.filter { p -> p.nutzer == null || p.nutzer != q.konto.nutzerId } }
+            .filter { p -> p.geburtstagIm(tag.year) == tag && p.geburtstag?.let { tag.isAfter(it) } == true }
+            .distinctBy { it.name.trim().lowercase() to it.geburtstag }
+            .map { p -> p to p.geburtstag?.let { tag.year - it.year }?.takeIf { it in 1..120 } }
+
+    private fun geburtstagZeit(tag: LocalDate): Instant =
+        tag.atTime(GEBURTSTAG_STUNDE, 0).atZone(zone).toInstant()
+
+    private fun naechsterGeburtstag(jetzt: Instant): Instant? {
+        if (!einstellungen.geburtstage) return null
+        val heute = jetzt.atZone(zone).toLocalDate()
+        val schonGezeigt = speicher.getString(GEBURTSTAG_GEZEIGT, null) == heute.toString()
+        if (!schonGezeigt && geburtstageAm(heute).isNotEmpty()) {
+            // Handy war um 9 Uhr aus oder der Geburtstag kam erst später dazu: gleich nachholen
+            maxOf(geburtstagZeit(heute), jetzt.plusSeconds(5))
+                .takeIf { it.atZone(zone).hour < GEBURTSTAG_BIS }
+                ?.let { return it }
+        }
+        val morgen = heute.plusDays(1)
+        return if (geburtstageAm(morgen).isNotEmpty()) geburtstagZeit(morgen) else null
+    }
+
+    private fun geburtstagPruefen(jetzt: Instant) {
+        if (!einstellungen.geburtstage) return
+        val heute = jetzt.atZone(zone).toLocalDate()
+        if (speicher.getString(GEBURTSTAG_GEZEIGT, null) == heute.toString()) return
+        val stunde = jetzt.plusSeconds(30).atZone(zone).hour
+        // Zwischen 9 und 20 Uhr (der ganze Tag ist Geburtstag, nachts niemanden wecken)
+        if (stunde < GEBURTSTAG_STUNDE || stunde >= GEBURTSTAG_BIS) return
+        val wer = geburtstageAm(heute)
+        if (wer.isEmpty()) return
+        speicher.edit().putString(GEBURTSTAG_GEZEIGT, heute.toString()).apply()
+        wer.forEach { (p, alter) -> geburtstagZeigen(p.name, alter, p.farbe) }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun geburtstagZeigen(name: String, alter: Int?, farbe: Int) {
+        if (!erlaubt()) return
+        val id = ID_GEBURTSTAG + (name.lowercase().hashCode() and 0xFFFF)
+        val text = if (alter != null) "$name wird heute $alter. Schick doch einen Gruß!" else "Schick $name doch einen Gruß!"
+        val karte = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(MainActivity.GRUSS_NAME, name)
+            .putExtra(MainActivity.GRUSS_ALTER, alter ?: -1)
+        val pi = PendingIntent.getActivity(context, id, karte, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val b = NotificationCompat.Builder(context, KANAL_GEBURTSTAG)
+            .setSilent(einstellungen.istRuhezeit())
+            .setSmallIcon(R.drawable.ic_benachrichtigung)
+            .setContentTitle("$name hat heute Geburtstag")
+            .setContentText(text)
+            .setColor(PersonFarben[farbe.mod(PersonFarben.size)].hell.toArgb())
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .addAction(0, "Gruß senden", pi)
+        NotificationManagerCompat.from(context).notify(id, b.build())
     }
 
     // ---------------- Abends: was morgen wichtig ist ----------------
@@ -485,6 +552,8 @@ class Benachrichtigungen(
                     .apply { description = "Morgens eine kurze Übersicht des Tages" },
                 NotificationChannel(KANAL_ABEND, "Für morgen", NotificationManager.IMPORTANCE_DEFAULT)
                     .apply { description = "Abends kurz, was morgen ansteht: Termine, Geburtstage, Aufgaben, Essen" },
+                NotificationChannel(KANAL_GEBURTSTAG, "Geburtstage", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "Am Geburtstag morgens, mit Knopf „Gruß senden“" },
             ),
         )
     }
@@ -494,6 +563,11 @@ class Benachrichtigungen(
         const val KANAL_AENDERUNG = "aenderungen"
         const val KANAL_MORGEN = "morgen"
         const val KANAL_ABEND = "abend"
+        const val KANAL_GEBURTSTAG = "geburtstage"
+        private const val ID_GEBURTSTAG = 0x4000
+        private const val GEBURTSTAG_STUNDE = 9
+        private const val GEBURTSTAG_BIS = 20
+        private const val GEBURTSTAG_GEZEIGT = "geburtstag_gezeigt"
         private const val ID_AENDERUNGEN = 2
         private const val ID_MORGEN = 3
         private const val ID_ABEND = 4

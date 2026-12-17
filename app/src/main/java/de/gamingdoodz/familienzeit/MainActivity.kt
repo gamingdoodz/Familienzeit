@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
             einladungAus(intent)
             terminAus(intent)
             dateiAus(intent)
+            grussAus(intent)
         }
         enableEdgeToEdge()
         setContent {
@@ -130,6 +131,7 @@ class MainActivity : ComponentActivity() {
         einladungAus(intent)
         terminAus(intent)
         dateiAus(intent)
+        grussAus(intent)
     }
 
     // Kalenderdatei (.ics) mit FamilienZeit geöffnet oder an FamilienZeit geteilt: Termine übernehmen
@@ -157,6 +159,13 @@ class MainActivity : ComponentActivity() {
     }
 
     // Tippen auf eine Erinnerung, einen Hinweis oder das Widget: Termin bzw. Tag zeigen
+    /** „Gruß senden“ in der Geburtstags-Benachrichtigung: gleich die Grußkarte öffnen. */
+    private fun grussAus(intent: Intent?) {
+        val name = intent?.getStringExtra(GRUSS_NAME)?.takeIf { it.isNotBlank() } ?: return
+        val alter = intent.getIntExtra(GRUSS_ALTER, -1).takeIf { it > 0 }
+        de.gamingdoodz.familienzeit.ui.gruss.Grusskarte.oeffnen(name, alter)
+    }
+
     private fun terminAus(intent: Intent?) {
         // „In FamilienZeit öffnen“ bei einem gespiegelten Termin im Google Kalender
         if (intent?.action == CalendarContract.ACTION_HANDLE_CUSTOM_EVENT) {
@@ -230,5 +239,8 @@ class MainActivity : ComponentActivity() {
         const val GEWECHSELT = "gewechselt"
         /** Hinweis, den die App nach dem Wechsel zeigt (z. B. „Du bist nicht mehr in der Familie.“). */
         const val HINWEIS = "hinweis"
+        /** Grußkarte für diese Person öffnen (Geburtstags-Benachrichtigung), dazu das Alter (-1 = unbekannt). */
+        const val GRUSS_NAME = "gruss_name"
+        const val GRUSS_ALTER = "gruss_alter"
     }
 }

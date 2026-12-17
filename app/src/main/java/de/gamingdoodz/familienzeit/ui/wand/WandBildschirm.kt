@@ -151,7 +151,7 @@ fun WandInhalt(
         }
     }
 
-    offen?.let { (t, _) -> TerminDetails(t, daten, onSchliessen = { offen = null }, onBearbeiten = null) }
+    offen?.let { (t, _) -> TerminDetails(t, daten, onSchliessen = { offen = null }, onBearbeiten = null, gruss = false) }
 }
 
 @Composable
