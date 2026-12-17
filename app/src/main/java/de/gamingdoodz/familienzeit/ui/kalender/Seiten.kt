@@ -86,6 +86,11 @@ import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.terminFarben
+import de.gamingdoodz.familienzeit.ui.theme.LocalDesign
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
+import de.gamingdoodz.familienzeit.ui.theme.lesbarUnter
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
@@ -329,7 +334,14 @@ private fun TagKarte(
             .semantics { contentDescription = beschreibung }
             .then(if (istHeute) Modifier.border(1.5.dp, farben.primary.copy(alpha = 0.6f), form) else Modifier),
     ) {
-        Row(Modifier.padding(start = 10.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)) {
+        // Design „Bunt“: jeder Wochentag hat seine Farbe (Streifen links und Wochentag)
+        val tagFarbe = LocalDesign.current.tagFarben?.getOrNull(tag.dayOfWeek.value - 1)?.takeIf { !istHeute }
+        val karte = kartenFarbe()
+        Row(
+            Modifier
+                .then(if (tagFarbe != null) Modifier.drawBehind { drawRect(tagFarbe, size = Size(7.dp.toPx(), size.height)) } else Modifier)
+                .padding(start = if (tagFarbe != null) 14.dp else 10.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        ) {
             // Datumsspalte: heute als kräftige Kachel, sonst ruhig
             Column(
                 Modifier
@@ -352,6 +364,7 @@ private fun TagKarte(
                             color = when {
                                 istHeute -> farben.onPrimary.copy(alpha = 0.9f)
                                 feiertag -> farben.tertiary
+                                tagFarbe != null -> lesbarUnter(tagFarbe, karte)
                                 else -> farben.onSurfaceVariant
                             }.copy(alpha = if (vorbei) 0.75f else 1f),
                         )
@@ -725,25 +738,28 @@ private fun MiniTermin(t: Termin, daten: Kalenderdaten) {
     // Die Torte sagt schon „Geburtstag“: im engen Kästchen nur der Name
     val text = if (t.geburtstagVon != null) personen.firstOrNull()?.name ?: t.titel
     else t.titel.replace(Regex("(?i)^geburtstag(\\s+(von|vom))?\\s+"), "").ifBlank { t.titel }
+    val tf = terminFarben(farbe, kraeftig = t.ganztaegig || geburtstag)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(4.dp))
-            .background(farbe.copy(alpha = if (t.ganztaegig || geburtstag) 0.30f else 0.16f))
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(tf.flaeche)
             .padding(horizontal = 2.dp, vertical = 1.dp),
     ) {
         if (geburtstag) {
-            Icon(Symbole.Torte, null, Modifier.size(12.dp), tint = farbe)
+            Icon(Symbole.Torte, null, Modifier.size(12.dp), tint = if (tf.streifen) farbe else tf.text)
             Spacer(Modifier.width(1.dp))
-        } else {
+        } else if (tf.streifen) {
             Box(Modifier.width(2.dp).height(10.dp).clip(RoundedCornerShape(1.dp)).background(farbe))
+            Spacer(Modifier.width(2.dp))
+        } else {
             Spacer(Modifier.width(2.dp))
         }
         Text(
             text,
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-            color = MaterialTheme.colorScheme.onSurface,
+            color = tf.text,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Clip,

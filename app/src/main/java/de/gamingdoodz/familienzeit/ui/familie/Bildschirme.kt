@@ -126,8 +126,6 @@ fun BildschirmeKarte(konto: Konto, modifier: Modifier = Modifier) {
                     onClick = { haptik.tippen(); konto.offeneKopplung = "" },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
-                    Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.size(8.dp))
                     Text("Bildschirm verbinden")
                 }
             }

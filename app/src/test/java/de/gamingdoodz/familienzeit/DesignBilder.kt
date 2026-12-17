@@ -1,0 +1,123 @@
+package de.gamingdoodz.familienzeit
+
+import android.Manifest
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performSemanticsAction
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import de.gamingdoodz.familienzeit.daten.BesondereTage
+import de.gamingdoodz.familienzeit.daten.Bundesland
+import de.gamingdoodz.familienzeit.daten.Ferientabelle
+import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
+import de.gamingdoodz.familienzeit.ui.theme.Design
+import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
+
+/**
+ * Alle Designs (Einstellungen > Design und Aussehen) wie auf Kevs Galaxy S25 Ultra: 384 dp, Schrift 115 %.
+ * Dateien „d_<design>_…“, dazu die Auswahl selbst und ein Tablet im Design „Bunt“.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+class DesignBilder {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Before fun schrift() = RuntimeEnvironment.setFontScale(1.15f)
+    @After fun schriftZurueck() = RuntimeEnvironment.setFontScale(1f)
+
+    @Test fun sonnig() = rundgang(Design.SONNIG)
+    @Test fun ruhig() = rundgang(Design.RUHIG)
+    @Test fun bunt() = rundgang(Design.BUNT)
+    @Test fun klar() = rundgang(Design.KLAR)
+    @Test fun sonnigDunkel() = rundgang(Design.SONNIG, dunkel = true)
+    @Test fun ruhigDunkel() = rundgang(Design.RUHIG, dunkel = true)
+    @Test fun buntDunkel() = rundgang(Design.BUNT, dunkel = true)
+    @Test fun klarDunkel() = rundgang(Design.KLAR, dunkel = true)
+
+    @Test fun auswahl() {
+        starten(Design.STANDARD, dunkel = false)
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        foto("d_0_einstellungen")
+        compose.onAllNodes(hasText("Design und Aussehen") and hasClickAction()).onFirst().tippen(); warten()
+        foto("d_0_auswahl")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w1280dp-h800dp-land-xhdpi")
+    fun tabletBunt() {
+        starten(Design.BUNT, dunkel = false)
+        foto("d_bunt_tablet_woche")
+    }
+
+    private fun rundgang(design: Design, dunkel: Boolean = false) {
+        starten(design, dunkel)
+        val n = "d_${design.name.lowercase()}" + if (dunkel) "_dunkel" else ""
+        foto("${n}_1_woche")
+        if (dunkel) return
+        listOf("Monat" to "2_monat", "Planer" to "3_planer", "Tag" to "4_tag").forEach { (r, s) ->
+            compose.onNode(hasText(r) and isSelectable()).tippen(); warten()
+            foto("${n}_$s")
+        }
+    }
+
+    private fun starten(design: Design, dunkel: Boolean) {
+        val konto = Konto(compose.activity)
+        konto.willkommenFertig()
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        kalender.beispielHinweis = false
+        val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
+        kalender.besondereSetzen(BesondereTage(Bundesland.NW, feiertage = true, ferien = ferien))
+        Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val einstellungen = Einstellungen(compose.activity)
+        einstellungen.setzeDesign(design)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel, design = einstellungen.design, schrift = einstellungen.schrift.faktor) {
+                FamilienZeitApp(einstellungen, konto, kalender)
+            }
+        }
+        for (i in 0 until 50) {
+            if (kalender.geladen && kalender.daten.termine.isNotEmpty()) break
+            Thread.sleep(100); warten(100)
+        }
+        warten(1500)
+    }
+
+    private fun SemanticsNodeInteraction.tippen() {
+        performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    private fun warten(ms: Long = 1000) {
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(ms)
+        compose.waitForIdle()
+        ShadowLooper.idleMainLooper()
+    }
+
+    private fun foto(name: String) {
+        captureScreenRoboImage("build/bilder/$name.png")
+    }
+}

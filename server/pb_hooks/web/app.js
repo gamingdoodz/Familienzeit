@@ -16,7 +16,7 @@
   const ERINNERUNG = [["", "Keine"], ["0", "Zum Beginn"], ["10", "10 Minuten vorher"], ["15", "15 Minuten vorher"], ["30", "30 Minuten vorher"], ["60", "1 Stunde vorher"], ["120", "2 Stunden vorher"], ["1440", "1 Tag vorher"]]
 
   // ---------- Einstellungen dieses Bildschirms ----------
-  const E = Object.assign({ darstellung: "auto", erinnern: false, ton: true, start: "kalender", ansicht: "woche", schrift: 1, wochenstart: 0, wandKinder: false }, JSON.parse(localStorage.getItem("fz_web") || "{}"))
+  const E = Object.assign({ design: "sonnig", darstellung: "auto", erinnern: false, ton: true, start: "kalender", ansicht: "woche", schrift: 1, wochenstart: 0, wandKinder: false }, JSON.parse(localStorage.getItem("fz_web") || "{}"))
   const merkeE = () => localStorage.setItem("fz_web", JSON.stringify(E))
 
   // ---------- Zustand der Oberfläche ----------
@@ -26,9 +26,11 @@
   }
 
   // ---------- Symbole ----------
+  const OHNE_FLECK = new Set(["plus", "check", "x"])
   function sym(name, extra) {
     const ph = SY.bedien[name] || SY.emoji[String(name || "").replace(/\uFE0F/g, "")] || SY.ersatz
-    const pfade = SY.icons[ph] || SY.icons[SY.ersatz]
+    // Plus, Haken, Kreuz: ohne helles Quadrat dahinter (wirkte wie ein Fleck), nur der Strich
+    const pfade = (SY.icons[ph] || SY.icons[SY.ersatz]).filter(([, a]) => a >= 1 || !OHNE_FLECK.has(ph))
     return `<svg class="sym ${extra || ""}" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${pfade.map(([d, a]) => `<path d="${d}"${a < 1 ? ` opacity="${a}"` : ""}/>`).join("")}</svg>`
   }
   const normal = (s) => String(s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
@@ -47,7 +49,7 @@
 
   // ---------- Personen ----------
   const dunkel = () => document.documentElement.classList.contains("dunkel")
-  const farbe = (p) => (p ? FZ.FARBEN[p.farbe][dunkel() ? 1 : 0] : "var(--prim)")
+  const farbe = (p) => (p ? FZ.FARBEN[p.farbe][dunkel() ? 1 : 0] : "var(--familie)")
   function bild(p, gross) {
     if (!p) return ""
     const mensch = !p.symbol || SY.menschen.includes(p.symbol)
@@ -57,7 +59,7 @@
   function terminFarbe(t) {
     if (t.geburtstagVon) return "var(--akzent)"
     const p = t.personen.length ? FZ.person(t.personen[0]) : null
-    return p ? farbe(p) : "var(--prim)"
+    return p ? farbe(p) : "var(--familie)"
   }
   function fotosNachladen(wurzel) {
     for (const el of (wurzel || document).querySelectorAll("[data-foto]:not([data-foto=''])")) {
@@ -99,11 +101,15 @@
   }
 
   // ---------- Grundgerüst ----------
+  // Designs wie in der App (Einstellungen > Design und Aussehen)
+  const DESIGNS = [["sonnig", "Sonnig – fröhlich und warm"], ["ruhig", "Ruhig – sanftes Grün"], ["bunt", "Bunt – kräftig, für Kinder"], ["klar", "Klar – schlicht und elegant"]]
   function darstellung() {
     const d = E.darstellung === "dunkel" || (E.darstellung === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)
+    const design = DESIGNS.some(([k]) => k === E.design) ? E.design : "sonnig"
     document.documentElement.classList.toggle("dunkel", d)
+    document.documentElement.dataset.design = design
     document.documentElement.style.setProperty("--schrift", E.schrift)
-    document.querySelector('meta[name="theme-color"]').setAttribute("content", d ? "#0E1413" : "#F7F6F2")
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--hg").trim() || (d ? "#0E1413" : "#F7F6F2"))
   }
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { darstellung(); zeichnen() })
 
@@ -530,6 +536,7 @@
       <section class="karte" style="padding:20px;margin-bottom:16px"><div style="display:flex;gap:14px;align-items:center"><span class="bild" style="--f:var(--prim);font-size:1.5em">${sym("Wand")}</span><div><b style="font-size:1.15em">${e(z.name || "Bildschirm")}</b><div style="color:var(--leise);font-weight:600">${e(z.familie || "")} · ${z.rolle === "kind" ? "Nur ansehen" : "Ansehen und ändern"}</div></div></div>
         <div class="schutz">${sym("Schild")} Ende-zu-Ende-verschlüsselt: Der Schlüssel kam direkt vom Handy, der Server sieht nur Verschlüsseltes. Trennen kannst du jederzeit hier oder in der App unter Familie.</div></section>
       <section class="karte" style="padding:8px 20px 16px;margin-bottom:16px"><h2 class="abschnitt" style="margin:14px 0 6px">Aussehen</h2>
+        <label class="feld"><span>Design</span><select data-e="design">${opt(DESIGNS, E.design)}</select></label>
         <label class="feld"><span>Darstellung</span><select data-e="darstellung">${opt([["auto", "Wie das Gerät"], ["hell", "Hell"], ["dunkel", "Dunkel"]], E.darstellung)}</select></label>
         <label class="feld"><span>Schriftgröße</span><select data-e="schrift">${opt([["0.9", "Klein"], ["1", "Normal"], ["1.15", "Groß"], ["1.3", "Sehr groß"]], E.schrift)}</select></label>
         <label class="feld"><span>Beim Öffnen zeigen</span><select data-e="start">${opt([["kalender", "Kalender"], ["wand", "Wandansicht"], ["kinder", "Kinderansicht"]], E.start)}</select></label>

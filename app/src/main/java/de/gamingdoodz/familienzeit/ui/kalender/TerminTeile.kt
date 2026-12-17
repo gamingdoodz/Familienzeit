@@ -60,7 +60,10 @@ import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.personen.fotoVon
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.theme.LocalDesign
+import de.gamingdoodz.familienzeit.ui.theme.TerminStil
 import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
+import de.gamingdoodz.familienzeit.ui.theme.terminFarben
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -75,14 +78,16 @@ val uhrzeit: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm", Zeitraum.DE
 @ReadOnlyComposable
 fun farbeVon(person: Person?): Color {
     val dunkel = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val farbe = PersonFarben[(person?.farbe ?: PersonFarben.lastIndex).mod(PersonFarben.size)]
+    // Ohne Person (z. B. Müllabfuhr): Familienfarbe des Designs statt Grau, damit auch das farbig wirkt
+    if (person == null) return LocalDesign.current.familie(dunkel)
+    val farbe = PersonFarben[person.farbe.mod(PersonFarben.size)]
     return if (dunkel) farbe.dunkel else farbe.hell
 }
 
 @Composable
 @ReadOnlyComposable
 fun farbenVon(personen: List<Person>): List<Color> =
-    if (personen.isEmpty()) listOf(MaterialTheme.colorScheme.primary) else personen.map { farbeVon(it) }
+    if (personen.isEmpty()) listOf(farbeVon(null)) else personen.map { farbeVon(it) }
 
 /** Leicht versetztes Einblenden, damit Listen sanft aufgebaut werden. */
 @Composable
@@ -241,10 +246,12 @@ fun TerminKarte(
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     val form = MaterialTheme.shapes.large
+    val tf = terminFarben(farben.first(), kraeftig = termin.ganztaegig)
     Surface(
         onClick = onClick,
         shape = form,
-        color = farben.first().copy(alpha = if (termin.ganztaegig) 0.22f else 0.12f).compositeOver(kartenFarbe()),
+        color = tf.flaeche,
+        contentColor = tf.text,
         modifier = modifier
             .weicherSchatten(form, 3.dp)
             .fillMaxWidth()
@@ -259,17 +266,21 @@ fun TerminKarte(
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FarbStreifen(farben, Modifier.fillMaxHeight())
-            Spacer(Modifier.width(14.dp))
+            if (tf.streifen || (farben.size > 1 && LocalDesign.current.stil != TerminStil.VOLL)) {
+                FarbStreifen(farben, Modifier.fillMaxHeight())
+                Spacer(Modifier.width(14.dp))
+            } else {
+                Spacer(Modifier.width(6.dp))
+            }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     zeitText(termin, tag),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                    color = schema.onSurface.copy(alpha = 0.8f),
+                    color = tf.text.copy(alpha = 0.85f),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (termin.privat) {
-                        Icon(Symbole.Schloss, contentDescription = null, tint = schema.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Icon(Symbole.Schloss, contentDescription = null, tint = tf.leise, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                     }
                     Text(
@@ -281,12 +292,12 @@ fun TerminKarte(
                 }
                 termin.ort?.let { ort ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Symbole.Ort, null, Modifier.size(16.dp), tint = schema.onSurfaceVariant)
+                        Icon(Symbole.Ort, null, Modifier.size(16.dp), tint = tf.leise)
                         Spacer(Modifier.width(4.dp))
                         Text(
                             ort,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = schema.onSurfaceVariant,
+                            color = tf.leise,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -295,7 +306,7 @@ fun TerminKarte(
             }
             if (personen.isNotEmpty()) {
                 Spacer(Modifier.width(8.dp))
-                PersonenStapel(personen, groesse = 36.dp)
+                PersonenStapel(personen, groesse = 36.dp, rand = tf.bildRand)
             }
         }
     }
@@ -312,6 +323,7 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     val form = MaterialTheme.shapes.medium
+    val tf = terminFarben(farben.first(), kraeftig = termin.ganztaegig)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -326,25 +338,30 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
                 onClick(label = "Details öffnen") { onClick(); true }
             }
             .clickable(onClick = onClick)
-            .background(farben.first().copy(alpha = if (termin.ganztaegig) 0.20f else 0.10f))
+            .background(tf.flaeche)
             .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
     ) {
-        FarbStreifen(farben, Modifier.height(26.dp), breite = 4.dp)
-        Spacer(Modifier.width(10.dp))
+        if (tf.streifen || (farben.size > 1 && LocalDesign.current.stil != TerminStil.VOLL)) {
+            FarbStreifen(farben, Modifier.height(26.dp), breite = 4.dp)
+            Spacer(Modifier.width(10.dp))
+        } else {
+            Spacer(Modifier.width(6.dp))
+        }
         if (!termin.ganztaegig) {
             Text(
                 uhrzeit.format(termin.von),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                color = schema.onSurface,
+                color = tf.text,
                 modifier = Modifier.widthIn(min = 46.dp).padding(end = 6.dp),
             )
         }
         if (termin.privat) {
-            Icon(Symbole.Schloss, contentDescription = null, tint = schema.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            Icon(Symbole.Schloss, contentDescription = null, tint = tf.leise, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
         }
         Text(
             termin.titel,
+            color = tf.text,
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -352,7 +369,7 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
         )
         if (personen.isNotEmpty()) {
             Spacer(Modifier.width(6.dp))
-            PersonenStapel(personen, groesse = 26.dp, max = 2, rand = kartenFarbe())
+            PersonenStapel(personen, groesse = 26.dp, max = 2, rand = tf.bildRand)
         }
     }
 }
