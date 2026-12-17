@@ -595,7 +595,7 @@ private fun BildKarte(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .padding(14.dp)
-                .alpha(if (vorbei) 0.6f else 1f),
+                .alpha(if (vorbei) de.gamingdoodz.familienzeit.ui.kalender.VORBEI_ALPHA else 1f),
         ) {
             BildKachel(Bildwahl.fuer(termin, daten.vorlagen), farbe, if (gross) 76.dp else 60.dp, fertig = vorbei)
             Spacer(Modifier.width(16.dp))

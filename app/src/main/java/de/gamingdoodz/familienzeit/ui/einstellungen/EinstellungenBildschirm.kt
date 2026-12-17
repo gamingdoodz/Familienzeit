@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -271,12 +272,8 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text("Farben vom Hintergrundbild") },
             supportingContent = { Text("Die App übernimmt die Farben deines Handys statt der Farben des Designs.") },
-            trailingContent = {
-                Switch(
-                    checked = einstellungen.hintergrundFarben,
-                    onCheckedChange = rememberHaptik().schalterMit(einstellungen::setzeHintergrundFarben),
-                )
-            },
+            trailingContent = { Switch(checked = einstellungen.hintergrundFarben, onCheckedChange = null) },
+            modifier = Modifier.schalterZeile(einstellungen.hintergrundFarben, einstellungen::setzeHintergrundFarben),
         )
     }
 }

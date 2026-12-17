@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -204,17 +206,16 @@ fun FamilienBlatt(familien: Familien, onWeitere: () -> Unit, onSchliessen: () ->
 /** Schalter: Termine der anderen Familien im Kalender mit zeigen (eigene Farbe, nur ansehen). */
 @Composable
 fun ZusammenSchalter(an: Boolean, onAendern: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val haptik = rememberHaptik()
     val farben = MaterialTheme.colorScheme
     Surface(
-        onClick = { haptik.schalterMit(onAendern)(!an) },
         color = farben.surfaceContainerLow,
         shape = MaterialTheme.shapes.large,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .border(1.dp, farben.outlineVariant, MaterialTheme.shapes.large)
-            .semantics(mergeDescendants = true) { this.role = Role.Switch },
+            .clip(MaterialTheme.shapes.large)
+            .schalterZeile(an, onAendern),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -226,7 +227,7 @@ fun ZusammenSchalter(an: Boolean, onAendern: (Boolean) -> Unit, modifier: Modifi
                 )
             }
             Spacer(Modifier.size(12.dp))
-            androidx.compose.material3.Switch(checked = an, onCheckedChange = haptik.schalterMit(onAendern))
+            androidx.compose.material3.Switch(checked = an, onCheckedChange = null)
         }
     }
 }

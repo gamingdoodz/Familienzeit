@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.gruss
 
+import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
@@ -210,12 +211,12 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             auftrag.alter?.let { alter ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().schalterZeile(alterZeigen) { alterZeigen = it }) {
                     Column(Modifier.weight(1f)) {
                         Text("Alter auf der Karte", style = MaterialTheme.typography.bodyLarge)
                         Text("Wird heute $alter", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = alterZeigen, onCheckedChange = haptik.schalterMit { alterZeigen = it })
+                    Switch(checked = alterZeigen, onCheckedChange = null)
                 }
             }
         }

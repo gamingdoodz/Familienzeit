@@ -53,11 +53,11 @@ fun kontrast(a: Color, b: Color): Float {
 }
 
 /** Farbe so weit abdunkeln (hell) oder aufhellen (dunkel), bis Text in [text] darauf gut lesbar ist (mind. 4,5 : 1). */
-fun lesbarUnter(farbe: Color, text: Color): Color {
+fun lesbarUnter(farbe: Color, text: Color, min: Float = 4.5f): Color {
     val ziel = if (text.luminance() > 0.5f) Color.Black else Color.White
     var f = farbe
     var i = 0
-    while (kontrast(f, text) < 4.5f && i < 20) { f = lerp(f, ziel, 0.08f); i++ }
+    while (kontrast(f, text) < min && i < 30) { f = lerp(f, ziel, 0.08f); i++ }
     return f
 }
 
@@ -73,36 +73,65 @@ class TerminFarben(val flaeche: Color, val text: Color, val leise: Color, val st
  */
 @Composable
 @ReadOnlyComposable
-fun terminFarben(farbe: Color, kraeftig: Boolean = false, grund: Color = kartenFarbe()): TerminFarben {
-    val dunkel = istDunkel()
-    val schema = MaterialTheme.colorScheme
-    return when (LocalDesign.current.stil) {
-        TerminStil.SANFT -> TerminFarben(
-            farbe.copy(alpha = if (kraeftig) 0.26f else 0.16f).compositeOver(grund),
-            schema.onSurface, schema.onSurfaceVariant, true,
-        )
-        TerminStil.LINIE -> TerminFarben(
-            if (kraeftig) farbe.copy(alpha = 0.12f).compositeOver(grund) else Color.Transparent,
-            schema.onSurface, schema.onSurfaceVariant, true, bildRand = grund,
-        )
+fun terminFarben(farbe: Color, kraeftig: Boolean = false, grund: Color = kartenFarbe(), vorbei: Boolean = false): TerminFarben =
+    terminFarbenFuer(LocalDesign.current.stil, istDunkel(), MaterialTheme.colorScheme, farbe, kraeftig, grund, vorbei)
+
+/** Wie [terminFarben], ohne Compose (für Tests: alle Designs und Personenfarben prüfen). */
+fun terminFarbenFuer(
+    stil: TerminStil,
+    dunkel: Boolean,
+    schema: androidx.compose.material3.ColorScheme,
+    farbe: Color,
+    kraeftig: Boolean = false,
+    grund: Color,
+    /**
+     * Vergangene Termine werden etwas durchsichtig gezeichnet (VORBEI_ALPHA). Damit sie trotzdem
+     * gut lesbar bleiben, bekommen sie vorher etwas mehr Kontrast.
+     */
+    vorbei: Boolean = false,
+): TerminFarben {
+    val min = if (vorbei) VORBEI_KONTRAST else 4.5f
+    return when (stil) {
+        TerminStil.SANFT -> {
+            val flaeche = farbe.copy(alpha = if (kraeftig) 0.26f else 0.16f).compositeOver(grund)
+            TerminFarben(flaeche, lesbarAuf(schema.onSurface, flaeche, min), lesbarAuf(schema.onSurfaceVariant, flaeche, min), true)
+        }
+        TerminStil.LINIE -> {
+            val flaeche = if (kraeftig) farbe.copy(alpha = 0.12f).compositeOver(grund) else Color.Transparent
+            val unten = flaeche.compositeOver(grund)
+            TerminFarben(flaeche, lesbarAuf(schema.onSurface, unten, min), lesbarAuf(schema.onSurfaceVariant, unten, min), true, bildRand = grund)
+        }
         TerminStil.KRAEFTIG -> {
             val flaeche = farbe.copy(alpha = if (dunkel) (if (kraeftig) 0.42f else 0.32f) else (if (kraeftig) 0.36f else 0.26f)).compositeOver(grund)
-            val text = if (dunkel) schema.onSurface else lesbarAuf(lerp(farbe, Color.Black, 0.5f), flaeche)
-            TerminFarben(flaeche, text, text.copy(alpha = 0.85f), false)
+            val text = lesbarAuf(if (dunkel) schema.onSurface else lerp(farbe, Color.Black, 0.5f), flaeche, maxOf(min, 4.5f))
+            // Leiser Text (Uhrzeit, Ort) mit etwas Transparenz, aber weiterhin gut lesbar
+            TerminFarben(flaeche, text, leiserText(text, flaeche, 0.85f, min), false)
         }
         TerminStil.VOLL -> {
             // Voll gefüllt: hell kräftige Farbe mit weißer Schrift, dunkel sanfte Farbe mit dunkler Schrift
             val text = if (dunkel) Color(0xFF14102A) else Color.White
-            val flaeche = lesbarUnter(if (dunkel) lerp(grund, farbe, 0.8f) else farbe, text)
-            TerminFarben(flaeche, text, text.copy(alpha = 0.9f), false, bildRand = text)
+            val flaeche = lesbarUnter(if (dunkel) lerp(grund, farbe, 0.8f) else farbe, text, min)
+            TerminFarben(flaeche, text, leiserText(text, flaeche, 0.9f, min), false, bildRand = text)
         }
     }
 }
 
+/** Kontrast, den vergangene Termine vor dem Durchsichtigmachen brauchen, damit danach noch 4,5 : 1 bleiben. */
+const val VORBEI_KONTRAST = 6.5f
+
+/** [text] mit Transparenz [alpha] auf [flaeche], aber nie unter 4,5 : 1 (sonst weniger durchsichtig). */
+private fun leiserText(text: Color, flaeche: Color, alpha: Float, min: Float = 4.5f): Color {
+    var a = alpha
+    while (a < 1f && kontrast(text.copy(alpha = a).compositeOver(flaeche), flaeche) < min) a += 0.05f
+    return text.copy(alpha = a.coerceAtMost(1f))
+}
+
 /** Textfarbe [text] so anpassen, dass sie auf [flaeche] mindestens 4,5 : 1 erreicht. */
-private fun lesbarAuf(text: Color, flaeche: Color): Color {
+fun lesbarAuf(text: Color, flaeche: Color, min: Float = 4.5f): Color {
+    // Auf heller Fläche dunkler machen, auf dunkler heller
+    val ziel = if (kontrast(Color.Black, flaeche) >= kontrast(Color.White, flaeche)) Color.Black else Color.White
     var t = text
     var i = 0
-    while (kontrast(t, flaeche) < 4.5f && i < 20) { t = lerp(t, Color.Black, 0.1f); i++ }
+    while (kontrast(t, flaeche) < min && i < 20) { t = lerp(t, ziel, 0.1f); i++ }
     return t
 }

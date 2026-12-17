@@ -219,7 +219,7 @@ private fun personenText(namen: List<String>): String =
     if (namen.size <= 1) namen.joinToString() else namen.dropLast(1).joinToString(", ") + " und " + namen.last()
 
 /** Vergangenes wird blasser, bleibt aber gut lesbar (Kontrast). */
-const val VORBEI_ALPHA = 0.7f
+const val VORBEI_ALPHA = 0.85f
 
 /** Ist der Termin an diesem Tag schon vorbei? */
 fun istVorbei(termin: Termin, tag: LocalDate, heute: LocalDate, jetzt: LocalTime): Boolean = when {
@@ -246,7 +246,7 @@ fun TerminKarte(
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     val form = MaterialTheme.shapes.large
-    val tf = terminFarben(farben.first(), kraeftig = termin.ganztaegig)
+    val tf = terminFarben(farben.first(), kraeftig = termin.ganztaegig, vorbei = vorbei)
     Surface(
         onClick = onClick,
         shape = form,
@@ -276,7 +276,7 @@ fun TerminKarte(
                 Text(
                     zeitText(termin, tag),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                    color = tf.text.copy(alpha = 0.85f),
+                    color = tf.leise,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (termin.privat) {
@@ -323,7 +323,7 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     val form = MaterialTheme.shapes.medium
-    val tf = terminFarben(farben.first(), kraeftig = termin.ganztaegig)
+    val tf = terminFarben(farben.first(), kraeftig = termin.ganztaegig, vorbei = vorbei)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
