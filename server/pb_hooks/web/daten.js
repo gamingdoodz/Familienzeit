@@ -310,7 +310,7 @@
     S.termine = werte("events").map(termin).filter((t) => t && !t.geloescht && t.titel)
     S.vorlagen = werte("templates").map((v) => ({ id: v.id, titel: v.title || "", symbol: v.symbol || "", von: v.start_time || "", dauer: v.duration_min || 60, ganztags: !!v.all_day, personen: v.persons || [], ort: v.location || "", sort: v.sort || 0 })).sort((a, b) => a.sort - b.sort)
     S.einkauf = werte("shopping").map((x) => ({ id: x.id, titel: x.title || "", menge: x.amount || "", abteilung: x.category || "sonst", erledigt: !!x.done, geaendert: x.updated || "" }))
-    S.aufgaben = werte("tasks").map((x) => ({ id: x.id, titel: x.title || "", personen: x.persons || [], tag: x.due || null, takt: x.repeat || "", sterne: x.stars || 0 }))
+    S.aufgaben = werte("tasks").map((x) => ({ id: x.id, titel: x.title || "", personen: x.persons || [], tag: x.due || null, takt: x.repeat || "", sterne: x.stars || 0, art: x.mode || "" }))
     S.haken = werte("task_log").map((x) => ({ id: x.id, aufgabe: x.task, person: x.person || "", tag: x.day, sterne: x.stars || 0 }))
     S.essen = werte("meals").map((x) => ({ id: x.id, tag: x.day, slot: x.slot || "mittag", titel: x.title || "", zutaten: x.ingredients || "" }))
     S.infos = werte("infos").map((x) => ({ id: x.id, titel: x.title || "", telefon: x.phone || "", notiz: x.note || "", symbol: x.symbol || "", oben: !!x.pinned }))
