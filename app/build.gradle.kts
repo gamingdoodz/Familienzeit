@@ -106,6 +106,10 @@ dependencies {
     implementation(libs.androidx.work.runtime) // Abgleich im Hintergrund, wenn Änderungen warten
     implementation(libs.androidx.glance.appwidget) // Widgets für den Startbildschirm
     implementation(libs.zxing.core) // QR-Code für Einladungen
+    // Eigener Scanner ohne Google-Dienste (Jolla, Huawei, LineageOS …): Kamera + ZXing, Kamera-Erlaubnis nur dort
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.view)
     implementation(libs.code.scanner) // QR-Code scannen (Einladung, Bildschirm koppeln): Play-Dienste, keine Kamera-Berechtigung
     implementation(libs.mlkit.text) // Termine vom Foto: Texterkennung auf dem Handy, Modell in der App
     debugImplementation(libs.androidx.compose.ui.tooling)

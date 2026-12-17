@@ -188,7 +188,7 @@ fun PersonBildschirm(
         File(context.cacheDir, "kamera").apply { mkdirs() }.let { File(it, "foto.jpg") }
     }
     var kameraUri by remember { mutableStateOf<Uri?>(null) }
-    val kamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) laden(kameraUri) }
+    val kamera = de.gamingdoodz.familienzeit.ui.foto.rememberKameraFoto(onFehler = { bildFehler = it }) { ok -> if (ok) laden(kameraUri) }
 
     val geaendert = neu && name.isNotBlank() || alt != null && (
         name.trim() != alt.name || farbe != alt.farbe || symbolFuer(art, symbol) != alt.symbol ||
@@ -404,7 +404,7 @@ fun PersonBildschirm(
                                         try {
                                             val uri = FileProvider.getUriForFile(context, context.packageName + ".dateien", kameraDatei)
                                             kameraUri = uri
-                                            kamera.launch(uri)
+                                            kamera(uri)
                                         } catch (e: ActivityNotFoundException) {
                                             bildFehler = "Auf diesem Handy gibt es keine Kamera-App."
                                         } catch (e: IllegalArgumentException) {
