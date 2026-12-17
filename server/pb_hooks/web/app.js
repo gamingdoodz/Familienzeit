@@ -557,7 +557,7 @@
     const erlaubt = "Notification" in window ? Notification.permission : "nein"
     return `<div class="kopf"><div class="titel"><small>Dieser Bildschirm</small><h1>Einstellungen</h1></div></div><div class="inhalt"><div class="schmal">
       <section class="karte" style="padding:20px;margin-bottom:16px"><div style="display:flex;gap:14px;align-items:center"><span class="bild" style="--f:var(--prim);font-size:1.5em">${sym("Wand")}</span><div><b style="font-size:1.15em">${e(z.name || "Bildschirm")}</b><div style="color:var(--leise);font-weight:600">${e(z.familie || "")} · ${z.rolle === "kind" ? "Nur ansehen" : "Ansehen und ändern"}</div></div></div>
-        <div class="schutz">${sym("Schild")} Ende-zu-Ende-verschlüsselt: Der Schlüssel kam direkt vom Handy, der Server sieht nur Verschlüsseltes. Trennen kannst du jederzeit hier oder in der App unter Familie.</div></section>
+        <div class="schutz">${sym("Schild")} Ende-zu-Ende-verschlüsselt: Der Schlüssel kam direkt vom Handy, der Server sieht nur Verschlüsseltes. Trennen kannst du jederzeit hier oder in der App unter Einstellungen → Familie.</div></section>
       <section class="karte" style="padding:8px 20px 16px;margin-bottom:16px"><h2 class="abschnitt" style="margin:14px 0 6px">Aussehen</h2>
         <label class="feld"><span>Design</span><select data-e="design">${opt(DESIGNS, E.design)}</select></label>
         <label class="feld"><span>Darstellung</span><select data-e="darstellung">${opt([["auto", "Wie das Gerät"], ["hell", "Hell"], ["dunkel", "Dunkel"]], E.darstellung)}</select></label>

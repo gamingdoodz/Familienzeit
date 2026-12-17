@@ -474,7 +474,7 @@ private fun ColumnScope.Fertig(konto: Konto, onWeiter: () -> Unit) {
     )
     Spacer(Modifier.height(12.dp))
     Text(
-        if (konto.istErsteller) "Lade jetzt deine Familie ein. Das geht unter Familie." else "Ab jetzt seht ihr alle denselben Kalender.",
+        if (konto.istErsteller) "Lade jetzt deine Familie ein. Das geht unter Einstellungen → Familie." else "Ab jetzt seht ihr alle denselben Kalender.",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,

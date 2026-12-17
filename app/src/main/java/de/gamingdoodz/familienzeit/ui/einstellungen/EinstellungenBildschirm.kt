@@ -157,7 +157,7 @@ private val SUCHE = listOf(
     Treffer("Ruhezeit", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "nacht still leise lautlos"),
     Treffer("Beim Öffnen zeigen", "Kalender", Ziel.KALENDER, "startansicht woche tag monat planer agenda"),
     Treffer("Woche beginnt am", "Kalender", Ziel.KALENDER, "montag sonntag"),
-    Treffer("Erinnerung für neue Termine", "Kalender", Ziel.KALENDER, "vorher minuten ganztägig"),
+    Treffer("Erinnerung für neue Termine", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "vorher minuten ganztägig standard"),
     Treffer("Countdown", "Kalender", Ziel.KALENDER, "urlaub tage zählen"),
     Treffer("Bundesland", "Kalender", Ziel.KALENDER, "land region"),
     Treffer("Feiertage und Schulferien", "Kalender", Ziel.KALENDER, "ferien schule"),
@@ -254,7 +254,10 @@ fun EinstellungenBildschirm(
                         Gruppe { FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) } }
                         Gruppe { CountdownEinstellungen(einstellungen) { Ueberschrift(it) } }
                     }
-                    Seite.BENACHRICHTIGUNGEN -> Gruppe { BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) } }
+                    Seite.BENACHRICHTIGUNGEN -> {
+                        Gruppe { BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) } }
+                        Gruppe { ErinnerungVorschlagEinstellungen(einstellungen) { Ueberschrift(it) } }
+                    }
                     Seite.FUNKTIONEN -> Gruppe { FunktionsEinstellungen(einstellungen) { Ueberschrift(it) } }
                     Seite.KINDER -> {
                         Gruppe { KinderEinstellungen(einstellungen, onKinder) { Ueberschrift(it) } }

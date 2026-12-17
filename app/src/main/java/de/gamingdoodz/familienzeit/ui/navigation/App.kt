@@ -559,7 +559,7 @@ private fun ZusaetzlichBeitreten(familie: String, moeglich: Boolean, onJa: () ->
                     "Du bist schon in ${familie.ifBlank { "einer Familie" }}. Du kannst trotzdem beitreten, zum Beispiel " +
                         "der Familie von Freunden. Deine Familie bleibt, du wechselst einfach zwischen euren Kalendern."
                 } else {
-                    "Auf diesem Handy sind schon 5 Familien. Verlasse zuerst eine unter Familie."
+                    "Auf diesem Handy sind schon 5 Familien. Verlasse zuerst eine unter Einstellungen → Familie."
                 },
             )
         },
