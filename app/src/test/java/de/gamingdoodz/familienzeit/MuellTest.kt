@@ -112,6 +112,15 @@ class MuellTest {
         assertEquals(listOf(Abfuhr(LocalDate.of(2027, 1, 2), "Restmülltonne"), Abfuhr(LocalDate.of(2027, 1, 4), "Papiertonne")), Muellquellen.abfuhren(qk))
     }
 
+    @Test fun stuttgartTabelle() {
+        val html = """<table id="awstable"><tr><th>Restmüll 02-wöchentl.</th><td>Fr</td><td>08.01.2027</td></tr>
+            <tr><td>Fr</td><td>22.01.2027</td></tr><tr><th>Altpapier</th><td>Mo</td><td>11.01.2027</td></tr></table>"""
+        assertEquals(
+            listOf(Abfuhr(LocalDate.of(2027, 1, 8), "Restmüll 02-wöchentl."), Abfuhr(LocalDate.of(2027, 1, 22), "Restmüll 02-wöchentl."), Abfuhr(LocalDate.of(2027, 1, 11), "Altpapier")),
+            Muellquellen.stuttgartTabelle(html),
+        )
+    }
+
     @Test fun abfallPlusNeuAuswerten() {
         Muellquellen.holen = { url ->
             assertTrue(url, url.startsWith("https://api.abfall.io/?key=rt"))

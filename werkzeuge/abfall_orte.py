@@ -73,6 +73,7 @@ STAEDTE = [
     ("berlin", "Berliner Stadtreinigung (BSR)", "Berlin"),
     ("koeln", "AWB Köln", "Köln"),
     ("leipzig", "Stadtreinigung Leipzig", "Leipzig"),
+    ("stuttgart", "Abfallwirtschaft Stuttgart", "Stuttgart"),
 ]
 
 AIO = "https://api.abfall.io/"

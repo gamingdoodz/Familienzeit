@@ -250,11 +250,12 @@ object Muellquellen {
     fun sucht(o: MuellOrt): Boolean = o.betrieb.system == "stadt"
 
     /** Hausnummer wird eingetippt (der Betrieb liefert keine Liste). */
-    fun freieNummer(o: MuellOrt): Boolean = o.betrieb.system == "stadt" && o.betrieb.kennung in setOf("berlin", "koeln")
+    fun freieNummer(o: MuellOrt): Boolean = o.betrieb.system == "stadt" && o.betrieb.kennung in setOf("berlin", "koeln", "stuttgart")
 
     private const val BSR = "https://umnewforms.bsr.de/p/de.bsr.adressen.app"
     private const val KOELN = "https://www.awbkoeln.de/api"
     private const val LEIPZIG = "https://stadtreinigung-leipzig.de"
+    private const val STUTTGART = "https://service.stuttgart.de/lhs-services/aws"
 
     /** Straßen zum Eingetippten (ab 3 Buchstaben). */
     fun strassenSuchen(o: MuellOrt, eingabe: String): List<Wahl> {
@@ -270,6 +271,9 @@ object Muellquellen {
                     Wahl(name + it.optString("district").takeIf { d -> d.isNotBlank() }?.let { d -> " ($d)" }.orEmpty(), name)
                 }
             }
+            "stuttgart" -> (objekt("$STUTTGART/strassennamen?street=${k(t)}").optJSONArray("suggestions") ?: JSONArray()).let { a ->
+                (0 until a.length()).map { a.getJSONObject(it) }.map { Wahl(it.optString("value"), it.optString("data").ifBlank { it.optString("value") }) }
+            }
             "leipzig" -> leipzigStrassen(t).let { l ->
                 val mehrfach = l.groupingBy { it.optString("name") }.eachCount()
                 l.map {
@@ -282,6 +286,37 @@ object Muellquellen {
         }.filter { it.schluessel.isNotBlank() }
             // Passendes zuerst (Köln liefert auch Ähnliches)
             .sortedWith(compareBy({ !Muell.normal(it.name).startsWith(Muell.normal(t)) }, { !Muell.normal(it.name).contains(Muell.normal(t)) }))
+    }
+
+    private fun stuttgartAbfrage(strasse: String, nr: String, heute: LocalDate): String {
+        val f = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+        val formular = holen("$STUTTGART/abfuhrtermine")
+        val arten = Regex("<input[^>]*name=\"calendar\\[wastetype\\]\\[\\]\"[^>]*>").findAll(formular).mapNotNull { m ->
+            Regex("value=\"([^\"]*)\"").find(m.value)?.groupValues?.get(1)
+        }.toList()
+        val felder = listOf(
+            "calendar[street]" to strasse, "calendar[streetnr]" to nr,
+            "calendar[datefrom]" to heute.format(f), "calendar[dateto]" to heute.plusYears(1).format(f),
+        ) + arten.map { "calendar[wastetype][]" to it } + ("calendar[submit]" to "")
+        return senden("$STUTTGART/abfuhrtermine", felder.joinToString("&") { "${k(it.first)}=${k(it.second)}" }, "application/x-www-form-urlencoded", emptyMap())
+    }
+
+    /** Tabelle „awstable“: Zeile mit Art (th) und Datum in der zweiten Spalte; weitere Zeilen erben die Art. */
+    internal fun stuttgartTabelle(html: String): List<Abfuhr> {
+        val tabelle = Regex("<table[^>]*id=\"awstable\"[^>]*>(.*?)</table>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+            .find(html)?.groupValues?.get(1) ?: return emptyList()
+        val datum = Regex("(\\d{2})\\.(\\d{2})\\.(\\d{4})")
+        var art = ""
+        return Regex("<tr[^>]*>(.*?)</tr>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)).findAll(tabelle).mapNotNull { z ->
+            val zellen = Regex("<(th|td)[^>]*>(.*?)</\\1>", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)).findAll(z.groupValues[1])
+                .map { it.groupValues[1].lowercase() to Aio.entschluesseln(it.groupValues[2].replace(Regex("<[^>]+>"), " ")).replace(Regex("\\s+"), " ").trim() }
+                .toList()
+            if (zellen.firstOrNull()?.first == "th" && zellen[0].second.isNotBlank()) art = zellen[0].second
+            val d = zellen.drop(1).firstNotNullOfOrNull { datum.find(it.second) } ?: return@mapNotNull null
+            if (art.isBlank()) return@mapNotNull null
+            val (t, m, j) = d.destructured
+            runCatching { Abfuhr(LocalDate.of(j.toInt(), m.toInt(), t.toInt()), art) }.getOrNull()
+        }.toList()
     }
 
     private fun leipzigStrassen(t: String): List<JSONObject> =
@@ -344,6 +379,7 @@ object Muellquellen {
                     Abfuhr(tag, KOELN_ARTEN[typ] ?: typ.replaceFirstChar { it.uppercase() })
                 }.sortedBy { it.tag }
             }
+            "stuttgart" -> stuttgartTabelle(stuttgartAbfrage(q.strasseSchluessel, nr, heute))
             "leipzig" -> {
                 val pos = q.hausnummerSchluessel.ifBlank { leipzigNummern(q.strasseSchluessel).firstOrNull()?.schluessel.orEmpty() }
                 if (pos.isBlank()) throw Fehler("Für diese Adresse hat die Stadtreinigung keine Termine.")

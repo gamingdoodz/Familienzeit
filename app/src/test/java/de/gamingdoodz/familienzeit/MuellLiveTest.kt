@@ -62,7 +62,7 @@ class MuellLiveTest {
     @Test fun grossstaedte() {
         assumeTrue(System.getenv("FZ_MUELL_LIVE") == "1")
         val fehler = mutableListOf<String>()
-        listOf(Triple("Berlin", "Kurfürstend", "21"), Triple("Köln", "Aachener", "50"), Triple("Leipzig", "Karl-Liebknecht", null)).forEach { (o, s, n) ->
+        listOf(Triple("Berlin", "Kurfürstend", "21"), Triple("Köln", "Aachener", "50"), Triple("Leipzig", "Karl-Liebknecht", null), Triple("Stuttgart", "Königstr", "1")).forEach { (o, s, n) ->
             runCatching { stadt(o, s, n) }.onFailure { fehler += "$o: $it"; println("FEHLER $o: $it") }
         }
         assertTrue(fehler.joinToString("\n"), fehler.isEmpty())
