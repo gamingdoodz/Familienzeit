@@ -54,8 +54,8 @@ fun KinderschutzEinstellungen(konto: Konto, ueberschrift: @Composable (String) -
         headlineContent = { Text("Kinderschutz") },
         supportingContent = {
             Text(
-                if (konto.kinderschutz) "An: nur ansehen und abhaken. Einstellungen nur mit PIN."
-                else "Für Tablet oder Handy der Kinder: nur ansehen und abhaken, nichts löschen",
+                if (konto.kinderschutz) "An: Einstellungen nur mit PIN"
+                else "Nur ansehen und abhaken",
             )
         },
         leadingContent = { Kachel(Symbole.Schloss) },

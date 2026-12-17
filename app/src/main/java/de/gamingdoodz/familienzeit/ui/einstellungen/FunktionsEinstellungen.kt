@@ -27,7 +27,7 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 fun FunktionsEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composable (String) -> Unit) {
     ueberschrift("Funktionen")
     Text(
-        "Was ihr nicht braucht, schaltet ihr aus. Es verschwindet dann aus der App, Eingetragenes bleibt erhalten.",
+        "Ausgeschaltetes verschwindet, Eingetragenes bleibt.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
@@ -38,7 +38,7 @@ fun FunktionsEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composab
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text(titel) },
-            supportingContent = { Text(text) },
+            supportingContent = if (text.isBlank()) null else { { Text(text) } },
             leadingContent = { EmojiKachel(bild) },
             trailingContent = { Switch(checked = an, onCheckedChange = null) },
             modifier = Modifier.toggleable(value = an, role = Role.Switch) { neu ->
@@ -52,10 +52,10 @@ fun FunktionsEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composab
 private data class Eintrag(val funktion: Funktion, val bild: String, val titel: String, val text: String)
 
 private val FUNKTIONEN = listOf(
-    Eintrag(Funktion.EINKAUF, "🛒", "Einkaufsliste", "Gemeinsam einkaufen, abhaken"),
-    Eintrag(Funktion.AUFGABEN, "✅", "Aufgaben und Ämtchen", "Mit Sternen, auch in Kinderansicht und Wandmodus"),
-    Eintrag(Funktion.ESSEN, "🍽️", "Essensplan", "Was es diese Woche gibt"),
-    Eintrag(Funktion.INFOS, "📌", "Wichtige Infos", "Kinderarzt, Kita, WLAN und Co."),
+    Eintrag(Funktion.EINKAUF, "🛒", "Einkaufsliste", ""),
+    Eintrag(Funktion.AUFGABEN, "✅", "Aufgaben und Ämtchen", ""),
+    Eintrag(Funktion.ESSEN, "🍽️", "Essensplan", ""),
+    Eintrag(Funktion.INFOS, "📌", "Wichtige Infos", ""),
 )
 
 @Composable

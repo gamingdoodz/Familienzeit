@@ -108,10 +108,10 @@ class BarrierefreiheitTest {
 
         // Einstellungen mit allen Unterseiten
         schritt("Einstellungen") { cd("Einstellungen").tippen(); warten(); pruefeMitScrollen() }
-        listOf("Design und Aussehen", "Kalender", "Benachrichtigungen", "Funktionen", "Kinder und Wand", "Dein Konto").forEach { s ->
+        listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto", "Über die App").forEach { s ->
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }
-        listOf("Papierkorb", "Vorlagen", "Import, Export und Sicherung", "Google Kalender und Abo").forEach { s ->
+        listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Google und Alexa").forEach { s ->
             schritt(s) { text(s).apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
         }
         schritt("Einstellungen verlassen") { zurueck() }
