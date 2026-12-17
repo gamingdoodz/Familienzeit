@@ -3,8 +3,11 @@ package de.gamingdoodz.familienzeit.daten
 import java.time.DayOfWeek
 import java.time.LocalDate
 
-/** Eine Zeile im Abend-Hinweis: Bild und kurzer Satz. [wichtig] = Geburtstag morgen (kommt in den Titel). */
-data class Hinweis(val bild: String, val text: String, val wichtig: Boolean = false) {
+/**
+ * Eine Zeile im Abend-Hinweis: Bild und kurzer Satz. [wichtig] = Geburtstag morgen (kommt in den Titel).
+ * [termin] = ein Termin von morgen (steht als Zeile unter "Für morgen", nie allein im Titel).
+ */
+data class Hinweis(val bild: String, val text: String, val wichtig: Boolean = false, val termin: Boolean = false) {
     val zeile: String get() = text
 }
 
@@ -12,6 +15,7 @@ data class Hinweis(val bild: String, val text: String, val wichtig: Boolean = fa
  * Was abends kurz Bescheid geben soll, damit morgen nichts überrascht. Ohne Android, getestet in VorschauTest.
  *
  * - Geburtstage morgen und in einer Woche (Zeit für ein Geschenk)
+ * - alle Termine von morgen, ganztägige zuerst (z. B. Papiertonne)
  * - eigene Aufgaben, die heute noch offen sind, und was morgen fällig ist
  * - was es morgen zu essen gibt, sonntags ein Hinweis, wenn für die neue Woche noch nichts geplant ist
  */
@@ -25,6 +29,8 @@ object Vorschau {
         heute: LocalDate,
         /** Die eigene Person: Aufgaben nur für sie und für alle. Null = alle Aufgaben. */
         ich: String?,
+        /** Termine von morgen (schon gefiltert, z. B. "nur meine"). Geburtstage darin werden übersprungen. */
+        termine: List<Termin> = emptyList(),
     ): List<Hinweis> {
         val morgen = heute.plusDays(1)
         val ergebnis = mutableListOf<Hinweis>()
@@ -40,6 +46,14 @@ object Vorschau {
         for (p in personen) {
             if (p.geburtstagIm(woche.year) == woche) ergebnis += Hinweis("🎁", "In einer Woche hat ${p.name} Geburtstag. Schon ein Geschenk?")
         }
+
+        // Termine von morgen: ganztägige zuerst, dann nach Uhrzeit
+        termine.filter { it.geburtstagVon == null }
+            .sortedWith(compareBy<Termin>({ !it.ganztaegig }, { it.von }, { it.titel }))
+            .forEach { t ->
+                val wann = if (t.ganztaegig || t.von == null) "Ganztägig" else "%d:%02d Uhr".format(t.von.hour, t.von.minute)
+                ergebnis += Hinweis("📅", "$wann: ${t.titel.ifBlank { "Termin" }}", termin = true)
+            }
 
         // Aufgaben
         val ids = personen.map { it.id }.toSet()
@@ -68,7 +82,8 @@ object Vorschau {
 
     /** Titel der Benachrichtigung. */
     fun titel(hinweise: List<Hinweis>): String =
-        hinweise.firstOrNull { it.wichtig }?.text ?: if (hinweise.size == 1) hinweise[0].text else "Für morgen"
+        hinweise.firstOrNull { it.wichtig }?.text
+            ?: if (hinweise.size == 1 && !hinweise[0].termin) hinweise[0].text else "Für morgen"
 
     private fun aufzaehlen(l: List<String>): String = when (l.size) {
         1 -> l[0]

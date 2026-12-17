@@ -696,6 +696,7 @@ private fun VorschlagKarte(v: FotoVorschlag, personen: List<Person>, zeigeJahr: 
     val wer = t.personen.mapNotNull { id -> personen.firstOrNull { it.id == id } }
     val hinweis = when {
         v.schonDa -> "Schon im Kalender"
+        v.vielleicht != null -> "Vielleicht schon da: " + v.vielleicht.titel
         v.vorbei -> "Schon vorbei"
         v.ohneTitel -> "Titel prüfen"
         else -> null
@@ -749,7 +750,7 @@ private fun VorschlagKarte(v: FotoVorschlag, personen: List<Person>, zeigeJahr: 
                 if (hinweis != null) {
                     Spacer(Modifier.height(4.dp))
                     Surface(shape = CircleShape, color = if (v.ohneTitel && !v.schonDa && !v.vorbei) schema.tertiaryContainer else schema.surfaceContainerHighest) {
-                        Text(hinweis, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
+                        Text(hinweis, style = MaterialTheme.typography.labelMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp))
                     }
                 }
             }
