@@ -73,7 +73,11 @@ def darf_update():
         return not os.path.exists(LAGE) and selbst() == "frei"
     if "updateErlaubt" not in d:
         return d.get("stufe", 3) <= 1
-    return bool(d.get("updateErlaubt")) and d.get("updateDran") in (None, "", "familienzeit")
+    # Wer sich für ein Update angemeldet hat, ist „updateDran“ – dann steht updateErlaubt für alle (auch für uns) auf false.
+    # Also: erlaubt, wenn niemand dran ist und updateErlaubt gilt, oder wenn wir selbst dran sind (und nicht zu viel los ist).
+    if d.get("updateDran") == "familienzeit":
+        return d.get("stufe", 3) <= 1
+    return bool(d.get("updateErlaubt")) and d.get("updateDran") in (None, "")
 
 
 def selbst():
