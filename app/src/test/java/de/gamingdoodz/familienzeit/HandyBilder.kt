@@ -109,7 +109,7 @@ class HandyBilder {
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("nacht"); warten()
         foto("h_22_einstellungen_suche")
         compose.onNodeWithContentDescription("Suche leeren").tippen(); warten()
-        compose.onAllNodes(hasText("Google und Alexa") and hasClickAction()).onFirst().tippen(); warten(1500)
+        compose.onAllNodes(hasText("Andere Kalender") and hasClickAction()).onFirst().tippen(); warten(1500)
         foto("h_8_google")
     }
 
