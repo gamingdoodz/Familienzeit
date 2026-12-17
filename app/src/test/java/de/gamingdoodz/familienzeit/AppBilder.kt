@@ -360,9 +360,8 @@ class AppBilder {
     private fun infos(dunkel: Boolean) {
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel) {
-                Hauptrahmen(bereich = Liste.INFOS, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
-                    InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = null, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
-                }
+                // Infos stehen unter Familie: eigene Seite mit Zurück-Pfeil und eigenem Plus
+                InfosInhalt(infos = beispielInfos(), darfSchreiben = true, onZurueck = {}, onAnrufen = {}, onSpeichern = {}, onLoeschen = {})
             }
         }
         warten(1500)

@@ -359,7 +359,7 @@ private fun Eingabe(
             colors = IconButtonDefaults.filledIconButtonColors(containerColor = schema.primary, contentColor = schema.onPrimary),
             modifier = Modifier.size(56.dp),
         ) {
-            Icon(Symbole.Plus, contentDescription = "Eintragen", modifier = Modifier.size(28.dp))
+            Icon(Symbole.PlusRund, contentDescription = "Eintragen", modifier = Modifier.size(28.dp))
         }
     }
     // Beim Tippen: passende Sachen aus den eigenen Einkäufen, ein Tipp trägt sie ein
@@ -466,7 +466,7 @@ private fun VorschlagKnopf(v: Vorschlag, mitGrund: Boolean, onClick: () -> Unit)
             .padding(start = 10.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
     ) {
         Box(Modifier.size(26.dp).background(schema.primary, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Symbole.Plus, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(16.dp))
+            Icon(Symbole.PlusRund, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(16.dp))
         }
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f, fill = false)) {
