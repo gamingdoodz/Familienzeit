@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import de.gamingdoodz.familienzeit.daten.Bundesland
 import de.gamingdoodz.familienzeit.daten.Entwurf
 import de.gamingdoodz.familienzeit.daten.Woche
+import de.gamingdoodz.familienzeit.ui.theme.Design
 import java.time.DayOfWeek
 
 enum class Darstellung(val titel: String) {
@@ -43,6 +44,15 @@ class Einstellungen(context: Context) {
 
     var hintergrundFarben by mutableStateOf(speicher.getBoolean(HINTERGRUND_FARBEN, false))
         private set
+
+    /** Design der App (Farben, Schrift, Formen). */
+    var design by mutableStateOf(Design.aus(speicher.getString(DESIGN, null)))
+        private set
+
+    fun setzeDesign(wert: Design) {
+        design = wert
+        speicher.edit().putString(DESIGN, wert.name).apply()
+    }
 
     /** Schrift in der App größer oder kleiner als im Rest des Handys. */
     var schrift by mutableStateOf(
@@ -274,6 +284,7 @@ class Einstellungen(context: Context) {
         const val RUHE_VON = "ruhe_von"
         const val RUHE_BIS = "ruhe_bis"
         const val HINTERGRUND_FARBEN = "hintergrund_farben"
+        const val DESIGN = "design"
         const val ERINNERUNGEN = "erinnerungen"
         const val NUR_MEINE = "nur_meine"
         const val AENDERUNGEN = "aenderungen"

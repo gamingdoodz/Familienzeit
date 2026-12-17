@@ -41,7 +41,7 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
         scope.launch {
             snapshotFlow {
                 listOf(
-                    kalender.daten, app.konto.darfSchreiben, app.einstellungen.darstellung,
+                    kalender.daten, app.konto.darfSchreiben, app.einstellungen.darstellung, app.einstellungen.design,
                     kalender.einkauf, kalender.aufgaben, kalender.haken, app.einstellungen.aus, app.einstellungen.geburtstagCountdown, app.einstellungen.wochenstart,
                 )
             }

@@ -104,7 +104,7 @@ class WidgetEinrichten : ComponentActivity() {
                 val stil = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT) { dunkel }
                 enableEdgeToEdge(statusBarStyle = stil, navigationBarStyle = stil)
             }
-            FamilienZeitTheme(dunkel = dunkel, hintergrundFarben = app.einstellungen.hintergrundFarben) {
+            FamilienZeitTheme(dunkel = dunkel, design = app.einstellungen.design, hintergrundFarben = app.einstellungen.hintergrundFarben) {
                 var geladen by remember { mutableStateOf(app.kalender.geladen) }
                 LaunchedEffect(Unit) {
                     withTimeoutOrNull(5_000) { snapshotFlow { app.kalender.geladen }.first { it } }

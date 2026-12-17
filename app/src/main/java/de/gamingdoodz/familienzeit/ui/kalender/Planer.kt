@@ -63,6 +63,7 @@ import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.theme.terminFarben
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -352,6 +353,7 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
     val farbe = if (spalte != null) farbeVon(spalte) else farbenVon(personen).first()
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
+    val tf = terminFarben(farbe, kraeftig = termin.ganztaegig)
     Row(
         Modifier
             .fillMaxWidth()
@@ -363,16 +365,16 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
                 onClick(label = "Details öffnen") { onClick(); true }
             }
             .clickable(onClick = onClick)
-            .background(farbe.copy(alpha = if (termin.ganztaegig) 0.24f else 0.13f).compositeOver(kartenFarbe()))
+            .background(tf.flaeche)
             .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f }
             .height(IntrinsicSize.Min),
     ) {
-        Box(Modifier.width(4.dp).fillMaxHeight().background(farbe))
+        if (tf.streifen) Box(Modifier.width(4.dp).fillMaxHeight().background(farbe)) else Spacer(Modifier.width(2.dp))
         Column(Modifier.padding(start = 5.dp, end = 3.dp, top = 5.dp, bottom = 5.dp)) {
             BegrenzteSchrift {
                 // Ganztägiges braucht keine Zeile „Ganztags“: die kräftigere Farbe zeigt es schon
                 if (termin.geburtstagVon != null) {
-                    Icon(Symbole.Torte, contentDescription = null, tint = farbe, modifier = Modifier.size(14.dp))
+                    Icon(Symbole.Torte, contentDescription = null, tint = if (tf.streifen) farbe else tf.text, modifier = Modifier.size(14.dp))
                 }
                 val oben = when {
                     termin.geburtstagVon != null || termin.ganztaegig -> null
@@ -381,11 +383,12 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
                 if (oben != null) Text(
                     oben,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 0.sp),
-                    color = schema.onSurfaceVariant,
+                    color = tf.leise,
                     maxLines = 1,
                 )
                 Text(
                     termin.titel,
+                    color = tf.text,
                     // Schmale Spalten: lieber richtig trennen („Eltern-abend“) als mitten im Wort umbrechen
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.Bold,
