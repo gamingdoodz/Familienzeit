@@ -1,0 +1,13 @@
+name: Abfall-Probe (vorübergehend)
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["werkzeuge/abfall_probe.py", ".github/workflows/probe.yml"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: git clone -q --depth 1 https://github.com/mampfes/hacs_waste_collection_schedule /tmp/wcs
+      - run: python3 werkzeuge/abfall_probe.py /tmp/wcs
