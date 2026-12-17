@@ -68,6 +68,12 @@ def jumo_orte(dienst):
             for o in orte if o.get("name", "").strip()]
 
 
+STAEDTE = [
+    ("berlin", "Berliner Stadtreinigung (BSR)", "Berlin"),
+    ("koeln", "AWB Köln", "Köln"),
+    ("leipzig", "Stadtreinigung Leipzig", "Leipzig"),
+]
+
 AIO = "https://api.abfall.io/"
 AIO_MODUS = "d6c5855a62cf32a4dadbc2831f0f295f"
 GQL = "https://widgets.abfall.io/graphql"
@@ -125,6 +131,22 @@ def aio3_orte(kennung, adresse):
     return orte
 
 
+def aio_schluessel_aus_ics(wcs, bekannt):
+    """Weitere Abfall+-Schlüssel aus den Kalender-Link-Beispielen (doc/ics/yaml) sammeln."""
+    import glob
+    gefunden = []
+    for datei in sorted(glob.glob(f"{wcs}/doc/ics/yaml/*.yaml")):
+        text = open(datei, encoding="utf-8").read()
+        titel = (re.search(r"^title:\s*(.+)$", text, re.M) or [None, ""])[1].strip()
+        for m in re.finditer(r"^\s{2}([^\n:]+):\s*\n\s+url:\s*https://api\.abfall\.io/?\?key=([0-9a-f]{32})", text, re.M):
+            name, k = m.group(1).strip(), m.group(2)
+            if k in bekannt:
+                continue
+            bekannt.add(k)
+            gefunden.append({"service_id": k, "title": name if "abfall" in titel.lower() and "io" in titel.lower() else titel, "url": ""})
+    return gefunden
+
+
 def main():
     wcs, ausgabe, *pruefen = sys.argv[1:]
     awido = liste_aus(f"{wcs}/{QUELLE}/source/awido_de.py", "SERVICE_MAP")
@@ -132,6 +154,7 @@ def main():
     jumo = liste_aus(f"{wcs}/{QUELLE}/source/jumomind_de.py", "SERVICE_MAP")
     aio = liste_aus(f"{wcs}/{QUELLE}/service/AbfallIO.py", "SERVICE_MAP")
     aio3 = liste_aus(f"{wcs}/{QUELLE}/service/AbfallIOGraphQL.py", "SERVICE_MAP")
+    aio3 += aio_schluessel_aus_ics(wcs, {s["service_id"] for s in aio + aio3})
 
     auftraege = []  # (system, kennung, name, adresse)
     gesehen = set()
@@ -188,6 +211,11 @@ def main():
             for ortname, schluessel in gefunden:
                 orte.append([ortname, nr, schluessel])
             print(f"{system}:{kennung} {name}: {len(gefunden)} Orte", file=sys.stderr)
+
+    # Großstädte mit eigener Adresssuche (in der App fest eingebaut, siehe Muellquellen.strassenSuchen)
+    for kennung, name, ortname in STAEDTE:
+        orte.append([ortname, len(anbieter), ""])
+        anbieter.append({"s": "stadt", "k": kennung, "n": name})
 
     orte.sort(key=lambda o: (o[0].lower(), o[1]))
     daten = {

@@ -77,6 +77,41 @@ class MuellTest {
         assertEquals(listOf(Abfuhr(t1, "Bioabfall"), Abfuhr(t2, "Gelber Sack")), Muellquellen.abfuhren(q))
     }
 
+    // Großstädte, Antworten wie im Probe-Workflow gesehen (gekürzt)
+    @Test fun berlinUndKoelnAuswerten() {
+        Muellquellen.holen = { url ->
+            when {
+                "streetNames" in url -> """[{"value":"Kurfürstendamm","label":"Kurfürstendamm"},{"value":"Kurfürstenstr.","label":"Kurfürstenstr."}]"""
+                "plzSet" in url -> {
+                    assertTrue(url, url.contains(java.net.URLEncoder.encode("Kurfürstendamm:::21", "UTF-8")))
+                    """[{"value":"0490110001","label":"Kurfürstendamm 21, 10719 Berlin"}]"""
+                }
+                "abfuhrEvents" in url -> """{"AddrKey":"0490110001","dates":{"2027-01-05":[{"category":"BM","serviceDate_actual":"05.01.2027","disposalComp":"BSR"}],
+                    "2027-01-07":[{"category":"WS","serviceDate_actual":"08.01.2027","disposalComp":"ALBA"}]}}"""
+                "awbkoeln.de/api/streets" in url -> """{"data":[{"street_name":"Aachener Str.","building_number":"50","street_code":"2","district":"Neustadt-Süd"},
+                    {"street_name":"Aachener Str.","building_number":"52","street_code":"2","district":"Neustadt-Süd"}]}"""
+                "awbkoeln.de/api/calendar" in url -> {
+                    assertTrue(url, url.contains("street_code=2") && url.contains("building_number=50"))
+                    """{"data":[{"day":2,"month":1,"year":2027,"type":"grey"},{"day":4,"month":1,"year":2027,"type":"blue"}]}"""
+                }
+                else -> error(url)
+            }
+        }
+        val berlin = MuellOrt("Berlin", Betrieb("stadt", "berlin", "BSR"), "")
+        assertTrue(Muellquellen.sucht(berlin) && Muellquellen.freieNummer(berlin))
+        assertTrue(Muellquellen.strassenSuchen(berlin, "Ku").isEmpty())
+        val st = Muellquellen.strassenSuchen(berlin, "Kurfürsten")
+        assertEquals(listOf("Kurfürstendamm", "Kurfürstenstr."), st.map { it.name })
+        val qb = Muellquelle("stadt", "berlin", ort = "Berlin", strasse = st[0].name, strasseSchluessel = st[0].schluessel, hausnummer = "21", hausnummerSchluessel = "21")
+        assertEquals(listOf(Abfuhr(LocalDate.of(2027, 1, 5), "Restabfall"), Abfuhr(LocalDate.of(2027, 1, 8), "Wertstoffe (ALBA)")), Muellquellen.abfuhren(qb))
+
+        val koeln = MuellOrt("Köln", Betrieb("stadt", "koeln", "AWB Köln"), "")
+        val sk = Muellquellen.strassenSuchen(koeln, "Aachener")
+        assertEquals(listOf("Aachener Str. (Neustadt-Süd)"), sk.map { it.name })
+        val qk = Muellquelle("stadt", "koeln", ort = "Köln", strasse = sk[0].name, strasseSchluessel = sk[0].schluessel, hausnummer = "50", hausnummerSchluessel = "50")
+        assertEquals(listOf(Abfuhr(LocalDate.of(2027, 1, 2), "Restmülltonne"), Abfuhr(LocalDate.of(2027, 1, 4), "Papiertonne")), Muellquellen.abfuhren(qk))
+    }
+
     @Test fun abfallPlusNeuAuswerten() {
         Muellquellen.holen = { url ->
             assertTrue(url, url.startsWith("https://api.abfall.io/?key=rt"))

@@ -56,9 +56,9 @@ class Muellkalender(private val context: Context, private val konto: Konto, priv
                 val e = einrichtung ?: return@collect
                 if (konto.darfSchreiben && Muell.auffrischenFaellig(e, System.currentTimeMillis())) {
                     runCatching { auffrischen() }
-                } else if (konto.darfSchreiben && !speicher.getBoolean("doppelte_geprueft_$fam", false)) {
-                    // Einmal für schon Eingerichtetes (vor dem Aufräumen eingerichtet)
-                    runCatching { doppelteEntfernen() }.onSuccess { speicher.edit().putBoolean("doppelte_geprueft_$fam", true).apply() }
+                } else if (konto.darfSchreiben) {
+                    // Bei jedem Start: alte Tonnen-Termine (von Hand, Foto, Import) ersetzen, auch später dazugekommene
+                    runCatching { doppelteEntfernen() }
                 }
             }
         }
