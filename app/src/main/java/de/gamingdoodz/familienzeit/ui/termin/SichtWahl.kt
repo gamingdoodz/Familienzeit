@@ -109,15 +109,14 @@ private fun SichtChip(text: String, symbol: ImageVector, an: Boolean, onClick: (
 
 /** Kurzer Satz, was die Wahl bewirkt. */
 fun sichtErklaerung(t: Termin, personen: List<Person>): String {
-    val nicht = "Nicht an der Wand, in der Kinderansicht, im Abo-Link oder bei Google."
     return when (t.sicht) {
         Sicht.ALLE -> ""
-        Sicht.NUR_ICH -> "Nur du siehst diesen Termin, auch auf keinem anderen Handy. $nicht"
+        Sicht.NUR_ICH -> "Nur du siehst ihn. Kein anderes Handy, nicht an der Wand."
         Sicht.OHNE -> {
             val namen = personen.filter { it.id in t.verborgenVor }.map { it.name }
             when {
                 namen.isEmpty() -> "Tippe an, wer ihn nicht sehen soll."
-                else -> "${aufzaehlen(namen)} ${if (namen.size == 1) "sieht" else "sehen"} diesen Termin nicht, auch nicht auf dem eigenen Handy. $nicht"
+                else -> "${aufzaehlen(namen)} ${if (namen.size == 1) "sieht" else "sehen"} ihn nicht, auch nicht auf dem eigenen Handy oder an der Wand."
             }
         }
     }

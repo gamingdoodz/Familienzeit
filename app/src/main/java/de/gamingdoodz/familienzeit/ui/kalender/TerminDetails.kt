@@ -104,7 +104,7 @@ fun TerminDetailsInhalt(termin: Termin, daten: Kalenderdaten, onBearbeiten: ((Au
             }
             Zeile(Symbole.Heute, wann, uhr)
             // Wer sieht das? (nur bei privaten Terminen)
-            de.gamingdoodz.familienzeit.ui.termin.sichtKurz(termin, daten.personen)?.let { Zeile(Symbole.Schloss, it, "Andere in der Familie sehen ihn nicht") }
+            de.gamingdoodz.familienzeit.ui.termin.sichtKurz(termin, daten.personen)?.let { Zeile(Symbole.Schloss, it) }
             // Countdown: wie lange noch (bei Geburtstagen immer)
             val heute = LocalDate.now()
             if ((termin.countdown || termin.geburtstagVon != null) && !termin.ende.isBefore(heute)) {
