@@ -22,6 +22,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import de.gamingdoodz.familienzeit.daten.Termin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -123,5 +127,35 @@ class Rundgang {
         warte(hasText("Wiederherstellungscode"))
         tippe(symbol("Zurück"))
         assertNotNull(compose.onAllNodesWithContentDescription("Neuer Termin").fetchSemanticsNodes().firstOrNull())
+
+        abendHinweis()
+    }
+
+    /**
+     * Abend-Hinweis „Für morgen“ mit einem ganztägigen Termin von morgen (wie die Papiertonne):
+     * Uhrzeit auf jetzt stellen, den Wecker klingeln lassen, die echte Benachrichtigung prüfen.
+     */
+    private fun abendHinweis() {
+        val morgen = java.time.LocalDate.now().plusDays(1)
+        runBlocking(Dispatchers.Main) {
+            app.kalender.terminSpeichern(Termin("", "Papiertonne Emulator", morgen))
+        }
+        compose.waitUntil(30_000) { app.kalender.daten.termine.any { it.titel == "Papiertonne Emulator" } }
+        val jetzt = java.time.LocalTime.now()
+        app.getSharedPreferences("benachrichtigungen", android.content.Context.MODE_PRIVATE).edit().remove("abend_gezeigt").commit()
+        runBlocking(Dispatchers.Main) {
+            app.einstellungen.setzeAbend(true)
+            app.einstellungen.setzeAbendZeit(jetzt.hour * 60 + jetzt.minute)
+            app.benachrichtigungen.klingeln()
+        }
+        val nm = app.getSystemService(android.app.NotificationManager::class.java)
+        val abend = nm.activeNotifications.firstOrNull { it.id == 4 }
+        assertNotNull("Abend-Hinweis fehlt", abend)
+        val extras = abend!!.notification.extras
+        val text = (listOf(extras.getCharSequence("android.title"), extras.getCharSequence("android.text")) +
+            (extras.getCharSequenceArray("android.textLines")?.toList() ?: emptyList())).joinToString(" | ")
+        android.util.Log.i("Rundgang", "ABEND $text")
+        assertTrue("Termin fehlt im Abend-Hinweis: $text", text.contains("Ganztägig: Papiertonne Emulator"))
+        assertTrue("Titel: $text", extras.getCharSequence("android.title").toString() == "Für morgen")
     }
 }

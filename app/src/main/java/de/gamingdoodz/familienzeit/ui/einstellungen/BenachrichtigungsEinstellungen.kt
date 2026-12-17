@@ -178,7 +178,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
     )
     Schalter(
         titel = "Abends: was morgen ansteht",
-        text = "Um ${uhrzeit(einstellungen.abendZeit)} Uhr kurz Bescheid: Geburtstage (auch eine Woche vorher), offene Aufgaben, Essen für morgen",
+        text = "Um ${uhrzeit(einstellungen.abendZeit)} Uhr kurz Bescheid: Termine von morgen (z. B. Mülltonne), Geburtstage, offene Aufgaben, Essen",
         an = einstellungen.abend,
         onAendern = einstellungen::setzeAbend,
     )

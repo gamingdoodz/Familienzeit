@@ -58,6 +58,7 @@ geraetetest() { # $1 = Name, $2 = Testklasse, $3 = Minuten, weitere Argumente da
   absturz "$name"
 }
 geraetetest rundgang Rundgang 15
+grep -h "ABEND " "ausgabe-emulator/rundgang-logcat.txt" | sed "s/^.*ABEND /  Abend-Hinweis: /" || true
 # Termine vom Foto: echte Texterkennung mit Beispielfotos (gedruckt muss klappen, Handschrift wird gemessen)
 geraetetest foto FotoErkennung 6
 grep -h "FOTO " "ausgabe-emulator/foto.txt" | sed 's/^.*FOTO /  /' || true
