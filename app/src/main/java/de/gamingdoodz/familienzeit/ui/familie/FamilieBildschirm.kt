@@ -105,8 +105,6 @@ fun FamilieBildschirm(
     onWeitere: () -> Unit = {},
     /** Wichtige Infos (Kinderarzt, Kita, WLAN …): stehen hier statt unten in der Leiste. null = ausgeschaltet. */
     onInfos: (() -> Unit)? = null,
-    onKinder: () -> Unit = {},
-    onWand: () -> Unit = {},
 ) {
     val familien = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
     val laden = rememberAktion()
@@ -143,7 +141,7 @@ fun FamilieBildschirm(
             modifier = Modifier.padding(innen),
         ) { hatFamilie ->
             if (!hatFamilie) {
-                KeineFamilie(konto.hinweis, onWillkommen) { AnsichtenKarte(onInfos, onKinder, onWand) }
+                KeineFamilie(konto.hinweis, onWillkommen) { onInfos?.let { InfosKarte(it) } }
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
@@ -176,7 +174,7 @@ fun FamilieBildschirm(
                             EinladenKarte(onClick = onEinladen)
                         }
                     }
-                    item(key = "ansichten") { AnsichtenKarte(onInfos, onKinder, onWand) }
+                    onInfos?.let { item(key = "infos") { InfosKarte(it) } }
                     item(key = "tresor") {
                         @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
                         VerschluesselungZeile(konto.familieId?.let { kalender.tresor.stand(it) })
@@ -377,11 +375,11 @@ private fun EinladenKarte(onClick: () -> Unit) {
 }
 
 /**
- * Für alle in der Familie: wichtige Infos (Kinderarzt, Kita, WLAN), Kinderansicht und Wandmodus.
- * Eine Karte mit klaren Zeilen statt dreier einzelner Karten.
+ * Wichtige Infos (Kinderarzt, Kita, WLAN) für alle in der Familie.
+ * Kinderansicht und Wandmodus stehen nur noch unter Einstellungen → Kinder und Wand (vorher doppelt hier).
  */
 @Composable
-private fun AnsichtenKarte(onInfos: (() -> Unit)?, onKinder: () -> Unit, onWand: () -> Unit) {
+private fun InfosKarte(onInfos: () -> Unit) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.large,
@@ -390,9 +388,7 @@ private fun AnsichtenKarte(onInfos: (() -> Unit)?, onKinder: () -> Unit, onWand:
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
     ) {
         Column(Modifier.padding(vertical = 6.dp)) {
-            onInfos?.let { AnsichtZeile(Symbole.Info, "Wichtige Infos", "Kinderarzt, Kita, WLAN und Co.", it) }
-            AnsichtZeile(Symbole.Kinder, "Kinderansicht", "Bilder statt Text, wie oft noch schlafen", onKinder)
-            AnsichtZeile(Symbole.Wand, "Wandmodus", "Für Tablet oder großen Bildschirm an der Wand", onWand)
+            AnsichtZeile(Symbole.Info, "Wichtige Infos", "Kinderarzt, Kita, WLAN und Co.", onInfos)
         }
     }
 }

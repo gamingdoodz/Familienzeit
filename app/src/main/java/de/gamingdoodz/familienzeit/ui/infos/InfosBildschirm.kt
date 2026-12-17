@@ -30,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -168,23 +167,25 @@ fun InfosInhalt(
                 if (infos.size > 5) Suchfeld(frage) { frage = it }
             }
         },
-        floatingActionButton = {
-            if (darfSchreiben && !plusInDerLeiste) {
-                FloatingActionButton(
-                    onClick = { haptik.tippen(); bearbeiten = Info("", "") },
-                    shape = CircleShape,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(64.dp).weicherSchatten(CircleShape, 8.dp),
-                ) { Icon(Symbole.PlusRund, contentDescription = "Neue Info", modifier = Modifier.size(30.dp)) }
-            }
-        },
     ) { innen ->
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(innen).fillMaxSize(),
         ) {
+            // Ohne untere Leiste (Infos über Familie geöffnet): fester Knopf oben statt schwebendem Plus, der nichts verdeckt
+            if (darfSchreiben && !plusInDerLeiste && infos.isNotEmpty()) {
+                item(key = "neu") {
+                    FilledTonalButton(
+                        onClick = { haptik.tippen(); bearbeiten = Info("", "") },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    ) {
+                        Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Neue Info", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
             if (infos.isEmpty()) {
                 item(key = "leer") { Leer(darfSchreiben) { titel -> bearbeiten = Info("", titel) } }
             } else if (liste.isEmpty()) {

@@ -430,8 +430,6 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 },
                 onWeitere = { starteWeitere(Schritt.START, null) },
                 onInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) },
-                onKinder = { navigator.geheZu(Ziel.KINDER) },
-                onWand = { navigator.geheZu(Ziel.WAND) },
             )
             Ziel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
             Ziel.GRUSS -> if (grussName.isBlank()) {
@@ -561,7 +559,7 @@ private fun ZusaetzlichBeitreten(familie: String, moeglich: Boolean, onJa: () ->
                     "Du bist schon in ${familie.ifBlank { "einer Familie" }}. Du kannst trotzdem beitreten, zum Beispiel " +
                         "der Familie von Freunden. Deine Familie bleibt, du wechselst einfach zwischen euren Kalendern."
                 } else {
-                    "Auf diesem Handy sind schon 5 Familien. Verlasse zuerst eine unter Familie."
+                    "Auf diesem Handy sind schon 5 Familien. Verlasse zuerst eine unter Einstellungen → Familie."
                 },
             )
         },

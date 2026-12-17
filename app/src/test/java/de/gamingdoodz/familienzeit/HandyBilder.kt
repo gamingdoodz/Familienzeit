@@ -124,7 +124,7 @@ class HandyBilder {
         starten()
         compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
         compose.onAllNodes(hasText("Kalender") and hasClickAction()).onFirst().tippen(); warten()
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Bei ganztägigen Terminen")); warten()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Feiertage zeigen")); warten()
         foto("h_16_kalender_einstellungen")
         compose.onNodeWithContentDescription("Zurück").tippen(); warten()
         compose.onAllNodes(hasText("Kinder und Wand") and hasClickAction()).onFirst().tippen(); warten()
