@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
 import de.gamingdoodz.familienzeit.daten.Spiegel
+import de.gamingdoodz.familienzeit.konto.BildschirmCode
 import de.gamingdoodz.familienzeit.konto.EinladungsCode
 import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
@@ -215,6 +216,7 @@ class MainActivity : ComponentActivity() {
     private fun einladungAus(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         EinladungsCode.ausLink(intent.data)?.let { (application as FamilienZeit).konto.offeneEinladung = it }
+        BildschirmCode.ausLink(intent.data)?.let { (application as FamilienZeit).konto.offeneKopplung = it }
     }
 
     companion object {

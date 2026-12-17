@@ -41,7 +41,7 @@ BEDIEN = {
     "Kind": "smiley", "Stern": "star", "Telefon": "phone", "Pin": "push-pin", "Sirene": "siren",
     "Herz": "heart", "Essen": "fork-knife", "Aufgaben": "check-circle", "Konfetti": "confetti",
     "Pokal": "trophy", "Kalender": "calendar-dots", "Blatt": "leaf",
-    "Wand": "monitor", "Info": "info", "QrCode": "qr-code", "Scannen": "scan",
+    "Wand": "monitor", "Info": "info", "QrCode": "qr-code", "Scannen": "scan", "Bildschirm": "monitor",
 }
 
 # Emoji (ohne Variantenzeichen FE0F) -> Phosphor-Name
@@ -113,6 +113,9 @@ for _m in ["👧", "👦", "🧒", "👩", "👨", "🧑", "👱‍♀️", "�
 MENSCHEN = ["👧", "👦", "🧒", "👩", "👨", "🧑", "👱‍♀️", "👱", "🧔", "👩‍🦰", "👨‍🦱"]
 
 ERSATZ = "sparkle"
+
+
+PLUS_RUND = "M224,128a12,12,0,0,1-12,12H140v72a12,12,0,0,1-24,0V140H44a12,12,0,0,1,0-24h72V44a12,12,0,0,1,24,0v72h72A12,12,0,0,1,224,128Z"
 
 
 def lesen(ordner, name):
@@ -220,7 +223,12 @@ def main():
         " */",
         "object Symbole {",
     ]
-    for name in sorted(BEDIEN):
+    for name in sorted(list(BEDIEN) + ["PlusRund"]):
+        if name == "PlusRund":
+            # Plus ohne hellen Hintergrund, für runde gefüllte Knöpfe (einfarbig, kräftiger Strich).
+            z.append("    /** Plus ohne hellen Hintergrund, für den runden Knopf (einfarbig, klar). */")
+            z.append(f"    val PlusRund by lazy {{ symbol(\"PlusRund\", {kt_escape(PLUS_RUND)} to 1f) }}")
+            continue
         pfade = lesen(ordner, BEDIEN[name])
         teile = ", ".join(f"{kt_escape(d)} to {a:g}f" for d, a in pfade)
         z.append(f"    val {name} by lazy {{ symbol({kt_escape(name)}, {teile}) }}")
