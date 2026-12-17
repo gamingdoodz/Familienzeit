@@ -9,4 +9,4 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: python3 werkzeuge/abfall_probe.py 1bf5dd3852fd8c24ec5679c53f678540 8215c62763967916979e0e8566b6172e a90a376c6b19307acf1334b1a3937235 ba5c0a03ba41d81479797313161ced08 f35bd08b1d18d9c81fcdee75dbcce5d3 fd1d20bcd36e86504ac4bad2d88a2caa
+      - run: python3 werkzeuge/abfall_probe.py

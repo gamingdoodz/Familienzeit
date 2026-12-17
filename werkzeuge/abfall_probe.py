@@ -40,51 +40,22 @@ def js_endpunkte(seite, basis):
 
 
 def main():
-    # abfall.io-Schlüssel aus mampfes, die noch fehlen
-    for k in sys.argv[1:]:
-        zeig(f"aio {k}", f"https://api.abfall.io/?key={k}", n=150)
-
-    print("\n=== abfall-app.net")
-    js_endpunkte("https://soest.abfall-app.net/", "https://soest.abfall-app.net/")
-    for p in ("api/streets", "api/v1/streets", "streets", "search?q=Haupt", "api/search?q=Haupt", "districts"):
-        zeig(p, "https://soest.abfall-app.net/" + p, n=300)
-
-    print("\n=== C-Trace Bremen")
-    st, t = req("https://web.c-trace.de/bremenabfallkalender/Abfallkalender")
-    print("  ", st, re.sub(r"\s+", " ", t)[:1500])
-    for m in re.findall(r'(?:src|href|action)="([^"]+)"', t)[:40]:
-        print("   link:", m)
-
-    print("\n=== Köln")
-    zeig("streets", "https://www.awbkoeln.de/api/streets?street_name=Aachener&form=json")
-    zeig("streets2", "https://www.awbkoeln.de/api/streets?street_name=Aachener%20Str&building_number=1&form=json")
-    zeig("calendar", "https://www.awbkoeln.de/api/calendar?street_code=2&building_number=50&start_year=2026&start_month=12&end_year=2027&end_month=12&form=json", n=400)
-
-    print("\n=== Berlin BSR")
-    js_endpunkte("https://www.bsr.de/abfuhrkalender-20520.php", "https://www.bsr.de/")
-    for u in ("https://umnewforms.bsr.de/p/de.bsr.adressen.app/plzSet/plzSet?searchQuery=Kurf%C3%BCrstendamm::1",
-              "https://umnewforms.bsr.de/p/de.bsr.adressen.app/addressSearch?searchQuery=Kurf%C3%BCrstendamm%201",
-              "https://umnewforms.bsr.de/p/de.bsr.adressen.app/plzSet?searchQuery=Kurf%C3%BCrstendamm"):
-        zeig("bsr", u, n=500)
-
-    print("\n=== Hamburg")
-    js_endpunkte("https://www.stadtreinigung.hamburg/abfuhrkalender/", "https://www.stadtreinigung.hamburg/")
-    for u in ("https://backend.stadtreinigung.hamburg/kalender/strassen?query=Jungfernstieg",
-              "https://backend.stadtreinigung.hamburg/strassen?search=Jungfernstieg",
-              "https://backend.stadtreinigung.hamburg/api/strassen?q=Jungfernstieg"):
-        zeig("hh", u, n=400)
-
-    print("\n=== Leipzig")
-    zeig("streets", "https://stadtreinigung-leipzig.de/rest/odata/Streets?search=Karl-Liebknecht", n=900)
-
-    print("\n=== München")
-    js_endpunkte("https://www.awm-muenchen.de/entsorgen/abfuhrkalender", "https://www.awm-muenchen.de/")
-
-    print("\n=== Frankfurt")
-    js_endpunkte("https://www.fes-frankfurt.de/services/abfallkalender", "https://www.fes-frankfurt.de/")
-
-    print("\n=== Düsseldorf ohne Chrome")
-    zeig("awista", "https://www.awista-kommunal.de/abfallkalender", n=300)
+    print("=== Berlin")
+    zeig("streets", "https://umnewforms.bsr.de/p/de.bsr.adressen.app/streetNames?searchQuery=Kurf%C3%BCrsten", n=600)
+    t = zeig("plz", "https://umnewforms.bsr.de/p/de.bsr.adressen.app/plzSet/plzSet?searchQuery=" + urllib.parse.quote("Kurfürstendamm:::21"), n=600)
+    try:
+        sid = json.loads(t)[0]["value"]
+        f = f"AddrKey eq '{sid}' and DateFrom eq datetime'2026-12-01T00:00:00' and DateTo eq datetime'2027-12-01T00:00:00'"
+        zeig("events", "https://umnewforms.bsr.de/p/de.bsr.adressen.app/abfuhrEvents?filter=" + urllib.parse.quote(f), n=900)
+    except Exception as e:
+        print("fehler", e)
+    print("=== Stuttgart")
+    zeig("strassen", "https://service.stuttgart.de/lhs-services/aws/strassennamen?street=Haupt", n=500)
+    zeig("strassen2", "https://service.stuttgart.de/lhs-services/aws/strassennamen?query=Haupt", n=500)
+    print("=== Köln Bahnhofplatz")
+    zeig("koeln", "https://www.awbkoeln.de/api/streets?street_name=Bahnhofpl&building_number=1&form=json", n=900)
+    print("=== Leipzig ical")
+    zeig("lpz", "https://stadtreinigung-leipzig.de/wir-kommen-zu-ihnen/abfallkalender/ical.ics?position_nos=24395,24396,65158,96387&name=Karl-Liebknecht-Stra%C3%9Fe%201&mode=download", n=900)
 
 
 main()
