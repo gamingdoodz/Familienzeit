@@ -213,6 +213,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             zeigeWillkommen(Schritt.BEITRETEN)
         }
     }
+    // QR-Code eines Bildschirms (Web-Oberfläche) gescannt: zur Familie, dort wird nachgefragt
+    LaunchedEffect(konto.offeneKopplung) {
+        if (konto.offeneKopplung != null && konto.hatFamilie && navigator.aktuell != Ziel.FAMILIE) geschuetzt(Ziel.FAMILIE)
+    }
     // Termine übernehmen: woher (Handy oder Datei). Eine mit FamilienZeit geöffnete .ics-Datei startet gleich.
     var importQuelle by remember { mutableStateOf<ImportQuelle?>(null) }
     val oeffneImport = { q: ImportQuelle ->

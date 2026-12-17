@@ -418,7 +418,7 @@ internal fun EinladungsKarte(einladung: Einladung?, rolle: Rolle, laeuft: Boolea
 @Composable
 private fun CodeAnzeige(code: String?) {
     val farben = MaterialTheme.colorScheme
-    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(8) { i ->
             if (i == 4) Box(Modifier.size(width = 8.dp, height = 2.dp).background(farben.onPrimaryContainer.copy(alpha = 0.4f), CircleShape))
             val sicht = remember(code) { Animatable(if (code == null) 1f else 0f) }
@@ -430,7 +430,7 @@ private fun CodeAnzeige(code: String?) {
             }
             Box(
                 Modifier
-                    .size(width = 34.dp, height = 46.dp)
+                    .size(width = 31.dp, height = 46.dp)
                     .scale(0.6f + 0.4f * sicht.value)
                     .clip(RoundedCornerShape(12.dp))
                     .background(farben.surface.copy(alpha = 0.85f)),

@@ -121,6 +121,8 @@ fun TerminDetailsInhalt(
                 else -> "${uhrzeit.format(termin.von)} Uhr"
             }
             Zeile(Symbole.Heute, wann, uhr)
+            // Wer sieht das? (nur bei privaten Terminen)
+            de.gamingdoodz.familienzeit.ui.termin.sichtKurz(termin, daten.personen)?.let { Zeile(Symbole.Schloss, it) }
             // Countdown: wie lange noch (bei Geburtstagen immer)
             val heute = LocalDate.now()
             if ((termin.countdown || termin.geburtstagVon != null) && !termin.ende.isBefore(heute)) {

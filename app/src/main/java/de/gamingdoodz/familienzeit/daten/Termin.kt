@@ -67,6 +67,23 @@ enum class Wiederholung(val wert: String, val titel: String) {
     }
 }
 
+/**
+ * Wer einen Termin sieht (z. B. „Geburtstagsgeschenk besorgen“ nicht für das Geburtstagskind).
+ * Der Server gibt verborgene Termine an die Handys der Ausgeschlossenen gar nicht heraus.
+ */
+enum class Sicht(val wert: String) {
+    ALLE(""),
+    /** Nur das eigene Konto (auf dem Server: sicht_von). */
+    NUR_ICH("ich"),
+    /** Alle außer den Personen in [Termin.verborgenVor] (und deren Handys). */
+    OHNE("ohne"),
+    ;
+
+    companion object {
+        fun aus(wert: String?): Sicht = entries.firstOrNull { it.wert == wert } ?: ALLE
+    }
+}
+
 /** Ein Termin. Entspricht `events` auf dem Server (Umwandlung in [Umwandlung]). */
 data class Termin(
     val id: String,
@@ -103,7 +120,13 @@ data class Termin(
     val alter: Int? = null,
     /** Termin einer anderen Familie auf diesem Handy (Platz), nur zum Ansehen in der gemeinsamen Ansicht. */
     val familie: Int? = null,
+    /** Wer den Termin sieht. */
+    val sicht: Sicht = Sicht.ALLE,
+    /** Bei [Sicht.OHNE]: Personen, die ihn nicht sehen. */
+    val verborgenVor: List<String> = emptyList(),
 ) {
+    /** Nicht für alle sichtbar: erscheint nie auf gemeinsamen Bildschirmen (Wand, Kinderansicht, Abo, Google). */
+    val privat: Boolean get() = sicht != Sicht.ALLE
     val ganztaegig: Boolean get() = von == null
     val mehrtaegig: Boolean get() = ende.isAfter(beginn)
     val imPapierkorb: Boolean get() = geloeschtAm != null
@@ -159,6 +182,10 @@ class Kalenderdaten(
     /** Gleiche Daten mit anderen Feiertagen/Ferien. */
     fun mit(neu: BesondereTage): Kalenderdaten =
         if (neu === besondere) this else Kalenderdaten(personen, alle, beispiel, neu, vorlagen)
+
+    /** Ohne private Termine (für gemeinsame Bildschirme: Wand, Kinderansicht). */
+    fun ohnePrivate(): Kalenderdaten =
+        if (alle.none { it.privat }) this else Kalenderdaten(personen, alle.filter { !it.privat }, beispiel, besondere, vorlagen)
 
     /** Feiertag und/oder Ferien am [tag], oder null. */
     fun besondereAm(tag: LocalDate): Besonderes? = besondere.am(tag)

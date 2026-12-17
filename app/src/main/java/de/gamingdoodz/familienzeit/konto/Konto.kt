@@ -24,6 +24,9 @@ enum class Rolle(val wert: String, val titel: String, val erklaerung: String) {
 
 data class Mitglied(val id: String, val name: String, val rolle: Rolle?)
 
+/** Verbundener Bildschirm (Web-Oberfläche, Wandbildschirm): eigenes Konto der Familie, Kind = nur ansehen. */
+data class Bildschirm(val id: String, val name: String, val nurAnsehen: Boolean, val gekoppeltVon: String)
+
 /**
  * Das unsichtbare Gerätekonto und die eigene Familie.
  *
@@ -61,6 +64,12 @@ class Konto(
         private set
     var mitglieder by mutableStateOf(ladeMitglieder())
         private set
+
+    /** Verbundene Bildschirme der Familie (lädt der Familie-Bildschirm frisch, nicht gespeichert). */
+    var bildschirme by mutableStateOf(emptyList<Bildschirm>())
+
+    /** Code aus einem Bildschirm-QR-Code ("CODE" oder "CODE#fingerabdruck"), der Familie-Bildschirm fragt dann nach. */
+    var offeneKopplung by mutableStateOf<String?>(null)
 
     /** Willkommen schon gesehen (gegründet, beigetreten oder „erst mal umsehen“). */
     var willkommenErledigt by mutableStateOf(speicher.getBoolean(WILLKOMMEN, false))
@@ -423,12 +432,15 @@ class Konto(
         familienName = familie.optString("name")
         bundesland = Bundesland.aus(familie.optString("state"))
         val filter = Server.kodiert("family='$fam'")
-        val liste = mitToken("GET", "/api/collections/users/records?filter=$filter&perPage=200&fields=id,name,role")
+        val liste = mitToken("GET", "/api/collections/users/records?filter=$filter&perPage=200&fields=id,name,role,bildschirm,gekoppelt_von")
             .getJSONArray("items")
-        mitglieder = (0 until liste.length()).map { i ->
-            val m = liste.getJSONObject(i)
+        val alle = (0 until liste.length()).map { liste.getJSONObject(it) }
+        mitglieder = alle.filter { !it.optBoolean("bildschirm") }.map { m ->
             Mitglied(m.getString("id"), m.optString("name"), Rolle.aus(m.optString("role")))
         }.sortedWith(compareBy({ it.rolle?.ordinal ?: 9 }, { it.name.lowercase() }))
+        bildschirme = alle.filter { it.optBoolean("bildschirm") }.map { m ->
+            Bildschirm(m.getString("id"), m.optString("name"), Rolle.aus(m.optString("role")) == Rolle.KIND, m.optString("gekoppelt_von"))
+        }.sortedBy { it.name.lowercase() }
         speicher.edit().putLong(MITGLIEDER_ZEIT, System.currentTimeMillis()).apply()
         speichern()
     }

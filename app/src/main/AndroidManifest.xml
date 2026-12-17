@@ -58,6 +58,21 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="familienzeit" android:host="e" />
             </intent-filter>
+            <!-- QR-Code der Web-Oberfläche https://…/k/CODE: Bildschirm verbinden (App Link), Knopf auf der Seite: familienzeit://k/CODE -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="familienzeit.valdrakor.duckdns.org" />
+                <data android:pathPrefix="/k/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="familienzeit" android:host="k" />
+            </intent-filter>
             <!-- Kalenderdatei (.ics) mit FamilienZeit öffnen oder an FamilienZeit teilen: Termine übernehmen -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

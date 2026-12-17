@@ -144,8 +144,10 @@ fun KinderBildschirm(kalender: Kalender, einstellungen: Einstellungen, onZurueck
     val heute = remember { LocalDate.now() }
     val haptik = rememberHaptik()
     val scope = rememberCoroutineScope()
+    // Gemeinsamer Bildschirm: private Termine („Wer sieht das?“) nie zeigen
+    val gemeinsam = remember(kalender.daten) { kalender.daten.ohnePrivate() }
     KinderInhalt(
-        daten = kalender.daten,
+        daten = gemeinsam,
         heute = heute,
         jetzt = jetzt,
         personId = einstellungen.kinderPerson,

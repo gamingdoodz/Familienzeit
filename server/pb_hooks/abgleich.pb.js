@@ -12,6 +12,7 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   const antwort = {
     ich: { family: fam, role: e.auth.getString("role"), state: "" },
     lage: lib.lage(e.app),
+    kann: ["sicht"], // „Wer sieht das?“: der Server hält verborgene Termine zurück
     jetzt: lib.zeit(),
     mehr: false,
     persons: [], events: [], templates: [], shopping: [], tasks: [], task_log: [], meals: [], infos: [], tombstones: [],
@@ -29,6 +30,19 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
     const filter = seit ? "family = {:f} && updated >= {:s}" : "family = {:f}"
     const recs = e.app.findRecordsByFilter(coll, filter, "updated", GRENZE, 0, { f: fam, s: seit })
     antwort[coll] = recs
+    if (coll === "events") {
+      // „Wer sieht das?“: Verborgenes gar nicht herausgeben, nur Kennung und Zeit (damit das Handy es entfernt)
+      let konten = null
+      const kontoVon = (pid) => {
+        if (!konten) {
+          konten = {}
+          for (const p of e.app.findRecordsByFilter("persons", "family = {:f}", "", 0, 0, { f: fam })) konten[p.id] = p.getString("user")
+        }
+        return konten[pid] || ""
+      }
+      antwort.events = recs.filter((r) => lib.sichtbarFuer(r, e.auth, kontoVon))
+      antwort.verborgen = recs.filter((r) => !lib.sichtbarFuer(r, e.auth, kontoVon)).map((r) => ({ id: r.id, updated: r.getString("updated") }))
+    }
     if (recs.length >= GRENZE) antwort.mehr = true
   }
   return e.json(200, antwort)

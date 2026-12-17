@@ -43,6 +43,7 @@ onRecordCreateRequest((e) => {
   }
   // Papierkorb: die 30 Tage zählen ab Serverzeit (falsch gestellte Handyuhren löschen nichts zu früh)
   if (e.record.collection().name === "events" && e.record.getString("deleted_at")) e.record.set("deleted_at", lib.zeit())
+  if (e.record.collection().name === "events") lib.sichtSetzen(e.app, e, true)
   e.next()
 }, "events", "templates")
 
@@ -60,6 +61,7 @@ onRecordUpdateRequest((e) => {
     const jetzt = e.record.getString("deleted_at")
     if (jetzt && !vorher) e.record.set("deleted_at", lib.zeit()) // gerade in den Papierkorb gelegt
     else if (jetzt && vorher) e.record.set("deleted_at", vorher) // liegt schon drin: Frist nicht verschieben
+    lib.sichtSetzen(e.app, e, false)
   }
   e.next()
 }, "events", "templates")
@@ -190,7 +192,10 @@ routerAdd("POST", "/api/familienzeit/mitglied", (e) => {
   let u = null
   try { u = e.app.findRecordById("users", uid) } catch (_) {}
   if (!u || u.getString("family") !== me.getString("family")) throw new NotFoundError("Mitglied nicht gefunden.")
-  if (body.aktion === "entfernen") {
+  if (body.aktion === "entfernen" && u.getBool("bildschirm")) {
+    e.app.delete(u) // Bildschirm entfernen = trennen
+    return e.json(200, { ok: true })
+  } else if (body.aktion === "entfernen") {
     u.set("family", "")
     u.set("role", "")
   } else if (body.aktion === "rolle" && (body.role === "erwachsener" || body.role === "kind")) {
@@ -206,6 +211,7 @@ routerAdd("POST", "/api/familienzeit/mitglied", (e) => {
 routerAdd("POST", "/api/familienzeit/verlassen", (e) => {
   const u = e.app.findRecordById("users", e.auth.id)
   if (u.getString("role") === "ersteller") throw new BadRequestError("Der Ersteller kann die Familie nur löschen.")
+  if (u.getBool("bildschirm")) throw new BadRequestError("Bildschirme werden getrennt, nicht verlassen.")
   u.set("family", "")
   u.set("role", "")
   e.app.save(u)

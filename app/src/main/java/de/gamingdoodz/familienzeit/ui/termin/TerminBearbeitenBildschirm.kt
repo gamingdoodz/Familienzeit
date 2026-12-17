@@ -259,6 +259,14 @@ fun TerminBearbeitenBildschirm(
                     )
                 }
 
+                // Wer sieht das? (erst, wenn der Server verborgene Termine wirklich zurückhält)
+                if ((kalender.sichtMoeglich && !daten.beispiel) || entwurf.privat) {
+                    val ich = remember(daten) { kalender.eigenePerson() }
+                    Abschnitt(Symbole.Schloss, "Wer sieht das?") {
+                        SichtWahl(entwurf, daten.personen.filter { it.id != ich }) { entwurf = it }
+                    }
+                }
+
                 Abschnitt(Symbole.Glocke, "Erinnern") {
                     ErinnerungsWahl(entwurf) { entwurf = entwurf.copy(erinnerungen = it) }
                 }
