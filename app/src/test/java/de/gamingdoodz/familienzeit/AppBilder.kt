@@ -132,7 +132,7 @@ class AppBilder {
     /** Alles Antippbare hat einen Namen für den Bildschirmleser und ist mindestens 48 dp groß. */
     @Test fun bedienbar() {
         starten(dunkel = false)
-        listOf("Woche", "Tag", "Planer", "Monat", "Demnächst").forEach { ansicht ->
+        listOf("Woche", "Tag", "Planer", "Monat", "Agenda").forEach { ansicht ->
             reiter(ansicht).tippen(); warten()
             pruefeBedienbar(ansicht)
         }
@@ -562,7 +562,7 @@ class AppBilder {
         reiter("Monat").tippen(); warten()
         foto("3_monat_$modus")
 
-        reiter("Demnächst").tippen(); warten()
+        reiter("Agenda").tippen(); warten()
         foto("4_liste_$modus")
 
         // Termin-Details liegen in einem eigenen Fenster, deshalb zuletzt.
