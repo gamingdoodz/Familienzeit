@@ -167,6 +167,15 @@ fun MuellBildschirm(
 
     LaunchedEffect(Unit) { orte = muell.orte() }
 
+    fun melden(text: String) {
+        scope.launch {
+            leiste.currentSnackbarData?.dismiss()
+            leiste.showSnackbar(text)
+        }
+    }
+
+    fun satz(x: Throwable) = (x as? Muellquellen.Fehler)?.satz ?: (x as? KalenderLink.Fehler)?.satz ?: "Das hat nicht geklappt. Versuch es noch einmal."
+
     // Großstädte: Straßen beim Betrieb suchen, kurz nach dem Tippen
     LaunchedEffect(strasseFilter, ort, schritt) {
         val o = ort ?: return@LaunchedEffect
@@ -177,15 +186,6 @@ fun MuellBildschirm(
             .onSuccess { strassen = it; fehler = null }
             .onFailure { fehler = satz(it) }
     }
-
-    fun melden(text: String) {
-        scope.launch {
-            leiste.currentSnackbarData?.dismiss()
-            leiste.showSnackbar(text)
-        }
-    }
-
-    fun satz(x: Throwable) = (x as? Muellquellen.Fehler)?.satz ?: (x as? KalenderLink.Fehler)?.satz ?: "Das hat nicht geklappt. Versuch es noch einmal."
 
     /** Termine für die Quelle holen und zur Auswahl der Tonnen gehen. */
     fun termineHolen(q: Muellquelle, vorher: Set<String>? = null) {

@@ -124,7 +124,7 @@ def aio3_orte(kennung, adresse):
             orte.append((name, f"c:{c['id']}|{c.get('idHouseNumber') or ''}"))
             for d in teile:
                 n = d["name"].strip()
-                if n and n != name:
+                if n and n != name and "rename" not in n.lower():
                     orte.append((f"{name} ({n})", f"d:{d['id']}|{d.get('idHouseNumber') or ''}"))
         else:
             orte.append((name, f"c:{c['id']}|{c.get('idHouseNumber') or ''}"))
