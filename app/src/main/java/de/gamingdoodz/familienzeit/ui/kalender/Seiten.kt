@@ -482,6 +482,7 @@ fun MonatsSeite(
     val dichte = LocalDensity.current
     // Oberkante der Zeile mit dem gewählten Tag (im Raster) und Höhe des Bereichs „gewählter Tag“ unten
     var zeileOben by remember { mutableIntStateOf(0) }
+    val zeilen = remember(monat) { IntArray(6) }
     var kopfHoehe by remember { mutableIntStateOf(0) }
     var auswahlGemessen by remember { mutableStateOf(-1L to 0) }
     var getippt by remember { mutableIntStateOf(0) }
@@ -501,7 +502,12 @@ fun MonatsSeite(
         val luft = with(dichte) { 8.dp.toPx() }
         val noetig = auswahlOben + minOf(hoehe, ende - kopfHoehe) - ende + luft
         val erlaubt = raster.offset + zeileOben - kopfHoehe - luft
-        val weg = minOf(noetig, erlaubt)
+        if (noetig <= 1f) return@LaunchedEffect
+        // Nur ganze Wochen nach oben schieben, damit keine Zeile halb unter den Wochentagen hängt
+        val weg = (0 until wochen)
+            .map { raster.offset + zeilen[it] - kopfHoehe.toFloat() }
+            .filter { it >= noetig && it <= erlaubt + luft }
+            .minOrNull() ?: erlaubt
         if (weg > 1f) liste.animateScrollBy(weg, Bewegung.weich())
     }
 
@@ -536,7 +542,10 @@ fun MonatsSeite(
                             .fillMaxWidth()
                             .heightIn(min = 56.dp)
                             .height(IntrinsicSize.Min)
-                            .then(if (zeileHatAuswahl) Modifier.onPlaced { zeileOben = it.positionInParent().y.toInt() } else Modifier),
+                            .onPlaced {
+                                zeilen[woche] = it.positionInParent().y.toInt()
+                                if (zeileHatAuswahl) zeileOben = zeilen[woche]
+                            },
                     ) {
                         repeat(7) { spalte ->
                             val tag = start.plusDays((woche * 7 + spalte).toLong())
@@ -701,7 +710,9 @@ private fun MiniTermin(t: Termin, daten: Kalenderdaten) {
     val personen = daten.personenVon(t)
     val farbe = farbeVon(personen.firstOrNull())
     val geburtstag = t.geburtstagVon != null || t.titel.contains("geburtstag", ignoreCase = true)
-    val text = if (t.geburtstagVon != null) personen.firstOrNull()?.name ?: t.titel else t.titel
+    // Die Torte sagt schon „Geburtstag“: im engen Kästchen nur der Name
+    val text = if (t.geburtstagVon != null) personen.firstOrNull()?.name ?: t.titel
+    else t.titel.replace(Regex("(?i)^geburtstag(\\s+(von|vom))?\\s+"), "").ifBlank { t.titel }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
