@@ -42,6 +42,7 @@ object AboKopie {
         for (t in termine.sortedBy { it.optString("start_at") }) {
             if (t.optString("deleted_at").isNotEmpty() || t.optString("start_at").isEmpty()) continue
             if (!gehoertZu(t, person)) continue
+            if (t.optString("sicht").isNotEmpty()) continue // private Termine nie in den Abo-Link
             val ende = Umwandlung.zeit(t.optString("end_at")) ?: Umwandlung.zeit(t.optString("start_at"))
             val bis = Umwandlung.zeit(t.optString("repeat_until"))
             val laeuft = (ende != null && !ende.isBefore(grenze)) ||

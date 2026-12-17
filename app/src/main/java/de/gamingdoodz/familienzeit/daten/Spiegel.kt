@@ -407,6 +407,8 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
             val alle = daten.personen.size
             for (t in daten.termine) {
                 if (t.geburtstagVon != null) continue
+                // Private Termine („Wer sieht das?“) nicht nach Google: dort sehen sie geteilte Kalender, Alexa liest vor
+                if (t.privat) continue
                 if (personen.isNotEmpty() && t.personen.isNotEmpty() &&
                     t.personen.none { it in personen } && t.bringt !in personen && t.holtAb !in personen
                 ) continue

@@ -91,7 +91,7 @@ fun WandBildschirm(kalender: Kalender, funktionen: Set<Funktion> = Funktion.entr
         }
     }
     WandInhalt(
-        daten = kalender.daten,
+        daten = remember(kalender.daten) { kalender.daten.ohnePrivate() }, // private Termine nie an der Wand
         // Ausgeschaltete Funktionen zeigt die Wand nicht
         aufgaben = if (Funktion.AUFGABEN in funktionen) kalender.aufgaben else emptyList(),
         haken = kalender.haken,

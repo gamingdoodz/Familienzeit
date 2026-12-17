@@ -179,7 +179,46 @@ function tresorLage(app, auth, fam) {
   return lage
 }
 
+// „Wer sieht das?“ (Migration 1700000014): beim Speichern eines Termins aufräumen. sicht_von setzt nur der Server.
+// Bildschirme legen keine privaten Termine an, vor sich selbst verbirgt niemand etwas.
+function sichtSetzen(app, e, neu) {
+  const r = e.record
+  if (!r.collection().fields.getByName("sicht")) return
+  const vorher = neu ? null : r.original()
+  let sicht = r.getString("sicht")
+  if (sicht && (!e.auth || e.auth.getBool("bildschirm"))) sicht = ""
+  if (sicht === "ich") {
+    if (!vorher || vorher.getString("sicht") !== "ich" || !vorher.getString("sicht_von")) r.set("sicht_von", e.auth.id)
+    else r.set("sicht_von", vorher.getString("sicht_von"))
+    r.set("sicht_ohne", [])
+  } else if (sicht === "ohne") {
+    let ich = ""
+    try { ich = app.findFirstRecordByFilter("persons", "family = {:f} && user = {:u}", { f: r.getString("family"), u: e.auth.id }).id } catch (_) {}
+    const ohne = r.getStringSlice("sicht_ohne").filter((id) => id && id !== ich)
+    r.set("sicht_ohne", ohne)
+    r.set("sicht_von", "")
+    if (!ohne.length) sicht = ""
+  }
+  if (!sicht) {
+    r.set("sicht_von", "")
+    r.set("sicht_ohne", [])
+  }
+  r.set("sicht", sicht)
+}
+
+// Darf dieses Konto den Termin sehen? [ohneKonten]: Person → Konto (persons.user) der Familie, nur bei Bedarf geladen.
+function sichtbarFuer(rec, auth, kontoVon) {
+  const sicht = rec.getString("sicht")
+  if (!sicht) return true
+  if (auth.getBool("bildschirm")) return false
+  if (sicht === "ich") return rec.getString("sicht_von") === auth.id
+  if (sicht === "ohne") return rec.getStringSlice("sicht_ohne").every((p) => kontoVon(p) !== auth.id)
+  return false
+}
+
 module.exports = {
+  sichtSetzen,
+  sichtbarFuer,
   CODE_ZEICHEN,
   weitererZugang,
   weitereKonten,
@@ -317,7 +356,7 @@ if(!/Android/i.test(navigator.userAgent)){var o=document.getElementById("oeffnen
   // (z. B. von einem anderen Handy, während dieses offline war) fallen still weg, damit die übrige Änderung ankommt.
   pruefePersonen(app, record) {
     const fam = record.getString("family")
-    for (const feld of ["persons", "brings", "picks_up"]) {
+    for (const feld of ["persons", "brings", "picks_up", "sicht_ohne"]) {
       if (!record.collection().fields.getByName(feld)) continue
       const ids = record.getStringSlice(feld)
       const bleiben = []
@@ -328,7 +367,7 @@ if(!/Android/i.test(navigator.userAgent)){var o=document.getElementById("oeffnen
         if (p.getString("family") !== fam) throw new BadRequestError("Person gehört nicht zu dieser Familie.")
         bleiben.push(id)
       }
-      if (bleiben.length !== ids.length) record.set(feld, feld === "persons" ? bleiben : (bleiben[0] || ""))
+      if (bleiben.length !== ids.length) record.set(feld, feld === "persons" || feld === "sicht_ohne" ? bleiben : (bleiben[0] || ""))
     }
   },
 

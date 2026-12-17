@@ -38,6 +38,8 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         val wartetAufSchluessel: Boolean = false,
         /** Eigene Abo-Links einer verschlüsselten Familie: Person ("" = alle) und Stand der lesbaren Kopie. */
         val abos: List<Pair<String, String>> = emptyList(),
+        /** Server kann „Wer sieht das?“ (verborgene Termine gibt er Ausgeschlossenen nicht heraus). null = unbekannt. */
+        val sicht: Boolean? = null,
     )
 
     /** Familienschlüssel zum Senden: null = unverschlüsselt senden. Wirft, wenn er noch fehlt (dann nichts senden). */
@@ -104,10 +106,12 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         var lage = Lage.SPARSAM
         var runde = 0
         var abos = emptyList<Pair<String, String>>()
+        var sicht: Boolean? = null
         while (true) {
             val q = SAMMLUNGEN.joinToString("&") { (coll, k) -> "$k=" + Server.kodiert(db.stand(coll)) }
             val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=2&$q")
             lage = Lage.aus(antwort.optString("lage"))
+            sicht = antwort.optJSONArray("kann")?.let { k -> (0 until k.length()).any { k.optString(it) == "sicht" } } ?: false
 
             val ich = antwort.optJSONObject("ich")
             val fam = ich?.optString("family").orEmpty().ifBlank { null }
@@ -151,12 +155,18 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
                 }
                 liste.maxOfOrNull { it.optString("updated") }?.let { db.standSetzen(coll, it) }
             }
+            // Termine, die (jetzt) vor mir verborgen sind: still vom Handy nehmen (ohne Papierkorb, ohne Hinweis)
+            antwort.optJSONArray("verborgen")?.let(::objekte)?.takeIf { it.isNotEmpty() }?.let { weg ->
+                db.entfernt(TERMINE, weg.map { it.optString("id") })
+                val bisher = db.stand(TERMINE)
+                weg.maxOf { it.optString("updated") }.takeIf { it > bisher }?.let { db.standSetzen(TERMINE, it) }
+            }
             // erster Abgleich: Löschliste erst ab jetzt nötig
             if (db.stand(TOMBSTONES).isEmpty()) antwort.optString("jetzt").ifBlank { null }?.let { db.standSetzen(TOMBSTONES, it) }
 
             if (!antwort.optBoolean("mehr") || ++runde >= 20) break
         }
-        Ergebnis(lage, 0, familieGeaendert = false, abos = abos)
+        Ergebnis(lage, 0, familieGeaendert = false, abos = abos, sicht = sicht)
     }
 
     // ---------------- Senden ----------------

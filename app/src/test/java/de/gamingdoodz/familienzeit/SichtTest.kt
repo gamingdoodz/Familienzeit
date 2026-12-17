@@ -1,0 +1,81 @@
+package de.gamingdoodz.familienzeit
+
+import de.gamingdoodz.familienzeit.daten.AboKopie
+import de.gamingdoodz.familienzeit.daten.Entwurf
+import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Sicht
+import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Umwandlung
+import de.gamingdoodz.familienzeit.ui.termin.sichtKurz
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** „Wer sieht das?“: Umwandlung, Aufräumen, gemeinsame Bildschirme und Abo-Link (ohne Android). */
+class SichtTest {
+    private val tag = LocalDate.of(2026, 12, 20)
+    private val lena = Person("lena", "Lena", 3)
+    private val max = Person("max", "Max", 1)
+    private val geschenk = Termin("g", "Geschenk", tag, von = LocalTime.of(17, 0), bis = LocalTime.of(18, 0), sicht = Sicht.OHNE, verborgenVor = listOf("lena"))
+
+    private fun hinUndZurueck(t: Termin) = Umwandlung.termin(Umwandlung.felder(t).put("id", t.id))!!
+
+    @Test fun umwandlungBehaeltSicht() {
+        val j = Umwandlung.felder(geschenk)
+        assertEquals("ohne", j.getString("sicht"))
+        assertEquals(listOf("lena"), (0 until j.getJSONArray("sicht_ohne").length()).map { j.getJSONArray("sicht_ohne").getString(it) })
+        assertEquals(geschenk.copy(), hinUndZurueck(geschenk).copy(geaendertAm = null, erstelltAm = null))
+        val ich = geschenk.copy(sicht = Sicht.NUR_ICH, verborgenVor = emptyList())
+        assertEquals(Sicht.NUR_ICH, hinUndZurueck(ich).sicht)
+        val alle = Umwandlung.felder(geschenk.copy(sicht = Sicht.ALLE))
+        assertEquals("", alle.getString("sicht"))
+        assertEquals(0, alle.getJSONArray("sicht_ohne").length())
+    }
+
+    @Test fun aeltererServerOhneFeldIstAlle() {
+        val j = Umwandlung.felder(geschenk).put("id", "g")
+        j.remove("sicht"); j.remove("sicht_ohne")
+        assertEquals(Sicht.ALLE, Umwandlung.termin(j)!!.sicht)
+        assertFalse(Umwandlung.termin(j)!!.privat)
+    }
+
+    @Test fun aufraeumen() {
+        val ids = setOf("lena", "max")
+        assertEquals(Sicht.ALLE, Entwurf.aufraeumen(geschenk.copy(verborgenVor = emptyList()), ids).sicht)
+        assertEquals(Sicht.ALLE, Entwurf.aufraeumen(geschenk.copy(verborgenVor = listOf("weg")), ids).sicht)
+        assertEquals(listOf("lena"), Entwurf.aufraeumen(geschenk.copy(verborgenVor = listOf("lena", "lena", "weg")), ids).verborgenVor)
+        assertEquals(emptyList<String>(), Entwurf.aufraeumen(geschenk.copy(sicht = Sicht.NUR_ICH), ids).verborgenVor)
+    }
+
+    @Test fun gemeinsameBildschirmeOhnePrivate() {
+        val offen = Termin("o", "Turnen", tag)
+        val d = Kalenderdaten(listOf(lena, max), listOf(offen, geschenk, geschenk.copy(id = "i", sicht = Sicht.NUR_ICH)))
+        assertEquals(3, d.am(tag).size)
+        assertEquals(listOf("o"), d.ohnePrivate().am(tag).map { it.id })
+        val ohne = Kalenderdaten(listOf(lena), listOf(offen))
+        assertTrue(ohne.ohnePrivate() === ohne)
+    }
+
+    @Test fun aboKopieOhnePrivate() {
+        val termine = listOf(
+            Umwandlung.felder(Termin("o", "Turnen", tag)).put("id", "o"),
+            Umwandlung.felder(geschenk).put("id", "g"),
+        )
+        val kopie = AboKopie.kopie(emptyList(), termine, "", Instant.parse("2026-12-01T00:00:00Z"))
+        val liste = kopie.getJSONArray("termine")
+        assertEquals(listOf("o"), (0 until liste.length()).map { liste.getJSONObject(it).getString("id") })
+    }
+
+    @Test fun kurztext() {
+        assertEquals("Nicht für Lena", sichtKurz(geschenk, listOf(lena, max)))
+        assertEquals("Nicht für Lena und Max", sichtKurz(geschenk.copy(verborgenVor = listOf("lena", "max")), listOf(lena, max)))
+        assertEquals("Nur für dich", sichtKurz(geschenk.copy(sicht = Sicht.NUR_ICH), listOf(lena)))
+        assertEquals(null, sichtKurz(geschenk.copy(sicht = Sicht.ALLE), listOf(lena)))
+    }
+
+}

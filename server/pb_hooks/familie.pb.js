@@ -43,6 +43,7 @@ onRecordCreateRequest((e) => {
   }
   // Papierkorb: die 30 Tage zählen ab Serverzeit (falsch gestellte Handyuhren löschen nichts zu früh)
   if (e.record.collection().name === "events" && e.record.getString("deleted_at")) e.record.set("deleted_at", lib.zeit())
+  if (e.record.collection().name === "events") lib.sichtSetzen(e.app, e, true)
   e.next()
 }, "events", "templates")
 
@@ -60,6 +61,7 @@ onRecordUpdateRequest((e) => {
     const jetzt = e.record.getString("deleted_at")
     if (jetzt && !vorher) e.record.set("deleted_at", lib.zeit()) // gerade in den Papierkorb gelegt
     else if (jetzt && vorher) e.record.set("deleted_at", vorher) // liegt schon drin: Frist nicht verschieben
+    lib.sichtSetzen(e.app, e, false)
   }
   e.next()
 }, "events", "templates")
