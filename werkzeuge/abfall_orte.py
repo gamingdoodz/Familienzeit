@@ -372,19 +372,19 @@ def main():
         anbieter.append({"s": "stadt", "k": kennung, "n": name})
 
     orte.sort(key=lambda o: (o[0].lower(), o[1]))
-    # Ortsteile: neu aus openplz/GeoNames; was diesmal nicht kam (Bundesland ohne Antwort), vom letzten Mal behalten
-    quellen, fehlt = alle_ortsteil_quellen()
+    # Ortsteile: neu aus openplz/GeoNames, dazu alle vom letzten Mal
+    quellen, _ = alle_ortsteil_quellen()
     teile = ortsteile(orte, anbieter, quellen)
     neu = {(o[0], anbieter[o[1]]["k"], o[2]): i for i, o in enumerate(orte)}
     da = {(normal(t), i) for t, i in teile}
-    if fehlt or not quellen:
-        for t, i in vorher.get("teile", []):
-            o = vorher["orte"][i]
-            j = neu.get((o[0], vorher["anbieter"][o[1]]["k"], o[2]))
-            if j is not None and (normal(t), j) not in da:
-                teile.append([t, j])
-                da.add((normal(t), j))
-        teile.sort(key=lambda e: (e[0].lower(), e[1]))
+    # Alte Ortsteile immer behalten (Quellen schwanken, Ortsteile verschwinden kaum)
+    for t, i in vorher.get("teile", []):
+        o = vorher["orte"][i]
+        j = neu.get((o[0], vorher["anbieter"][o[1]]["k"], o[2]))
+        if j is not None and (normal(t), j) not in da:
+            teile.append([t, j])
+            da.add((normal(t), j))
+    teile.sort(key=lambda e: (e[0].lower(), e[1]))
     print(f"{len(teile)} Ortsteile", file=sys.stderr)
     daten = {
         "stand": datetime.date.today().isoformat(),
