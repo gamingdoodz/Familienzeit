@@ -72,7 +72,6 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.temporal.IsoFields
 
 private val WOCHENTAG = listOf("MO", "DI", "MI", "DO", "FR", "SA", "SO")
 private val WOCHENTAG_LANG = listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
@@ -242,12 +241,7 @@ private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Un
             }
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
                 Text(
-                    when (montag) {
-                        diese -> "Diese Woche"
-                        diese.plusWeeks(1) -> "Nächste Woche"
-                        diese.minusWeeks(1) -> "Letzte Woche"
-                        else -> "KW ${montag.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}"
-                    } + " · " + zeitraum,
+                    de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.wocheName(montag, heute) + " · " + zeitraum,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,

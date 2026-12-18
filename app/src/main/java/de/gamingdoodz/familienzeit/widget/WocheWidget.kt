@@ -43,7 +43,7 @@ fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     WidgetRahmen(f) {
         Kopf(
             // Flach: nur eine Zeile, damit die Leiste Platz hat
-            oben = if (!mitListe) "" else obenText(i.fuer, if (i.beispiel) "Nächste 7 Tage · Beispiel" else "Nächste 7 Tage"),
+            oben = if (!mitListe) "" else obenText(i.fuer, (if (i.beispiel) "Nächste 7 Tage · Beispiel" else "Nächste 7 Tage") + " · " + de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.kwText(i.heute)),
             titel = if (groesse.width < 300.dp) WidgetInhalt.kurzZeitraum(i.tage) else i.zeitraum,
             f = f,
             klick = Ziele.kalender(context),

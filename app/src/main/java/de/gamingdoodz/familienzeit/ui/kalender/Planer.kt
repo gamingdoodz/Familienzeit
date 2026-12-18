@@ -165,20 +165,14 @@ fun PlanerSeite(
     }
 }
 
-/** Band zwischen den Wochen, bleibt beim Scrollen oben stehen: „KW 52 · 21. – 27. Dezember“. */
+/** Band zwischen den Wochen, bleibt beim Scrollen oben stehen: „KW 52 · Diese Woche · 21. – 27. Dezember“. */
 @Composable
 private fun WochenTrenner(montag: LocalDate, heute: LocalDate) {
     val schema = MaterialTheme.colorScheme
     val sonntag = montag.plusDays(6)
-    val kw = Zeitraum.kw(montag)
     val spanne = if (montag.month == sonntag.month) nurTag.format(montag) + " – " + tagMonat.format(sonntag)
     else tagMonat.format(montag) + " – " + tagMonat.format(sonntag)
-    val wann = when (Zeitraum.montag(heute)) {
-        montag -> "Diese Woche"
-        montag.minusWeeks(1) -> "Nächste Woche"
-        montag.plusWeeks(1) -> "Letzte Woche"
-        else -> "KW $kw"
-    }
+    val wann = Zeitraum.wocheName(montag, heute)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
