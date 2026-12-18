@@ -56,9 +56,10 @@ ${zeile("PocketBase", "Datenbank und Schnittstelle", "MIT", "https://github.com/
 <ul>
 ${zeile("Schulferien", "OpenHolidays API (openholidaysapi.org)", "ODbL 1.0", "https://opendatacommons.org/licenses/odbl/1-0/")}
 ${zeile("Orte und Ortsteile für den Müllkalender", "© <a href=\"https://www.openstreetmap.org/copyright\" rel=\"noopener\">OpenStreetMap-Mitwirkende</a>, über OpenPLZ API", "ODbL 1.0", "https://opendatacommons.org/licenses/odbl/1-0/")}
+${zeile("Rezeptvorschläge im Essensplan", "<a href=\"https://de.wikibooks.org/wiki/Kochbuch\" rel=\"noopener\">Wikibooks-Kochbuch</a> · Wikibooks-Mitwirkende, nur Name und Zutaten, vereinfacht", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/deed.de")}
 ${zeile("Abfallbetriebe", "Waste Collection Schedule · Steffen Zimmermann", "MIT", "https://github.com/mampfes/hacs_waste_collection_schedule/blob/master/LICENSE")}
 </ul>
-<p>Die daraus erzeugten Verzeichnisse stehen ebenfalls unter der ODbL 1.0 und liegen öffentlich im <a href="https://github.com/gamingdoodz/Familienzeit/tree/main/server/daten" rel="noopener">Quellcode</a>. Feiertage berechnet die App selbst. Abholtermine für den Müllkalender holt das Handy direkt beim Abfallbetrieb der Gemeinde.</p>
+<p>Die daraus erzeugten Verzeichnisse stehen ebenfalls unter der ODbL 1.0 (die Rezeptliste unter CC BY-SA 4.0) und liegen öffentlich im <a href="https://github.com/gamingdoodz/Familienzeit/tree/main/server/daten" rel="noopener">Quellcode</a>. Feiertage berechnet die App selbst. Abholtermine für den Müllkalender holt das Handy direkt beim Abfallbetrieb der Gemeinde.</p>
 </div>
 <footer>FamilienZeit · <a href="/datenschutz">Datenschutz</a></footer>
 </main></body></html>`

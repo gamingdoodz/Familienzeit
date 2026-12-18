@@ -480,6 +480,9 @@ fun Blaettern(
 
 private val WOCHENTAG_KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
+/** Breite der schmalen Spalte mit den Kalenderwochen im Monat. */
+private val KW_BREITE = 26.dp
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MonatsSeite(
@@ -544,6 +547,19 @@ fun MonatsSeite(
     val kopf: @Composable () -> Unit = {
             Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().onSizeChanged { kopfHoehe = it.height }) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clearAndSetSemantics {}) {
+                // Über der Spalte mit den Kalenderwochen
+                // Schrift wächst hier nur begrenzt mit, damit „KW“ in die schmale Spalte passt
+                Box(Modifier.width(KW_BREITE).align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
+                    BegrenzteSchrift(1.3f) {
+                        Text(
+                            "KW",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
                 de.gamingdoodz.familienzeit.daten.Woche.tage().map { WOCHENTAG_KURZ[it.value - 1] }.forEach {
                     Text(
                         it,
@@ -571,6 +587,24 @@ fun MonatsSeite(
                                 if (zeileHatAuswahl) zeileOben = zeilen[woche]
                             },
                     ) {
+                        // Kalenderwoche vorn in jeder Zeile, schmal und leise
+                        val wocheStart = start.plusDays((woche * 7).toLong())
+                        Box(
+                            contentAlignment = Alignment.TopCenter,
+                            modifier = Modifier
+                                .width(KW_BREITE)
+                                .fillMaxHeight()
+                                .padding(top = if (quer) 8.dp else 12.dp)
+                                .clearAndSetSemantics {},
+                        ) {
+                            Text(
+                                Zeitraum.kw(wocheStart).toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
                         repeat(7) { spalte ->
                             val tag = start.plusDays((woche * 7 + spalte).toLong())
                             MonatsZelle(
@@ -853,8 +887,13 @@ fun ListenSeite(
         modifier = Modifier.fillMaxSize(),
     ) {
         var letzterMonat: YearMonth? = null
+        var letzteWoche: LocalDate? = null
         var nr = 0
         tage.forEach { (tag, termine, besonderes, ferienBis) ->
+            // Am ersten Tag jeder Woche steht rechts die Kalenderwoche
+            val wochenStart = Zeitraum.montag(tag)
+            val kwHier = if (wochenStart != letzteWoche) Zeitraum.kwText(tag) else null
+            letzteWoche = wochenStart
             val monat = YearMonth.from(tag)
             if (monat != letzterMonat) {
                 letzterMonat = monat
@@ -872,12 +911,14 @@ fun ListenSeite(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
+                            .fillMaxWidth()
                             .padding(vertical = 6.dp)
                             .clearAndSetSemantics {
                                 heading()
-                                contentDescription = listOf(tagName(tag, heute), besondereText(besonderes)).filter { it.isNotBlank() }.joinToString(", ")
+                                contentDescription = listOf(tagName(tag, heute), besondereText(besonderes), kwHier.orEmpty()).filter { it.isNotBlank() }.joinToString(", ")
                             },
                     ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         DatumsKreis(tag.dayOfMonth, istHeute = tag == heute, groesse = 36, feiertag = besonderes?.feiertag != null)
                         Spacer(Modifier.width(10.dp))
                         Text(
@@ -888,6 +929,17 @@ fun ListenSeite(
                         if (besonderes != null) {
                             Spacer(Modifier.width(10.dp))
                             BesondereSchilder(besonderes, Modifier.weight(1f, fill = false), ferienBis = ferienBis)
+                        }
+                        }
+                        if (kwHier != null) {
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                kwHier,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
                         }
                     }
                 }

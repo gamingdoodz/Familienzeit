@@ -51,6 +51,7 @@ internal val BAUSTEINE: List<Pair<String, List<Baustein>>> = listOf(
     "Daten" to listOf(
         Baustein("Schulferien", "OpenHolidays API (openholidaysapi.org)", "ODbL 1.0", "ODbL-Hinweis.txt"),
         Baustein("Orte und Ortsteile", "© OpenStreetMap-Mitwirkende, über OpenPLZ API", "ODbL 1.0", "ODbL-Hinweis.txt"),
+        Baustein("Rezeptvorschläge", "Wikibooks-Kochbuch · Wikibooks-Mitwirkende, Zutaten vereinfacht", "CC BY-SA 4.0", "Wikibooks-CC-BY-SA.txt"),
         Baustein("Abfallbetriebe", "Waste Collection Schedule · Steffen Zimmermann", "MIT", "waste-collection-schedule-MIT.txt"),
     ),
 )
