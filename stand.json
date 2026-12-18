@@ -1,0 +1,220 @@
+{
+ "Abfallbetriebe: Waste Collection Schedule (MIT)": {
+  "datei": "abfallbetriebe-waste-collection-schedule-mit.txt",
+  "fehler": 0,
+  "summe": "437fcfa5676b178b98efe0ea197168d1428e6d3f9fb9864844a032fcf59c214d",
+  "url": "https://raw.githubusercontent.com/mampfes/hacs_waste_collection_schedule/master/LICENSE"
+ },
+ "GeoNames Ortsdaten (CC BY 4.0)": {
+  "datei": "geonames-ortsdaten-cc-by-4-0.txt",
+  "fehler": 0,
+  "summe": "0d2850dd749b5d1287b2fe2196d43935e44e1d574b3ee0fa7b01ef449e553549",
+  "url": "https://download.geonames.org/export/dump/readme.txt"
+ },
+ "Google APIs Nutzungsbedingungen": {
+  "datei": "google-apis-nutzungsbedingungen.txt",
+  "fehler": 0,
+  "summe": "b4348afcca8897802c4c8df393486975008f0b77f77b4a4f6eb73597f68776bb",
+  "url": "https://developers.google.com/terms"
+ },
+ "JNA (Apache 2.0/LGPL)": {
+  "datei": "jna-apache-2-0-lgpl.txt",
+  "fehler": 0,
+  "summe": "538f67d0504ce05211bd7f922715afa9fd61ad6c62b5704446ceaf332b7d31f9",
+  "url": "https://raw.githubusercontent.com/java-native-access/jna/master/LICENSE"
+ },
+ "ML Kit Nutzungsbedingungen": {
+  "datei": "ml-kit-nutzungsbedingungen.txt",
+  "fehler": 0,
+  "summe": "368fbedc0695d5f318ff4441890765adbd09854f9afaed6d3aef3e4bab16d06a",
+  "url": "https://developers.google.com/ml-kit/terms"
+ },
+ "ML Kit: welche Daten an Google gehen": {
+  "datei": "ml-kit-welche-daten-an-google-gehen.txt",
+  "fehler": 0,
+  "summe": "59ac0ffa1ba42d4b3840c117b8af17f4665ed1434486df866b10b1e0851f2fc9",
+  "url": "https://developers.google.com/ml-kit/android-data-disclosure"
+ },
+ "OpenBLAS (BSD)": {
+  "datei": "openblas-bsd.txt",
+  "fehler": 0,
+  "summe": "1ed980a509e7dcc6c30a9ceef234af1cf4909d52d65fec52c667ee2a3883db1d",
+  "url": "https://raw.githubusercontent.com/OpenMathLib/OpenBLAS/develop/LICENSE"
+ },
+ "OpenStreetMap Urheberrecht und Lizenz": {
+  "datei": "openstreetmap-urheberrecht-und-lizenz.txt",
+  "fehler": 0,
+  "summe": "47a739f9f4bd49155a3f35dfbcb9bba8cfbb977ae8f9b1b4bafe193c539bb8d1",
+  "url": "https://www.openstreetmap.org/copyright"
+ },
+ "Orte: OpenPLZ API Daten (ODbL)": {
+  "datei": "orte-openplz-api-daten-odbl.txt",
+  "fehler": 0,
+  "summe": "a4704fa79c277e2c2ea1762b8cba6f69d3a0ebec2706c398b2f5fa63dd89dcc5",
+  "url": "https://raw.githubusercontent.com/openpotato/openplzapi.data/main/LICENSE"
+ },
+ "Overpass API Nutzungsregeln": {
+  "datei": "overpass-api-nutzungsregeln.txt",
+  "fehler": 0,
+  "summe": "a59b37de6f1a84607cb405fcf1e5a14a3c8850664e39cc00803584027bf4309c",
+  "url": "https://dev.overpass-api.de/overpass-doc/en/preface/commons.html"
+ },
+ "Phosphor Icons (MIT)": {
+  "datei": "phosphor-icons-mit.txt",
+  "fehler": 0,
+  "summe": "c0b6c9215983e62e616e185b692a35e6abae57f393b31e316c242911689ecacf",
+  "url": "https://raw.githubusercontent.com/phosphor-icons/core/main/LICENSE"
+ },
+ "PocketBase Server (MIT)": {
+  "datei": "pocketbase-server-mit.txt",
+  "fehler": 0,
+  "summe": "7c802a9006b06d6513df043a95520581c1f02050973d3d4a42d649761edaeb17",
+  "url": "https://raw.githubusercontent.com/pocketbase/pocketbase/master/LICENSE.md"
+ },
+ "QR Code Generator für die Web-Oberfläche (MIT)": {
+  "datei": "qr-code-generator-f-r-die-web-oberfl-che-mit.txt",
+  "fehler": 0,
+  "summe": "5c851cc51ed6ff53e4b3b0cbaf99c8c14aac934b8b59e5d5d212fc2efc78c9fe",
+  "url": "https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE"
+ },
+ "Schrift Fredoka (OFL)": {
+  "datei": "schrift-fredoka-ofl.txt",
+  "fehler": 0,
+  "summe": "0e174e35423bdd62a423a6cd486a59fb587b5f665bf777a5b4fc0224fe87a28c",
+  "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/fredoka/OFL.txt"
+ },
+ "Schrift Inter (OFL)": {
+  "datei": "schrift-inter-ofl.txt",
+  "fehler": 0,
+  "summe": "ac14d5db053f05aec3df2c3f0d8ad5b17df81fc6aaca77bc8c296ddfc0729311",
+  "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt"
+ },
+ "Schrift Nunito (OFL)": {
+  "datei": "schrift-nunito-ofl.txt",
+  "fehler": 0,
+  "summe": "8311b4ea34ab9023113ebfefdde0123052753aae729ad8b483b5f6c4c30bf636",
+  "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/OFL.txt"
+ },
+ "Schulferien: OpenHolidays (ODbL)": {
+  "datei": "schulferien-openholidays-odbl.txt",
+  "fehler": 0,
+  "summe": "a4704fa79c277e2c2ea1762b8cba6f69d3a0ebec2706c398b2f5fa63dd89dcc5",
+  "url": "https://raw.githubusercontent.com/openpotato/openholidaysapi.data/main/LICENSE"
+ },
+ "Vosk Spracherkennung (Apache 2.0)": {
+  "datei": "vosk-spracherkennung-apache-2-0.txt",
+  "fehler": 0,
+  "summe": "9682fc37aa0dfd11b9d48004e7632e499ad00ead45a19b429bf3a4b8ea8edeb2",
+  "url": "https://raw.githubusercontent.com/alphacep/vosk-api/master/COPYING"
+ },
+ "Vosk Sprachmodell vosk-model-small-de-0.15": {
+  "datei": "vosk-sprachmodell-vosk-model-small-de-0-15.txt",
+  "fehler": 0,
+  "summe": "71428deb7278e06cfc8115dfc0515c5779e58856350acff18fcc737ecbdf638c",
+  "url": "https://alphacephei.com/vosk/models"
+ },
+ "Wikibooks Kochbuch: Wikimedia Nutzungsbedingungen": {
+  "datei": "wikibooks-kochbuch-wikimedia-nutzungsbedingungen.txt",
+  "fehler": 0,
+  "summe": "0b787fd63aa65b41a80c2c93806c43d3e731c02c6772428393bcfed225534fc5",
+  "url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use"
+ },
+ "ZXing (Apache 2.0)": {
+  "datei": "zxing-apache-2-0.txt",
+  "fehler": 0,
+  "summe": "8abef71c0a2c2a3f7b5aecbb01e226de4d70cd91093eb3b7c7d4ae7a46d27cd6",
+  "url": "https://raw.githubusercontent.com/zxing/zxing/master/LICENSE"
+ },
+ "bibliothek:androidx.activity:activity-compose": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "1.10.1"
+ },
+ "bibliothek:androidx.camera:camera-camera2": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "1.5.1"
+ },
+ "bibliothek:androidx.camera:camera-lifecycle": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "1.5.1"
+ },
+ "bibliothek:androidx.camera:camera-view": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "1.5.1"
+ },
+ "bibliothek:androidx.compose:compose-bom": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "2026.12.00"
+ },
+ "bibliothek:androidx.core:core-ktx": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "1.16.0"
+ },
+ "bibliothek:androidx.glance:glance-appwidget": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "1.2.0"
+ },
+ "bibliothek:androidx.lifecycle:lifecycle-runtime-compose": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "2.9.0"
+ },
+ "bibliothek:androidx.lifecycle:lifecycle-runtime-ktx": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "2.9.0"
+ },
+ "bibliothek:androidx.test.ext:junit": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "1.2.1"
+ },
+ "bibliothek:androidx.test:runner": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "1.6.2"
+ },
+ "bibliothek:androidx.work:work-runtime-ktx": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "2.10.1"
+ },
+ "bibliothek:androidx.work:work-testing": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "2.10.1"
+ },
+ "bibliothek:com.alphacephei:vosk-android": {
+  "lizenz": "The Apache License, Version 2.0",
+  "version": "0.3.75"
+ },
+ "bibliothek:com.google.android.gms:play-services-code-scanner": {
+  "lizenz": "ML Kit Terms of Service",
+  "version": "16.1.0"
+ },
+ "bibliothek:com.google.mlkit:text-recognition": {
+  "lizenz": "ML Kit Terms of Service",
+  "version": "16.0.1"
+ },
+ "bibliothek:com.google.zxing:core": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "3.5.4"
+ },
+ "bibliothek:io.github.takahirom.roborazzi:roborazzi": {
+  "lizenz": "Apache-2.0",
+  "version": "1.82.0"
+ },
+ "bibliothek:io.github.takahirom.roborazzi:roborazzi-compose": {
+  "lizenz": "Apache-2.0",
+  "version": "1.82.0"
+ },
+ "bibliothek:junit:junit": {
+  "lizenz": "Eclipse Public License 1.0",
+  "version": "4.13.2"
+ },
+ "bibliothek:net.java.dev.jna:jna": {
+  "lizenz": "Apache-2.0, LGPL-2.1-or-later",
+  "version": "5.18.1"
+ },
+ "bibliothek:org.json:json": {
+  "lizenz": "Public Domain",
+  "version": "20260814"
+ },
+ "bibliothek:org.robolectric:robolectric": {
+  "lizenz": "The MIT License",
+  "version": "4.18.1"
+ }
+}
