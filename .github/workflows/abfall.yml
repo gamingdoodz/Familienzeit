@@ -27,6 +27,9 @@ jobs:
       - name: Liste der Betriebe holen
         run: git clone -q --depth 1 https://github.com/mampfes/hacs_waste_collection_schedule /tmp/wcs
       - name: Orte abfragen
+        env:
+          # Bei Push auf einen Zweig keine Ortsteile aus OpenStreetMap (dauert über eine Stunde), die kommen monatlich/per Hand
+          FZ_OHNE_OSM: ${{ github.event_name == 'push' && '1' || '' }}
         run: python3 werkzeuge/abfall_orte.py /tmp/wcs server/daten/abfall-orte.json Zeitlarn Aalen Freiburg Göppingen Reutlingen Unterkochen Ebnat Häslach
       - name: Speichern, wenn neu
         run: |
