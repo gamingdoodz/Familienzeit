@@ -287,6 +287,18 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     fun einkaufVorschlaege(mitEssen: Boolean, heute: LocalDate = LocalDate.now()): Einkaufsvorschlaege =
         Gewohnheiten.vorschlaege(einkaufGedaechtnis, einkauf, heute, if (mitEssen) essen else emptyList())
 
+    /** Zutaten, die die Familie für geplante Gerichte als „hab ich“ abgewählt hat („Gericht-id|Schlüssel“). */
+    val zutatenVorhanden: Set<String> get() = einkaufGedaechtnis.vorhanden.keys
+
+    /**
+     * „Was fehlt noch?“ übernehmen: Angehaktes kommt auf die Einkaufsliste, Abgewähltes merkt sich das Handy
+     * für diese Gerichte als vorhanden (kommt dann nicht mehr als Vorschlag).
+     */
+    suspend fun zutatenEinkaufen(auswahl: List<ZutatWahl>, heute: LocalDate = LocalDate.now()): Eingetragen {
+        gedaechtnisSetzen(Gewohnheiten.vorhandenMerken(einkaufGedaechtnis, auswahl, essen, heute))
+        return einkaufEintragen(auswahl.filter { it.fehlt && !it.schonDrauf }.joinToString(", ") { it.eingabe })
+    }
+
     /** Ergänzen beim Tippen aus eigenen Käufen und gängigen Sachen. */
     fun einkaufErgaenzen(text: String): List<Vorschlag> = Gewohnheiten.ergaenzen(einkaufGedaechtnis, einkauf, text)
 
