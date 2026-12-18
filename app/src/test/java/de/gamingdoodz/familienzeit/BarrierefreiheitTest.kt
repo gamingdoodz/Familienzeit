@@ -112,8 +112,16 @@ class BarrierefreiheitTest {
         }
         warten(1500)
         schritt("Essensplan") { pruefeMitScrollen() }
-        schritt("Gericht eintragen") {
+        schritt("Ideen für euch") {
             compose.onAllNodes(hasContentDescription("Gericht eintragen") and hasClickAction()).onFirst().tippen(); warten()
+            pruefe()
+        }
+        schritt("Vorlieben") {
+            text("Vorlieben angeben").apply { performScrollTo() }.tippen(); warten()
+            pruefe()
+            text("Fertig").tippen(); warten()
+        }
+        schritt("Gericht eintragen") {
             compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Lasagne"); warten()
             pruefe()
         }

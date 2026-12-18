@@ -117,4 +117,34 @@ class EssenTest {
         val spaeter = de.gamingdoodz.familienzeit.daten.Gewohnheiten.vorhandenMerken(ged, emptyList(), g, heute.plusDays(2))
         assertEquals(emptySet<String>(), spaeter.vorhanden.keys)
     }
+
+    @Test fun ideenNachVorlieben() {
+        val R = de.gamingdoodz.familienzeit.daten.Rezepte
+        val V = de.gamingdoodz.familienzeit.daten.Vorlieben
+        val alle = R.ideen(V(), false, emptyList(), 1, 0)
+        assertEquals(6, alle.size)
+        assertEquals(6, alle.map { it.name }.distinct().size)
+        // andere Runde, andere Ideen; gleiche Runde, gleiche Ideen
+        assertEquals(alle, R.ideen(V(), false, emptyList(), 1, 0))
+        assert(alle != R.ideen(V(), false, emptyList(), 1, 1))
+        // vegetarisch und ohne Käse
+        val veg = R.ideen(V(vegetarisch = true, magNicht = setOf("Käse")), false, emptyList(), 2, 0, anzahl = 20)
+        assert(veg.isNotEmpty())
+        assert(veg.all { it.vegetarisch })
+        assert(veg.none { de.gamingdoodz.familienzeit.daten.Einkauf.schluessel(it.zutaten).let { z -> z.contains("kaese") || z.contains("parmesan") || z.contains("mozzarella") } })
+        // Kinder: aus der eigenen Liste nur, was Kinder mögen
+        assert(R.ideen(V(kinder = true), false, emptyList(), 3, 0, 20).filter { !it.kochbuch }.all { it.kinder })
+        // Frühstück: nur Frühstücksgerichte
+        assert(R.ideen(V(), true, emptyList(), 4, 0, 20).all { it.fruehstueck })
+        // Gerade Gekochtes kommt nicht
+        assert(R.ideen(V(), false, listOf("Pizza", "Spaghetti Bolognese"), 5, 0, 200).none { it.name == "Pizza" || it.name == "Spaghetti Bolognese" })
+    }
+
+    @Test fun kochbuchIstLesbar() {
+        // Die Datei kommt aus dem Workflow „Rezepte“; fehlt sie, gibt es nur die eigene Liste
+        val buch = de.gamingdoodz.familienzeit.daten.Rezepte.kochbuch
+        if (buch.isEmpty()) return
+        assert(buch.size > 300) { "nur ${buch.size} Rezepte im Kochbuch" }
+        assert(buch.all { it.name.isNotBlank() && de.gamingdoodz.familienzeit.daten.Einkauf.eingabe(it.zutaten).size >= 2 })
+    }
 }

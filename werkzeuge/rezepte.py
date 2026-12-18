@@ -65,19 +65,32 @@ FLEISCH = re.compile(
     r"pute|ente|gans|lamm|rind|schwein|kalb|wild|reh|hirsch|leber|niere|zunge|bacon|chorizo|"
     r"fisch|lachs|thunfisch|forelle|hering|kabeljau|seelachs|garnele|krabbe|shrimp|muschel|tintenfisch|sardelle|"
     r"anchovis|sardine|makrele|zander|scholle|gelatine|brühe vom|knochen|mett|frikadell|gyros|kotelett|rouladen|"
-    r"geflügel|truthahn|wachtel|kaninchen|hase",
+    r"geflügel|truthahn|wachtel|kaninchen|hase|beef|corned|špekáčky|lyoner|leberwurst|cevapcici",
     re.IGNORECASE,
 )
 EINHEIT_BEHALTEN = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(g|kg|ml|l|Liter|Stück|Stk\.?)?\.?\s+(.+)$", re.IGNORECASE)
 EINHEIT_WEG = re.compile(
     r"^(?:ca\.?\s*|etwa\s*)?[\d½¼¾⅓⅔/.,\-– ]*\s*(?:EL|TL|Esslöffel|Teelöffel|Prise[n]?|Msp\.?|Messerspitze|Becher|Dose[n]?|"
     r"Pck\.?|Päckchen|Packung(?:en)?|Bund|Tasse[n]?|Glas|Gläser|Zehe[n]?|Scheibe[n]?|Stange[n]?|Zweig[e]?|Blatt|Blätter|"
-    r"Handvoll|Spritzer|Schuss|Würfel|Tropfen|cl|dl|cm|mm|Kopf|Köpfe|Knolle[n]?|Stiel[e]?|Tüte[n]?|Beutel)?\.?\s+",
+    r"Suppenlöffel|Fläschchen|Stengel|Stängel|Handvoll|Spritzer|Schuss|Würfel|Tropfen|cl|dl|cm|mm|Kopf|Köpfe|Knolle[n]?|Stiel[e]?|Tüte[n]?|Beutel)?\.?\s+",
     re.IGNORECASE,
 )
 WEGWOERTER = re.compile(r"^(?:etwas|evtl\.?|eventuell|nach belieben|nach geschmack|einige|wenig|reichlich|frisch(?:e|er|es)?|"
                         r"gemahlen(?:e|er|es)?|klein(?:e|er|es)?|groß(?:e|er|es)?|mittelgroß(?:e|er|es)?|ein(?:e|en|er)?|n\.\s*b\.)\s+",
                         re.IGNORECASE)
+
+
+WEG_ZUTATEN = re.compile(r"^(?:warmes |kaltes |heißes |lauwarmes )?(?:wasser|eiswürfel|gewürze|nach wahl)$", re.IGNORECASE)
+# Kein Hauptgericht (Kuchen, Soßen, Getränke …): bleibt zum Erkennen von Zutaten, kommt aber nicht als Idee
+KEINE_IDEE = re.compile(
+    r"kuchen|torte|tarte|keks|plätzchen|muffin|brownie|cookie|creme|crème|pudding|dessert|mousse|tiramisu|parfait|"
+    r"\beis\b|sorbet|sauce|soße|sosse|\bdip\b|dressing|chutney|marmelade|konfitüre|gelee|likör|punsch|bowle|\btee\b|"
+    r"kaffee|kakao|saft|smoothie|sirup|limonade|teig|\bbrot$|brötchen|zopf|ersatz|aroma|gewürz|pesto|mayonnaise|ketchup|"
+    r"\bsenf\b|butter$|schaum|glasur|streusel|lebkuchen|stollen|praline|konfekt|schokolade|zucker|baiser|makrone|"
+    r"waffel|strudel|schnecke|krapfen|berliner|donut|kompott|chaudeau|marzipan|nougat|karamell|bonbon|getränk|cocktail|"
+    r"wein\b|bier\b|grog|glühwein|brühe|fond\b|würze|paste\b|essig|öl\b|salz\b|rub\b|marinade",
+    re.IGNORECASE,
+)
 
 
 def wiki_rein(t):
@@ -96,7 +109,9 @@ def zutat(zeile):
     t = re.sub(r"\([^)]*\)", "", t)          # Klammern weg
     t = re.split(r",|;| oder | zum | für | zur | als | nach Belieben", t)[0]
     t = re.sub(r"\s+", " ", t).strip(" .:")
-    if not t or len(t) > 60:
+    t = re.sub(r"^(?:Gewürze|Optional|Wahlweise|Zum Beispiel|z\.\s*B\.)\s*:?\s*", "", t, flags=re.IGNORECASE)
+    t = re.sub(r"^(?:Liter|L|Prise|Msp\.?)\s+", "", t)
+    if not t or len(t) > 45:
         return []
     menge = ""
     weg = EINHEIT_WEG.match(t)
@@ -114,7 +129,7 @@ def zutat(zeile):
     for _ in range(3):
         t = WEGWOERTER.sub("", t)
     t = t.strip(" .:")
-    if not t or not t[0].isalpha():
+    if not t or not t[0].isalpha() or WEG_ZUTATEN.match(t):
         return []
     teile = [x.strip() for x in re.split(r"\s+und\s+|\s*&\s*|\s+/\s+", t) if x.strip()] if len(t.split()) <= 4 else [t]
     out = []
@@ -178,7 +193,9 @@ def main(ziel):
         mi = minuten(text)
         if mi is not None and mi <= 30:
             merk += "S"
-        rezepte.append({"n": name, "z": ", ".join(zut[:18]), "m": merk})
+        if KEINE_IDEE.search(name):
+            merk += "X"
+        rezepte.append({"n": name, "z": ", ".join(zut[:16]), "m": merk})
     rezepte.sort(key=lambda r: r["n"].lower())
     daten = {
         "quelle": "Wikibooks-Kochbuch, https://de.wikibooks.org/wiki/Kochbuch",
@@ -193,7 +210,8 @@ def main(ziel):
         json.dump(daten, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
     veg = sum("V" in r["m"] for r in rezepte)
-    print(f"{len(rezepte)} Rezepte geschrieben ({veg} vegetarisch)")
+    ideen = sum("X" not in r["m"] for r in rezepte)
+    print(f"{len(rezepte)} Rezepte geschrieben ({ideen} als Idee, {veg} vegetarisch)")
     for r in rezepte[:: max(1, len(rezepte) // 25)]:
         print(" ", r["n"], "|", r["m"], "|", r["z"])
 
