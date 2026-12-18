@@ -1,6 +1,8 @@
 package de.gamingdoodz.familienzeit
 
 import de.gamingdoodz.familienzeit.daten.Essen
+import de.gamingdoodz.familienzeit.daten.Rezepte as R
+import de.gamingdoodz.familienzeit.daten.Vorlieben as V
 import de.gamingdoodz.familienzeit.daten.Gericht
 import de.gamingdoodz.familienzeit.daten.Mahlzeit
 import org.junit.Assert.assertEquals
@@ -119,8 +121,6 @@ class EssenTest {
     }
 
     @Test fun ideenNachVorlieben() {
-        val R = de.gamingdoodz.familienzeit.daten.Rezepte
-        val V = de.gamingdoodz.familienzeit.daten.Vorlieben
         val alle = R.ideen(V(), false, emptyList(), 1, 0)
         assertEquals(6, alle.size)
         assertEquals(6, alle.map { it.name }.distinct().size)
