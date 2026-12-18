@@ -159,12 +159,56 @@ def normal(t):
     return re.sub(r"[^a-z0-9]+", " ", t).strip()
 
 
-def ortsteile(orte, quelle=ORTSTEILE_URL):
+LAENDER = ["BW", "BY", "BE", "BB", "HB", "HH", "HE", "MV", "NI", "NW", "RP", "SL", "SN", "ST", "SH", "TH"]
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+
+
+def osm_doerfer(land):
     """
-    Ortsteile, die nicht selbst im Verzeichnis stehen („Unterkochen“ gehört zu Aalen), als [name, index in orte].
-    Quelle: openpotato/openplzapi.data (Straßen mit Gemeinde und Ortsteil aus OpenStreetMap, ODbL).
-    Gemeindenamen, die es in Deutschland mehrmals gibt, bleiben weg (sonst landete man beim falschen Betrieb).
+    Dörfer und Ortsteile eines Bundeslands aus OpenStreetMap (Overpass): [(name, gemeinde, ags)].
+    Je Gemeinde (admin_level 8) alle Orte darin (village, hamlet, suburb, quarter …).
     """
+    q = f"""[out:csv(::type, name, "de:amtlicher_gemeindeschluessel"; false)][timeout:1700][maxsize:1073741824];
+area["ISO3166-2"="DE-{land}"]["admin_level"="4"]->.land;
+rel(area.land)["boundary"="administrative"]["admin_level"="8"]["de:amtlicher_gemeindeschluessel"];
+map_to_area->.gem;
+foreach.gem->.g(
+  .g out;
+  node(area.g)[place~"^(village|hamlet|suburb|quarter|isolated_dwelling|neighbourhood|town|locality)$"][name];
+  out;
+);"""
+    letzter = None
+    for versuch in range(4):
+        url = OVERPASS[versuch % len(OVERPASS)]
+        try:
+            daten = urllib.parse.urlencode({"data": q}).encode()
+            with urllib.request.urlopen(urllib.request.Request(url, data=daten, headers=UA), timeout=1800) as a:
+                text = a.read().decode("utf-8")
+            break
+        except Exception as e:  # noqa: BLE001
+            letzter = e
+            print(f"  Overpass {land} Versuch {versuch + 1} ({url}): {e}", file=sys.stderr)
+            import time
+            time.sleep(30)
+    else:
+        raise RuntimeError(f"Overpass {land}: {letzter}")
+    ergebnis, gemeinde, ags = [], None, None
+    for zeile in text.splitlines():
+        teile = zeile.split("\t")
+        if len(teile) < 2:
+            continue
+        if teile[0] == "area":
+            gemeinde, ags = teile[1], (teile[2] if len(teile) > 2 else "")[:8]
+        elif teile[0] == "node" and gemeinde and teile[1].strip():
+            ergebnis.append((teile[1].strip(), gemeinde, ags))
+    if len(ergebnis) < 100:
+        raise RuntimeError(f"Overpass {land}: nur {len(ergebnis)} Orte")
+    return ergebnis
+
+
+def plz_ortsteile(quelle=ORTSTEILE_URL):
+    """Ortsteile aus openpotato/openplzapi.data (Straßen mit Gemeinde, Stadtteil, Gemeindeschlüssel)."""
     import csv
     import io
     if quelle.startswith("http"):
@@ -172,35 +216,92 @@ def ortsteile(orte, quelle=ORTSTEILE_URL):
             text = a.read().decode("utf-8")
     else:
         text = open(quelle, encoding="utf-8").read()
-    gemeinde_ags = {}
     paare = set()
     for z in csv.DictReader(io.StringIO(text)):
         ort = z["Locality"].strip()
         if not ort:
             continue
-        gemeinde_ags.setdefault(normal(ort), set()).add(z["RegionalKey"][:8])
+        ags = z["RegionalKey"][:8]
+        paare.add(("", ort, ags))  # Gemeinde selbst (für die Zuordnung zum Landkreis)
         for teil in (z.get("Borough") or "", z.get("Suburb") or ""):
-            teil = teil.strip()
-            if teil:
-                paare.add((teil, ort))
+            if teil.strip():
+                paare.add((teil.strip(), ort, ags))
+    return paare
+
+
+UNWICHTIG = re.compile(r"\b(bezirk|stadtbezirk|innenstadt|stadtmitte|zentrum|kernstadt|nord|sued|ost|west|mitte|gewerbegebiet|industriegebiet|siedlung)\b")
+
+
+def ortsteile(orte, anbieter, quellen):
+    """
+    Ortsteile und Dörfer, die nicht selbst im Verzeichnis stehen („Unterkochen“ gehört zu Aalen), als [name, index in orte].
+    [quellen]: Menge von (ortsteil, gemeinde, gemeindeschlüssel); ortsteil leer = nur die Gemeinde.
+    Gleich heißende Gemeinden werden über den Landkreis (erste 5 Stellen des Schlüssels) dem richtigen Betrieb zugeordnet:
+    ein Betrieb gilt für die Landkreise seiner eindeutig zuzuordnenden Orte.
+    """
+    ags_von = {}
+    for _, g, ags in quellen:
+        if ags:
+            ags_von.setdefault(normal(g), set()).add(ags)
     namen = {}
     for i, o in enumerate(orte):
         namen.setdefault(normal(o[0]), []).append(i)
-        # „Walddorfhäslach (Häslach)“ zählt auch als „Häslach“ (schon im Verzeichnis)
+    schon_da = set(namen)
+    for o in orte:
         if "(" in o[0]:
-            namen.setdefault(normal(o[0].split("(")[1]), [])
+            schon_da.add(normal(o[0].split("(")[1]))
+    # Landkreise je Betrieb
+    kreise = {}
+    for name, idx in namen.items():
+        a = ags_von.get(name)
+        if a and len(a) == 1:
+            for i in idx:
+                kreise.setdefault(orte[i][1], set()).add(next(iter(a))[:5])
     teile = set()
-    for teil, ort in paare:
-        nt, no = normal(teil), normal(ort)
-        if len(nt) < 3 or nt == no or nt in namen or any(c.isdigit() for c in nt):
+    for teil, g, ags in quellen:
+        nt, ng = normal(teil), normal(g)
+        if not nt or len(nt) < 3 or nt == ng or nt in schon_da or any(c.isdigit() for c in nt) or UNWICHTIG.search(nt):
             continue
-        if re.search(r"\b(bezirk|stadtbezirk|innenstadt|stadtmitte|zentrum|kernstadt|nord|sued|ost|west|mitte)\b", nt):
-            continue
-        if len(gemeinde_ags.get(no, ())) != 1:
-            continue
-        for i in namen.get(no, []):
-            teile.add((teil, i))
-    return sorted(([t, i] for t, i in teile), key=lambda e: (e[0].lower(), e[1]))
+        for i in namen.get(ng, []):
+            k = kreise.get(orte[i][1], set())
+            passt = (ags[:5] in k) if (k and ags) else len(ags_von.get(ng, ())) == 1
+            if passt:
+                teile.add((teil, i))
+    # Gleicher Ortsteil-Name in derselben Gemeinde nur einmal (Schreibweisen)
+    gesehen, ergebnis = set(), []
+    for t, i in sorted(teile, key=lambda e: (e[0].lower(), e[1])):
+        if (normal(t), i) not in gesehen:
+            gesehen.add((normal(t), i))
+            ergebnis.append([t, i])
+    return ergebnis
+
+
+def alle_ortsteil_quellen():
+    quellen = set()
+    try:
+        quellen |= plz_ortsteile()
+    except Exception as e:  # noqa: BLE001
+        print(f"  openplz nicht geladen: {e}", file=sys.stderr)
+    fehlt = []
+    with cf.ThreadPoolExecutor(2) as pool:
+        for land, l in zip(LAENDER, pool.map(lambda x: _sicher(osm_doerfer, x), LAENDER)):
+            if l is None:
+                fehlt.append(land)
+            else:
+                print(f"  OSM {land}: {len(l)} Orte", file=sys.stderr)
+                quellen |= set(l)
+                quellen |= {("", g, a) for _, g, a in l}
+    if fehlt:
+        print(f"  OSM ohne Antwort: {fehlt}", file=sys.stderr)
+    return quellen, fehlt
+
+
+def _sicher(f, x):
+    try:
+        return f(x)
+    except Exception as e:  # noqa: BLE001
+        print(f"  {e}", file=sys.stderr)
+        return None
 
 
 def main():
@@ -295,19 +396,20 @@ def main():
         anbieter.append({"s": "stadt", "k": kennung, "n": name})
 
     orte.sort(key=lambda o: (o[0].lower(), o[1]))
-    try:
-        teile = ortsteile(orte)
-        print(f"{len(teile)} Ortsteile", file=sys.stderr)
-    except Exception as e:  # noqa: BLE001
-        # Ortsteile vom letzten Mal behalten (über Name, Betrieb und Schlüssel neu zuordnen)
-        print(f"  Ortsteile nicht geladen ({e}), alte behalten", file=sys.stderr)
-        neu = {(o[0], anbieter[o[1]]["k"], o[2]): i for i, o in enumerate(orte)}
-        teile = []
+    # Ortsteile: neu aus OpenStreetMap; was diesmal nicht kam (Bundesland ohne Antwort), vom letzten Mal behalten
+    quellen, fehlt = alle_ortsteil_quellen()
+    teile = ortsteile(orte, anbieter, quellen)
+    neu = {(o[0], anbieter[o[1]]["k"], o[2]): i for i, o in enumerate(orte)}
+    da = {(normal(t), i) for t, i in teile}
+    if fehlt or not quellen:
         for t, i in vorher.get("teile", []):
             o = vorher["orte"][i]
             j = neu.get((o[0], vorher["anbieter"][o[1]]["k"], o[2]))
-            if j is not None:
+            if j is not None and (normal(t), j) not in da:
                 teile.append([t, j])
+                da.add((normal(t), j))
+        teile.sort(key=lambda e: (e[0].lower(), e[1]))
+    print(f"{len(teile)} Ortsteile", file=sys.stderr)
     daten = {
         "stand": datetime.date.today().isoformat(),
         "quelle": "Betriebe laut github.com/mampfes/hacs_waste_collection_schedule (MIT); "
@@ -330,6 +432,9 @@ def main():
     proben(anbieter, orte)
     for wort in pruefen:
         print(f"\n== Prüfung {wort}", file=sys.stderr)
+        for t, i in teile:
+            if wort.lower() in t.lower():
+                print(f"  Ortsteil {t} -> {orte[i][0]} ({anbieter[orte[i][1]]['n']})", file=sys.stderr)
         for o in orte:
             if wort.lower() in o[0].lower():
                 a = anbieter[o[1]]
