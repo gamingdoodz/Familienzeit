@@ -335,7 +335,7 @@ class AppBilder {
                         darfSchreiben = true,
                         onWoche = {},
                         onZurueck = null,
-                        onSpeichern = {},
+                        onSpeichern = { _, _ -> },
                         onLoeschen = {},
                         onEinkaufen = {},
                     )

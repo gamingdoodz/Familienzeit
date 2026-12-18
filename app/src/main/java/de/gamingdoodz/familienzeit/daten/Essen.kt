@@ -28,6 +28,23 @@ data class Gericht(
     val von: String? = null,
 )
 
+/**
+ * Eine Zutat in „Was fehlt noch?“: [fehlt] heißt angehakt (kommt auf die Liste). Vorrat (Salz, Öl …) und was die Familie
+ * für dieses Gericht schon als „hab ich“ abgewählt hat, sind zuerst nicht angehakt. [schonDrauf]: steht offen auf der Liste.
+ */
+data class ZutatWahl(
+    val titel: String,
+    val menge: String,
+    /** Für welche Gerichte („für Lasagne, Pizza“). */
+    val fuer: String,
+    val gerichte: List<String>,
+    val fehlt: Boolean,
+    val schonDrauf: Boolean,
+) {
+    val schluessel: String get() = Einkauf.schluessel(titel)
+    val eingabe: String get() = if (menge.isBlank()) titel else "$menge $titel"
+}
+
 /** Vorschlag aus früheren Gerichten: Titel, zuletzt benutzte Zutaten, wie oft gekocht. */
 data class Lieblingsgericht(val titel: String, val zutaten: String, val anzahl: Int)
 
@@ -65,6 +82,37 @@ object Essen {
         val k = Einkauf.schluessel(titel)
         if (k.isBlank()) return ""
         return gerichte.filter { Einkauf.schluessel(it.titel) == k && it.zutaten.isNotBlank() }.maxByOrNull { it.tag }?.zutaten.orEmpty()
+    }
+
+    /**
+     * Zutaten zum Vorausfüllen beim Eintragen: was die Familie für dieses Gericht zuletzt hatte,
+     * sonst typische Zutaten aus [Rezepte] (fest in der App). Unbekannt: leer.
+     */
+    fun zutatenVorschlag(gerichte: List<Gericht>, titel: String): String =
+        zutatenVon(gerichte, titel).ifBlank { Rezepte.zutaten(titel) }
+
+    /**
+     * Zutaten der [gerichte] zum Auswählen („Was fehlt noch?“), Doppelte zusammengefasst.
+     * [liste] ist die Einkaufsliste (offen Stehendes wird markiert und nicht noch mal eingetragen),
+     * [vorhanden] die Paare „Gericht-id|Schlüssel“, die schon als „hab ich“ abgewählt wurden.
+     */
+    fun auswahl(gerichte: List<Gericht>, liste: List<Artikel> = emptyList(), vorhanden: Set<String> = emptySet()): List<ZutatWahl> {
+        val offen = liste.filter { !it.erledigt }.map { Einkauf.schluessel(it.titel) }.toSet()
+        val teile = gerichte.flatMap { g -> Einkauf.eingabe(g.zutaten).map { (titel, menge) -> Triple(g, titel, menge) } }
+        return teile.groupBy { Einkauf.schluessel(it.second) }
+            .filterKeys { it.isNotBlank() }
+            .map { (k, l) ->
+                val ids = l.map { it.first.id }.distinct()
+                val drauf = k in offen
+                ZutatWahl(
+                    titel = l.first().second,
+                    menge = l.first().third.ifBlank { l.firstOrNull { it.third.isNotBlank() }?.third.orEmpty() },
+                    fuer = l.map { titelOhneBild(it.first).trim() }.distinct().joinToString(", "),
+                    gerichte = ids,
+                    fehlt = !drauf && !Rezepte.istVorrat(l.first().second) && ids.none { "$it|$k" in vorhanden },
+                    schonDrauf = drauf,
+                )
+            }
     }
 
     /** Zutaten mehrerer Gerichte als eine Eingabe für die Einkaufsliste (Doppelte nur einmal). */

@@ -61,7 +61,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.gamingdoodz.familienzeit.daten.Artikel
 import de.gamingdoodz.familienzeit.daten.Aufgaben
+import de.gamingdoodz.familienzeit.daten.Rezepte
+import de.gamingdoodz.familienzeit.daten.ZutatWahl
 import de.gamingdoodz.familienzeit.daten.Essen
 import de.gamingdoodz.familienzeit.daten.Gericht
 import de.gamingdoodz.familienzeit.daten.Kalender
@@ -77,7 +80,7 @@ private val WOCHENTAG = listOf("MO", "DI", "MI", "DO", "FR", "SA", "SO")
 private val WOCHENTAG_LANG = listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
 private val MONATE = listOf("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
 
-/** Essensplan der Woche: was gibt es wann, Zutaten mit einem Tipp auf die Einkaufsliste. */
+/** Essensplan der Woche: was gibt es wann; Zutaten auswählen („Was fehlt noch?“) und auf die Einkaufsliste. */
 @Composable
 fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -> Unit)?, einkauf: Boolean = true, onZurEinkaufsliste: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
@@ -111,7 +114,9 @@ fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -
         leiste = leiste,
         onWoche = { haptik.tippen(); montag = it },
         onZurueck = onZurueck,
-        onSpeichern = { g -> haptik.fertig(); versuchen { kalender.gerichtSpeichern(g) } },
+        einkaufListe = if (einkauf) kalender.einkauf else emptyList(),
+        vorhanden = kalender.zutatenVorhanden,
+        onSpeichern = { g, fertig -> haptik.fertig(); versuchen { fertig(kalender.gerichtSpeichern(g)) } },
         onLoeschen = { g ->
             haptik.deutlich()
             versuchen {
@@ -119,20 +124,20 @@ fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -
                 melden("„${Essen.titelOhneBild(weg)}“ gelöscht", "Rückgängig") { kalender.gerichtZurueck(weg) }
             }
         },
-        onEinkaufen = if (!einkauf) null else { liste ->
-            val text = Essen.einkaufText(liste)
-            if (text.isBlank()) return@EssenInhalt
+        onEinkaufen = if (!einkauf) null else { auswahl ->
             haptik.fertig()
             versuchen {
-                val e = kalender.einkaufEintragen(text)
+                val e = kalender.zutatenEinkaufen(auswahl)
                 val neu = e.neu.size + e.wieder.size
+                val drauf = auswahl.count { it.schonDrauf }
                 melden(
                     when {
-                        neu == 0 -> "Steht schon alles auf der Einkaufsliste"
+                        neu == 0 && drauf > 0 -> "Der Rest steht schon auf der Einkaufsliste"
+                        neu == 0 -> "Alles da, nichts auf die Einkaufsliste"
                         neu == 1 -> "1 Zutat auf der Einkaufsliste"
                         else -> "$neu Zutaten auf der Einkaufsliste"
                     },
-                    "Ansehen",
+                    "Ansehen".takeIf { neu > 0 || drauf > 0 },
                 ) { onZurEinkaufsliste() }
             }
         },
@@ -148,16 +153,28 @@ fun EssenInhalt(
     darfSchreiben: Boolean,
     onWoche: (LocalDate) -> Unit,
     onZurueck: (() -> Unit)?,
-    onSpeichern: (Gericht) -> Unit,
+    /** Speichern; der zweite Teil bekommt das gespeicherte Gericht (mit id) zurück. */
+    onSpeichern: (Gericht, (Gericht) -> Unit) -> Unit,
     onLoeschen: (Gericht) -> Unit,
-    /** Null, wenn die Einkaufsliste ausgeschaltet ist: dann keine Einkaufen-Knöpfe. */
-    onEinkaufen: ((List<Gericht>) -> Unit)?,
+    /**
+     * Null, wenn die Einkaufsliste ausgeschaltet ist: dann keine Einkaufen-Knöpfe.
+     * Bekommt die Auswahl aus „Was fehlt noch?“ (angehakt = kommt auf die Liste).
+     */
+    onEinkaufen: ((List<ZutatWahl>) -> Unit)?,
     leiste: SnackbarHostState = remember { SnackbarHostState() },
+    /** Einkaufsliste: was offen draufsteht, wird in „Was fehlt noch?“ markiert. */
+    einkaufListe: List<Artikel> = emptyList(),
+    /** Schon als „hab ich“ abgewählte Zutaten („Gericht-id|Schlüssel“). */
+    vorhanden: Set<String> = emptySet(),
+    /** Nur für die Bilder: „Was fehlt noch?“ gleich offen. */
+    auswahlStart: List<Gericht>? = null,
 ) {
     val woche = remember(gerichte, montag) { Essen.woche(gerichte, montag) }
     val alleDerWoche = woche.flatMap { it.second }
     val mitZutaten = alleDerWoche.filter { it.zutaten.isNotBlank() && it.tag >= heute }
     var bearbeiten by remember { mutableStateOf<Gericht?>(null) }
+    // Gerichte, deren Zutaten gerade zur Auswahl stehen („Was fehlt noch?“). Nie direkt eintragen: erst auswählen.
+    var auswahl by remember { mutableStateOf(auswahlStart) }
     // Plus in der Leiste: Gericht eintragen, in dieser Woche für heute, sonst für den ersten Tag der Woche
     plusInLeiste("Gericht eintragen", aktiv = darfSchreiben) {
         val tag = if (heute >= montag && heute < montag.plusDays(7)) heute else montag
@@ -182,13 +199,13 @@ fun EssenInhalt(
                     darfSchreiben = darfSchreiben,
                     onNeu = { bearbeiten = Gericht("", tag, if (liste.any { it.mahlzeit == Mahlzeit.ABEND }) Mahlzeit.MITTAG else Mahlzeit.ABEND, "") },
                     onGericht = { if (darfSchreiben) bearbeiten = it },
-                    onEinkaufen = onEinkaufen?.let { e -> { g: Gericht -> e(listOf(g)) } },
+                    onEinkaufen = onEinkaufen?.let { { g: Gericht -> auswahl = listOf(g) } },
                 )
             }
             if (darfSchreiben && mitZutaten.isNotEmpty() && onEinkaufen != null) {
                 item(key = "einkaufen") {
                     FilledTonalButton(
-                        onClick = { onEinkaufen(mitZutaten) },
+                        onClick = { auswahl = mitZutaten },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 6.dp),
                     ) {
                         Icon(Symbole.Einkauf, contentDescription = null, modifier = Modifier.size(22.dp))
@@ -210,9 +227,29 @@ fun EssenInhalt(
             gericht = g,
             montag = montag,
             alle = gerichte,
-            onSpeichern = { onSpeichern(it); bearbeiten = null },
+            einkaufen = onEinkaufen != null,
+            onSpeichern = { neu ->
+                // Neues Gericht (oder neue Zutaten) für heute oder später: gleich fragen, was davon noch fehlt
+                val fragen = onEinkaufen != null && darfSchreiben && neu.zutaten.isNotBlank() && neu.tag >= heute &&
+                    (g.id.isBlank() || neu.zutaten != g.zutaten)
+                onSpeichern(neu) { gespeichert -> if (fragen) auswahl = listOf(gespeichert) }
+                bearbeiten = null
+            },
             onLoeschen = if (g.id.isNotBlank()) ({ onLoeschen(g); bearbeiten = null }) else null,
             onAbbrechen = { bearbeiten = null },
+        )
+    }
+
+    val e = onEinkaufen
+    val fuer = auswahl
+    if (e != null && fuer != null) {
+        // Gerichte frisch aus der Liste nehmen (ein eben gespeichertes kommt erst mit dem nächsten Laden)
+        val aktuell = fuer.map { f -> gerichte.firstOrNull { it.id == f.id } ?: f }
+        ZutatenAuswahl(
+            gerichte = aktuell,
+            start = remember(fuer) { Essen.auswahl(aktuell, einkaufListe, vorhanden) },
+            onFertig = { gewaehlt -> e(gewaehlt); auswahl = null },
+            onAbbrechen = { auswahl = null },
         )
     }
 }
@@ -386,12 +423,15 @@ private fun GerichtBearbeiten(
     gericht: Gericht,
     montag: LocalDate,
     alle: List<Gericht>,
+    einkaufen: Boolean,
     onSpeichern: (Gericht) -> Unit,
     onLoeschen: (() -> Unit)?,
     onAbbrechen: () -> Unit,
 ) {
     var titel by remember { mutableStateOf(gericht.titel) }
     var zutaten by remember { mutableStateOf(gericht.zutaten) }
+    // Zutaten, die die App selbst eingesetzt hat: solange niemand sie ändert, passen sie sich dem Gericht an
+    var vorgeschlagen by remember { mutableStateOf<String?>(null) }
     var mahlzeit by remember { mutableStateOf(gericht.mahlzeit) }
     var tag by remember { mutableStateOf(gericht.tag) }
     val neu = gericht.id.isBlank()
@@ -400,7 +440,7 @@ private fun GerichtBearbeiten(
 
     AlertDialog(
         onDismissRequest = onAbbrechen,
-        title = { Text(if (neu) "Was gibt es?" else "Gericht ändern") },
+        title = { Text(if (neu) "Was gibt es?" else "Gericht ändern", modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -423,8 +463,11 @@ private fun GerichtBearbeiten(
                     value = titel,
                     onValueChange = { neuTitel ->
                         titel = neuTitel.take(120)
-                        // Schon mal gekocht? Zutaten von damals vorschlagen
-                        if (zutaten.isBlank()) Essen.zutatenVon(alle, titel).takeIf { it.isNotBlank() }?.let { zutaten = it }
+                        // Schon mal gekocht? Zutaten von damals, sonst typische Zutaten („Lasagne“ → Lasagneplatten, Hack …)
+                        if (zutaten.isBlank() || zutaten == vorgeschlagen) {
+                            val v = Essen.zutatenVorschlag(alle, titel)
+                            if (v.isNotBlank() || zutaten == vorgeschlagen) { zutaten = v; vorgeschlagen = v.ifBlank { null } }
+                        }
                     },
                     label = { Text("Gericht") },
                     placeholder = { Text("z. B. Spaghetti Bolognese", maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -437,7 +480,11 @@ private fun GerichtBearbeiten(
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         lieblinge.forEach { l ->
                             SuggestionChip(
-                                onClick = { titel = l.titel; if (l.zutaten.isNotBlank()) zutaten = l.zutaten },
+                                onClick = {
+                                    titel = l.titel
+                                    val z = l.zutaten.ifBlank { Rezepte.zutaten(l.titel) }
+                                    if (z.isNotBlank()) { zutaten = z; vorgeschlagen = z }
+                                },
                                 label = { Text(l.titel, maxLines = 1) },
                                 icon = { Bildsymbol(Essen.bild(Gericht("", tag, mahlzeit, l.titel)), groesse = 18.dp) },
                                 shape = CircleShape,
@@ -447,7 +494,7 @@ private fun GerichtBearbeiten(
                 }
                 OutlinedTextField(
                     value = zutaten,
-                    onValueChange = { zutaten = it.take(1000) },
+                    onValueChange = { zutaten = it.take(1000); vorgeschlagen = null },
                     label = { Text("Zutaten (freiwillig)") },
                     placeholder = { Text("z. B. Nudeln, 500 g Hackfleisch, Tomaten") },
                     minLines = 2,
@@ -456,7 +503,12 @@ private fun GerichtBearbeiten(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    "Mit Komma trennen. Ein Tipp auf den Einkaufswagen schreibt sie auf die Einkaufsliste.",
+                    when {
+                        vorgeschlagen != null && einkaufen -> "Vorgeschlagen, gern anpassen. Nach dem Speichern wählst du, was noch fehlt."
+                        vorgeschlagen != null -> "Vorgeschlagen, gern anpassen. Mit Komma trennen."
+                        einkaufen -> "Mit Komma trennen. Nach dem Speichern wählst du, was noch fehlt."
+                        else -> "Mit Komma trennen."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
