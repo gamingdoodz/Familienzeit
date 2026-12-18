@@ -50,8 +50,8 @@ class MuellTest {
         assertEquals("Aalen", t.first().name)
         assertEquals("f_id_kommune=1316", t.first().schluessel)
         assertEquals("Unterkochen (Aalen)", o.suchen("Aalen Unterkochen").first().anzeige)
-        // „Unter“ findet den echten Ort zuerst, den Ortsteil danach
-        assertEquals(listOf("Unterkochen (Aalen)", "Unterschneidheim"), o.suchen("Unter").map { it.anzeige }.sortedBy { it })
+        // „Unter“ findet Orte und Ortsteile, auch Ortsteile eines passenden Orts
+        assertEquals(listOf("Unterkochen (Aalen)", "Unterschneidheim", "Zipplingen (Unterschneidheim)"), o.suchen("Unter").map { it.anzeige }.sorted())
         assertEquals(listOf("Unterkochen", "Wasseralfingen"), o.ortsteileVon(o.orte[0]))
     }
 
