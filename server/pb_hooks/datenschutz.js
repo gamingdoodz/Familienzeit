@@ -72,6 +72,7 @@ a{color:var(--prim)}
 
 <h2>Termin per Sprache</h2>
 <p>Tippst du auf das Mikrofon, hört die App erst dann zu, und nur bis du fertig gesprochen hast. Dafür fragt Android einmal nach der Erlaubnis für das Mikrofon. Die Sprache wandelt die Spracherkennung deines Handys in Text um, wenn möglich direkt auf dem Gerät. Je nach Handy kann das ein Dienst des Herstellers sein (meist Google), dafür gilt dessen Datenschutzerklärung. FamilienZeit speichert keine Aufnahmen und schickt keine Sprache an unseren Server. Den erkannten Satz versteht die App selbst auf dem Handy, erst den fertigen Termin speicherst du wie jeden anderen.</p>
+<p>Hat dein Handy keine eigene Spracherkennung (zum Beispiel ohne Google-Dienste), kannst du ein <b>Sprachpaket</b> laden. Es wird einmal von GitHub (Microsoft) heruntergeladen, dabei erfährt GitHub wie bei jedem Download die IP-Adresse deines Handys. Danach erkennt das Handy die Sprache ganz ohne Internet.</p>
 
 <h2>QR-Code scannen</h2>
 <p>Zum Beitreten oder zum Verbinden eines Bildschirms kannst du einen QR-Code scannen. Die App liest den Code mit ihrem eigenen Scanner, ohne Dienste von Google oder anderen, und fragt dafür einmal nach der Kamera-Erlaubnis. Das Kamerabild wird nur auf dem Handy ausgewertet, nicht gespeichert und nicht verschickt.</p>
@@ -98,6 +99,15 @@ a{color:var(--prim)}
 <h2>Sicherungen</h2>
 <p>Damit nichts verloren geht, sichert der Server einmal täglich alle Daten, so wie sie auf dem Server liegen, Verschlüsseltes also verschlüsselt. Die Sicherungen bleiben 7 Tage auf dem Server. Eine zusätzlich <b>verschlüsselte</b> Kopie wird 30 Tage bei GitHub (Microsoft) aufbewahrt. Sie lässt sich nur mit unserem Schlüssel öffnen. Danach werden die Sicherungen automatisch gelöscht.</p>
 
+<h2>Updates außerhalb von Google Play</h2>
+<p>Hast du die App nicht aus Google Play, sondern als Datei installiert, fragt sie ab und zu bei GitHub (Microsoft) nach, ob es eine neue Version gibt. Dabei erfährt GitHub die IP-Adresse deines Handys, sonst nichts. Bei Installationen aus Google Play passiert das nicht.</p>
+
+<h2>Absturzberichte</h2>
+<p>Stürzt die App ab, merkt sie sich das nur auf deinem Handy. Unter Einstellungen → Über die App kannst du den Bericht selbst teilen oder löschen. Hast du auf deinem Handy erlaubt, Diagnosedaten an Google zu senden, bekommen wir über Google Play zusätzlich anonyme Absturzberichte (ohne deine Termine).</p>
+
+<h2>Freie Bausteine</h2>
+<p>Alle freien Bausteine und Datenquellen der App stehen mit ihren Lizenzen unter <a href="/lizenzen">Lizenzen und Quellen</a>.</p>
+
 <h2>Wie lange Daten bleiben</h2>
 <ul>
 <li>Termine und Personen, bis ihr sie löscht. Gelöschte Termine liegen 30 Tage im Papierkorb, dann werden sie endgültig gelöscht.</li>
@@ -113,6 +123,6 @@ a{color:var(--prim)}
 <h2>Änderungen</h2>
 <p>Kommen neue Funktionen dazu, passen wir diese Erklärung an. Es gilt immer die Fassung auf dieser Seite.</p>
 </div>
-<footer>FamilienZeit · Der Familienkalender</footer>
+<footer>FamilienZeit · <a href="/lizenzen">Lizenzen und Quellen</a></footer>
 </main></body></html>`
 }

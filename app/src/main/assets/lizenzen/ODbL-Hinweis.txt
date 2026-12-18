@@ -1,0 +1,14 @@
+Open Database License (ODbL) 1.0
+
+Diese Daten stehen unter der Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Schulferien: OpenHolidays API (www.openholidaysapi.org), Daten unter ODbL 1.0.
+Orte und Ortsteile für den Müllkalender: © OpenStreetMap-Mitwirkende
+(www.openstreetmap.org/copyright), bereitgestellt über OpenPLZ API
+(github.com/openpotato/openplzapi.data), Daten unter ODbL 1.0.
+
+Die daraus erzeugten Verzeichnisse (server/daten/ferien.json und
+server/daten/abfall-orte.json) stehen ebenfalls unter der ODbL 1.0 und sind
+öffentlich im Quellcode-Verzeichnis abrufbar:
+https://github.com/gamingdoodz/Familienzeit/tree/main/server/daten

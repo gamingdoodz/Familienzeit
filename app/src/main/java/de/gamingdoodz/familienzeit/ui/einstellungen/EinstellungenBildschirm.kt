@@ -95,6 +95,7 @@ internal enum class Seite(val titel: String) {
     KINDER("Kinder und Wand"),
     KONTO("Konto"),
     UEBER("Über die App"),
+    LIZENZEN("Lizenzen und Quellen"),
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
@@ -181,6 +182,8 @@ private val SUCHE = listOf(
     Treffer("Abo-Link", "Andere Kalender", Ziel.GOOGLE, "outlook apple iphone thunderbird ics link jolla sailfish abonnieren"),
     Treffer("Papierkorb", "Daten", Ziel.PAPIERKORB, "gelöscht zurückholen"),
     Treffer("Fehlerbericht", "Über die App", Ziel.UEBER, "fehler absturz"),
+    Treffer("Lizenzen und Quellen", "Über die App", Ziel.UEBER, "open source lizenz quellen schriften symbole"),
+    Treffer("Datenschutzerklärung", "Über die App", Ziel.UEBER, "datenschutz dsgvo daten privatsphäre"),
 )
 
 private fun normal(s: String) = s.lowercase().replace("ä", "a").replace("ö", "o").replace("ü", "u").replace("ß", "ss")
@@ -224,13 +227,14 @@ fun EinstellungenBildschirm(
         }
     }
     // Zurück-Taste: erst von der Unterseite zur Startseite, dann Suche leeren
-    BackHandler(enabled = seite != null || frage.isNotEmpty()) { if (seite != null) seite = null else frage = "" }
+    val hoch: () -> Unit = { seite = if (seite == Seite.LIZENZEN) Seite.UEBER else null }
+    BackHandler(enabled = seite != null || frage.isNotEmpty()) { if (seite != null) hoch() else frage = "" }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(seite?.titel ?: "Einstellungen", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = {
-                    IconButton(onClick = { if (seite != null) seite = null else onZurueck() }) {
+                    IconButton(onClick = { if (seite != null) hoch() else onZurueck() }) {
                         Icon(Symbole.Zurueck, contentDescription = "Zurück")
                     }
                 },
@@ -272,12 +276,20 @@ fun EinstellungenBildschirm(
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             headlineContent = { Text("FamilienZeit") },
-                            supportingContent = { Text("Der Familienkalender von gamingdoodz\nSymbole: Phosphor Icons (MIT) · Schriften: Nunito, Fredoka, Inter (SIL OFL)\nRezepte: Wikibooks-Kochbuch (de.wikibooks.org/wiki/Kochbuch), CC BY-SA 4.0, Zutaten vereinfacht") },
+                            supportingContent = { Text("Der Familienkalender von gamingdoodz\nKostenlos, ohne Werbung und ohne Tracking") },
                             leadingContent = { Kachel(Symbole.Herz) },
                             modifier = Modifier.padding(top = 6.dp),
                         )
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        Eintrag(Symbole.Schloss, "Datenschutzerklärung", "Welche Daten wofür gespeichert werden") {
+                            runCatching {
+                                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("${de.gamingdoodz.familienzeit.BuildConfig.SERVER.trimEnd('/')}/datenschutz")))
+                            }
+                        }
+                        Eintrag(Symbole.Info, "Lizenzen und Quellen", "Freie Bausteine, Schriften, Symbole und Daten") { seite = Seite.LIZENZEN }
                         Fehlerbericht()
                     }
+                    Seite.LIZENZEN -> LizenzenSeite({ Gruppe(it) }) { Ueberschrift(it) }
                 }
                 Spacer(Modifier.height(24.dp))
             }
