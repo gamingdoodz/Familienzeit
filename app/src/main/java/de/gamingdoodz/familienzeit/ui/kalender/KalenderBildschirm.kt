@@ -394,7 +394,8 @@ fun KalenderBildschirm(
                 Countdown.kommende(daten, heute, geburtstage = geburtstagCountdown).take(10)
             }
             AnimatedVisibility(
-                visible = countdown && vorfreude.isNotEmpty() && (ansicht == Ansicht.WOCHE || ansicht == Ansicht.LISTE),
+                // Handy quer nur in der Agenda: in der Woche bliebe sonst kaum Höhe für die Tage
+                visible = countdown && vorfreude.isNotEmpty() && ((ansicht == Ansicht.WOCHE && !quer) || ansicht == Ansicht.LISTE),
                 enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),
                 exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
             ) {

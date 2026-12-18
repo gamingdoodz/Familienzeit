@@ -77,6 +77,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import de.gamingdoodz.familienzeit.ui.theme.fenster
+import de.gamingdoodz.familienzeit.ui.theme.niedrig
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Besonderes
@@ -489,6 +491,7 @@ fun MonatsSeite(
     onTermin: (Termin) -> Unit,
 ) {
     val start = Zeitraum.montag(monat.atDay(1))
+    val quer = niedrig() && fenster().gross
     val wochen = ((monat.atEndOfMonth().toEpochDay() - start.toEpochDay()) / 7 + 1).toInt()
     var gewaehlt by rememberSaveable(monat) {
         mutableStateOf(if (YearMonth.from(heute) == monat) heute.toEpochDay() else monat.atDay(1).toEpochDay())
@@ -506,7 +509,7 @@ fun MonatsSeite(
     // Nach dem Antippen so weit scrollen, dass die Termine des Tages zu sehen sind, ohne die Zeile
     // mit dem Tag selbst aus dem Bild zu schieben. Passt alles schon, bewegt sich nichts.
     LaunchedEffect(getippt) {
-        if (getippt == 0) return@LaunchedEffect
+        if (getippt == 0 || quer) return@LaunchedEffect
         val ziel = gewaehlt
         val hoehe = withTimeoutOrNull(600) {
             snapshotFlow { auswahlGemessen }.first { it.first == ziel }.second
@@ -537,13 +540,8 @@ fun MonatsSeite(
         if (weg > 1f) liste.animateScrollBy(weg, Bewegung.weich())
     }
 
-    LazyColumn(
-        state = liste,
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = PlatzFuerKnopf),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        // Wochentage bleiben oben stehen, auch wenn das Raster ein Stück hochrutscht
-        stickyHeader(key = "kopf") {
+    // Bausteine der Seite: im Hochformat untereinander, auf dem Handy quer nebeneinander
+    val kopf: @Composable () -> Unit = {
             Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().onSizeChanged { kopfHoehe = it.height }) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clearAndSetSemantics {}) {
                 de.gamingdoodz.familienzeit.daten.Woche.tage().map { WOCHENTAG_KURZ[it.value - 1] }.forEach {
@@ -557,8 +555,8 @@ fun MonatsSeite(
                 }
             }
             }
-        }
-        item(key = "raster") {
+    }
+    val raster: @Composable () -> Unit = {
             // Im engen Raster wächst die Schrift nur begrenzt mit, die Zeilen dürfen höher werden.
             BegrenzteSchrift { Column {
                 repeat(wochen) { woche ->
@@ -594,18 +592,15 @@ fun MonatsSeite(
                     }
                 }
             } }
-        }
-        item(key = "legende") {
+    }
+    val legende: @Composable () -> Unit = {
             val (ferien, feiertag) = remember(monat, daten) {
                 val tage = (1..monat.lengthOfMonth()).map { daten.besondereAm(monat.atDay(it)) }
                 tage.any { it?.ferien != null } to tage.any { it?.feiertag != null }
             }
             MonatsLegende(ferien, feiertag)
-        }
-        item(key = "trenner") {
-            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-        }
-        item(key = "auswahl") {
+    }
+    val auswahl: @Composable () -> Unit = {
             AnimatedContent(
                 targetState = gewaehlterTag,
                 transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
@@ -645,7 +640,42 @@ fun MonatsSeite(
                     }
                 }
             }
+    }
+
+    // Handy quer: der Monat links, die Termine des gewählten Tages rechts daneben (untereinander wäre kein Platz)
+    if (quer) {
+        Row(Modifier.fillMaxSize()) {
+            LazyColumn(
+                contentPadding = PaddingValues(start = 12.dp, end = 6.dp, top = 4.dp, bottom = PlatzFuerKnopf),
+                modifier = Modifier.weight(1.5f).fillMaxHeight(),
+            ) {
+                stickyHeader(key = "kopf") { kopf() }
+                item(key = "raster") { raster() }
+                item(key = "legende") { legende() }
+            }
+            LazyColumn(
+                contentPadding = PaddingValues(start = 6.dp, end = 12.dp, top = 8.dp, bottom = PlatzFuerKnopf),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            ) {
+                item(key = "auswahl") { auswahl() }
+            }
         }
+        return
+    }
+
+    LazyColumn(
+        state = liste,
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = PlatzFuerKnopf),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        // Wochentage bleiben oben stehen, auch wenn das Raster ein Stück hochrutscht
+        stickyHeader(key = "kopf") { kopf() }
+        item(key = "raster") { raster() }
+        item(key = "legende") { legende() }
+        item(key = "trenner") {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        item(key = "auswahl") { auswahl() }
         item(key = "unten") { Spacer(Modifier.height(extraUnten)) }
     }
 }

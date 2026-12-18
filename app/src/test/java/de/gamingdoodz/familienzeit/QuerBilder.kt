@@ -39,6 +39,7 @@ open class QuerBilder : HandyBilder() {
     /** Termin antippen: Details (Blatt oder Spalte). */
     @Test fun terminDetails() {
         starten()
+        compose.onNode(hasText("Agenda") and androidx.compose.ui.test.isSelectable()).tippen(); warten()
         val breite = compose.activity.window.decorView.width
         val alle = compose.onAllNodes(hasClickAction() and hasContentDescription(" Uhr", substring = true))
         val nr = alle.fetchSemanticsNodes().indexOfFirst { n ->

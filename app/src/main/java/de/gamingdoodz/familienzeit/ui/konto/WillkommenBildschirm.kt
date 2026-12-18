@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.konto
 
+import de.gamingdoodz.familienzeit.ui.theme.niedrig
+import androidx.compose.foundation.layout.width
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -92,6 +94,7 @@ fun WillkommenBildschirm(
     weitere: Boolean = false,
 ) {
     var schritt by rememberSaveable { mutableStateOf(start) }
+    val quer = niedrig()
     val context = LocalContext.current
     var vorwaerts by remember { mutableStateOf(true) }
     fun geheZu(neu: Schritt) {
@@ -148,6 +151,24 @@ fun WillkommenBildschirm(
                         }
                     }
                 }
+                // Handy quer: Bild links, Begrüßung und Knöpfe rechts (untereinander passt es nicht in die Höhe)
+                if (quer && s == Schritt.START) {
+                    Row(Modifier.widthIn(max = 900.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        FamilienBild(Modifier.weight(1f))
+                        Spacer(Modifier.width(24.dp))
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Start(
+                                ersterStart = onAbbrechen == null,
+                                weitere = weitere,
+                                mitBild = false,
+                                onGruenden = { geheZu(Schritt.GRUENDEN) },
+                                onBeitreten = { geheZu(Schritt.BEITRETEN) },
+                                onWiederherstellen = { geheZu(Schritt.WIEDERHERSTELLEN) },
+                                onUmsehen = { konto.willkommenFertig(); onFertig() },
+                            )
+                        }
+                    }
+                } else
                 Column(Modifier.widthIn(max = 480.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     when (s) {
                         Schritt.START -> Start(
@@ -184,13 +205,16 @@ fun WillkommenBildschirm(
 private fun ColumnScope.Start(
     ersterStart: Boolean,
     weitere: Boolean,
+    mitBild: Boolean = true,
     onGruenden: () -> Unit,
     onBeitreten: () -> Unit,
     onWiederherstellen: () -> Unit,
     onUmsehen: () -> Unit,
 ) {
-    FamilienBild()
-    Spacer(Modifier.height(8.dp))
+    if (mitBild) {
+        FamilienBild()
+        Spacer(Modifier.height(8.dp))
+    }
     Text(
         when {
             weitere -> "Weitere Familie"
