@@ -304,6 +304,11 @@ def ortsteile(orte, anbieter, quellen):
 
 def alle_ortsteil_quellen():
     """Ortsteile aus openplz und OpenStreetMap. [fehlt] ist wahr, wenn Teile ausfielen (dann alte behalten)."""
+    import os
+    if os.environ.get("FZ_OHNE_OSM"):
+        # Schneller Lauf (Push auf einen Zweig): Ortsteile vom letzten Mal behalten
+        print("  Ortsteile diesmal nicht neu geladen", file=sys.stderr)
+        return set(), True
     quellen = set()
     fehlt = False
     try:

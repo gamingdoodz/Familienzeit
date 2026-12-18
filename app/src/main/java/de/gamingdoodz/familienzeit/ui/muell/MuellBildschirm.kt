@@ -273,8 +273,11 @@ fun MuellBildschirm(
                 .onSuccess { l ->
                     laedt = false
                     strassen = l
+                    // Über einen Ortsteil gefunden, und der Betrieb führt genau diesen Ortsteil: gleich nehmen
+                    val teil = o.ortsteil?.let { t -> l.firstOrNull { Muell.normal(it.name) == Muell.normal(t) } }
                     when {
                         l.isEmpty() -> termineHolen(quelleAus(o, null, null))
+                        teil != null -> strasseGewaehlt(o, teil)
                         l.size == 1 -> strasseGewaehlt(o, l[0])
                         else -> schritt = Schritt.STRASSE
                     }
@@ -368,17 +371,22 @@ fun MuellBildschirm(
                         Schritt.STRASSE -> {
                             val o = ort
                             if (o != null) {
-                                Schritt("${o.anzeige} · ${o.betrieb.name}", "In welcher Straße wohnt ihr? In kleinen Orten steht hier der Ortsteil.")
+                                // Kleine Orte: der Betrieb führt Ortsteile statt Straßen
+                                val nurOrtsteile = remember(strassen) { Muellquellen.sindOrtsteile(strassen) }
+                                Schritt(
+                                    "${o.name} · ${o.betrieb.name}",
+                                    if (nurOrtsteile) "In welchem Ortsteil wohnt ihr?" else "In welcher Straße wohnt ihr?",
+                                )
                                 OutlinedTextField(
                                     value = strasseFilter,
                                     onValueChange = { strasseFilter = it },
-                                    label = { Text("Straße oder Ortsteil") },
+                                    label = { Text(if (nurOrtsteile) "Ortsteil" else "Straße") },
                                     leadingIcon = { Icon(Symbole.Lupe, contentDescription = null) },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                     modifier = Modifier.fillMaxWidth(),
                                 )
-                                if (o.ortsteil != null && strasseFilter.isBlank()) Hinweis("${o.ortsteil} gehört zu ${o.name}. Such hier eure Straße.")
+                                if (o.ortsteil != null && strasseFilter.isBlank() && !nurOrtsteile) Hinweis("${o.ortsteil} gehört zu ${o.name}. Such hier eure Straße.")
                                 val suche = Muellquellen.sucht(o)
                                 val f = Muell.normal(strasseFilter)
                                 val liste = if (suche) strassen
