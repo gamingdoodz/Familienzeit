@@ -574,8 +574,13 @@ class Konto(
         speicher.edit().clear().commit()
     }
 
-    /** Konto vom alten Handy holen. Das bisherige Gerätekonto wird nur gelöscht, wenn es leer war. */
-    suspend fun wiederherstellen(eingabe: String) {
+    /**
+     * Konto von einem anderen Gerät holen (neues Handy oder zweites Gerät derselben Person).
+     * Das bisherige Gerätekonto wird nur gelöscht, wenn es leer war, oder mit [ersetzen]: Es ist gerade erst
+     * per Einladung beigetreten und die Person stand schon in der Familie (sonst stünde sie doppelt da).
+     * Ein Ersteller wird nie gelöscht, sonst verschwände seine Familie.
+     */
+    suspend fun wiederherstellen(eingabe: String, ersetzen: Boolean = false) {
         val (kennung, passwort) = Wiederherstellungscode.zerlegen(eingabe)
             ?: throw ServerFehler(400, "Der Code hat 24 Zeichen. Bitte genau prüfen.")
         val antwort = try {
@@ -584,7 +589,8 @@ class Konto(
             if (e.status == 400) throw ServerFehler(400, "Diesen Code kennen wir nicht. Bitte genau prüfen.")
             throw e
         }
-        val altesLeeresKonto = token?.takeIf { !hatFamilie && nutzerId != null && nutzerId != antwort.getJSONObject("record").getString("id") }
+        val loeschbar = !hatFamilie || (ersetzen && rolle != Rolle.ERSTELLER)
+        val altesLeeresKonto = token?.takeIf { loeschbar && nutzerId != null && nutzerId != antwort.getJSONObject("record").getString("id") }
         val alteId = nutzerId
         if (altesLeeresKonto != null && alteId != null) {
             runCatching { Server.anfrage("DELETE", "/api/collections/users/records/$alteId", token = altesLeeresKonto) }

@@ -28,7 +28,12 @@ import de.gamingdoodz.familienzeit.daten.Ferientabelle
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.ui.konto.GeraetVerbindenInhalt
+import de.gamingdoodz.familienzeit.ui.konto.KONTO_HOLEN
+import de.gamingdoodz.familienzeit.ui.konto.Schritt
+import de.gamingdoodz.familienzeit.ui.konto.WillkommenBildschirm
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
+import androidx.compose.foundation.layout.fillMaxSize
 import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +75,48 @@ class BarrierefreiheitTest {
     @Test fun grosseSchriftRuhig() = rundgang(Design.RUHIG, 2f)
     @Test fun grosseSchriftBunt() = rundgang(Design.BUNT, 2f)
     @Test fun grosseSchriftKlar() = rundgang(Design.KLAR, 2f)
+
+    // Eine Person, zwei Geräte: Begrüßung, Konto holen, Warnung bei gleichem Namen, QR-Code zum Verbinden
+    @Test fun zweitesGeraet() = zweitesGeraet(1f)
+    @Test fun zweitesGeraetGrosseSchrift() = zweitesGeraet(2f)
+
+    private fun zweitesGeraet(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        compose.activity.getSharedPreferences("konto", android.content.Context.MODE_PRIVATE).edit().clear()
+            .putString("nutzer", "neu").putString("name", "Lena")
+            .putString("familie", "fam1").putString("familien_name", "Familie Sonnenschein")
+            .putString("rolle", "erwachsener")
+            .putString(
+                "mitglieder",
+                """[{"id":"kev","name":"Kev","role":"ersteller"},{"id":"alt","name":"Lena","role":"erwachsener"},{"id":"neu","name":"Lena","role":"erwachsener"}]""",
+            )
+            .commit()
+        val konto = Konto(compose.activity)
+        val ansicht = androidx.compose.runtime.mutableIntStateOf(0)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                androidx.compose.runtime.key(ansicht.intValue) {
+                    when (ansicht.intValue) {
+                        0 -> WillkommenBildschirm(konto, start = Schritt.START, onFertig = {})
+                        1 -> WillkommenBildschirm(konto, start = Schritt.WIEDERHERSTELLEN, onFertig = {}, onAbbrechen = {})
+                        2 -> WillkommenBildschirm(konto, start = Schritt.DOPPELT, onFertig = {}, onAbbrechen = {})
+                        else -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                            GeraetVerbindenInhalt("K7PM-3QXR-ABCD-EFGH-JKLM-NPQR") {}
+                        }
+                    }
+                }
+            }
+        }
+        listOf("Begrüßung", KONTO_HOLEN, "Bist du schon dabei?", "Weiteres Gerät verbinden").forEachIndexed { i, name ->
+            schritt(name) {
+                compose.runOnUiThread { ansicht.intValue = i }
+                warten()
+                pruefeMitScrollen()
+            }
+        }
+        assertTrue("Barrierefreiheit (zweites Gerät, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
 
     private val fehler = linkedSetOf<String>()
     private var seite = ""
