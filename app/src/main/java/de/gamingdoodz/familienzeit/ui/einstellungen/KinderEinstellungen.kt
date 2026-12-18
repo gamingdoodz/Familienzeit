@@ -31,14 +31,14 @@ fun KinderEinstellungen(einstellungen: Einstellungen, onKinder: () -> Unit, uebe
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text("Kinderansicht öffnen") },
-        supportingContent = { Text("Bilder statt Text: heute, morgen und wie oft noch schlafen") },
+        supportingContent = { Text("Bilder statt Text") },
         leadingContent = { Kachel(Symbole.Kinder) },
         trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
         modifier = Modifier.clickable(role = Role.Button, onClick = onKinder),
     )
     Schalter(
         "Mit Kinderansicht starten",
-        "Gut für das Handy oder Tablet der Kinder",
+        "Für das Gerät der Kinder",
         einstellungen.kinderStart,
         einstellungen::setzeKinderStart,
     )
@@ -49,9 +49,7 @@ fun KinderEinstellungen(einstellungen: Einstellungen, onKinder: () -> Unit, uebe
 fun WandEinstellungen(einstellungen: Einstellungen, onWand: () -> Unit, ueberschrift: @Composable (String) -> Unit) {
     ueberschrift("Wandmodus")
     Text(
-        "Für ein Tablet oder einen großen Bildschirm an der Wand: große Uhr, heute, Aufgaben, Essen, " +
-            "wichtige Infos und die nächsten Tage. Oben umschaltbar auf die Kinderansicht. " +
-            "Der Bildschirm bleibt an und wird nachts gedimmt.",
+        "Für Tablet oder Bildschirm an der Wand.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 16.dp),
@@ -69,7 +67,7 @@ fun WandEinstellungen(einstellungen: Einstellungen, onWand: () -> Unit, uebersch
     }
     Schalter(
         "Mit Wandmodus starten",
-        "Das Gerät zeigt nach dem Öffnen gleich den Wandmodus",
+        "Für das Wand-Tablet",
         einstellungen.wandStart,
         einstellungen::setzeWandStart,
     )
@@ -81,13 +79,13 @@ fun CountdownEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composab
     ueberschrift("Countdown")
     Schalter(
         "Countdown im Kalender",
-        "Oben in Woche und Agenda: wie lange noch bis zum Urlaub und Co.",
+        "Wie lange noch bis zum Urlaub",
         einstellungen.countdownZeigen,
         einstellungen::setzeCountdownZeigen,
     )
     Schalter(
         "Geburtstage mitzählen",
-        "Geburtstage zählen von selbst, sobald sie näher als 6 Wochen sind",
+        "Ab 6 Wochen vorher",
         einstellungen.geburtstagCountdown,
         einstellungen::setzeGeburtstagCountdown,
     )

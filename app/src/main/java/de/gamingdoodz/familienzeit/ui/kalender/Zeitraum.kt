@@ -64,7 +64,8 @@ object Zeitraum {
             val kw = kw(montag)
             val sonntag = montag.plusDays(6)
             // kurz halten, die Zeile teilt sich den Platz mit der Werkzeugleiste
-            val oben = when (versatz) {
+            // Planer: das Band jeder Woche sagt schon „Diese Woche“, oben darum nur die KW (sonst doppelt)
+            val oben = if (ansicht == Ansicht.PLANER) "KW $kw" else when (versatz) {
                 1 -> "Nächste Woche"
                 -1 -> "Letzte Woche"
                 0 -> "Diese Woche"

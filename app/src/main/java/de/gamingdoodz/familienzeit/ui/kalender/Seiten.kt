@@ -276,6 +276,8 @@ fun WochenSeite(
         LaunchedEffect(Unit) {
             val key = heute.toEpochDay()
             val info = snapshotFlow { liste.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
+            // Erst nach dem Messen scrollen (sonst kann der Sprung mitten im Messen landen)
+            androidx.compose.runtime.withFrameNanos { }
             val karte = info.visibleItemsInfo.firstOrNull { it.key == key }
             val ende = info.viewportEndOffset - info.afterContentPadding
             val luft = with(dichte) { 8.dp.toPx() }

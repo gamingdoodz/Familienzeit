@@ -34,7 +34,7 @@ enum class Tonne(val titel: String, val symbol: String, val farbeHell: Long, val
             fun hat(vararg w: String) = w.any { n.contains(it) }
             return when {
                 hat("sperr") -> SPERR
-                hat("schadstoff", "umweltmobil", "giftmobil", "problemabfall", "sondermuell", "schadstoffmobil") -> SCHADSTOFF
+                hat("schadstoff", "umweltmobil", "giftmobil", "problemabfall", "problemstoff", "sondermuell", "schadstoffmobil") -> SCHADSTOFF
                 hat("bio", "braun", "kompost", "organ", "kuechenabfall") -> BIO
                 hat("papier", "pappe", "ppk", "karton", "blau") -> PAPIER
                 hat("gelb", "wertstoff", "verpackung", "lvp", "plastik", "leichtstoff") -> GELB
@@ -54,7 +54,7 @@ data class Abfuhr(val tag: LocalDate, val art: String) {
 
 /** Woher die Termine kommen. Wird auf dem Handy gemerkt (JSON), damit es sich selbst auffrischen kann. */
 data class Muellquelle(
-    /** awido, navi, jumo oder link */
+    /** awido, navi, jumo, aio (Abfall+ alt), aio3 (Abfall+ neu) oder link */
     val system: String,
     /** Kennung des Betriebs (z. B. lra-regensburg) */
     val betrieb: String = "",

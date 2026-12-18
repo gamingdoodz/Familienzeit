@@ -58,7 +58,7 @@ fun SchriftEinstellung(einstellungen: Einstellungen) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text("Schriftgröße", style = MaterialTheme.typography.bodyLarge)
         Text(
-            "In der App, zusätzlich zur Schrift des Handys: ${einstellungen.schrift.titel}",
+            einstellungen.schrift.titel,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -81,14 +81,14 @@ fun SchriftEinstellung(einstellungen: Einstellungen) {
     }
 }
 
-/** Startansicht, Wochenbeginn und Erinnerung für neue Termine. */
+/** Startansicht und Wochenbeginn. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KalenderEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composable (String) -> Unit) {
     val haptik = rememberHaptik()
-    var waehlen by rememberSaveable { mutableStateOf<String?>(null) }
 
-    ueberschrift("Kalender")
+    // Nicht „Kalender“: so heißt schon die Seite
+    ueberschrift("Ansicht")
     Text(
         "Beim Öffnen zeigen",
         style = MaterialTheme.typography.bodyLarge,
@@ -134,7 +134,17 @@ fun KalenderEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composabl
             }
         }
     }
+}
 
+/**
+ * Vorschlag für die Erinnerung neuer Termine. Steht unter Erinnerungen (vorher unter Kalender,
+ * wo man sie neben der Kachel „Erinnerungen“ nicht vermutet hat).
+ */
+@Composable
+fun ErinnerungVorschlagEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composable (String) -> Unit) {
+    var waehlen by rememberSaveable { mutableStateOf<String?>(null) }
+
+    ueberschrift("Für neue Termine")
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text("Erinnerung für neue Termine") },

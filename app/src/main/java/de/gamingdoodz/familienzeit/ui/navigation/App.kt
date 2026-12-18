@@ -357,13 +357,13 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                     navigator.geheZu(Ziel.SUCHE)
                                 },
                                 onKinder = { navigator.geheZu(Ziel.KINDER) },
-                                // Handy mit Kinderschutz: oben bleibt die Kinderansicht (Familie braucht dort die PIN)
-                                onInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) && !konto.kinderschutz },
-                                onWand = { navigator.geheZu(Ziel.WAND) },
+                                // Handy mit Kinderschutz: oben bleibt die Kinderansicht (Einstellungen brauchen dort die PIN)
+                                kinderKnopf = konto.kinderschutz,
                                 countdown = einstellungen.countdownZeigen,
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,
                                 familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
                                 onFamilienwahl = { familienBlatt = true },
+                                hinweis = { de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto) },
                                 fremde = if (einstellungen.familienZusammen) {
                                     app.weitere.filter { it.konto.familieId != null }.map {
                                         de.gamingdoodz.familienzeit.daten.Gemeinsam.Fremd(it.konto.platz, it.konto.familienName, it.daten)
@@ -430,8 +430,6 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 },
                 onWeitere = { starteWeitere(Schritt.START, null) },
                 onInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) },
-                onKinder = { navigator.geheZu(Ziel.KINDER) },
-                onWand = { navigator.geheZu(Ziel.WAND) },
             )
             Ziel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
             Ziel.GRUSS -> if (grussName.isBlank()) {
@@ -461,6 +459,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onDaten = { navigator.geheZu(Ziel.DATEN) },
                 onGoogle = { navigator.geheZu(Ziel.GOOGLE) },
                 onMuell = { navigator.geheZu(Ziel.MUELL) },
+                onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
             )
             Ziel.MUELL -> MuellBildschirm(
                 (LocalContext.current.applicationContext as FamilienZeit).muell,
@@ -560,7 +559,7 @@ private fun ZusaetzlichBeitreten(familie: String, moeglich: Boolean, onJa: () ->
                     "Du bist schon in ${familie.ifBlank { "einer Familie" }}. Du kannst trotzdem beitreten, zum Beispiel " +
                         "der Familie von Freunden. Deine Familie bleibt, du wechselst einfach zwischen euren Kalendern."
                 } else {
-                    "Auf diesem Handy sind schon 5 Familien. Verlasse zuerst eine unter Familie."
+                    "Auf diesem Handy sind schon 5 Familien. Verlasse zuerst eine unter Einstellungen → Familie."
                 },
             )
         },

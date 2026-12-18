@@ -4,7 +4,7 @@ Verzeichnis der Orte, für die FamilienZeit den Müllkalender automatisch findet
 
 Welche Abfallbetriebe welches System nutzen, steht im freien Projekt
 github.com/mampfes/hacs_waste_collection_schedule (MIT-Lizenz, Steffen Zimmermann und Mitwirkende).
-Dieses Skript liest dort nur die Listen der Betriebe aus (AWIDO, AbfallNavi, Jumomind/MyMuell)
+Dieses Skript liest dort nur die Listen der Betriebe aus (AWIDO, AbfallNavi, Jumomind/MyMuell, Abfall+/abfall.io)
 und fragt dann bei jedem Betrieb die Orte ab. Ergebnis: eine kleine JSON-Datei, die der App beiliegt.
 Die Abfuhrtermine selbst holt später das Handy direkt beim Betrieb.
 
@@ -13,8 +13,11 @@ Aufruf: abfall_orte.py <pfad zu hacs_waste_collection_schedule> <ausgabe.json> [
 import ast
 import concurrent.futures as cf
 import datetime
+import html
 import json
+import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -66,11 +69,94 @@ def jumo_orte(dienst):
             for o in orte if o.get("name", "").strip()]
 
 
+STAEDTE = [
+    ("berlin", "Berliner Stadtreinigung (BSR)", "Berlin"),
+    ("koeln", "AWB Köln", "Köln"),
+    ("leipzig", "Stadtreinigung Leipzig", "Leipzig"),
+    ("stuttgart", "Abfallwirtschaft Stuttgart", "Stuttgart"),
+]
+
+AIO = "https://api.abfall.io/"
+AIO_MODUS = "d6c5855a62cf32a4dadbc2831f0f295f"
+GQL = "https://widgets.abfall.io/graphql"
+
+
+def senden(url, daten, kopf=None):
+    h = dict(UA)
+    h.update(kopf or {})
+    with urllib.request.urlopen(urllib.request.Request(url, data=daten, headers=h), timeout=40) as a:
+        return a.read().decode("utf-8", "replace")
+
+
+def aio_orte(kennung, titel):
+    """Abfall+ (alt): erste Auswahl des Formulars = Orte (Kommune oder Bezirk). Schlüssel „feld=wert“."""
+    t = senden(AIO + "?" + urllib.parse.urlencode({"key": kennung, "modus": AIO_MODUS, "waction": "init"}), b"")
+    m = re.search(r'<select[^>]*name="([^"]+)"[^>]*>(.*?)</select>', t, re.S)
+    if not m:
+        return []
+    feld = m.group(1)
+    werte = [(html.unescape(n).strip(), v) for v, n in re.findall(r'<option[^>]*value="([^"]*)"[^>]*>([^<]*)', m.group(2))]
+    werte = [(n, v) for n, v in werte if v not in ("", "0") and n]
+    if feld == "f_id_strasse":
+        # Gleich Straßen: der Betrieb ist eine Stadt. Ortsname aus dem Titel.
+        name = re.sub(r"^(Stadt|Gemeinde|Landkreis|Kreisstadt)\s+", "", titel.split("(")[0]).strip()
+        return [(name, "")]
+    return [(n, f"{feld}={v}") for n, v in werte]
+
+
+def aio3_orte(kennung, adresse):
+    """Abfall+ (neu, GraphQL): Städte, bei Ortsteilen die Ortsteile. Schlüssel „c:id|HN“ oder „d:id|HN“."""
+    cfg = json.loads(senden(AIO + "?" + urllib.parse.urlencode({"key": kennung}), None))
+    kopf = {"Content-Type": "application/json", "x-abfallplus-api-key": cfg["apiKey"]}
+    if adresse:
+        kopf["Origin"] = adresse.rstrip("/")
+        kopf["Referer"] = adresse.rstrip("/") + "/"
+
+    def gql(q, v=None):
+        return json.loads(senden(GQL, json.dumps({"query": q, "variables": v or {}}).encode(), kopf))["data"]
+
+    staedte = gql("query { cities { id name idHouseNumber districtsCount appointmentsSupported } }")["cities"]
+    orte = []
+    for c in staedte:
+        if c.get("appointmentsSupported") is False:
+            continue
+        name = c["name"].strip()
+        if (c.get("districtsCount") or 0) > 1:
+            teile = gql("query D($id:ID!){ city(id:$id){ districts { id name idHouseNumber } } }", {"id": c["id"]})["city"]["districts"]
+            orte.append((name, f"c:{c['id']}|{c.get('idHouseNumber') or ''}"))
+            for d in teile:
+                n = d["name"].strip()
+                if n and n != name and "rename" not in n.lower():
+                    orte.append((f"{name} ({n})", f"d:{d['id']}|{d.get('idHouseNumber') or ''}"))
+        else:
+            orte.append((name, f"c:{c['id']}|{c.get('idHouseNumber') or ''}"))
+    return orte
+
+
+def aio_schluessel_aus_ics(wcs, bekannt):
+    """Weitere Abfall+-Schlüssel aus den Kalender-Link-Beispielen (doc/ics/yaml) sammeln."""
+    import glob
+    gefunden = []
+    for datei in sorted(glob.glob(f"{wcs}/doc/ics/yaml/*.yaml")):
+        text = open(datei, encoding="utf-8").read()
+        titel = (re.search(r"^title:\s*(.+)$", text, re.M) or [None, ""])[1].strip()
+        for m in re.finditer(r"^\s{2}([^\n:]+):\s*\n\s+url:\s*https://api\.abfall\.io/?\?key=([0-9a-f]{32})", text, re.M):
+            name, k = m.group(1).strip(), m.group(2)
+            if k in bekannt:
+                continue
+            bekannt.add(k)
+            gefunden.append({"service_id": k, "title": name if "abfall" in titel.lower() and "io" in titel.lower() else titel, "url": ""})
+    return gefunden
+
+
 def main():
     wcs, ausgabe, *pruefen = sys.argv[1:]
     awido = liste_aus(f"{wcs}/{QUELLE}/source/awido_de.py", "SERVICE_MAP")
     navi = liste_aus(f"{wcs}/{QUELLE}/service/AbfallnaviDe.py", "SERVICE_DOMAINS")
     jumo = liste_aus(f"{wcs}/{QUELLE}/source/jumomind_de.py", "SERVICE_MAP")
+    aio = liste_aus(f"{wcs}/{QUELLE}/service/AbfallIO.py", "SERVICE_MAP")
+    aio3 = liste_aus(f"{wcs}/{QUELLE}/service/AbfallIOGraphQL.py", "SERVICE_MAP")
+    aio3 += aio_schluessel_aus_ics(wcs, {s["service_id"] for s in aio + aio3})
 
     auftraege = []  # (system, kennung, name, adresse)
     gesehen = set()
@@ -86,6 +172,12 @@ def main():
         auftraege.append(("jumo", kennung, (s.get("list") or [kennung])[0] if len(s.get("list") or []) == 1
                           else s.get("comment") or kennung, s.get("url", "")))
 
+    for s in aio3 + aio:
+        # Gleicher Schlüssel in beiden Listen: erst neu versuchen, sonst alt (siehe abfragen)
+        if ("aio", s["service_id"]) not in gesehen and s.get("country", "de") == "de":
+            gesehen.add(("aio", s["service_id"]))
+            auftraege.append(("aio", s["service_id"], s["title"], s.get("url", "")))
+
     def abfragen(a):
         system, kennung, name, adresse = a
         try:
@@ -94,14 +186,44 @@ def main():
             if system == "navi":
                 basis, orte = navi_orte(kennung)
                 return a, basis, orte
+            if system == "aio":
+                # Neue Schnittstelle (GraphQL) bevorzugt, sonst das alte Formular. Bei Aussetzern bis zu 3 Versuche.
+                for versuch in range(3):
+                    try:
+                        orte = aio3_orte(kennung, adresse)
+                        if orte:
+                            return ("aio3", kennung, name, adresse), adresse.rstrip("/"), orte
+                        break
+                    except urllib.error.HTTPError as e:
+                        if e.code in (401, 403, 404):
+                            break
+                    except ValueError:
+                        break  # keine JSON-Antwort: altes Formular
+                    except Exception as e:  # noqa: BLE001
+                        print(f"  aio3 {kennung} Versuch {versuch + 1}: {e}", file=sys.stderr)
+                return a, None, aio_orte(kennung, name)
             return a, None, jumo_orte(kennung)
         except Exception as e:  # noqa: BLE001
             print(f"  übersprungen {system}:{kennung} ({name}): {e}", file=sys.stderr)
             return a, None, []
 
+    # Altes Verzeichnis: fällt ein Betrieb diesmal aus, bleiben seine Orte vom letzten Mal
+    try:
+        vorher = json.load(open(ausgabe, encoding="utf-8"))
+    except (OSError, ValueError):
+        vorher = {"anbieter": [], "orte": []}
+    alte_orte = {}
+    for o in vorher.get("orte", []):
+        b = vorher["anbieter"][o[1]]
+        alte_orte.setdefault((b["k"],), (b, []))[1].append((o[0], o[2]))
+
     anbieter, orte = [], []
-    with cf.ThreadPoolExecutor(8) as pool:
+    with cf.ThreadPoolExecutor(12) as pool:
         for (system, kennung, name, adresse), basis, gefunden in pool.map(abfragen, auftraege):
+            if not gefunden and (kennung,) in alte_orte:
+                b, gefunden = alte_orte[(kennung,)]
+                system, basis = b["s"], b.get("b")
+                print(f"  {system}:{kennung} ({name}): diesmal keine Antwort, Orte vom letzten Mal behalten", file=sys.stderr)
             if not gefunden:
                 continue
             nr = len(anbieter)
@@ -112,6 +234,11 @@ def main():
             for ortname, schluessel in gefunden:
                 orte.append([ortname, nr, schluessel])
             print(f"{system}:{kennung} {name}: {len(gefunden)} Orte", file=sys.stderr)
+
+    # Großstädte mit eigener Adresssuche (in der App fest eingebaut, siehe Muellquellen.strassenSuchen)
+    for kennung, name, ortname in STAEDTE:
+        orte.append([ortname, len(anbieter), ""])
+        anbieter.append({"s": "stadt", "k": kennung, "n": name})
 
     orte.sort(key=lambda o: (o[0].lower(), o[1]))
     daten = {

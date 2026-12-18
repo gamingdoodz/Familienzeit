@@ -146,7 +146,7 @@ routerAdd("GET", "/k/{code}", (e) => {
 <p class="von">FamilienZeit</p><h1>Bildschirm verbinden</h1>
 <p class="text">Öffne den Code in der FamilienZeit-App auf deinem Handy. Dort bestätigst du, was der Bildschirm sehen darf.</p>
 <p style="margin:24px 0 0"><a class="knopf" id="oeffnen" href="${lib.esc(app)}">In FamilienZeit öffnen</a></p>
-<div class="code-box"><p class="klein">Oder in der App unter Familie → Bildschirme diesen Code eingeben</p>
+<div class="code-box"><p class="klein">Oder in der App unter Einstellungen → Familie → Bildschirme diesen Code eingeben</p>
 <div class="code">${code.split("").map((c, i) => (i === 4 ? '<span class="luecke"></span>' : "") + `<span class="k" style="--i:${i}">${lib.esc(c)}</span>`).join("")}</div></div>
 </div><footer>FamilienZeit · Der Familienkalender</footer></main>
 <script>(function(){var o=document.getElementById("oeffnen"),fp=(location.hash||"").slice(1);if(/^[0-9a-f]{16}$/.test(fp))o.href=o.href.replace("intent://k/${code}#","intent://k/${code}/"+fp+"#");if(/Android/i.test(navigator.userAgent))setTimeout(function(){location.href=o.href},300)})()</script>

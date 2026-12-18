@@ -1,5 +1,16 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
@@ -73,14 +84,108 @@ import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.hintergrundFarbenMoeglich
 
-/** Unterseiten der Einstellungen. Die Übersicht zeigt nur wenige, klar benannte Einträge. */
+/** Unterseiten der Einstellungen. Die Startseite zeigt nur Kacheln mit kurzen Namen. */
 internal enum class Seite(val titel: String) {
-    AUSSEHEN("Design und Aussehen"),
+    AUSSEHEN("Aussehen"),
     KALENDER("Kalender"),
-    BENACHRICHTIGUNGEN("Benachrichtigungen"),
+    BENACHRICHTIGUNGEN("Erinnerungen"),
     FUNKTIONEN("Funktionen"),
     KINDER("Kinder und Wand"),
     KONTO("Konto"),
+    UEBER("Über die App"),
+}
+
+/** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
+private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE }
+
+private fun Ziel.seite(): Seite? = when (this) {
+    Ziel.AUSSEHEN -> Seite.AUSSEHEN
+    Ziel.KALENDER -> Seite.KALENDER
+    Ziel.BENACHRICHTIGUNGEN -> Seite.BENACHRICHTIGUNGEN
+    Ziel.FUNKTIONEN -> Seite.FUNKTIONEN
+    Ziel.KINDER -> Seite.KINDER
+    Ziel.KONTO -> Seite.KONTO
+    Ziel.UEBER -> Seite.UEBER
+    else -> null
+}
+
+/** Eine Kachel der Startseite: kurzer Name, ein Symbol. */
+private data class KachelEintrag(val ziel: Ziel, val symbol: ImageVector, val titel: String)
+
+private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
+    listOf(
+        "Familie" to listOf(
+            KachelEintrag(Ziel.FAMILIE, Symbole.Familie, "Familie"),
+            KachelEintrag(Ziel.KINDER, Symbole.Kinder, "Kinder und Wand"),
+            KachelEintrag(Ziel.FUNKTIONEN, Symbole.Listen, "Funktionen"),
+            KachelEintrag(Ziel.MUELL, Symbole.Muell, "Müllkalender"),
+        ),
+        "Für dich" to listOf(
+            KachelEintrag(Ziel.AUSSEHEN, Symbole.Sonne, "Aussehen"),
+            KachelEintrag(Ziel.BENACHRICHTIGUNGEN, Symbole.Glocke, "Erinnerungen"),
+            KachelEintrag(Ziel.KALENDER, Symbole.Kalender, "Kalender"),
+            KachelEintrag(Ziel.KONTO, Symbole.Person, "Konto"),
+        ),
+        "Daten" to listOf(
+            KachelEintrag(Ziel.VORLAGEN, Symbole.Vorlage, "Vorlagen"),
+            KachelEintrag(Ziel.DATEN, Symbole.Wiederholen, "Sichern und Umziehen"),
+            KachelEintrag(Ziel.GOOGLE, Symbole.Heute, "Andere Kalender"),
+            KachelEintrag(Ziel.PAPIERKORB, Symbole.Loeschen, "Papierkorb"),
+            KachelEintrag(Ziel.UEBER, Symbole.Herz, "Über die App"),
+        ),
+    )
+}
+
+/** Suchbare Einstellungen: was man eintippt, wie es heißt, wohin es führt. */
+private data class Treffer(val titel: String, val wo: String, val ziel: Ziel, val woerter: String = "")
+
+private val SUCHE = listOf(
+    Treffer("Familie und Mitglieder", "Familie", Ziel.FAMILIE, "einladen mitglied person code entfernen verlassen"),
+    Treffer("Wichtige Infos", "Familie", Ziel.FAMILIE, "kinderarzt kita wlan telefon nummer"),
+    Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
+    Treffer("Design", "Aussehen", Ziel.AUSSEHEN, "farben sonnig ruhig bunt klar thema"),
+    Treffer("Hell oder dunkel", "Aussehen", Ziel.AUSSEHEN, "dunkelmodus nacht schwarz"),
+    Treffer("Schriftgröße", "Aussehen", Ziel.AUSSEHEN, "schrift größer kleiner lesen text"),
+    Treffer("Mehr Kontrast", "Aussehen", Ziel.AUSSEHEN, "lesbar sehen"),
+    Treffer("Farben vom Hintergrundbild", "Aussehen", Ziel.AUSSEHEN, "material you"),
+    Treffer("Erinnerungen an Termine", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "benachrichtigung ton"),
+    Treffer("Nur meine Termine", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN),
+    Treffer("Wenn jemand etwas ändert", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "hinweis neu geändert gelöscht"),
+    Treffer("Geburtstage", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "gruß karte"),
+    Treffer("Abends: was morgen ansteht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "abend morgen müll"),
+    Treffer("Morgenübersicht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "morgens tag"),
+    Treffer("Ruhezeit", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "nacht still leise lautlos"),
+    Treffer("Beim Öffnen zeigen", "Kalender", Ziel.KALENDER, "startansicht woche tag monat planer agenda"),
+    Treffer("Woche beginnt am", "Kalender", Ziel.KALENDER, "montag sonntag"),
+    Treffer("Erinnerung für neue Termine", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "vorher minuten ganztägig standard"),
+    Treffer("Countdown", "Kalender", Ziel.KALENDER, "urlaub tage zählen"),
+    Treffer("Bundesland", "Kalender", Ziel.KALENDER, "land region"),
+    Treffer("Feiertage und Schulferien", "Kalender", Ziel.KALENDER, "ferien schule"),
+    Treffer("Name", "Konto", Ziel.KONTO, "dein name"),
+    Treffer("Wiederherstellungscode", "Konto", Ziel.KONTO, "neues handy code passwort"),
+    Treffer("Konto vom alten Handy holen", "Konto", Ziel.KONTO, "umzug handy wechsel"),
+    Treffer("Konto und Daten löschen", "Konto", Ziel.KONTO, "abmelden entfernen"),
+    Treffer("Einkauf, Aufgaben, Essen, Infos", "Funktionen", Ziel.FUNKTIONEN, "ausschalten einschalten einkaufsliste essensplan wichtige"),
+    Treffer("Kinderansicht", "Kinder und Wand", Ziel.KINDER, "kinder schlafen"),
+    Treffer("Wandmodus", "Kinder und Wand", Ziel.KINDER, "tablet wand fernseher bildschirm"),
+    Treffer("Kinderschutz und PIN", "Kinder und Wand", Ziel.KINDER, "pin sperre kind"),
+    Treffer("Müllkalender", "Familie", Ziel.MUELL, "müll tonne abfall abholung"),
+    Treffer("Vorlagen", "Familie", Ziel.VORLAGEN, "häufige termine schnell"),
+    Treffer("Import und Export", "Sichern und Umziehen", Ziel.DATEN, "ics datei familywall cozi timetree"),
+    Treffer("Sicherung", "Sichern und Umziehen", Ziel.DATEN, "backup zurückholen wiederherstellen"),
+    Treffer("Google Kalender", "Andere Kalender", Ziel.GOOGLE, "spiegeln assistant gemini nest auto alexa"),
+    Treffer("Im Kalender des Handys", "Andere Kalender", Ziel.GOOGLE, "handy kalender normal samsung eigener ohne google spiegeln"),
+    Treffer("Abo-Link", "Andere Kalender", Ziel.GOOGLE, "outlook apple iphone thunderbird ics link jolla sailfish abonnieren"),
+    Treffer("Papierkorb", "Daten", Ziel.PAPIERKORB, "gelöscht zurückholen"),
+    Treffer("Fehlerbericht", "Über die App", Ziel.UEBER, "fehler absturz"),
+)
+
+private fun normal(s: String) = s.lowercase().replace("ä", "a").replace("ö", "o").replace("ü", "u").replace("ß", "ss")
+
+private fun suchen(frage: String): List<Treffer> {
+    val woerter = normal(frage).split(Regex("\\s+")).filter { it.isNotBlank() }
+    if (woerter.isEmpty()) return emptyList()
+    return SUCHE.filter { t -> val text = normal(t.titel + " " + t.wo + " " + t.woerter); woerter.all { it in text } }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,11 +204,24 @@ fun EinstellungenBildschirm(
     onDaten: () -> Unit = {},
     onGoogle: () -> Unit = {},
     onMuell: () -> Unit = {},
+    onFamilie: () -> Unit = {},
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var seite by rememberSaveable { mutableStateOf<Seite?>(null) }
-    // Zurück-Taste: erst von der Unterseite zur Übersicht
-    BackHandler(enabled = seite != null) { seite = null }
+    var frage by rememberSaveable { mutableStateOf("") }
+    val oeffnen: (Ziel) -> Unit = { z ->
+        when (z) {
+            Ziel.VORLAGEN -> onVorlagen()
+            Ziel.PAPIERKORB -> onPapierkorb()
+            Ziel.MUELL -> onMuell()
+            Ziel.FAMILIE -> onFamilie()
+            Ziel.DATEN -> onDaten()
+            Ziel.GOOGLE -> onGoogle()
+            else -> seite = z.seite()
+        }
+    }
+    // Zurück-Taste: erst von der Unterseite zur Startseite, dann Suche leeren
+    BackHandler(enabled = seite != null || frage.isNotEmpty()) { if (seite != null) seite = null else frage = "" }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -129,20 +247,34 @@ fun EinstellungenBildschirm(
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Spacer(Modifier.height(4.dp))
                 when (s) {
-                    null -> Uebersicht(einstellungen, konto, papierkorb, vorlagen, onPapierkorb, onVorlagen, onDaten, onGoogle, onMuell) { seite = it }
+                    null -> Startseite(einstellungen, konto, papierkorb, frage, { frage = it }, oeffnen)
                     Seite.AUSSEHEN -> Gruppe { AussehenEinstellungen(einstellungen) }
                     Seite.KALENDER -> {
                         Gruppe { KalenderEinstellungen(einstellungen) { Ueberschrift(it) } }
-                        Gruppe { CountdownEinstellungen(einstellungen) { Ueberschrift(it) } }
                         Gruppe { FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) } }
+                        Gruppe { CountdownEinstellungen(einstellungen) { Ueberschrift(it) } }
                     }
-                    Seite.BENACHRICHTIGUNGEN -> Gruppe { BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) } }
+                    Seite.BENACHRICHTIGUNGEN -> {
+                        Gruppe { BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) } }
+                        Gruppe { ErinnerungVorschlagEinstellungen(einstellungen) { Ueberschrift(it) } }
+                    }
                     Seite.FUNKTIONEN -> Gruppe { FunktionsEinstellungen(einstellungen) { Ueberschrift(it) } }
                     Seite.KINDER -> {
-                        Gruppe { WandEinstellungen(einstellungen, onWand) { Ueberschrift(it) } }
                         Gruppe { KinderEinstellungen(einstellungen, onKinder) { Ueberschrift(it) } }
+                        Gruppe { WandEinstellungen(einstellungen, onWand) { Ueberschrift(it) } }
+                        Gruppe { KinderschutzEinstellungen(konto) { Ueberschrift(it) } }
                     }
                     Seite.KONTO -> Gruppe { KontoEinstellungen(konto, onWillkommen) { dialog = it } }
+                    Seite.UEBER -> Gruppe {
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            headlineContent = { Text("FamilienZeit") },
+                            supportingContent = { Text("Der Familienkalender von gamingdoodz\nSymbole: Phosphor Icons (MIT) · Schriften: Nunito, Fredoka, Inter (SIL OFL)") },
+                            leadingContent = { Kachel(Symbole.Herz) },
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                        Fehlerbericht()
+                    }
                 }
                 Spacer(Modifier.height(24.dp))
             }
@@ -151,87 +283,130 @@ fun EinstellungenBildschirm(
     KontoDialoge(konto, dialog) { dialog = null }
 }
 
-/** Startseite der Einstellungen: oben das eigene Konto, darunter drei Gruppen mit je wenigen Einträgen. */
+/**
+ * Startseite: Suchfeld, dann drei Gruppen mit je vier großen Kacheln (Symbol und kurzer Name, kein Erklärtext).
+ * Beim Tippen ins Suchfeld stehen statt der Kacheln die passenden Einstellungen da.
+ */
 @Composable
-private fun Uebersicht(
+private fun Startseite(
     einstellungen: Einstellungen,
     konto: Konto,
     papierkorb: Int,
-    vorlagen: Int,
-    onPapierkorb: () -> Unit,
-    onVorlagen: () -> Unit,
-    onDaten: () -> Unit,
-    onGoogle: () -> Unit,
-    onMuell: () -> Unit,
-    onSeite: (Seite) -> Unit,
+    frage: String,
+    onFrage: (String) -> Unit,
+    onOeffnen: (Ziel) -> Unit,
 ) {
-    // Konto als Kopf-Karte: Name und Bild, Tippen öffnet Konto und Wiederherstellungscode
-    Gruppe {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text(konto.name.ifBlank { "Dein Konto" }, style = MaterialTheme.typography.titleMedium) },
-            supportingContent = { Text("Name und Wiederherstellungscode") },
-            leadingContent = { Bild(konto.name.ifBlank { "?" }, konto.nutzerId ?: "ich", 48.dp) },
-            trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
-            modifier = Modifier.padding(top = 6.dp).clickable(role = Role.Button) { onSeite(Seite.KONTO) },
-        )
-    }
-    Gruppe {
-        Ueberschrift("Allgemein")
-        Eintrag(Symbole.Sonne, "Design und Aussehen", "Design ${einstellungen.design.titel} · ${einstellungen.darstellung.titel} · Schrift ${einstellungen.schrift.titel}") { onSeite(Seite.AUSSEHEN) }
-        val start = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht }?.titel ?: "Woche"
-        val wochenstart = if (einstellungen.wochenstart == java.time.DayOfWeek.SUNDAY) "Sonntag" else "Montag"
-        Eintrag(Symbole.Kalender, "Kalender", "$start · ab $wochenstart · Feiertage") { onSeite(Seite.KALENDER) }
-        val glocke = when {
-            !einstellungen.erinnerungen && !einstellungen.aenderungen && !einstellungen.morgen && !einstellungen.abend -> "Alles aus"
-            einstellungen.ruhe -> "Ruhezeit an"
-            else -> "Erinnerungen und Hinweise"
+    val haptik = rememberHaptik()
+    OutlinedTextField(
+        value = frage,
+        onValueChange = onFrage,
+        placeholder = { Text("Einstellung suchen") },
+        leadingIcon = { Icon(Symbole.Lupe, contentDescription = null) },
+        trailingIcon = {
+            if (frage.isNotEmpty()) IconButton(onClick = { onFrage("") }) { Icon(Symbole.Schliessen, contentDescription = "Suche leeren") }
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(50),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = kartenFarbe(),
+            focusedContainerColor = kartenFarbe(),
+            unfocusedBorderColor = Color.Transparent,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+    )
+    if (frage.isNotBlank()) {
+        val treffer = suchen(frage)
+        Gruppe {
+            if (treffer.isEmpty()) {
+                Text(
+                    "Nichts gefunden. Versuch es mit einem anderen Wort.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+            treffer.forEach { t ->
+                ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    headlineContent = { Text(t.titel) },
+                    supportingContent = { Text(t.wo) },
+                    trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
+                    modifier = Modifier.clickable(role = Role.Button) { haptik.tippen(); onOeffnen(t.ziel) },
+                )
+            }
         }
-        Eintrag(Symbole.Glocke, "Benachrichtigungen", glocke) { onSeite(Seite.BENACHRICHTIGUNGEN) }
+        return
     }
-    Gruppe {
-        Ueberschrift("Familie")
-        val an = einstellungen.funktionen.size
-        Eintrag(Symbole.Listen, "Funktionen", if (an == Funktion.entries.size) "Alle an" else "$an von ${Funktion.entries.size} an") { onSeite(Seite.FUNKTIONEN) }
-        Eintrag(Symbole.Wand, "Kinder und Wand", "Kinderansicht, Wandmodus") { onSeite(Seite.KINDER) }
-        KinderschutzEinstellungen(konto) {}
+    val spalten = if (LocalConfiguration.current.screenWidthDp >= 600) 4 else 2
+    GRUPPEN.forEach { (name, kacheln) ->
+        Text(
+            name,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
+        )
+        kacheln.chunked(spalten).forEach { reihe ->
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                reihe.forEach { k ->
+                    val zusatz = when (k.ziel) {
+                        Ziel.PAPIERKORB -> if (papierkorb > 0) "$papierkorb" else null
+                        Ziel.KINDER -> if (konto.kinderschutz) "PIN an" else null
+                        Ziel.BENACHRICHTIGUNGEN -> if (einstellungen.ruhe) "Ruhezeit" else null
+                        else -> null
+                    }
+                    GrosseKachel(k, zusatz, Modifier.weight(1f).fillMaxHeight()) { haptik.tippen(); onOeffnen(k.ziel) }
+                }
+                repeat(spalten - reihe.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
-    Gruppe {
-        Ueberschrift("Termine und Daten")
-        Eintrag(
-            Symbole.Vorlage,
-            "Vorlagen",
-            when (vorlagen) {
-                0 -> "Häufige Termine mit einem Tipp"
-                1 -> "1 Vorlage"
-                else -> "$vorlagen Vorlagen"
-            },
-            onVorlagen,
+}
+
+/** Große Kachel: Symbol im Kreis, darunter der Name (höchstens zwei Zeilen), optional ein kleines Schild. */
+@Composable
+private fun GrosseKachel(k: KachelEintrag, zusatz: String?, modifier: Modifier, onClick: () -> Unit) {
+    val form = MaterialTheme.shapes.large
+    val schema = MaterialTheme.colorScheme
+    Column(
+        modifier
+            .weicherSchatten(form, 3.dp)
+            .clip(form)
+            .background(kartenFarbe())
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 112.dp)
+            .padding(14.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(48.dp).background(schema.primaryContainer.copy(alpha = 0.8f), CircleShape),
+            ) { Icon(k.symbol, contentDescription = null, tint = schema.primary, modifier = Modifier.size(26.dp)) }
+            Spacer(Modifier.weight(1f))
+            if (zusatz != null) {
+                Text(
+                    zusatz,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = schema.onSecondaryContainer,
+                    maxLines = 1,
+                    modifier = Modifier.background(schema.secondaryContainer, RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+        }
+        Text(
+            k.titel,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
-        Eintrag(
-            Symbole.Loeschen,
-            "Papierkorb",
-            when (papierkorb) {
-                0 -> "Leer"
-                1 -> "1 gelöschter Termin"
-                else -> "$papierkorb gelöschte Termine"
-            },
-            onPapierkorb,
-        )
-        val muell = (LocalContext.current.applicationContext as? FamilienZeit)?.muell?.einrichtung
-        Eintrag(Symbole.Muell, "Müllkalender", muell?.quelle?.adresse ?: "Abholtermine automatisch eintragen", onMuell)
-        Eintrag(Symbole.Wiederholen, "Import, Export und Sicherung", "Umziehen und sichern", onDaten)
-        Eintrag(Symbole.Heute, "Google Kalender und Abo", "Für Assistant, Alexa, Auto", onGoogle)
-    }
-    Gruppe {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text("FamilienZeit") },
-            supportingContent = { Text("Der Familienkalender von gamingdoodz\nSymbole: Phosphor Icons (MIT) · Schriften: Nunito, Fredoka, Inter (SIL OFL)") },
-            leadingContent = { Kachel(Symbole.Herz) },
-            modifier = Modifier.padding(top = 6.dp),
-        )
-        Fehlerbericht()
     }
 }
 
@@ -277,7 +452,7 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text("Mehr Kontrast") },
-        supportingContent = { Text("Graue Texte und Ränder werden dunkler und damit leichter zu lesen.") },
+        supportingContent = { Text("Leichter zu lesen") },
         trailingContent = { Switch(checked = einstellungen.mehrKontrast, onCheckedChange = null) },
         modifier = Modifier.schalterZeile(einstellungen.mehrKontrast, einstellungen::setzeMehrKontrast),
     )
@@ -285,7 +460,7 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             headlineContent = { Text("Farben vom Hintergrundbild") },
-            supportingContent = { Text("Die App übernimmt die Farben deines Handys statt der Farben des Designs.") },
+            supportingContent = { Text("Farben deines Handys") },
             trailingContent = { Switch(checked = einstellungen.hintergrundFarben, onCheckedChange = null) },
             modifier = Modifier.schalterZeile(einstellungen.hintergrundFarben, einstellungen::setzeHintergrundFarben),
         )

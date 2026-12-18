@@ -131,7 +131,7 @@ fun HinweisKarte(symbol: ImageVector, text: String) {
 fun PersonenWahl(personen: List<Person>, gewaehlt: List<String>, onAendern: (List<String>) -> Unit) {
     if (personen.isEmpty()) {
         Text(
-            "Noch keine Personen. Lege sie unter Familie an, dann kannst du hier wählen, wem der Termin gehört.",
+            "Noch keine Personen. Lege sie unter Einstellungen → Familie an, dann kannst du hier wählen, wem der Termin gehört.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

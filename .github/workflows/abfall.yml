@@ -14,16 +14,20 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: abfall-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   orte:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Liste der Betriebe holen
         run: git clone -q --depth 1 https://github.com/mampfes/hacs_waste_collection_schedule /tmp/wcs
       - name: Orte abfragen
-        run: python3 werkzeuge/abfall_orte.py /tmp/wcs server/daten/abfall-orte.json Zeitlarn Lappersdorf
+        run: python3 werkzeuge/abfall_orte.py /tmp/wcs server/daten/abfall-orte.json Zeitlarn Aalen Freiburg Göppingen Reutlingen
       - name: Speichern, wenn neu
         run: |
           if git diff --quiet -- server/daten/abfall-orte.json && git ls-files --error-unmatch server/daten/abfall-orte.json >/dev/null 2>&1; then echo "Nichts Neues."; exit 0; fi
@@ -31,14 +35,17 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add server/daten/abfall-orte.json
           git commit -m "Müllkalender-Orte aktualisiert"
-          git push
+          git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push
 
   echt:
-    # Echte Abfrage bei einigen Betrieben mit dem App-Code (Zeitlarn, AbfallNavi, Jumomind)
+    # Echte Abfrage bei einigen Betrieben mit dem App-Code (Zeitlarn, AbfallNavi, Jumomind, Abfall+), mit dem frischen Verzeichnis
+    needs: orte
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -51,6 +58,6 @@ jobs:
           set +e
           ./gradlew --no-daemon testDebugUnitTest -PohneBilder --tests '*MuellLiveTest' --tests '*MuellTest' -i > /tmp/test.log 2>&1
           ergebnis=$?
-          grep -E "Straßen|Abholungen|Arten:|Nächste:|FEHLER|FAILED|^e: " /tmp/test.log
+          grep -E "Straßen|Suche|Abholungen|Arten:|Nächste:|FEHLER|FAILED|Exception|^e: " /tmp/test.log
           grep -h -A5 '<failure' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -40
           exit $ergebnis

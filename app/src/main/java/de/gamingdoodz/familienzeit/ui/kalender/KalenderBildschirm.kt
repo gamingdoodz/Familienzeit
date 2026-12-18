@@ -138,10 +138,8 @@ fun KalenderBildschirm(
     onMeldung: (Meldung) -> Unit = {},
     onSuche: () -> Unit = {},
     onKinder: () -> Unit = {},
-    /** Wichtige Infos (Kinderarzt, Kita …) oben in der Werkzeug-Leiste. null = aus (dann steht dort die Kinderansicht). */
-    onInfos: (() -> Unit)? = null,
-    /** Wandmodus: auf Tablets mit eigenem Knopf oben (dort ist Platz). */
-    onWand: (() -> Unit)? = null,
+    /** Kinderansicht oben neben der Suche (nur mit Kinderschutz). */
+    kinderKnopf: Boolean = false,
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
     /** Ansicht beim Öffnen (Einstellungen → Kalender, Standard Woche). */
@@ -151,6 +149,8 @@ fun KalenderBildschirm(
     onFamilienwahl: () -> Unit = {},
     /** Andere Familien auf dem Handy, deren Termine mit angezeigt werden (gemeinsame Ansicht), sonst leer. */
     fremde: List<de.gamingdoodz.familienzeit.daten.Gemeinsam.Fremd> = emptyList(),
+    /** Einmaliger Hinweis unter den Ansichten (zum Beispiel „Bundesland wählen“), zeichnet sich selbst nur bei Bedarf. */
+    hinweis: @Composable () -> Unit = {},
 ) {
     var ansicht by rememberSaveable { mutableStateOf(startAnsicht) }
     // Datum und Uhrzeit (Jetzt-Linie, Vergangenes), jede halbe Minute neu. Bleibt die App über Mitternacht offen,
@@ -349,26 +349,12 @@ fun KalenderBildschirm(
                     IconButton(onClick = onSuche) {
                         Icon(Symbole.Lupe, contentDescription = "Suchen", tint = farbe)
                     }
-                    // Auf dem Handy ist Platz für 4 Symbole (ein 5. schneidet den Monat ab): Infos vor der Kinderansicht.
-                    // Die Kinderansicht steht dann unter Familie; auf Tablets passen beide und der Wandmodus.
-                    val breit = LocalConfiguration.current.screenWidthDp >= 600
-                    if (onInfos != null) {
-                        IconButton(onClick = onInfos) {
-                            Icon(Symbole.Info, contentDescription = "Wichtige Infos", tint = farbe)
-                        }
-                    }
-                    if (onInfos == null || breit) {
+                    // Oben nur Suche und Einstellungen (Familie, Infos, Kinder und Wand sind Karten in den Einstellungen).
+                    // Mit Kinderschutz bleibt die Kinderansicht hier, denn die Einstellungen brauchen dann die PIN.
+                    if (kinderKnopf) {
                         IconButton(onClick = onKinder) {
                             Icon(Symbole.Kinder, contentDescription = "Kinderansicht", tint = farbe)
                         }
-                    }
-                    if (breit && onWand != null) {
-                        IconButton(onClick = onWand) {
-                            Icon(Symbole.Wand, contentDescription = "Wandmodus", tint = farbe)
-                        }
-                    }
-                    IconButton(onClick = onFamilie) {
-                        Icon(Symbole.Familie, contentDescription = "Familie", tint = farbe)
                     }
                     IconButton(onClick = onEinstellungen) {
                         Icon(Symbole.Einstellungen, contentDescription = "Einstellungen", tint = farbe)
@@ -391,6 +377,7 @@ fun KalenderBildschirm(
             AbgleichLeiste(kalender, onFamilie)
             // Ansicht wählen: sichtbare Schalter oben (unten sind die Bereiche Kalender, Einkauf, Aufgaben …)
             Ansichtswahl(ansicht) { ansicht = it }
+            hinweis()
             // Countdowns (Urlaub, Geburtstage …) oben in Woche und Liste
             val vorfreude = remember(daten, heute, geburtstagCountdown) {
                 Countdown.kommende(daten, heute, geburtstage = geburtstagCountdown).take(10)
