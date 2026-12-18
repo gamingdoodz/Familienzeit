@@ -40,6 +40,21 @@ class MuellTest {
         assertEquals(2, o.suchen("Walddorfhäs").size)
     }
 
+    @Test fun ortsteileFinden() {
+        val json = """{"stand":"2026-12-18","anbieter":[{"s":"aio","k":"goa","n":"Ostalbkreis"}],
+            "orte":[["Aalen",0,"f_id_kommune=1316"],["Unterschneidheim",0,"f_id_kommune=1400"]],
+            "teile":[["Unterrombach",0],["Wasseralfingen",0],["Zipplingen",1]]}"""
+        val o = Muellorte.lesen(json)
+        val t = o.suchen("unterrombach")
+        assertEquals("Unterrombach (Aalen)", t.first().anzeige)
+        assertEquals("Aalen", t.first().name)
+        assertEquals("f_id_kommune=1316", t.first().schluessel)
+        assertEquals("Unterrombach (Aalen)", o.suchen("Aalen Unterrombach").first().anzeige)
+        // „Unter“ findet Orte und Ortsteile, auch Ortsteile eines passenden Orts
+        assertEquals(listOf("Unterrombach (Aalen)", "Unterschneidheim", "Zipplingen (Unterschneidheim)"), o.suchen("Unter").map { it.anzeige }.sorted())
+        assertEquals(listOf("Unterrombach", "Wasseralfingen"), o.ortsteileVon(o.orte[0]))
+    }
+
     // Abfall+ altes Formular, Antworten wie im Probe-Workflow gesehen (gekürzt)
     @Test fun abfallPlusAltAuswerten() {
         val t1 = LocalDate.now().plusDays(3)
@@ -403,5 +418,38 @@ class MuellTest {
         assertEquals(setOf(heute.plusDays(12)), d.serien[0].ausgelassen)
         assertTrue(Muell.siehtNachMuellAus("Papiertonne in Munningen"))
         assertFalse(Muell.siehtNachMuellAus("Restaurant"))
+    }
+
+    @Test fun wechselUndDoppelteMuellTermine() {
+        val e = Muelleinrichtung(quelle, setOf("Papiertonne", "Restmüll"))
+        val jetzt = Muell.termine("fam", e, listOf(Abfuhr(heute, "Papiertonne"), Abfuhr(heute.plusDays(7), "Restmüll")), heute)
+        // Frühere Adresse (Aalen) und dieselbe Abholung aus einer anderen Einrichtung
+        val alteAdresse = Muell.termine("fam", e.copy(quelle = quelle.copy(ort = "Aalen", ortSchluessel = "f_id_kommune=1316")),
+            listOf(Abfuhr(heute.plusDays(3), "Restmüll"), Abfuhr(heute.minusDays(3), "Restmüll")), heute.minusDays(5))
+        val daten = Kalenderdaten(emptyList(), jetzt + alteAdresse)
+        val d = Muell.doppelte(daten, heute, eigene = jetzt.map { it.id }.toSet())
+        // Kommendes der alten Adresse geht weg, Vergangenes bleibt
+        assertEquals(listOf(alteAdresse.first { it.beginn == heute.plusDays(3) }.id), d.loeschen)
+        // Ohne gemerkte ids: doppelt am selben Tag mit gleichem Titel bleibt einmal
+        val zweite = Muell.termine("fam", e.copy(quelle = quelle.copy(strasseSchluessel = "anders")), listOf(Abfuhr(heute, "Papiertonne")), heute)
+        val d2 = Muell.doppelte(Kalenderdaten(emptyList(), jetzt + zweite), heute)
+        assertEquals(1, d2.loeschen.size)
+        // Eigene ids, die es (noch) nicht gibt: nichts löschen
+        assertTrue(Muell.doppelte(daten, heute, eigene = setOf("mllxxxxxxxxxxxx")).loeschen.isEmpty())
+    }
+
+    @Test fun alteTerminMitUhrzeitUndOrtImTitel() {
+        val e = Muelleinrichtung(quelle, setOf("Restmüll", "Papier"))
+        val muell = Muell.termine("fam", e, listOf(Abfuhr(heute, "Restmüll"), Abfuhr(heute.plusDays(1), "Papier")), heute)
+        // Import aus einem anderen Kalender: 6 Uhr bis Mitternacht, „in Laub“ darf nicht als Laub-Sammlung gelten
+        val rest = Termin("aaaaaaaaaaaaab1", "Restmüll in Laub", heute, ende = heute.plusDays(1),
+            von = java.time.LocalTime.of(6, 0), bis = java.time.LocalTime.MIDNIGHT)
+        val papier = Termin("aaaaaaaaaaaaab2", "Papier", heute.plusDays(1))
+        val urlaub = Termin("aaaaaaaaaaaaab3", "Mülltrennung erklären", heute, ende = heute.plusDays(5))
+        val glasKaufen = Termin("aaaaaaaaaaaaab4", "Glas kaufen beim Baumarkt", heute)
+        val d = Muell.doppelte(Kalenderdaten(emptyList(), muell + listOf(rest, papier, urlaub, glasKaufen)), heute, orte = listOf("Munningen", "Laub"))
+        assertEquals(listOf(rest.id, papier.id), d.papierkorb)
+        assertEquals(Tonne.REST, Muell.tonneImTitel("Restmüll Laub", listOf("Laub")))
+        assertEquals(Tonne.REST, Muell.tonneImTitel("Restmüll in Laub"))
     }
 }

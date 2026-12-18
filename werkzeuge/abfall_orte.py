@@ -149,6 +149,196 @@ def aio_schluessel_aus_ics(wcs, bekannt):
     return gefunden
 
 
+ORTSTEILE_URL = "https://raw.githubusercontent.com/openpotato/openplzapi.data/main/src/de/osm/streets.csv"
+
+
+def normal(t):
+    t = t.lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
+    import unicodedata
+    t = "".join(z for z in unicodedata.normalize("NFD", t) if not unicodedata.combining(z))
+    return re.sub(r"[^a-z0-9]+", " ", t).strip()
+
+
+OVERPASS = "https://overpass-api.de/api/interpreter"
+ORTSARTEN = "^(village|hamlet|suburb|quarter|isolated_dwelling|neighbourhood|town|locality)$"
+
+
+def overpass(q, versuche=4):
+    """Overpass-Abfrage (CSV) mit Wiederholung bei Überlastung."""
+    import time
+    letzter = None
+    for versuch in range(versuche):
+        try:
+            daten = urllib.parse.urlencode({"data": q}).encode()
+            with urllib.request.urlopen(urllib.request.Request(OVERPASS, data=daten, headers=UA), timeout=400) as a:
+                text = a.read().decode("utf-8")
+            if "runtime error" in text[:2000].lower() or "<html" in text[:200].lower():
+                raise RuntimeError(text[:200])
+            return text
+        except Exception as e:  # noqa: BLE001
+            letzter = e
+            time.sleep(20 * (versuch + 1))
+    raise RuntimeError(f"Overpass: {letzter}")
+
+
+def osm_kreise():
+    """Alle Landkreise und kreisfreien Städte (admin_level 6) sowie Berlin und Hamburg: Relations-ids."""
+    text = overpass("""[out:csv(::id, name; false)][timeout:300];
+area["ISO3166-1"="DE"]["admin_level"="2"]->.de;
+(rel(area.de)["boundary"="administrative"]["admin_level"="6"];
+ rel(area.de)["boundary"="administrative"]["admin_level"="4"]["ISO3166-2"~"^DE-(BE|HH)$"];);
+out;""")
+    kreise = []
+    for zeile in text.splitlines():
+        t = zeile.split("\t")
+        if len(t) >= 2 and t[0].isdigit():
+            kreise.append((int(t[0]), t[1]))
+    if len(kreise) < 350:
+        raise RuntimeError(f"nur {len(kreise)} Kreise")
+    return kreise
+
+
+def osm_doerfer(kreis):
+    """
+    Dörfer und Ortsteile eines Kreises aus OpenStreetMap: [(name, gemeinde, ags)].
+    Je Gemeinde (admin_level 8) alle Orte darin; ohne Gemeinden (kreisfreie Stadt, Berlin) zählt der Kreis als Gemeinde.
+    """
+    rid, kname = kreis
+    kopf = '[out:csv(::type, name, "de:amtlicher_gemeindeschluessel"; false)][timeout:300];'
+    q = kopf + f"""
+area({3600000000 + rid})->.k;
+rel(area.k)["boundary"="administrative"]["admin_level"="8"]["de:amtlicher_gemeindeschluessel"];
+map_to_area->.gem;
+foreach.gem->.g(
+  .g out;
+  node(area.g)[place~"{ORTSARTEN}"][name];
+  out;
+);"""
+    text = overpass(q)
+    if "area\t" not in text:
+        text = overpass(kopf + f"""
+area({3600000000 + rid})->.k;
+.k out;
+node(area.k)[place~"{ORTSARTEN}"][name];
+out;""")
+    ergebnis, gemeinde, ags = [], None, None
+    for zeile in text.splitlines():
+        t = zeile.split("\t")
+        if len(t) < 2:
+            continue
+        if t[0] == "area":
+            gemeinde, ags = t[1], (t[2] if len(t) > 2 else "")[:8]
+        elif t[0] == "node" and gemeinde and t[1].strip():
+            ergebnis.append((t[1].strip(), gemeinde, ags))
+    return ergebnis
+
+
+def plz_ortsteile(quelle=ORTSTEILE_URL):
+    """Ortsteile aus openpotato/openplzapi.data (Straßen mit Gemeinde, Stadtteil, Gemeindeschlüssel)."""
+    import csv
+    import io
+    if quelle.startswith("http"):
+        with urllib.request.urlopen(urllib.request.Request(quelle, headers=UA), timeout=300) as a:
+            text = a.read().decode("utf-8")
+    else:
+        text = open(quelle, encoding="utf-8").read()
+    paare = set()
+    for z in csv.DictReader(io.StringIO(text)):
+        ort = z["Locality"].strip()
+        if not ort:
+            continue
+        ags = z["RegionalKey"][:8]
+        paare.add(("", ort, ags))  # Gemeinde selbst (für die Zuordnung zum Landkreis)
+        for teil in (z.get("Borough") or "", z.get("Suburb") or ""):
+            if teil.strip():
+                paare.add((teil.strip(), ort, ags))
+    return paare
+
+
+UNWICHTIG = re.compile(r"\b(bezirk|stadtbezirk|innenstadt|stadtmitte|zentrum|kernstadt|nord|sued|ost|west|mitte|gewerbegebiet|industriegebiet|siedlung)\b")
+
+
+def ortsteile(orte, anbieter, quellen):
+    """
+    Ortsteile und Dörfer, die nicht selbst im Verzeichnis stehen („Unterrombach“ gehört zu Aalen), als [name, index in orte].
+    [quellen]: Menge von (ortsteil, gemeinde, gemeindeschlüssel); ortsteil leer = nur die Gemeinde.
+    Gleich heißende Gemeinden werden über den Landkreis (erste 5 Stellen des Schlüssels) dem richtigen Betrieb zugeordnet:
+    ein Betrieb gilt für die Landkreise seiner eindeutig zuzuordnenden Orte.
+    """
+    ags_von = {}
+    for _, g, ags in quellen:
+        if ags:
+            ags_von.setdefault(normal(g), set()).add(ags)
+    namen = {}
+    for i, o in enumerate(orte):
+        namen.setdefault(normal(o[0]), []).append(i)
+    schon_da = set(namen)
+    for o in orte:
+        if "(" in o[0]:
+            schon_da.add(normal(o[0].split("(")[1]))
+    # Landkreise je Betrieb
+    kreise = {}
+    for name, idx in namen.items():
+        a = ags_von.get(name)
+        if a and len(a) == 1:
+            for i in idx:
+                kreise.setdefault(orte[i][1], set()).add(next(iter(a))[:5])
+    teile = set()
+    for teil, g, ags in quellen:
+        nt, ng = normal(teil), normal(g)
+        if not nt or len(nt) < 3 or nt == ng or nt in schon_da or any(c.isdigit() for c in nt) or UNWICHTIG.search(nt):
+            continue
+        for i in namen.get(ng, []):
+            k = kreise.get(orte[i][1], set())
+            passt = (ags[:5] in k) if (k and ags) else len(ags_von.get(ng, ())) == 1
+            if passt:
+                teile.add((teil, i))
+    # Gleicher Ortsteil-Name in derselben Gemeinde nur einmal (Schreibweisen)
+    gesehen, ergebnis = set(), []
+    for t, i in sorted(teile, key=lambda e: (e[0].lower(), e[1])):
+        if (normal(t), i) not in gesehen:
+            gesehen.add((normal(t), i))
+            ergebnis.append([t, i])
+    return ergebnis
+
+
+def alle_ortsteil_quellen():
+    """Ortsteile aus openplz und OpenStreetMap. [fehlt] ist wahr, wenn Teile ausfielen (dann alte behalten)."""
+    quellen = set()
+    fehlt = False
+    try:
+        quellen |= plz_ortsteile()
+    except Exception as e:  # noqa: BLE001
+        print(f"  openplz nicht geladen: {e}", file=sys.stderr)
+        fehlt = True
+    try:
+        kreise = osm_kreise()
+    except Exception as e:  # noqa: BLE001
+        print(f"  OSM-Kreise nicht geladen: {e}", file=sys.stderr)
+        return quellen, True
+    ohne = []
+    # Zwei gleichzeitig (so viel erlaubt Overpass je Adresse), jeder Kreis eine kleine Abfrage
+    with cf.ThreadPoolExecutor(2) as pool:
+        for k, l in zip(kreise, pool.map(lambda x: _sicher(osm_doerfer, x), kreise)):
+            if l is None:
+                ohne.append(k[1])
+                continue
+            quellen |= set(l)
+            quellen |= {("", g, a) for _, g, a in l}
+    print(f"  OSM: {len(kreise) - len(ohne)} von {len(kreise)} Kreisen, {len(quellen)} Einträge", file=sys.stderr)
+    if ohne:
+        print(f"  OSM ohne Antwort: {ohne[:30]}", file=sys.stderr)
+    return quellen, fehlt or bool(ohne)
+
+
+def _sicher(f, x):
+    try:
+        return f(x)
+    except Exception as e:  # noqa: BLE001
+        print(f"  {e}", file=sys.stderr)
+        return None
+
+
 def main():
     wcs, ausgabe, *pruefen = sys.argv[1:]
     awido = liste_aus(f"{wcs}/{QUELLE}/source/awido_de.py", "SERVICE_MAP")
@@ -241,16 +431,32 @@ def main():
         anbieter.append({"s": "stadt", "k": kennung, "n": name})
 
     orte.sort(key=lambda o: (o[0].lower(), o[1]))
+    # Ortsteile: neu aus OpenStreetMap; was diesmal nicht kam (Bundesland ohne Antwort), vom letzten Mal behalten
+    quellen, fehlt = alle_ortsteil_quellen()
+    teile = ortsteile(orte, anbieter, quellen)
+    neu = {(o[0], anbieter[o[1]]["k"], o[2]): i for i, o in enumerate(orte)}
+    da = {(normal(t), i) for t, i in teile}
+    if fehlt or not quellen:
+        for t, i in vorher.get("teile", []):
+            o = vorher["orte"][i]
+            j = neu.get((o[0], vorher["anbieter"][o[1]]["k"], o[2]))
+            if j is not None and (normal(t), j) not in da:
+                teile.append([t, j])
+                da.add((normal(t), j))
+        teile.sort(key=lambda e: (e[0].lower(), e[1]))
+    print(f"{len(teile)} Ortsteile", file=sys.stderr)
     daten = {
         "stand": datetime.date.today().isoformat(),
-        "quelle": "Betriebe laut github.com/mampfes/hacs_waste_collection_schedule (MIT)",
+        "quelle": "Betriebe laut github.com/mampfes/hacs_waste_collection_schedule (MIT); "
+                  "Ortsteile aus OpenStreetMap über openpotato/openplzapi.data (© OpenStreetMap-Mitwirkende, ODbL)",
         "anbieter": anbieter,
         "orte": orte,
+        "teile": teile,
     }
     # Nur das Datum neu? Dann alte Datei lassen (sonst gäbe es jeden Tag eine Änderung)
     try:
         alt = json.load(open(ausgabe, encoding="utf-8"))
-        if alt.get("anbieter") == anbieter and alt.get("orte") == orte:
+        if alt.get("anbieter") == anbieter and alt.get("orte") == orte and alt.get("teile") == teile:
             daten["stand"] = alt.get("stand", daten["stand"])
     except (OSError, ValueError):
         pass
@@ -261,6 +467,9 @@ def main():
     proben(anbieter, orte)
     for wort in pruefen:
         print(f"\n== Prüfung {wort}", file=sys.stderr)
+        for t, i in teile:
+            if wort.lower() in t.lower():
+                print(f"  Ortsteil {t} -> {orte[i][0]} ({anbieter[orte[i][1]]['n']})", file=sys.stderr)
         for o in orte:
             if wort.lower() in o[0].lower():
                 a = anbieter[o[1]]

@@ -54,8 +54,10 @@ class Muellkalender(private val context: Context, private val konto: Konto, priv
                 if (fam == null) return@collect
                 snapshotFlow { k.geladen }.filter { it }.first()
                 val e = einrichtung ?: return@collect
-                if (konto.darfSchreiben && Muell.auffrischenFaellig(e, System.currentTimeMillis())) {
-                    runCatching { auffrischen() }
+                // Ohne gemerkte Termin-ids (ältere Version) einmal neu abholen: danach weiß das Handy, was zur Adresse gehört
+                val ohneIds = !speicher.contains("ids_$fam")
+                if (konto.darfSchreiben && (ohneIds || Muell.auffrischenFaellig(e, System.currentTimeMillis()))) {
+                    runCatching { auffrischen() }.onFailure { runCatching { doppelteEntfernen() } }
                 } else if (konto.darfSchreiben) {
                     // Bei jedem Start: alte Tonnen-Termine (von Hand, Foto, Import) ersetzen, auch später dazugekommene
                     runCatching { doppelteEntfernen() }
@@ -85,6 +87,7 @@ class Muellkalender(private val context: Context, private val konto: Konto, priv
         val ab = Muell.abgleichen(neu, k.daten, heute)
         if (ab.loeschen.isNotEmpty()) k.mehrereLoeschen(ab.loeschen)
         if (ab.speichern.isNotEmpty()) k.mehrereSpeichern(emptyList(), ab.speichern)
+        speicher.edit().putStringSet("ids_$fam", neu.map { it.id }.toSet()).apply()
         merken(e.copy(zuletzt = System.currentTimeMillis(), bis = abfuhren.maxOfOrNull { it.tag }))
         fehler = null
         ersetzt = doppelteEntfernen()
@@ -99,7 +102,12 @@ class Muellkalender(private val context: Context, private val konto: Konto, priv
     suspend fun doppelteEntfernen(): Int {
         val k = kalender ?: return 0
         if (!konto.darfSchreiben) return 0
-        val d = Muell.doppelte(k.daten)
+        val fam = konto.familieId ?: return 0
+        val e = einrichtung
+        val eigene = if (e == null) null else speicher.getStringSet("ids_$fam", null)
+        val orte = e?.quelle?.let { listOf(it.ort, it.strasse) + it.ort.split(' ', ',', '(', ')') }.orEmpty()
+        val d = Muell.doppelte(k.daten, eigene = eigene, orte = orte)
+        if (d.loeschen.isNotEmpty()) k.mehrereLoeschen(d.loeschen)
         d.papierkorb.forEach { k.inPapierkorb(it) }
         d.serien.forEach { k.terminSpeichern(it) }
         return d.anzahl
@@ -135,6 +143,7 @@ class Muellkalender(private val context: Context, private val konto: Konto, priv
         val k = kalender ?: return
         val ids = Muell.kommende(k.daten).map { it.id }
         if (ids.isNotEmpty()) k.mehrereLoeschen(ids)
+        konto.familieId?.let { speicher.edit().remove("ids_$it").apply() }
         merken(null)
     }
 }

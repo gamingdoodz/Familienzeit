@@ -12,8 +12,14 @@ import java.time.format.DateTimeFormatter
 /** Ein Abfallbetrieb aus dem Verzeichnis (server/daten/abfall-orte.json, liegt der App bei). */
 data class Betrieb(val system: String, val kennung: String, val name: String, val basis: String = "")
 
-/** Ein Ort im Verzeichnis: Name, Betrieb und Schlüssel beim Betrieb. */
-data class MuellOrt(val name: String, val betrieb: Betrieb, val schluessel: String)
+/**
+ * Ein Ort im Verzeichnis: Name, Betrieb und Schlüssel beim Betrieb.
+ * [ortsteil] ist gesetzt, wenn der Ort über einen Ortsteil gefunden wurde („Unterrombach“ gehört zu Aalen).
+ */
+data class MuellOrt(val name: String, val betrieb: Betrieb, val schluessel: String, val ortsteil: String? = null) {
+    /** Für die Anzeige: „Unterrombach (Aalen)“. */
+    val anzeige: String get() = if (ortsteil == null) name else "$ortsteil ($name)"
+}
 
 /** Straße oder Hausnummer zur Auswahl. */
 data class Wahl(val name: String, val schluessel: String)
@@ -21,35 +27,71 @@ data class Wahl(val name: String, val schluessel: String)
 /**
  * Verzeichnis der Orte, für die der Müllkalender automatisch gefunden wird. Erzeugt jeden Monat der
  * Workflow „Müllkalender-Orte“ (werkzeuge/abfall_orte.py, Liste der Betriebe aus dem freien Projekt
- * hacs_waste_collection_schedule, MIT-Lizenz).
+ * hacs_waste_collection_schedule, MIT-Lizenz). Ortsteile („Unterrombach“ → Aalen) aus OpenStreetMap über
+ * openpotato/openplzapi.data (ODbL).
  */
-class Muellorte(val orte: List<MuellOrt>, val stand: String) {
-    /** Orte, deren Name mit dem Eingetippten beginnt (Wortanfänge zählen auch), beste zuerst. */
+class Muellorte(
+    val orte: List<MuellOrt>,
+    val stand: String,
+    /** Ortsteile, die nicht selbst im Verzeichnis stehen: Name und Index des Orts in [orte]. */
+    val teile: List<Pair<String, Int>> = emptyList(),
+) {
+    /** Vorbereitete Namen (klein, ohne Umlaute, in Wörtern), damit die Suche beim Tippen nicht ruckelt. */
+    private class Name(val n: String, val woerter: List<String>)
+
+    private fun name(t: String): Name = Muell.normal(t).let { Name(it, it.split(' ')) }
+
+    private val ortNamen: List<Name> by lazy { orte.map { name(it.name) } }
+    private val teilNamen: List<Name> by lazy {
+        // Mit dem Ort dahinter, damit auch „Aalen Unterrombach“ den Ortsteil findet
+        teile.map { (t, i) -> name(t + " " + orte.getOrNull(i)?.name.orEmpty()) }
+    }
+
+    private fun rang(nm: Name, q: String, teileQ: List<String>): Int? {
+        val n = nm.n
+        return when {
+            n == q -> 0
+            n.startsWith(q) -> 1
+            nm.woerter.any { it.startsWith(q) } -> 2
+            // Mehrere Wörter („Aalen Unterrombach“, „Bad Urach Hengen“): jedes passt zu einem Wortanfang
+            teileQ.size > 1 && teileQ.all { t -> nm.woerter.any { it.startsWith(t) } } -> 2
+            q.length >= 4 && n.contains(q) -> 3
+            // Ortsteil unbekannt: der Ort selbst („Aalen“ für „Aalen Unterrombach“)
+            n.length >= 3 && q.startsWith("$n ") -> 4
+            else -> null
+        }
+    }
+
+    /** Orte, deren Name mit dem Eingetippten beginnt (Wortanfänge und Ortsteile zählen auch), beste zuerst. */
     fun suchen(eingabe: String, hoechstens: Int = 30): List<MuellOrt> {
         val q = Muell.normal(eingabe)
         if (q.length < 2) return emptyList()
-        return orte.asSequence()
-            .mapNotNull { o ->
-                val n = Muell.normal(o.name)
-                val woerter = n.split(' ')
-                val teile = q.split(' ').filter { it.isNotBlank() }
-                val rang = when {
-                    n == q -> 0
-                    n.startsWith(q) -> 1
-                    woerter.any { it.startsWith(q) } -> 2
-                    // Mehrere Wörter („Aalen Unterrombach“, „Bad Urach Hengen“): jedes passt zu einem Wortanfang
-                    teile.size > 1 && teile.all { t -> woerter.any { it.startsWith(t) } } -> 2
-                    q.length >= 4 && n.contains(q) -> 3
-                    // Ortsteil unbekannt: der Ort selbst („Aalen“ für „Aalen Unterrombach“)
-                    n.length >= 3 && q.startsWith("$n ") -> 4
-                    else -> return@mapNotNull null
-                }
-                rang to o
-            }
-            .sortedWith(compareBy({ it.first }, { it.second.name.length }, { it.second.name }))
-            .map { it.second }
+        val teileQ = q.split(' ').filter { it.isNotBlank() }
+        val treffer = ArrayList<Triple<Int, Int, MuellOrt>>()
+        ortNamen.forEachIndexed { i, nm ->
+            rang(nm, q, teileQ)?.let { treffer += Triple(it, nm.n.length, orte[i]) }
+        }
+        // Ortsteile („Unterrombach“ → Aalen)
+        teilNamen.forEachIndexed { i, nm ->
+            val r = rang(nm, q, teileQ) ?: return@forEachIndexed
+            if (r == 4) return@forEachIndexed
+            val (teil, idx) = teile[i]
+            val o = orte.getOrNull(idx) ?: return@forEachIndexed
+            treffer += Triple(r, nm.n.length, o.copy(ortsteil = teil))
+        }
+        return treffer.asSequence()
+            .sortedWith(compareBy({ it.first }, { it.second }, { it.third.anzeige }))
+            .map { it.third }
+            .distinctBy { Triple(it.anzeige, it.betrieb, it.schluessel) }
             .take(hoechstens)
             .toList()
+    }
+
+    /** Ortsteile eines Orts (für den Hinweis bei der Straßensuche). */
+    fun ortsteileVon(o: MuellOrt): List<String> {
+        val i = orte.indexOfFirst { it.name == o.name && it.schluessel == o.schluessel && it.betrieb == o.betrieb }
+        if (i < 0) return emptyList()
+        return teile.filter { it.second == i }.map { it.first }
     }
 
     companion object {
@@ -63,12 +105,21 @@ class Muellorte(val orte: List<MuellOrt>, val stand: String) {
                 Betrieb(b.getString("s"), b.getString("k"), b.optString("n"), b.optString("b"))
             }
             val l = o.getJSONArray("orte")
-            val orte = (0 until l.length()).mapNotNull { i ->
+            // Ungültige Einträge überspringen, ohne dass sich die Indizes für die Ortsteile verschieben
+            val roh = (0 until l.length()).map { i ->
                 val e = l.getJSONArray(i)
-                val b = betriebe.getOrNull(e.getInt(1)) ?: return@mapNotNull null
-                MuellOrt(e.getString(0), b, e.getString(2))
+                betriebe.getOrNull(e.getInt(1))?.let { MuellOrt(e.getString(0), it, e.getString(2)) }
             }
-            return Muellorte(orte, o.optString("stand"))
+            val neuerIndex = IntArray(roh.size) { -1 }
+            var n = 0
+            roh.forEachIndexed { i, m -> if (m != null) neuerIndex[i] = n++ }
+            val t = o.optJSONArray("teile")
+            val teile = if (t == null) emptyList() else (0 until t.length()).mapNotNull { i ->
+                val e = t.getJSONArray(i)
+                val idx = e.getInt(1)
+                neuerIndex.getOrNull(idx)?.takeIf { it >= 0 }?.let { e.getString(0) to it }
+            }
+            return Muellorte(roh.filterNotNull(), o.optString("stand"), teile)
         }
     }
 }
