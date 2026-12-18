@@ -25,7 +25,9 @@ class MuellLiveTest {
         val ort = orte().suchen(ortName).first { it.name == ortName && it.betrieb.system == system }
         val strassen = Muellquellen.strassen(ort)
         println("$ortName (${ort.betrieb.name}): ${strassen.size} Straßen, z. B. ${strassen.take(5).map { it.name }}")
-        val s = strasse?.let { n -> strassen.first { it.name == n } } ?: strassen.firstOrNull()
+        val s = strasse?.let { n -> strassen.firstOrNull { it.name == n } ?: run { println("  Straße $n fehlt"); null } } ?: strassen.firstOrNull()
+        val mitKlammer = strassen.filter { "(" in it.name || "-" in it.name }.take(15).map { it.name }
+        if (mitKlammer.isNotEmpty()) println("  Straßen mit Zusatz: $mitKlammer")
         val nummern = if (s != null) Muellquellen.hausnummern(ort, s) else emptyList()
         val h = nummern.firstOrNull()
         val q = Muellquelle(
@@ -38,6 +40,7 @@ class MuellLiveTest {
         println("  ${q.adresse}: ${a.size} Abholungen, kommend ${kommend.size}, bis ${a.maxOfOrNull { it.tag }}")
         println("  Arten: ${Muell.arten(a).map { "${it.first} (${Muell.vorgewaehlt(it.first)}) ${it.second}" }}")
         println("  Nächste: ${kommend.sortedBy { it.tag }.take(8)}")
+        println("  Je Art kommend: ${kommend.groupBy { it.art }.map { (art, l) -> "$art=${l.size} (${l.minOf { it.tag }}..${l.maxOf { it.tag }})" }}")
         assertTrue("$ortName ohne kommende Termine", kommend.isNotEmpty())
     }
 
@@ -81,6 +84,8 @@ class MuellLiveTest {
             Triple("Celle", "jumo", null),
             Triple("Darmstadt", "jumo", null),
             Triple("Aalen", "aio", "Ebnater Hauptstraße"),
+            // Unterkochen (Kevs Vater): Straße im Ortsteil
+            Triple("Aalen", "aio", "Behringstraße"),
             Triple("Landshut", "aio", null),
             Triple("Blüthen", "aio", null),
             Triple("Walddorfhäslach", "aio3", null),
