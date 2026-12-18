@@ -154,7 +154,7 @@ def minuten(text):
 
 def main(ziel):
     seiten = [s for s in alle_seiten() if s.count("/") == 1]
-    print(len(seiten), "Seiten im Kochbuch")
+    print(len(seiten), "Seiten im Kochbuch", flush=True)
     rezepte = []
     for titel, text in inhalte(seiten):
         zeilen = zutaten_abschnitt(text)
@@ -187,6 +187,8 @@ def main(ziel):
         "stand": datetime.date.today().isoformat(),
         "rezepte": rezepte,
     }
+    import os
+    os.makedirs(os.path.dirname(ziel) or ".", exist_ok=True)
     with open(ziel, "w", encoding="utf-8") as f:
         json.dump(daten, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
