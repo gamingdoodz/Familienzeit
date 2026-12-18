@@ -31,7 +31,8 @@ fun HeuteInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     val plus = if (i.darfSchreiben) Ziele.neu(context, i.heute) else null
     WidgetRahmen(f) {
         Kopf(
-            oben = obenText(i.fuer, WidgetInhalt.WOCHENTAG.format(i.heute) + " · " + de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.kwText(i.heute)),
+            // Kalenderwoche nur, wenn sie ganz daneben passt
+            oben = obenText(i.fuer, WidgetInhalt.WOCHENTAG.format(i.heute) + if (LocalSize.current.width >= 250.dp) " · " + de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.kwText(i.heute) else ""),
             titel = if (LocalSize.current.width < 260.dp) KURZ.format(i.heute) else WidgetInhalt.DATUM.format(i.heute),
             f = f,
             klick = Ziele.tag(context, i.heute),

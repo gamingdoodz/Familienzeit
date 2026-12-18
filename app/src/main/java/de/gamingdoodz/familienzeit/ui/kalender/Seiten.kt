@@ -481,7 +481,7 @@ fun Blaettern(
 private val WOCHENTAG_KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
 /** Breite der schmalen Spalte mit den Kalenderwochen im Monat. */
-private val KW_BREITE = 22.dp
+private val KW_BREITE = 26.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -548,15 +548,18 @@ fun MonatsSeite(
             Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().onSizeChanged { kopfHoehe = it.height }) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clearAndSetSemantics {}) {
                 // Über der Spalte mit den Kalenderwochen
-                Text(
-                    "KW",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.width(KW_BREITE).align(Alignment.CenterVertically),
-                )
+                // Schrift wächst hier nur begrenzt mit, damit „KW“ in die schmale Spalte passt
+                Box(Modifier.width(KW_BREITE).align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
+                    BegrenzteSchrift(1.3f) {
+                        Text(
+                            "KW",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
                 de.gamingdoodz.familienzeit.daten.Woche.tage().map { WOCHENTAG_KURZ[it.value - 1] }.forEach {
                     Text(
                         it,
