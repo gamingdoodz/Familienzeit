@@ -18,6 +18,11 @@ data class Gedaechtnis(
     val kaeufe: List<Kauf> = emptyList(),
     /** Schlüssel des Titels → Abteilung, wie die Familie sie gewählt hat. */
     val abteilungen: Map<String, String> = emptyMap(),
+    /**
+     * Zutaten, die die Familie für ein geplantes Gericht als „hab ich“ abgewählt hat: „Gericht-id|Schlüssel“ → Tag des
+     * Gerichts. Die kommen nicht mehr als „Für den Essensplan“-Vorschlag. Verfällt nach dem Tag.
+     */
+    val vorhanden: Map<String, LocalDate> = emptyMap(),
 ) {
     companion object { val LEER = Gedaechtnis() }
 }
@@ -98,7 +103,21 @@ object Gewohnheiten {
             }
         }
         if (!geaendert && g.kaeufe.none { it.tag.isBefore(heute.minusDays(MAX_TAGE)) }) return g
-        return Gedaechtnis(kuerzen(kaeufe, heute), abteilungen)
+        return Gedaechtnis(kuerzen(kaeufe, heute), abteilungen, g.vorhanden)
+    }
+
+    /**
+     * Auswahl „Was fehlt noch?“ merken: abgewählte Zutaten gelten für diese Gerichte als vorhanden,
+     * angehakte nicht mehr. Abgelaufene (Gericht vorbei) fallen weg.
+     */
+    fun vorhandenMerken(g: Gedaechtnis, auswahl: List<ZutatWahl>, gerichte: List<Gericht>, heute: LocalDate): Gedaechtnis {
+        val tage = gerichte.associate { it.id to it.tag }
+        val neu = g.vorhanden.filterValues { !it.isBefore(heute) }.toMutableMap()
+        for (z in auswahl) for (id in z.gerichte) {
+            val schluessel = "$id|${z.schluessel}"
+            if (z.fehlt || z.schonDrauf) neu.remove(schluessel) else tage[id]?.let { neu[schluessel] = it }
+        }
+        return if (neu == g.vorhanden) g else g.copy(vorhanden = neu)
     }
 
     /** Abteilung für einen neuen Eintrag: wie die Familie sie gewählt hat, sonst geraten. */
@@ -181,7 +200,9 @@ object Gewohnheiten {
         return gerichte.filter { !it.tag.isBefore(heute) && it.tag.isBefore(heute.plusDays(7)) && it.zutaten.isNotBlank() }
             .sortedWith(compareBy({ it.tag }, { it.mahlzeit.ordinal }))
             .flatMap { gericht ->
-                Einkauf.eingabe(gericht.zutaten).map { (titel, menge) -> Vorschlag(titel, menge, "für " + Essen.titelOhneBild(gericht).trim()) }
+                Einkauf.eingabe(gericht.zutaten)
+                    .filter { (titel, _) -> "${gericht.id}|${Einkauf.schluessel(titel)}" !in g.vorhanden }
+                    .map { (titel, menge) -> Vorschlag(titel, menge, "für " + Essen.titelOhneBild(gericht).trim()) }
             }
             .filter { Einkauf.schluessel(it.titel).let { k -> k.isNotBlank() && k !in offen && k !in frischGekauft } }
             .distinctBy { Einkauf.schluessel(it.titel) }
@@ -240,6 +261,7 @@ object Gewohnheiten {
     fun alsJson(g: Gedaechtnis): String = JSONObject()
         .put("k", JSONArray().apply { g.kaeufe.forEach { put(JSONArray().put(it.id).put(it.titel).put(it.menge).put(it.abteilung).put(it.tag.toString())) } })
         .put("a", JSONObject().apply { g.abteilungen.forEach { (k, v) -> put(k, v) } })
+        .put("v", JSONObject().apply { g.vorhanden.forEach { (k, v) -> put(k, v.toString()) } })
         .toString()
 
     fun ausJson(text: String?): Gedaechtnis {
@@ -253,7 +275,9 @@ object Gewohnheiten {
             }
             val a = j.optJSONObject("a")
             val abteilungen = a?.keys()?.asSequence()?.associateWith { a.optString(it) }?.filterValues { it.isNotBlank() }.orEmpty()
-            Gedaechtnis(kaeufe, abteilungen)
+            val v = j.optJSONObject("v")
+            val vorhanden = v?.keys()?.asSequence()?.mapNotNull { k -> runCatching { k to LocalDate.parse(v.getString(k)) }.getOrNull() }?.toMap().orEmpty()
+            Gedaechtnis(kaeufe, abteilungen, vorhanden)
         }.getOrDefault(Gedaechtnis.LEER)
     }
 
