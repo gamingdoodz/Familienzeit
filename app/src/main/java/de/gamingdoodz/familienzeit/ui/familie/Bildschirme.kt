@@ -182,7 +182,7 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
     }
     // Aus dem QR-Code: gleich nachsehen
     LaunchedEffect(Unit) { if (vorgabe != null) pruefen() }
-    // Mit Google-Scanner oder (ohne Play-Dienste) eigenem Scanner
+    // Eigener QR-Scanner (Kamera + ZXing, ohne Google)
     val scannen = rememberQrScanner { q ->
         when (q) {
             is QrErgebnis.Gelesen -> {
