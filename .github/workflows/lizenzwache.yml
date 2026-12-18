@@ -8,8 +8,6 @@ on:
   schedule:
     - cron: "17 6 * * 1"
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-rlk2iw]  # NUR ZUM TESTEN, vor dem Merge entfernen
 
 permissions:
   contents: write
