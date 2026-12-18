@@ -142,6 +142,14 @@ object Uebernahme {
         return Ergebnis(ergebnis, doppelt, vergangen, aufgeloest, abgesagt, geburtstage, vielleicht)
     }
 
+    /**
+     * Für die Vorschau: Serien mit ihrem nächsten Termin (Geburtstage nicht im Geburtsjahr), Geburtstage mit Name und
+     * Alter („Nora wird 34“), nach Datum sortiert.
+     */
+    fun vorschau(termine: List<Termin>, heute: LocalDate = LocalDate.now()): List<Termin> =
+        termine.map { t -> Geburtstage.dekorieren((if (t.wiederholung != null) Countdown.naechstes(t, heute) else null) ?: t) }
+            .sortedWith(compareBy({ it.beginn }, { it.von }, { it.titel }))
+
     /** Ein Termin am selben Tag, der vielleicht derselbe ist (exakt gleiche sind vorher schon aussortiert). */
     fun aehnlicherVorhanden(t: Termin, vorhanden: Kalenderdaten): Termin? =
         vorhanden.amRoh(t.beginn)

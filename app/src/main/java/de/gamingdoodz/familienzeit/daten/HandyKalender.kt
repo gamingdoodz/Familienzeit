@@ -85,7 +85,8 @@ class HandyKalender(private val context: Context) {
     }
 
     /** Alle Termine der gewählten Kalender (Serien als Serie, mit Ausnahmen und Erinnerungen). */
-    fun termine(kalender: Set<Long>, zone: ZoneId = ZoneId.systemDefault()): List<FremderTermin> {
+    /** Termine der [kalender]. In [geburtstage] (Kontakte-Geburtstage) heißt ein Termin ohne „Geburtstag“ im Titel „Geburtstag Name“. */
+    fun termine(kalender: Set<Long>, zone: ZoneId = ZoneId.systemDefault(), geburtstage: Set<Long> = emptySet()): List<FremderTermin> {
         if (!erlaubt || kalender.isEmpty()) return emptyList()
         val erinnerungen = erinnerungen()
         val ergebnis = mutableListOf<FremderTermin>()
@@ -105,6 +106,7 @@ class HandyKalender(private val context: Context) {
             CalendarContract.Events.ORIGINAL_ID,
             CalendarContract.Events.ORIGINAL_INSTANCE_TIME,
             CalendarContract.Events.ORIGINAL_ALL_DAY,
+            CalendarContract.Events.CALENDAR_ID,
         )
         val auswahl = "${CalendarContract.Events.DELETED} = 0 AND ${CalendarContract.Events.CALENDAR_ID} IN (" +
             kalender.joinToString(",") + ")"
@@ -120,7 +122,9 @@ class HandyKalender(private val context: Context) {
                 val ex = c.getString(7)
                 ergebnis += FremderTermin(
                     uid = "android-" + (original ?: id.toString()),
-                    titel = c.getString(1).orEmpty(),
+                    titel = c.getString(1).orEmpty().let { t ->
+                        if (c.getLong(15) in geburtstage && ganztags && Geburtstage.erkennen(t, null, start.tag) == null) Geburtstage.titel(t.trim()) else t
+                    },
                     start = start,
                     ende = ende,
                     dauer = c.getString(4)?.let(Ics::dauer),

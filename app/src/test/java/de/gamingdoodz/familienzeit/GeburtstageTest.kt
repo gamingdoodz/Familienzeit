@@ -117,4 +117,20 @@ class GeburtstageTest {
         val nochmal = Uebernahme.umwandeln(fremde, schon, heute = heute, zone = berlin)
         assertFalse(nochmal.termine.any { it.titel.startsWith("Geburtstag") })
     }
+
+    @Test fun vorschauMitNaechstemGeburtstag() {
+        fun ganztags(titel: String, tag: LocalDate, regel: String? = null) =
+            FremderTermin(titel = titel, start = FremdeZeit(tag), ende = FremdeZeit(tag.plusDays(1)), regel = regel)
+        // Handy-Kalender „Geburtstage“: Serien ab dem Geburtsjahr
+        val fremde = listOf(
+            ganztags("Geburtstag Helga Winter", LocalDate.of(1959, 8, 9), "FREQ=YEARLY"),
+            ganztags("Geburtstag Sabine Sommer", LocalDate.of(1988, 4, 22), "FREQ=YEARLY"),
+            ganztags("Elternabend", LocalDate.of(2027, 1, 12)),
+        )
+        val e = Uebernahme.umwandeln(fremde, Kalenderdaten(emptyList(), emptyList()), heute = heute, zone = berlin)
+        val v = Uebernahme.vorschau(e.termine, heute)
+        assertEquals(listOf("Elternabend", "Sabine Sommer wird 39", "Helga Winter wird 68"), v.map { it.titel })
+        assertEquals(listOf(LocalDate.of(2027, 1, 12), LocalDate.of(2027, 4, 22), LocalDate.of(2027, 8, 9)), v.map { it.beginn })
+        assertTrue(v.drop(1).all { it.istGeburtstag })
+    }
 }
