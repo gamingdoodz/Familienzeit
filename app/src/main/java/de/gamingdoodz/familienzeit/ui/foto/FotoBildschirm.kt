@@ -56,6 +56,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -88,10 +89,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -104,6 +107,7 @@ import de.gamingdoodz.familienzeit.FamilienZeit
 import de.gamingdoodz.familienzeit.daten.FotoVorschlag
 import de.gamingdoodz.familienzeit.daten.Fototext
 import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.PaketZustand
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Sicherung
 import de.gamingdoodz.familienzeit.ui.daten.Mitte
@@ -112,6 +116,7 @@ import de.gamingdoodz.familienzeit.ui.kalender.PersonBild
 import de.gamingdoodz.familienzeit.ui.kalender.Zeitraum
 import de.gamingdoodz.familienzeit.ui.kalender.uhrzeit
 import de.gamingdoodz.familienzeit.ui.personen.bildLaden
+import de.gamingdoodz.familienzeit.ui.sprache.PaketAnzeige
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.termin.PersonenWahl
 import de.gamingdoodz.familienzeit.ui.termin.WannTeil
@@ -119,19 +124,19 @@ import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Ein Bild, das an FamilienZeit geteilt wurde (z. B. eine Einladung aus WhatsApp): Termine daraus übernehmen. */
 object FotoUebergabe {
     var bild by mutableStateOf<Uri?>(null)
 }
 
-enum class FotoSchritt { WAHL, LESEN, VORSCHAU, NICHTS, FERTIG, FEHLER }
+enum class FotoSchritt { WAHL, LESEN, PAKET, VORSCHAU, NICHTS, FERTIG, FEHLER }
 
 /** Eine Familie, in die eingetragen werden kann. */
 data class FotoFamilie(val platz: Int, val name: String, val personen: List<Person>)
@@ -181,18 +186,14 @@ fun FotoBildschirm(kalender: Kalender, darfSchreiben: Boolean, start: Uri?, onFe
     LaunchedEffect(Unit) { familienAktualisieren() }
     fun ziel(): Kalender = ziele.firstOrNull { it.konto.platz == z.familie } ?: kalender
 
-    fun lesen(uri: Uri) {
+    // Foto, das auf die Texterkennung wartet (wird beim ersten Mal erst geladen)
+    var wartet by remember { mutableStateOf<Bitmap?>(null) }
+
+    fun erkennen(bitmap: Bitmap) {
         z.schritt = FotoSchritt.LESEN
-        z.fuerAlle = emptyList()
+        wartet = null
         scope.launch {
-            val bitmap: Bitmap? = withContext(Dispatchers.IO) { bildLaden(context, uri, Texterkennung.MAX_SEITE) }
-            if (bitmap == null) {
-                z.fehler = "Das Bild ließ sich nicht öffnen."
-                z.schritt = FotoSchritt.FEHLER
-                return@launch
-            }
-            z.bild = bitmap.asImageBitmap()
-            val zeilen = runCatching { Texterkennung.zeilen(bitmap) }.getOrElse {
+            val zeilen = runCatching { Texterkennung.zeilen(context, bitmap) }.getOrElse {
                 z.fehler = "Die Texterkennung hat nicht geklappt. Bitte versuch es noch einmal."
                 z.schritt = FotoSchritt.FEHLER
                 return@launch
@@ -208,6 +209,27 @@ fun FotoBildschirm(kalender: Kalender, darfSchreiben: Boolean, start: Uri?, onFe
         }
     }
 
+    fun lesen(uri: Uri) {
+        z.schritt = FotoSchritt.LESEN
+        z.fuerAlle = emptyList()
+        scope.launch {
+            val bitmap: Bitmap? = withContext(Dispatchers.IO) { bildLaden(context, uri, Texterkennung.MAX_SEITE) }
+            if (bitmap == null) {
+                z.fehler = "Das Bild ließ sich nicht öffnen."
+                z.schritt = FotoSchritt.FEHLER
+                return@launch
+            }
+            z.bild = bitmap.asImageBitmap()
+            if (Texterkennung.bereit(context)) {
+                erkennen(bitmap)
+            } else {
+                wartet = bitmap
+                Textmodell.pruefen(context)
+                z.schritt = FotoSchritt.PAKET
+            }
+        }
+    }
+
     // Kamera: Foto in den Cache (keine Kamera-Berechtigung nötig, die Kamera-App macht das Foto)
     val kameraDatei = remember { File(context.cacheDir, "kamera").apply { mkdirs() }.let { File(it, "termine.jpg") } }
     var kameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -216,11 +238,20 @@ fun FotoBildschirm(kalender: Kalender, darfSchreiben: Boolean, start: Uri?, onFe
 
     LaunchedEffect(start) { start?.let(::lesen) }
 
-    BackHandler(enabled = z.schritt == FotoSchritt.VORSCHAU || z.schritt == FotoSchritt.NICHTS) { z.schritt = FotoSchritt.WAHL }
+    BackHandler(enabled = z.schritt == FotoSchritt.VORSCHAU || z.schritt == FotoSchritt.NICHTS || z.schritt == FotoSchritt.PAKET) {
+        if (z.schritt == FotoSchritt.PAKET) Textmodell.abbrechen()
+        z.schritt = FotoSchritt.WAHL
+    }
 
     FotoInhalt(
         z = z,
         darfSchreiben = darfSchreiben,
+        paket = PaketAnzeige(Textmodell.zustand, Textmodell.fortschritt, Textmodell.fehler),
+        onPaketLaden = { Textmodell.laden(context) { wartet?.let(::erkennen) } },
+        onPaketAbbrechen = {
+            Textmodell.abbrechen()
+            z.schritt = FotoSchritt.WAHL
+        },
         onZurueck = onFertig,
         onKamera = {
             try {
@@ -292,6 +323,9 @@ private val jahrForm = DateTimeFormatter.ofPattern("yyyy", Zeitraum.DEUTSCH)
 fun FotoInhalt(
     z: FotoZustand,
     darfSchreiben: Boolean,
+    paket: PaketAnzeige,
+    onPaketLaden: () -> Unit,
+    onPaketAbbrechen: () -> Unit,
     onZurueck: () -> Unit,
     onKamera: () -> Unit,
     onGalerie: () -> Unit,
@@ -309,7 +343,7 @@ fun FotoInhalt(
                 navigationIcon = {
                     if (z.schritt != FotoSchritt.FERTIG) {
                         IconButton(onClick = {
-                            if (z.schritt == FotoSchritt.VORSCHAU || z.schritt == FotoSchritt.NICHTS) z.schritt = FotoSchritt.WAHL else onZurueck()
+                            if (z.schritt == FotoSchritt.VORSCHAU || z.schritt == FotoSchritt.NICHTS) z.schritt = FotoSchritt.WAHL else if (z.schritt == FotoSchritt.PAKET) onPaketAbbrechen() else onZurueck()
                         }) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
                     }
                 },
@@ -332,6 +366,7 @@ fun FotoInhalt(
                 }
                 FotoSchritt.WAHL -> Wahl(onKamera, onGalerie)
                 FotoSchritt.LESEN -> Lesen(z.bild)
+                FotoSchritt.PAKET -> PaketLaden(paket, onPaketLaden, onPaketAbbrechen)
                 FotoSchritt.VORSCHAU -> Vorschau(z, onFamilie, onEintragen, onBild = { bildZeigen = true }, onText = { textZeigen = true })
                 FotoSchritt.NICHTS -> Mitte(
                     Symbole.Lupe,
@@ -445,8 +480,8 @@ private fun Wahl(onKamera: () -> Unit, onGalerie: () -> Unit) {
                     Text("So klappt es am besten", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                     Tipp(Symbole.Heute, "Gerade von oben, ganze Seite im Bild")
                     Tipp(Symbole.Sonne, "Gutes Licht, nicht verwackeln")
-                    Tipp(Symbole.Stift, "Gedrucktes klappt gut, Handschrift nur ordentlich in Druckbuchstaben")
-                    Tipp(Symbole.Schloss, "Das Foto bleibt auf deinem Handy")
+                    Tipp(Symbole.Stift, "Gedrucktes klappt am besten, gut lesbare Handschrift meistens auch")
+                    Tipp(Symbole.Schloss, "Das Foto bleibt auf deinem Handy, gelesen wird ohne Internet")
                 }
             }
         }
@@ -475,6 +510,50 @@ private fun Tipp(symbol: ImageVector, text: String) {
         }
         Spacer(Modifier.width(12.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+// ---------------- Texterkennung laden ----------------
+
+/** Beim ersten Foto: die Texterkennung einmal laden, danach geht es mit dem Foto von selbst weiter. */
+@Composable
+private fun PaketLaden(paket: PaketAnzeige, onLaden: () -> Unit, onAbbrechen: () -> Unit) {
+    val schema = MaterialTheme.colorScheme
+    Mitte(
+        Symbole.Wolke,
+        "Texterkennung einmal laden",
+        "Damit FamilienZeit dein Foto lesen kann, braucht sie einmal die Texterkennung (${Textmodell.GROESSE_MB} MB). " +
+            "Danach liest dein Handy Fotos ganz allein, ohne Internet und ohne Google.",
+    ) {
+        when (paket.zustand) {
+            PaketZustand.LAEDT, PaketZustand.DA -> {
+                val prozent = (paket.fortschritt * 100).toInt()
+                LinearProgressIndicator(
+                    progress = { paket.fortschritt },
+                    gapSize = 0.dp,
+                    drawStopIndicator = {},
+                    modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().height(8.dp),
+                )
+                Text(
+                    if (prozent >= 97) "Wird eingerichtet …" else "Wird geladen … $prozent %",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                TextButton(onClick = onAbbrechen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Abbrechen") }
+            }
+            else -> {
+                paket.fehler?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = schema.error, textAlign = TextAlign.Center) }
+                Button(onClick = onLaden, modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().heightIn(min = 56.dp)) {
+                    Icon(Symbole.Wolke, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (paket.zustand == PaketZustand.FEHLER) "Noch mal versuchen" else "Jetzt laden",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                TextButton(onClick = onAbbrechen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Später") }
+            }
+        }
     }
 }
 

@@ -4,13 +4,15 @@
 Aufruf: python texterkennung_probe.py det.onnx rec.onnx zeichen.txt bild1 [bild2 ...]
 """
 import math
+import os
 import sys
 
 import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
-DET_MAX = 960        # längste Seite fürs Finden
+DET_MAX = int(os.environ.get("DET_MAX", 1280))  # längste Seite fürs Finden
+MAX_SEITE = 2400     # so groß lädt die App das Foto
 DET_SCHWELLE = 0.3   # Pixel gehört zu Text
 BOX_SCHWELLE = 0.5   # mittlere Sicherheit einer Fläche
 UNCLIP = 1.6         # Fläche vergrößern (das Netz liefert nur den Kern der Schrift)
@@ -56,6 +58,11 @@ def finden(det, bild):
         d = pa - m
         cxx, cyy, cxy = (d[:, 0] ** 2).mean(), (d[:, 1] ** 2).mean(), (d[:, 0] * d[:, 1]).mean()
         winkel = 0.5 * math.atan2(2 * cxy, cxx - cyy)
+        # Schrift läuft waagerecht: immer die Achse nehmen, die näher an waagerecht liegt
+        if winkel > math.pi / 4:
+            winkel -= math.pi / 2
+        elif winkel < -math.pi / 4:
+            winkel += math.pi / 2
         c, s = math.cos(winkel), math.sin(winkel)
         u = d[:, 0] * c + d[:, 1] * s
         v = -d[:, 0] * s + d[:, 1] * c
@@ -106,14 +113,22 @@ def main():
     zeichen = [z.rstrip("\r\n") for z in open(sys.argv[3], encoding="utf-8")] + [" "]
     for datei in sys.argv[4:]:
         bild = Image.open(datei).convert("RGB")
+        f = min(1.0, MAX_SEITE / max(bild.size))
+        if f < 1:
+            bild = bild.resize((round(bild.width * f), round(bild.height * f)), Image.BILINEAR)
         boxen = finden(det, bild)
+        # schräges Foto: Lage im geraden Blatt angeben (mittlerer Winkel der breiten Zeilen)
+        breite = sorted((b[4] for b in boxen if b[2] > 2 * b[3]))
+        winkel = breite[len(breite) // 2] if breite else 0.0
+        c, s = math.cos(-winkel), math.sin(-winkel)
         zeilen = []
         for box in boxen:
             t, p = lesen(rec, zeichen, ausschneiden(bild, box))
             if t and p >= 0.5:
-                zeilen.append((box[1], box[0], t, p))
+                x, y = box[0] * c - box[1] * s, box[0] * s + box[1] * c
+                zeilen.append((y, x, t, p))
         zeilen.sort()
-        print(f"== {datei}: {len(zeilen)} Zeilen")
+        print(f"== {datei}: {len(zeilen)} Zeilen, Winkel {math.degrees(winkel):.1f}°")
         for y, x, t, p in zeilen:
             print(f"   {int(x):5d} {int(y):5d}  {p:.2f}  {t}")
 

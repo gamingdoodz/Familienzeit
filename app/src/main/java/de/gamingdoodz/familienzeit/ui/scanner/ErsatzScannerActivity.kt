@@ -39,7 +39,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Eigener QR-Scanner für Handys ohne Google Play-Dienste (oder wenn der Google-Scanner scheitert).
+ * Eigener QR-Scanner (Kamera + ZXing), ganz ohne Google-Dienste.
  * Kamera über CameraX, Lesen mit ZXing – alles auf dem Handy, nichts wird gespeichert oder verschickt.
  * Die Kamera-Erlaubnis fragt nur dieser Bildschirm ab.
  */
