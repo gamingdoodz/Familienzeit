@@ -88,6 +88,14 @@ data class WidgetInhalt(
         val DATUM: DateTimeFormatter = DateTimeFormatter.ofPattern("d. MMMM", DE)
 
         /** "16. – 22. Dezember" für eine Liste von Tagen. */
+        /** Kurz für schmale Widgets: „17.–23.12.“ */
+        fun kurzZeitraum(tage: List<WidgetTag>): String {
+            val von = tage.first().tag
+            val bis = tage[minOf(TAGE, tage.size) - 1].tag
+            return if (von.month == bis.month) "${von.dayOfMonth}.–${bis.dayOfMonth}.${bis.monthValue}."
+            else "${von.dayOfMonth}.${von.monthValue}.–${bis.dayOfMonth}.${bis.monthValue}."
+        }
+
         fun erstellenZeitraum(tage: List<WidgetTag>): String =
             WidgetInhalt(tage.first().tag, tage, darfSchreiben = false, beispiel = false).zeitraum
 

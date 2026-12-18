@@ -6,6 +6,9 @@ import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.daten.Bildwahl
 import de.gamingdoodz.familienzeit.daten.Countdown
 import de.gamingdoodz.familienzeit.daten.Einkauf
+import de.gamingdoodz.familienzeit.daten.Geburtstage
+import de.gamingdoodz.familienzeit.daten.Muell
+import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Haken
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Pflicht
@@ -106,9 +109,19 @@ data class WidgetAufgaben(
 
 // ---------------------------------------------------------------- Countdown
 
+/** Woher ein Countdown im Widget kommt. [art] steht klein über dem Titel, wenn er automatisch gewählt ist. */
+enum class CountdownQuelle(val art: String) {
+    MARKIERT("Countdown"),
+    GEBURTSTAG("Nächster Geburtstag"),
+    FERIEN("Nächste Ferien"),
+    FEIERTAG("Nächster Feiertag"),
+    REISE("Bald"),
+    TERMIN("Nächster Termin"),
+}
+
 /** Ein Countdown im Widget. */
 data class WidgetCountdown(
-    /** Schlüssel zum Wählen: Termin-id, bei Geburtstagen "g:" + Person. */
+    /** Schlüssel zum Wählen: Termin-id, bei Geburtstagen "g:" + Person, Ferien "fe:" + Name, Feiertage "ft:" + Name. */
     val schluessel: String,
     val titel: String,
     val bild: String,
@@ -120,38 +133,133 @@ data class WidgetCountdown(
     val datum: String,
     val fortschritt: Float,
     val farbe: Int,
-    /** Termin zum Öffnen, null bei Geburtstagen. */
+    /** Termin zum Öffnen, null bei Geburtstagen, Ferien und Feiertagen. */
     val terminId: String?,
     val tag: LocalDate,
+    val quelle: CountdownQuelle = CountdownQuelle.MARKIERT,
+    /** Niemand hat ihn ausgesucht: das Widget hat ihn selbst gewählt (Tippen öffnet dann die Auswahl). */
+    val automatisch: Boolean = false,
 ) {
     companion object {
         private val DATUM = DateTimeFormatter.ofPattern("EE, d. MMM", Locale.GERMAN)
 
+        /** So viele Tage voraus sucht das Widget nach normalen Terminen. */
+        const val TERMIN_TAGE = 60
+
         fun schluessel(v: Vorfreude): String = v.termin.geburtstagVon?.let { "g:$it" } ?: v.termin.id
+
+        private fun datum(tag: LocalDate) = DATUM.format(tag).replace(".,", ",")
+
+        private fun aus(v: Vorfreude, daten: Kalenderdaten, quelle: CountdownQuelle) = WidgetCountdown(
+            schluessel = schluessel(v),
+            titel = Bildwahl.titel(v.termin, daten),
+            bild = if (v.termin.istGeburtstag) "🎂" else Bildwahl.fuer(v.termin, daten.vorlagen),
+            tage = v.tage,
+            laeuft = v.laeuft,
+            text = Countdown.text(v),
+            datum = datum(v.tag),
+            fortschritt = v.fortschritt.coerceIn(0f, 1f),
+            farbe = v.termin.personen.firstOrNull()?.let { daten.person(it)?.farbe }
+                ?: v.termin.geburtstagVon?.let { daten.person(it)?.farbe } ?: -1,
+            terminId = v.termin.id.takeIf { v.termin.geburtstagVon == null },
+            tag = v.tag,
+            quelle = quelle,
+        )
+
+        private fun tagesCountdown(schluessel: String, titel: String, bild: String, tag: LocalDate, heute: LocalDate, quelle: CountdownQuelle): WidgetCountdown {
+            val tage = Countdown.schlafen(heute, tag)
+            val v = Vorfreude(Termin(schluessel, titel, tag), tage)
+            return WidgetCountdown(
+                schluessel = schluessel, titel = titel, bild = bild, tage = tage, laeuft = false,
+                text = Countdown.text(v), datum = datum(tag),
+                fortschritt = Countdown.fortschritt(heute, tag, null), farbe = -1, terminId = null, tag = tag, quelle = quelle,
+            )
+        }
 
         /** Alle kommenden Countdowns (wie oben im Kalender). */
         fun alle(daten: Kalenderdaten, heute: LocalDate, geburtstage: Boolean = true): List<WidgetCountdown> =
-            Countdown.kommende(daten, heute, geburtstage = geburtstage).map { v ->
-                WidgetCountdown(
-                    schluessel = schluessel(v),
-                    titel = Bildwahl.titel(v.termin, daten),
-                    bild = Bildwahl.fuer(v.termin, daten.vorlagen),
-                    tage = v.tage,
-                    laeuft = v.laeuft,
-                    text = Countdown.text(v),
-                    datum = DATUM.format(v.tag).replace(".,", ","),
-                    fortschritt = v.fortschritt.coerceIn(0f, 1f),
-                    farbe = v.termin.personen.firstOrNull()?.let { daten.person(it)?.farbe }
-                        ?: v.termin.geburtstagVon?.let { daten.person(it)?.farbe } ?: -1,
-                    terminId = v.termin.id.takeIf { v.termin.geburtstagVon == null },
-                    tag = v.tag,
+            Countdown.kommende(daten, heute, geburtstage = geburtstage).map { v -> aus(v, daten, CountdownQuelle.MARKIERT) }
+
+        /**
+         * Besondere Tage, auch ohne „Tage bis dahin zählen“: alle Geburtstage im nächsten Jahr (Personen und erkannte),
+         * Ferien, Feiertage und mehrtägige Termine (Urlaub, Freizeit), der nächste zuerst.
+         */
+        fun besondere(daten: Kalenderdaten, heute: LocalDate, geburtstage: Boolean = true): List<WidgetCountdown> {
+            val liste = mutableListOf<WidgetCountdown>()
+            if (geburtstage) {
+                for (p in daten.personen) {
+                    val tag = p.naechsterGeburtstag(heute) ?: continue
+                    val g = daten.geburtstageAm(tag).firstOrNull { it.geburtstagVon == p.id } ?: continue
+                    liste += aus(Vorfreude(g, Countdown.schlafen(heute, tag), fortschritt = Countdown.fortschritt(heute, tag, tag.minusYears(1))), daten, CountdownQuelle.GEBURTSTAG)
+                }
+            }
+            for (t in daten.termine) {
+                if (Muell.ist(t) || t.familie != null) continue
+                val erkannt = Geburtstage.erkennen(t) != null
+                if (erkannt && !geburtstage) continue
+                if (!erkannt && !t.mehrtaegig) continue
+                val v = Countdown.naechstes(t, heute)?.let(Geburtstage::dekorieren) ?: continue
+                if (v.beginn.isAfter(heute.plusDays(Countdown.HORIZONT.toLong()))) continue
+                val laeuft = v.beginn.isBefore(heute)
+                val tage = Countdown.schlafen(heute, v.beginn)
+                val seit = if (erkannt) v.beginn.minusYears(1) else t.erstelltAm?.atZone(java.time.ZoneId.systemDefault())?.toLocalDate()
+                liste += aus(
+                    Vorfreude(v, tage, laeuft, Countdown.fortschritt(heute, v.beginn, seit)), daten,
+                    if (erkannt) CountdownQuelle.GEBURTSTAG else CountdownQuelle.REISE,
                 )
             }
+            daten.besondere.ferienAb(heute).take(3).forEach { f ->
+                liste += tagesCountdown("fe:${f.name}", f.name, "🏖️", f.von, heute, CountdownQuelle.FERIEN)
+            }
+            daten.besondere.feiertageAb(heute).distinctBy { it.second }.take(4).forEach { (tag, name) ->
+                liste += tagesCountdown("ft:$name", name, "🎉", tag, heute, CountdownQuelle.FEIERTAG)
+            }
+            return liste.distinctBy { it.schluessel }.sortedWith(compareBy({ it.tage }, { it.quelle.ordinal }, { it.titel }))
+        }
+
+        /** Die nächsten normalen Termine (ohne Müll, Serien einmal), zum Auswählen und wenn sonst nichts ansteht. */
+        fun termine(daten: Kalenderdaten, heute: LocalDate, anzahl: Int = 12): List<WidgetCountdown> {
+            val liste = mutableListOf<WidgetCountdown>()
+            val gesehen = mutableSetOf<String>()
+            var tag = heute
+            val jetzt = java.time.LocalTime.now()
+            while (!tag.isAfter(heute.plusDays(TERMIN_TAGE.toLong())) && liste.size < anzahl) {
+                for (t in daten.amRoh(tag).sortedWith(compareBy({ it.von != null }, { it.von }))) {
+                    val id = t.id
+                    if (t.geburtstagVon != null || t.familie != null || Muell.ist(t) || !gesehen.add(id)) continue
+                    if (t.beginn != tag) continue
+                    if (tag == heute && t.bis != null && t.bis.isBefore(jetzt)) continue
+                    liste += aus(Vorfreude(Geburtstage.dekorieren(t), Countdown.schlafen(heute, tag), fortschritt = Countdown.fortschritt(heute, tag, null)), daten, CountdownQuelle.TERMIN)
+                    if (liste.size >= anzahl) break
+                }
+                tag = tag.plusDays(1)
+            }
+            return liste
+        }
+
+        /** Alles, was man für ein Widget wählen kann: Countdowns, besondere Tage, nächste Termine. */
+        fun auswahl(daten: Kalenderdaten, heute: LocalDate, geburtstage: Boolean = true): List<WidgetCountdown> =
+            (alle(daten, heute, geburtstage) + besondere(daten, heute, geburtstage) + termine(daten, heute)).distinctBy { it.schluessel }
 
         /** Gewählter Countdown zuerst (falls es ihn noch gibt), dann die übrigen. */
         fun fuerWidget(alle: List<WidgetCountdown>, gewaehlt: String?): List<WidgetCountdown> {
             val g = alle.firstOrNull { it.schluessel == gewaehlt } ?: return alle
             return listOf(g)
+        }
+
+        /**
+         * Was das Widget zeigt: der gewählte (auch ein Geburtstag, Feiertag oder Termin), sonst die Countdowns,
+         * sonst von selbst die nächsten besonderen Tage, sonst die nächsten Termine. Nie leer, solange irgendetwas ansteht.
+         */
+        fun fuerWidget(daten: Kalenderdaten, heute: LocalDate, geburtstage: Boolean, gewaehlt: String?): List<WidgetCountdown> {
+            val markiert = alle(daten, heute, geburtstage)
+            if (gewaehlt != null) {
+                (markiert + besondere(daten, heute, geburtstage) + termine(daten, heute, 40)).firstOrNull { it.schluessel == gewaehlt }
+                    ?.let { return listOf(it) }
+            }
+            if (markiert.isNotEmpty()) return markiert
+            val auto = besondere(daten, heute, geburtstage).ifEmpty { termine(daten, heute) }
+            return auto.take(6).map { it.copy(automatisch = true) }
         }
     }
 }
