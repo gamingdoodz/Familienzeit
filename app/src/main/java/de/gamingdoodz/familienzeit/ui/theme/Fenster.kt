@@ -37,6 +37,13 @@ enum class Fenster {
 @Composable
 fun fenster(): Fenster = Fenster.aus(LocalConfiguration.current.screenWidthDp)
 
+/**
+ * Handy quer: wenig Höhe (unter 480 dp, z. B. 891 x 411 dp). Dann steht der Kopf in einer Zeile,
+ * der Kalender bekommt keine zweite Spalte (sonst wird beides zu eng) und die seitliche Leiste ist kompakt.
+ */
+@Composable
+fun niedrig(): Boolean = LocalConfiguration.current.screenHeightDp < 480
+
 /** Größte Breite für Formulare und Listen: auf dem Tablet mittig statt über die ganze Breite gezogen. */
 val LeseBreite: Dp = 760.dp
 

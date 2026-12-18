@@ -224,7 +224,8 @@ fun KinderInhalt(
                 }
                 // Breiter Bildschirm (Tablet quer, Wand): links heute und Aufgaben, rechts morgen und wie oft noch schlafen
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                val zweiSpalten = maxWidth >= 840.dp
+                // Breit (Tablet) oder quer (wenig Höhe, aber breit genug): zwei Spalten statt langer Liste
+                val zweiSpalten = maxWidth >= 840.dp || (maxWidth >= 640.dp && maxHeight < 480.dp)
                 val links: LazyListScope.() -> Unit = {
                     if (daten.personen.size > 1) {
                         item(key = "wer") {

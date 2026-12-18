@@ -59,11 +59,17 @@ import org.robolectric.shadows.ShadowLooper
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
-class HandyBilder {
+open class HandyBilder {
+    /** Schriftgröße des Handys (Kev: 115 %). */
+    protected open val schriftFaktor = 1.15f
+
+    /** Dateiname des Bildes (Unterklassen für andere Größen ändern das „h_“). */
+    protected open fun datei(name: String) = name
+
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @Before fun schrift() = RuntimeEnvironment.setFontScale(1.15f)
+    @Before fun schrift() = RuntimeEnvironment.setFontScale(schriftFaktor)
     @After fun schriftZurueck() = RuntimeEnvironment.setFontScale(1f)
 
     @Test fun kalender() {
@@ -231,9 +237,9 @@ class HandyBilder {
         foto("h_14_infos")
     }
 
-    private fun starten() {
+    protected fun starten(willkommenFertig: Boolean = true) {
         val konto = Konto(compose.activity)
-        konto.willkommenFertig()
+        if (willkommenFertig) konto.willkommenFertig()
         val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
         kalender.beispielHinweis = false
         val ferien = Ferientabelle.lesen(java.io.File("../server/daten/ferien.json").readText()).von(Bundesland.NW)
@@ -253,18 +259,18 @@ class HandyBilder {
         warten(1500)
     }
 
-    private fun SemanticsNodeInteraction.tippen() {
+    protected fun SemanticsNodeInteraction.tippen() {
         performSemanticsAction(SemanticsActions.OnClick)
     }
 
-    private fun warten(ms: Long = 1000) {
+    protected fun warten(ms: Long = 1000) {
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(ms)
         compose.waitForIdle()
         ShadowLooper.idleMainLooper()
     }
 
-    private fun foto(name: String) {
-        captureScreenRoboImage("build/bilder/$name.png")
+    protected fun foto(name: String) {
+        captureScreenRoboImage("build/bilder/${datei(name)}.png")
     }
 }

@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.graphicsLayer
+import de.gamingdoodz.familienzeit.ui.theme.niedrig
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -198,7 +201,16 @@ fun FamilienBild(modifier: Modifier = Modifier) {
         listOf(7, 54, 78, 58, 3),
         listOf(4, 34, -96, 60, 1),
     )
-    Box(modifier.fillMaxWidth().aspectRatio(1.6f), contentAlignment = Alignment.Center) {
+    // Höchstens so groß wie auf dem Handy hochkant: quer (wenig Höhe) und auf breiten Seiten sonst riesig
+    val eng = niedrig()
+    Box(
+        modifier
+            .widthIn(max = if (eng) 300.dp else 480.dp)
+            .fillMaxWidth()
+            .aspectRatio(1.6f)
+            .graphicsLayer { if (eng) { scaleX = 0.8f; scaleY = 0.8f } },
+        contentAlignment = Alignment.Center,
+    ) {
         // Weicher Lichthof
         Box(
             Modifier
