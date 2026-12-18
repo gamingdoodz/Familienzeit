@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -259,7 +260,7 @@ private fun ColumnScope.Start(
     Spacer(Modifier.height(12.dp))
     FilledTonalButton(
         onClick = onBeitreten,
-        modifier = Modifier.fillMaxWidth().height(60.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
     ) {
         Icon(Symbole.QrCode, contentDescription = null, modifier = Modifier.size(22.dp))
         Spacer(Modifier.size(10.dp))
@@ -371,7 +372,7 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
         "Scanne den QR-Code oder gib den Code ein, den du bekommen hast. Er gilt 48 Stunden.",
     )
     AnimatedVisibility(code.isEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-        FilledTonalButton(onClick = scannen, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth().height(60.dp)) {
+        FilledTonalButton(onClick = scannen, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth().heightIn(min = 60.dp)) {
             Icon(KontoSymbole.Scannen, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(10.dp))
             Text("QR-Code scannen", style = MaterialTheme.typography.titleSmall)
@@ -484,7 +485,7 @@ private fun ColumnScope.Wiederherstellen(konto: Konto, ersetzen: Boolean, onErfo
         }
     }
     AnimatedVisibility(code.isEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-        FilledTonalButton(onClick = scannen, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth().height(60.dp)) {
+        FilledTonalButton(onClick = scannen, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth().heightIn(min = 60.dp)) {
             Icon(KontoSymbole.Scannen, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(10.dp))
             Text("QR-Code scannen", style = MaterialTheme.typography.titleSmall)
@@ -550,7 +551,7 @@ private fun ColumnScope.Doppelt(konto: Konto, onIchBins: () -> Unit, onJemandAnd
     Spacer(Modifier.height(28.dp))
     GrosserKnopf("Ja, das bin ich", onClick = onIchBins)
     Spacer(Modifier.height(8.dp))
-    TextButton(onClick = onJemandAnderes, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+    TextButton(onClick = onJemandAnderes, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Text("Nein, das ist jemand anderes", style = MaterialTheme.typography.titleSmall)
     }
 }
@@ -721,7 +722,7 @@ fun GrosserKnopf(text: String, aktiv: Boolean = true, laeuft: Boolean = false, o
     Button(
         onClick = onClick,
         enabled = aktiv && !laeuft,
-        modifier = Modifier.fillMaxWidth().height(60.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
     ) {
         AnimatedContent(laeuft, label = "laeuft") { l ->
             if (l) KleinerLader(MaterialTheme.colorScheme.onSurface) else Text(text, style = MaterialTheme.typography.titleSmall)

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -126,7 +127,10 @@ fun GeraetVerbindenInhalt(code: String, onZu: () -> Unit) {
 @Composable
 private fun SchrittZeile(nummer: Int, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(28.dp).background(Dunkelgruen, CircleShape), contentAlignment = Alignment.Center) {
+        Box(
+        Modifier.defaultMinSize(28.dp, 28.dp).background(Dunkelgruen, CircleShape).padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
             Text("$nummer", style = MaterialTheme.typography.labelLarge, color = Color.White)
         }
         Spacer(Modifier.size(12.dp))

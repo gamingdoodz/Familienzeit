@@ -112,7 +112,8 @@ class BarrierefreiheitTest {
             schritt(name) {
                 compose.runOnUiThread { ansicht.intValue = i }
                 warten()
-                pruefeMitScrollen()
+                // Diese Seiten haben keine feste Kopfzeile: die Überschrift steht oben und scrollt mit
+                pruefeMitScrollen(ueberschriftNurOben = true)
             }
         }
         assertTrue("Barrierefreiheit (zweites Gerät, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
@@ -189,7 +190,7 @@ class BarrierefreiheitTest {
     }
 
     /** Prüft die Seite, scrollt dann (falls es etwas zu scrollen gibt) Stück für Stück nach unten und prüft weiter. */
-    private fun pruefeMitScrollen() {
+    private fun pruefeMitScrollen(ueberschriftNurOben: Boolean = false) {
         pruefe()
         val scrollbar = compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes()
             .filter { it.boundsInRoot.height > 200f }
@@ -201,11 +202,11 @@ class BarrierefreiheitTest {
             compose.onNode(androidx.compose.ui.test.SemanticsMatcher("scroll ${inhalt.id}") { it.id == inhalt.id })
                 .performTouchInput { swipeUp() }
             warten(500)
-            pruefe()
+            pruefe(mitUeberschrift = !ueberschriftNurOben)
         }
     }
 
-    private fun pruefe() {
+    private fun pruefe(mitUeberschrift: Boolean = true) {
         val mindestens = with(compose.density) { 48.dp.toPx() } - 1f
         val wurzel = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val knoten = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("alle") { true }).fetchSemanticsNodes()
@@ -213,7 +214,7 @@ class BarrierefreiheitTest {
         val einzeln = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("alle") { true }, useUnmergedTree = true)
             .fetchSemanticsNodes().filter { sichtbar(it, wurzel) }
         // Die Suche beginnt mit dem Suchfeld (TalkBack landet dort), Überschriften kommen mit den Treffern.
-        if (seite != "Suche" && einzeln.none { it.config.contains(SemanticsProperties.Heading) }) fehler += "$seite: keine Überschrift für TalkBack"
+        if (mitUeberschrift && seite != "Suche" && einzeln.none { it.config.contains(SemanticsProperties.Heading) }) fehler += "$seite: keine Überschrift für TalkBack"
         knoten.forEach { k ->
             val name = name(k)
             val klickbar = k.config.contains(SemanticsActions.OnClick)
