@@ -40,6 +40,12 @@ class MuellTest {
         assertEquals(2, o.suchen("Walddorfhäs").size)
     }
 
+    @Test fun ortsteilListeErkennen() {
+        fun w(vararg n: String) = n.map { de.gamingdoodz.familienzeit.daten.Wahl(it, it) }
+        assertTrue(Muellquellen.sindOrtsteile(w("Laub", "Mühlhof", "Neuhof", "Ödenthal", "Ringelhof", "Schwörsheim", "Munningen")))
+        assertFalse(Muellquellen.sindOrtsteile(w("Aalener Straße", "Ebnater Hauptstraße", "Am Viehtrieb", "Friedrichstr.", "Lindenweg")))
+    }
+
     @Test fun ortsteileFinden() {
         val json = """{"stand":"2026-12-18","anbieter":[{"s":"aio","k":"goa","n":"Ostalbkreis"}],
             "orte":[["Aalen",0,"f_id_kommune=1316"],["Unterschneidheim",0,"f_id_kommune=1400"]],

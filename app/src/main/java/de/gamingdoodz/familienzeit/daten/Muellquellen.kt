@@ -154,6 +154,17 @@ object Muellquellen {
 
     // ---------------- Straßen und Hausnummern ----------------
 
+    private val STRASSENENDE = listOf(
+        "strasse", "str", "weg", "platz", "gasse", "allee", "ring", "damm", "ufer", "steig", "pfad", "chaussee", "stieg", "winkel", "zeile", "promenade",
+    )
+
+    /** Sieht die Liste nach Ortsteilen statt Straßen aus? (Höchstens ein Drittel klingt nach Straße, wie bei kleinen Gemeinden.) */
+    fun sindOrtsteile(l: List<Wahl>): Boolean {
+        if (l.size < 2) return false
+        val strassig = l.count { w -> Muell.normal(w.name).split(' ').any { t -> STRASSENENDE.any { t.endsWith(it) } } }
+        return strassig * 3 <= l.size
+    }
+
     fun strassen(o: MuellOrt): List<Wahl> {
         val b = o.betrieb
         return when (b.system) {
