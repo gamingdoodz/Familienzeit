@@ -157,7 +157,8 @@ fun MonatInhalt(m: WidgetMonat, f: WidgetFarben, darfSchreiben: Boolean, versatz
             oben = when {
                 kompakt -> ""
                 !m.istAktuell -> "Zurück zu heute"
-                else -> obenText(m.fuer, "Monat")
+                // Statt „Monat“ die Kalenderwoche von heute
+                else -> obenText(m.fuer, de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.kwText(m.heute))
             },
             titel = m.titel,
             titelKurz = m.titelKurz,
@@ -424,7 +425,7 @@ fun PlanerInhalt(p: WidgetPlaner, f: WidgetFarben) {
     val tageAnzahl = ((groesse.height.value - kopf) / minZeile).toInt().coerceIn(0, p.tage.size)
     WidgetRahmen(f) {
         Kopf(
-            oben = if (p.beispiel) "Planer · Beispiel" else "Planer",
+            oben = (if (p.beispiel) "Planer · Beispiel" else "Planer") + " · " + de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.kwText(p.heute),
             titel = if (groesse.width < 300.dp) WidgetInhalt.kurzZeitraum(p.tage) else WidgetInhalt.erstellenZeitraum(p.tage),
             f = f,
             klick = Ziele.kalender(context),
