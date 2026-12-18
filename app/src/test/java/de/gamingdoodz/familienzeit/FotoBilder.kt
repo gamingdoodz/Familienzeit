@@ -19,10 +19,12 @@ import de.gamingdoodz.familienzeit.daten.Beispieldaten
 import de.gamingdoodz.familienzeit.daten.FotoVorschlag
 import de.gamingdoodz.familienzeit.daten.Fototext
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.PaketZustand
 import de.gamingdoodz.familienzeit.ui.foto.FotoFamilie
 import de.gamingdoodz.familienzeit.ui.foto.FotoInhalt
 import de.gamingdoodz.familienzeit.ui.foto.FotoSchritt
 import de.gamingdoodz.familienzeit.ui.foto.FotoZustand
+import de.gamingdoodz.familienzeit.ui.sprache.PaketAnzeige
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,6 +49,7 @@ class FotoBilder {
     private val bsp = Beispieldaten.erzeugen(heute)
     private val daten = Kalenderdaten(bsp.personen, emptyList())
     private var schrift by mutableStateOf(1f)
+    private var paket by mutableStateOf(PaketAnzeige(PaketZustand.FEHLT))
 
     @Test fun hell() = alle(dunkel = false)
 
@@ -59,7 +62,7 @@ class FotoBilder {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, schrift)) {
                 FamilienZeitTheme(dunkel = dunkel) {
-                    FotoInhalt(z, darfSchreiben = true, onZurueck = {}, onKamera = {}, onGalerie = {}, onFamilie = { z.familie = it }, onEintragen = {}, onRueckgaengig = {}, onSelbst = {})
+                    FotoInhalt(z, darfSchreiben = true, paket = paket, onPaketLaden = {}, onPaketAbbrechen = {}, onZurueck = {}, onKamera = {}, onGalerie = {}, onFamilie = { z.familie = it }, onEintragen = {}, onRueckgaengig = {}, onSelbst = {})
                 }
             }
         }
@@ -68,6 +71,15 @@ class FotoBilder {
         if (!dunkel) pruefeBedienbar("Start")
 
         File("src/androidTest/assets/fotos/druck_schulkalender.jpg").takeIf { it.exists() }?.let { z.bild = BitmapFactory.decodeFile(it.path)?.asImageBitmap() }
+        // Beim ersten Foto: Texterkennung einmal laden
+        z.schritt = FotoSchritt.PAKET
+        warten(1200)
+        foto("f8_texterkennung_laden_$m")
+        if (!dunkel) pruefeBedienbar("Texterkennung laden")
+        paket = PaketAnzeige(PaketZustand.LAEDT, 0.42f)
+        warten(700)
+        foto("f9_texterkennung_laedt_$m")
+
         z.schritt = FotoSchritt.LESEN
         warten(700)
         foto("f2_lesen_$m")

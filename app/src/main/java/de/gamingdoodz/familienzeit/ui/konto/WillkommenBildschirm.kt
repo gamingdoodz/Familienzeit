@@ -355,7 +355,7 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
     val bereit = name.isNotBlank() && code.length == EinladungsCode.LAENGE && !ungueltig
     val los = { if (bereit) aktion.starte(onErfolg) { konto.beitreten(code, name) } }
 
-    // Mit Google-Scanner oder (ohne Play-Dienste) eigenem Scanner
+    // Eigener QR-Scanner (Kamera + ZXing, ohne Google)
     val scannen = rememberQrScanner { e ->
         when (e) {
             is QrErgebnis.Gelesen -> {

@@ -11,7 +11,7 @@ import com.google.zxing.qrcode.QRCodeReader
 
 /**
  * Liest einen QR-Code aus einem Kamerabild (nur die Helligkeit, Y-Ebene) – mit ZXing, ganz ohne Google-Dienste.
- * Für den Ersatz-Scanner auf Handys ohne Play-Dienste (z. B. Jolla/Sailfish, Huawei, LineageOS ohne Google).
+ * Für den eigenen Scanner ([ErsatzScannerActivity]).
  */
 object QrLeser {
     private val hinweise = mapOf(
