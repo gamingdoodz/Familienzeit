@@ -28,7 +28,12 @@ import de.gamingdoodz.familienzeit.daten.Ferientabelle
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.ui.konto.GeraetVerbindenInhalt
+import de.gamingdoodz.familienzeit.ui.konto.KONTO_HOLEN
+import de.gamingdoodz.familienzeit.ui.konto.Schritt
+import de.gamingdoodz.familienzeit.ui.konto.WillkommenBildschirm
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
+import androidx.compose.foundation.layout.fillMaxSize
 import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +75,49 @@ class BarrierefreiheitTest {
     @Test fun grosseSchriftRuhig() = rundgang(Design.RUHIG, 2f)
     @Test fun grosseSchriftBunt() = rundgang(Design.BUNT, 2f)
     @Test fun grosseSchriftKlar() = rundgang(Design.KLAR, 2f)
+
+    // Eine Person, zwei Geräte: Begrüßung, Konto holen, Warnung bei gleichem Namen, QR-Code zum Verbinden
+    @Test fun zweitesGeraet() = zweitesGeraet(1f)
+    @Test fun zweitesGeraetGrosseSchrift() = zweitesGeraet(2f)
+
+    private fun zweitesGeraet(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        compose.activity.getSharedPreferences("konto", android.content.Context.MODE_PRIVATE).edit().clear()
+            .putString("nutzer", "neu").putString("name", "Lena")
+            .putString("familie", "fam1").putString("familien_name", "Familie Sonnenschein")
+            .putString("rolle", "erwachsener")
+            .putString(
+                "mitglieder",
+                """[{"id":"kev","name":"Kev","role":"ersteller"},{"id":"alt","name":"Lena","role":"erwachsener"},{"id":"neu","name":"Lena","role":"erwachsener"}]""",
+            )
+            .commit()
+        val konto = Konto(compose.activity)
+        val ansicht = androidx.compose.runtime.mutableIntStateOf(0)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                androidx.compose.runtime.key(ansicht.intValue) {
+                    when (ansicht.intValue) {
+                        0 -> WillkommenBildschirm(konto, start = Schritt.START, onFertig = {})
+                        1 -> WillkommenBildschirm(konto, start = Schritt.WIEDERHERSTELLEN, onFertig = {}, onAbbrechen = {})
+                        2 -> WillkommenBildschirm(konto, start = Schritt.DOPPELT, onFertig = {}, onAbbrechen = {})
+                        else -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                            GeraetVerbindenInhalt("K7PM-3QXR-ABCD-EFGH-JKLM-NPQR") {}
+                        }
+                    }
+                }
+            }
+        }
+        listOf("Begrüßung", KONTO_HOLEN, "Bist du schon dabei?", "Weiteres Gerät verbinden").forEachIndexed { i, name ->
+            schritt(name) {
+                compose.runOnUiThread { ansicht.intValue = i }
+                warten()
+                // Diese Seiten haben keine feste Kopfzeile: die Überschrift steht oben und scrollt mit
+                pruefeMitScrollen(ueberschriftNurOben = true)
+            }
+        }
+        assertTrue("Barrierefreiheit (zweites Gerät, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
 
     private val fehler = linkedSetOf<String>()
     private var seite = ""
@@ -142,7 +190,7 @@ class BarrierefreiheitTest {
     }
 
     /** Prüft die Seite, scrollt dann (falls es etwas zu scrollen gibt) Stück für Stück nach unten und prüft weiter. */
-    private fun pruefeMitScrollen() {
+    private fun pruefeMitScrollen(ueberschriftNurOben: Boolean = false) {
         pruefe()
         val scrollbar = compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes()
             .filter { it.boundsInRoot.height > 200f }
@@ -154,11 +202,11 @@ class BarrierefreiheitTest {
             compose.onNode(androidx.compose.ui.test.SemanticsMatcher("scroll ${inhalt.id}") { it.id == inhalt.id })
                 .performTouchInput { swipeUp() }
             warten(500)
-            pruefe()
+            pruefe(mitUeberschrift = !ueberschriftNurOben)
         }
     }
 
-    private fun pruefe() {
+    private fun pruefe(mitUeberschrift: Boolean = true) {
         val mindestens = with(compose.density) { 48.dp.toPx() } - 1f
         val wurzel = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val knoten = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("alle") { true }).fetchSemanticsNodes()
@@ -166,7 +214,7 @@ class BarrierefreiheitTest {
         val einzeln = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("alle") { true }, useUnmergedTree = true)
             .fetchSemanticsNodes().filter { sichtbar(it, wurzel) }
         // Die Suche beginnt mit dem Suchfeld (TalkBack landet dort), Überschriften kommen mit den Treffern.
-        if (seite != "Suche" && einzeln.none { it.config.contains(SemanticsProperties.Heading) }) fehler += "$seite: keine Überschrift für TalkBack"
+        if (mitUeberschrift && seite != "Suche" && einzeln.none { it.config.contains(SemanticsProperties.Heading) }) fehler += "$seite: keine Überschrift für TalkBack"
         knoten.forEach { k ->
             val name = name(k)
             val klickbar = k.config.contains(SemanticsActions.OnClick)
