@@ -226,7 +226,7 @@ fun ImportBildschirm(
         onKalenderWeiter = {
             schritt = ImportSchritt.LADEN
             scope.launch {
-                fremde = withContext(Dispatchers.IO) { runCatching { handy.termine(gewaehlt) }.getOrDefault(emptyList()) }
+                fremde = withContext(Dispatchers.IO) { runCatching { handy.termine(gewaehlt, geburtstage = quellen.filter { it.art == HandyKalender.Art.GEBURTSTAGE }.map { it.id }.toSet()) }.getOrDefault(emptyList()) }
                 name = quellen.filter { it.id in gewaehlt }.joinToString(", ") { it.name }
                 schritt = ImportSchritt.VORSCHAU
             }
@@ -436,7 +436,7 @@ private fun KalenderWahl(
                                 Text(
                                     when (q.art) {
                                         HandyKalender.Art.FEIERTAGE -> "Feiertage zeigt FamilienZeit schon selbst"
-                                        HandyKalender.Art.GEBURTSTAGE -> "Geburtstage am besten bei den Personen eintragen"
+                                        HandyKalender.Art.GEBURTSTAGE -> "Kommen als Geburtstage mit Alter"
                                         HandyKalender.Art.NORMAL -> when (q.anzahl) {
                                             0 -> "Leer"
                                             1 -> "1 Termin"
@@ -490,7 +490,7 @@ private fun Vorschau(
     val vielleicht = ergebnis?.vielleicht.orEmpty()
     val zahl = ((ergebnis?.termine?.size ?: 0) + dazu.size).coerceAtMost(HOECHSTENS)
     val gezeigt by animateIntAsState(zahl, tween(600), label = "Anzahl")
-    val liste = remember(ergebnis) { ergebnis?.termine.orEmpty().sortedWith(compareBy({ it.beginn }, { it.von })) }
+    val liste = remember(ergebnis) { Uebernahme.vorschau(ergebnis?.termine.orEmpty()) }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
@@ -746,7 +746,7 @@ private fun VielleichtZeile(p: Uebernahme.Paar, an: Boolean, onAn: (Boolean) -> 
 
 @Composable
 private fun VorschauZeile(t: Termin) {
-    val wann = wannText(t)
+    val wann = if (t.istGeburtstag) "Geburtstag" else wannText(t)
     val serie = t.wiederholung?.titel
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -765,7 +765,7 @@ private fun VorschauZeile(t: Termin) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(t.titel, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.titel, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     wochentag.format(t.beginn).replaceFirstChar { it.uppercase() } + " · " + wann,
                     style = MaterialTheme.typography.bodyMedium,
@@ -774,7 +774,10 @@ private fun VorschauZeile(t: Termin) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (serie != null) {
+            if (t.istGeburtstag) {
+                Spacer(Modifier.width(8.dp))
+                Icon(Symbole.Torte, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            } else if (serie != null) {
                 Spacer(Modifier.width(8.dp))
                 Icon(Symbole.Wiederholen, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
