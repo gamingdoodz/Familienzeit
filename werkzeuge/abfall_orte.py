@@ -160,8 +160,7 @@ def normal(t):
 
 
 LAENDER = ["BW", "BY", "BE", "BB", "HB", "HH", "HE", "MV", "NI", "NW", "RP", "SL", "SN", "ST", "SH", "TH"]
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
-            "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 
 
 def osm_doerfer(land):
@@ -169,15 +168,23 @@ def osm_doerfer(land):
     Dörfer und Ortsteile eines Bundeslands aus OpenStreetMap (Overpass): [(name, gemeinde, ags)].
     Je Gemeinde (admin_level 8) alle Orte darin (village, hamlet, suburb, quarter …).
     """
-    q = f"""[out:csv(::type, name, "de:amtlicher_gemeindeschluessel"; false)][timeout:1700][maxsize:1073741824];
-area["ISO3166-2"="DE-{land}"]["admin_level"="4"]->.land;
-rel(area.land)["boundary"="administrative"]["admin_level"="8"]["de:amtlicher_gemeindeschluessel"];
-map_to_area->.gem;
+    kopf = '[out:csv(::type, name, "de:amtlicher_gemeindeschluessel"; false)][timeout:1700][maxsize:1073741824];'
+    if land in ("BE", "HH"):
+        # Stadtstaat: das Land ist die Gemeinde
+        gemeinden = f'area["ISO3166-2"="DE-{land}"]["admin_level"="4"]->.gem;'
+    else:
+        # Bremen: Bremen und Bremerhaven sind Kreise (admin_level 6)
+        stufe = "6" if land == "HB" else "8"
+        gemeinden = (f'area["ISO3166-2"="DE-{land}"]["admin_level"="4"]->.land;\n'
+                     f'rel(area.land)["boundary"="administrative"]["admin_level"="{stufe}"]["de:amtlicher_gemeindeschluessel"];\n'
+                     'map_to_area->.gem;')
+    q = kopf + "\n" + gemeinden + """
 foreach.gem->.g(
   .g out;
   node(area.g)[place~"^(village|hamlet|suburb|quarter|isolated_dwelling|neighbourhood|town|locality)$"][name];
   out;
 );"""
+    import time
     letzter = None
     for versuch in range(4):
         url = OVERPASS[versuch % len(OVERPASS)]
@@ -185,26 +192,24 @@ foreach.gem->.g(
             daten = urllib.parse.urlencode({"data": q}).encode()
             with urllib.request.urlopen(urllib.request.Request(url, data=daten, headers=UA), timeout=1800) as a:
                 text = a.read().decode("utf-8")
-            break
+            ergebnis, gemeinde, ags = [], None, None
+            for zeile in text.splitlines():
+                teile = zeile.split("\t")
+                if len(teile) < 2:
+                    continue
+                if teile[0] == "area":
+                    gemeinde, ags = teile[1], (teile[2] if len(teile) > 2 else "")[:8]
+                elif teile[0] == "node" and gemeinde and teile[1].strip():
+                    ergebnis.append((teile[1].strip(), gemeinde, ags))
+            # Stadtstaaten haben wenige Orte, Flächenländer viele
+            if len(ergebnis) >= (20 if land in ("BE", "HB", "HH") else 300):
+                return ergebnis
+            letzter = f"nur {len(ergebnis)} Orte"
         except Exception as e:  # noqa: BLE001
             letzter = e
-            print(f"  Overpass {land} Versuch {versuch + 1} ({url}): {e}", file=sys.stderr)
-            import time
-            time.sleep(30)
-    else:
-        raise RuntimeError(f"Overpass {land}: {letzter}")
-    ergebnis, gemeinde, ags = [], None, None
-    for zeile in text.splitlines():
-        teile = zeile.split("\t")
-        if len(teile) < 2:
-            continue
-        if teile[0] == "area":
-            gemeinde, ags = teile[1], (teile[2] if len(teile) > 2 else "")[:8]
-        elif teile[0] == "node" and gemeinde and teile[1].strip():
-            ergebnis.append((teile[1].strip(), gemeinde, ags))
-    if len(ergebnis) < 100:
-        raise RuntimeError(f"Overpass {land}: nur {len(ergebnis)} Orte")
-    return ergebnis
+        print(f"  Overpass {land} Versuch {versuch + 1} ({url}): {letzter}", file=sys.stderr)
+        time.sleep(60 * (versuch + 1))
+    raise RuntimeError(f"Overpass {land}: {letzter}")
 
 
 def plz_ortsteile(quelle=ORTSTEILE_URL):
@@ -283,14 +288,15 @@ def alle_ortsteil_quellen():
     except Exception as e:  # noqa: BLE001
         print(f"  openplz nicht geladen: {e}", file=sys.stderr)
     fehlt = []
-    with cf.ThreadPoolExecutor(2) as pool:
-        for land, l in zip(LAENDER, pool.map(lambda x: _sicher(osm_doerfer, x), LAENDER)):
-            if l is None:
-                fehlt.append(land)
-            else:
-                print(f"  OSM {land}: {len(l)} Orte", file=sys.stderr)
-                quellen |= set(l)
-                quellen |= {("", g, a) for _, g, a in l}
+    # Nacheinander, um Overpass nicht zu überlasten
+    for land in LAENDER:
+        l = _sicher(osm_doerfer, land)
+        if l is None:
+            fehlt.append(land)
+        else:
+            print(f"  OSM {land}: {len(l)} Orte", file=sys.stderr)
+            quellen |= set(l)
+            quellen |= {("", g, a) for _, g, a in l}
     if fehlt:
         print(f"  OSM ohne Antwort: {fehlt}", file=sys.stderr)
     return quellen, fehlt
