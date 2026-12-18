@@ -1,0 +1,58 @@
+name: Lizenz-Wache
+
+# Prüft jeden Montag, ob sich Lizenzen oder Nutzungsbedingungen der freien Quellen geändert haben
+# (Schriften, Symbole, Bibliotheken, Sprachmodell, ML Kit, Ferien-, Orts- und Abfalldaten).
+# Bei einer Änderung entsteht ein Issue, das gamingdoodz zugewiesen ist (GitHub benachrichtigt per App/E-Mail).
+# Den letzten Stand merkt sich der Zweig `lizenzwache`. Quellen: werkzeuge/lizenzwache.json.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: lizenzwache
+  cancel-in-progress: false
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Letzten Stand holen
+        run: |
+          if git ls-remote --exit-code --heads origin lizenzwache >/dev/null; then
+            git fetch --depth 1 origin lizenzwache
+            git worktree add stand FETCH_HEAD
+          else
+            mkdir stand
+          fi
+
+      - name: Quellen vergleichen
+        run: python3 werkzeuge/lizenzwache.py stand bericht.md
+
+      - name: Kev per Issue benachrichtigen
+        if: hashFiles('bericht.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titel="Lizenz-Wache: Änderung bei freien Quellen ($(date +%d.%m.%Y))"
+          jq -n --arg t "$titel" --rawfile b bericht.md '{title:$t, body:$b, assignees:["gamingdoodz"], labels:["lizenz-wache"]}' > issue.json
+          gh api "repos/$GITHUB_REPOSITORY/labels" -f name=lizenz-wache -f color=d93f0b -f description="Meldung der Lizenz-Wache" >/dev/null 2>&1 || true
+          gh api "repos/$GITHUB_REPOSITORY/issues" --input issue.json --jq .html_url
+
+      - name: Stand merken
+        run: |
+          cd stand
+          if [ -e .git ]; then git checkout -q -B lizenzwache; else git init -q -b lizenzwache; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Stand unverändert"; exit 0; fi
+          git commit -q -m "Lizenz-Wache: Stand $(date +%F)"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:lizenzwache

@@ -1,0 +1,27 @@
+{
+  "_erklaerung": "Quellen, deren Lizenz oder Nutzungsbedingungen die Lizenz-Wache (werkzeuge/lizenzwache.py, Workflow Lizenz-Wache) jede Woche vergleicht. art: text = ganze Datei, html = sichtbarer Text der Seite (nur <article>/<main>), suche = nur Zeilen mit diesem Wort. Bibliotheken aus gradle/libs.versions.toml prüft die Wache zusätzlich automatisch über ihre Maven-Beschreibung.",
+  "quellen": [
+    {"name": "Phosphor Icons (MIT)", "url": "https://raw.githubusercontent.com/phosphor-icons/core/main/LICENSE", "art": "text"},
+    {"name": "Schrift Nunito (OFL)", "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/OFL.txt", "art": "text"},
+    {"name": "Schrift Fredoka (OFL)", "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/fredoka/OFL.txt", "art": "text"},
+    {"name": "Schrift Inter (OFL)", "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt", "art": "text"},
+    {"name": "Vosk Spracherkennung (Apache 2.0)", "url": "https://raw.githubusercontent.com/alphacep/vosk-api/master/COPYING", "art": "text"},
+    {"name": "Vosk Sprachmodell vosk-model-small-de-0.15", "url": "https://alphacephei.com/vosk/models", "art": "html", "suche": "vosk-model-small-de-0.15"},
+    {"name": "OpenBLAS (BSD)", "url": "https://raw.githubusercontent.com/OpenMathLib/OpenBLAS/develop/LICENSE", "art": "text"},
+    {"name": "JNA (Apache 2.0/LGPL)", "url": "https://raw.githubusercontent.com/java-native-access/jna/master/LICENSE", "art": "text"},
+    {"name": "ZXing (Apache 2.0)", "url": "https://raw.githubusercontent.com/zxing/zxing/master/LICENSE", "art": "text"},
+    {"name": "QR Code Generator für die Web-Oberfläche (MIT)", "url": "https://raw.githubusercontent.com/kazuhikoarase/qrcode-generator/master/LICENSE", "art": "text"},
+    {"name": "PocketBase Server (MIT)", "url": "https://raw.githubusercontent.com/pocketbase/pocketbase/master/LICENSE.md", "art": "text"},
+    {"name": "ML Kit Nutzungsbedingungen", "url": "https://developers.google.com/ml-kit/terms", "art": "html"},
+    {"name": "ML Kit: welche Daten an Google gehen", "url": "https://developers.google.com/ml-kit/android-data-disclosure", "art": "html"},
+    {"name": "Google APIs Nutzungsbedingungen", "url": "https://developers.google.com/terms", "art": "html"},
+    {"name": "Schulferien: OpenHolidays (ODbL)", "url": "https://raw.githubusercontent.com/openpotato/openholidaysapi.data/main/LICENSE", "art": "text"},
+    {"name": "Orte: OpenPLZ API Daten (ODbL)", "url": "https://raw.githubusercontent.com/openpotato/openplzapi.data/main/LICENSE", "art": "text"},
+    {"name": "OpenStreetMap Urheberrecht und Lizenz", "url": "https://www.openstreetmap.org/copyright", "art": "html"},
+    {"name": "Overpass API Nutzungsregeln", "url": "https://dev.overpass-api.de/overpass-doc/en/preface/commons.html", "art": "html"},
+    {"name": "Abfallbetriebe: Waste Collection Schedule (MIT)", "url": "https://raw.githubusercontent.com/mampfes/hacs_waste_collection_schedule/master/LICENSE", "art": "text"},
+    {"name": "GeoNames Ortsdaten (CC BY 4.0)", "url": "https://download.geonames.org/export/dump/readme.txt", "art": "text", "suche": "license"},
+    {"name": "Wikibooks Kochbuch: Wikimedia Nutzungsbedingungen", "url": "https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use", "art": "html"}
+  ],
+  "erlaubte_lizenzen": ["apache", "mit", "bsd", "eclipse public license", "android software development kit license", "ml kit terms", "lgpl", "public domain", "cc0", "json license"]
+}
