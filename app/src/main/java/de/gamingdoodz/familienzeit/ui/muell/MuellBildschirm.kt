@@ -635,7 +635,7 @@ internal fun OrtSchritt(
     Zeile("Kalender-Link einfügen", "Fast jede Gemeinde bietet die Abfuhrtermine als iCal-Link an", vorne = { Kreis(Symbole.Link) }, onClick = onLink)
     Zeile("Papier- oder PDF-Kalender", "Abfotografieren oder Bildschirmfoto teilen, die App liest die Termine", vorne = { Kreis(Symbole.Kamera) }, onClick = onFoto)
     Text(
-        "Ortsteile: © OpenStreetMap-Mitwirkende (ODbL)",
+        "Ortsteile: © OpenStreetMap-Mitwirkende (ODbL), GeoNames (CC BY 4.0)",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 4.dp, top = 8.dp),
