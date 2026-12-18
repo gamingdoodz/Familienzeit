@@ -7,7 +7,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.Artikel
@@ -68,28 +69,28 @@ class ZutatenBilder {
     /** Neues Gericht: erst Ideen, dann „Lasagne“ getippt, Zutaten stehen schon da. */
     @Test fun vorschlag() {
         zeigen()
-        compose.onAllNodes(hasContentDescription("Gericht eintragen") and hasClickAction()).onFirst().performClick()
+        compose.onAllNodes(hasContentDescription("Gericht eintragen") and hasClickAction()).onFirst().apply { runCatching { performScrollTo() } }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         warten()
         captureScreenRoboImage("build/bilder/z0_ideen_hell.png")
-        compose.onAllNodes(hasText("Vorlieben angeben") and hasClickAction()).onFirst().performClick()
+        compose.onAllNodes(hasText("Vorlieben angeben") and hasClickAction()).onFirst().apply { runCatching { performScrollTo() } }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         warten()
-        compose.onAllNodes(hasText("Kinder mögen's") and hasClickAction()).onFirst().performClick()
-        compose.onAllNodes(hasText("Fisch") and hasClickAction()).onFirst().performClick()
+        compose.onAllNodes(hasText("Kinder mögen's") and hasClickAction()).onFirst().apply { runCatching { performScrollTo() } }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.onAllNodes(hasText("Fisch") and hasClickAction()).onFirst().apply { runCatching { performScrollTo() } }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         warten()
         captureScreenRoboImage("build/bilder/z0_vorlieben_hell.png")
-        compose.onAllNodes(hasText("Fertig") and hasClickAction()).onFirst().performClick()
+        compose.onAllNodes(hasText("Fertig") and hasClickAction()).onFirst().apply { runCatching { performScrollTo() } }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         warten()
         captureScreenRoboImage("build/bilder/z0_ideen_kinder_hell.png")
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Lasagne")
         warten()
         captureScreenRoboImage("build/bilder/z1_vorschlag_hell.png")
         // Speichern öffnet „Was fehlt noch?“
-        compose.onAllNodes(hasText("Speichern") and hasClickAction()).onFirst().performClick()
+        compose.onAllNodes(hasText("Speichern") and hasClickAction()).onFirst().apply { runCatching { performScrollTo() } }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         warten()
         captureScreenRoboImage("build/bilder/z2_was_fehlt_hell.png")
         // Ein paar Sachen haben wir schon
         listOf("Lasagneplatten", "Zwiebel").forEach { t ->
-            compose.onAllNodes(hasText(t, substring = true) and hasClickAction()).onFirst().performClick()
+            compose.onAllNodes(hasText(t, substring = true) and hasClickAction()).onFirst().apply { runCatching { performScrollTo() } }.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         }
         warten()
         captureScreenRoboImage("build/bilder/z3_abgewaehlt_hell.png")
