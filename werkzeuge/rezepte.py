@@ -88,7 +88,7 @@ KEINE_IDEE = re.compile(
     r"kaffee|kakao|saft|smoothie|sirup|limonade|teig|\bbrot$|brötchen|zopf|ersatz|aroma|gewürz|pesto|mayonnaise|ketchup|"
     r"\bsenf\b|butter$|schaum|glasur|streusel|lebkuchen|stollen|praline|konfekt|schokolade|zucker|baiser|makrone|"
     r"waffel|strudel|schnecke|krapfen|berliner|donut|kompott|chaudeau|marzipan|nougat|karamell|bonbon|getränk|cocktail|"
-    r"\bale\b|schnitten|salsa|raita|chapati|klößchen|kochkäse|pebre|wein\b|bier\b|grog|glühwein|brühe|fond\b|würze|paste\b|essig|öl\b|salz\b|rub\b|marinade",
+    r"\bale\b|cake|speise$|grütze|kaltschale|milchshake|quarkspeise|schnitten|salsa|raita|chapati|klößchen|kochkäse|pebre|wein\b|bier\b|grog|glühwein|brühe|fond\b|würze|paste\b|essig|öl\b|salz\b|rub\b|marinade",
     re.IGNORECASE,
 )
 
