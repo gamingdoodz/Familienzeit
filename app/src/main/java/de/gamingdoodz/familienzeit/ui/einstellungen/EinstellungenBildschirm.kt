@@ -272,7 +272,7 @@ fun EinstellungenBildschirm(
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             headlineContent = { Text("FamilienZeit") },
-                            supportingContent = { Text("Der Familienkalender von gamingdoodz\nSymbole: Phosphor Icons (MIT) · Schriften: Nunito, Fredoka, Inter (SIL OFL)") },
+                            supportingContent = { Text("Der Familienkalender von gamingdoodz\nSymbole: Phosphor Icons (MIT) · Schriften: Nunito, Fredoka, Inter (SIL OFL)\nRezepte: Wikibooks-Kochbuch (de.wikibooks.org/wiki/Kochbuch), CC BY-SA 4.0, Zutaten vereinfacht") },
                             leadingContent = { Kachel(Symbole.Herz) },
                             modifier = Modifier.padding(top = 6.dp),
                         )
