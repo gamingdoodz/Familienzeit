@@ -141,9 +141,13 @@ object Muell {
     /** Klein, ohne Umlaute und Akzente, einfache Leerzeichen. */
     fun normal(t: String): String {
         val klein = t.lowercase().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
-        return java.text.Normalizer.normalize(klein, java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}"), "").replace(Regex("[^a-z0-9]+"), " ").trim()
+        val ascii = if (klein.all { it < '\u0080' }) klein
+        else java.text.Normalizer.normalize(klein, java.text.Normalizer.Form.NFD).replace(AKZENTE, "")
+        return ascii.replace(ANDERE, " ").trim()
     }
+
+    private val AKZENTE = Regex("\\p{M}")
+    private val ANDERE = Regex("[^a-z0-9]+")
 
     private const val ZEICHEN = "abcdefghijklmnopqrstuvwxyz0123456789"
     private const val VORSILBE = "mll"
@@ -249,36 +253,79 @@ object Muell {
         val papierkorb: List<String>,
         /** Alte Serien: die Tage mit Müllkalender-Abholung werden ausgelassen. */
         val serien: List<Termin>,
+        /** Müll-Termine einer früheren Adresse oder doppelt eingetragene: ganz weg. */
+        val loeschen: List<String> = emptyList(),
     ) {
-        val anzahl: Int get() = papierkorb.size + serien.size
+        val anzahl: Int get() = papierkorb.size + serien.size + loeschen.size
     }
 
     private val TONNEN_WOERTER = listOf(
         "tonne", "muell", "abfall", "sack", "wertstoff", "altpapier", "glascontainer", "abfuhr", "leerung", "umweltmobil", "schadstoffmobil",
     )
 
-    /** Sieht der Titel nach Müllabfuhr aus? („Papiertonne in Zeitlarn“, „Gelber Sack“, „Restmüll“) */
+    /** Kurze Titel, die allein schon eine Tonne meinen („Papier“, „Bio“, „Gelbe“). */
+    private val KURZ = setOf("papier", "bio", "gelb", "gelbe", "gelber", "rest", "blau", "blaue", "braun", "braune", "glas", "ppk", "lvp")
+
+    /** Sieht der Titel nach Müllabfuhr aus? („Papiertonne in Zeitlarn“, „Gelber Sack“, „Restmüll“, „Papier“) */
     fun siehtNachMuellAus(titel: String): Boolean {
         val n = normal(titel)
-        return TONNEN_WOERTER.any { n.contains(it) }
+        if (TONNEN_WOERTER.any { n.contains(it) }) return true
+        val w = n.split(' ').filter { it.isNotBlank() }
+        return w.size in 1..2 && w[0] in KURZ
     }
 
     /**
-     * Alte Tonnen-Termine, die der Müllkalender jetzt doppelt einträgt: ganztägig oder kurz, ab heute,
-     * am selben Tag wie eine Abholung derselben Tonne. Einzelne kommen in den Papierkorb,
-     * bei Serien werden nur die doppelten Tage ausgelassen. Vergangenes bleibt.
+     * Tonne eines alten Titels. Ortsangaben stören („Restmüll in Laub“ ist keine Laubsammlung):
+     * alles ab „in“/„für“ und die Namen von Ort und Straße fallen weg.
      */
-    fun doppelte(daten: Kalenderdaten, heute: LocalDate = LocalDate.now()): Ersetzen {
-        val muell = daten.termine.filter { ist(it) && !it.beginn.isBefore(heute) }
-        if (muell.isEmpty()) return Ersetzen(emptyList(), emptyList())
+    fun tonneImTitel(titel: String, orte: Collection<String> = emptyList()): Tonne {
+        var n = " " + normal(titel) + " "
+        for (w in listOf(" in ", " fuer ", " im ", " ot ")) {
+            val i = n.indexOf(w)
+            if (i > 0) n = n.substring(0, i + 1)
+        }
+        orte.map { normal(it) }.filter { it.length >= 3 }.forEach { n = n.replace(" $it ", " ") }
+        return Tonne.erkennen(n)
+    }
+
+    /**
+     * Was beim Aufräumen weg muss, ab heute (Vergangenes bleibt):
+     * - Müll-Termine, die nicht zur jetzigen Einrichtung gehören ([eigene], z. B. nach einem Umzug oder Wechsel der Adresse),
+     *   und Müll-Termine, die am selben Tag mit derselben Tonne doppelt stehen.
+     * - Alte Tonnen-Termine (von Hand, Foto, Import), ganztägig oder kurz, am selben Tag wie eine Abholung derselben Tonne.
+     *   Einzelne kommen in den Papierkorb, bei Serien werden nur die doppelten Tage ausgelassen.
+     */
+    fun doppelte(
+        daten: Kalenderdaten,
+        heute: LocalDate = LocalDate.now(),
+        eigene: Set<String>? = null,
+        orte: Collection<String> = emptyList(),
+    ): Ersetzen {
+        val alleMuell = daten.termine.filter { ist(it) && !it.beginn.isBefore(heute) }
+        if (alleMuell.isEmpty()) return Ersetzen(emptyList(), emptyList())
+        val loeschen = mutableListOf<String>()
+        // Fremde Adresse: nur wenn die eigene Einrichtung wirklich Termine hat (sonst wäre alles weg)
+        val behalten = if (eigene != null && alleMuell.any { it.id in eigene }) {
+            alleMuell.filter { it.id in eigene }.also { b -> loeschen += alleMuell.filter { it !in b }.map { it.id } }
+        } else alleMuell
+        // Doppelt am selben Tag (z. B. zwei Handys mit verschiedener Einrichtung): eigene zuerst, sonst die erste
+        behalten.groupBy { it.beginn to normal(it.titel) }
+            .values.filter { it.size > 1 }
+            .forEach { l ->
+                val bleibt = l.firstOrNull { eigene != null && it.id in eigene } ?: l.minBy { it.id }
+                loeschen += l.filter { it !== bleibt }.map { it.id }
+            }
+        val muell = behalten.filter { it.id !in loeschen }
         val nachTag = muell.groupBy { it.beginn }.mapValues { (_, l) -> l.map { Tonne.erkennen(it.titel) }.toSet() }
         val bis = muell.maxOf { it.beginn }
         val papierkorb = mutableListOf<String>()
         val serien = mutableListOf<Termin>()
         for (t in daten.termine) {
-            if (ist(t) || t.geburtstagVon != null || t.familie != null || t.mehrtaegig) continue
+            if (ist(t) || t.geburtstagVon != null || t.familie != null) continue
+            // Ganztägig oder kurz: höchstens bis zum nächsten Tag (manche Kalender enden um Mitternacht)
+            if (ChronoUnit.DAYS.between(t.beginn, t.ende) > 1) continue
             if (!siehtNachMuellAus(t.titel)) continue
-            val tonne = Tonne.erkennen(t.titel)
+            val tonne = tonneImTitel(t.titel, orte)
             fun doppeltAm(tag: LocalDate): Boolean {
                 val arten = nachTag[tag] ?: return false
                 // Ohne erkennbare Art („Müllabfuhr“) zählt jede Abholung am Tag
@@ -287,11 +334,11 @@ object Muell {
             if (t.wiederholung == null) {
                 if (!t.beginn.isBefore(heute) && doppeltAm(t.beginn)) papierkorb += t.id
             } else {
-                val tage = nachTag.keys.filter { tag -> !tag.isBefore(heute) && !tag.isAfter(bis) && t.vorkommenAm(tag)?.beginn == tag && doppeltAm(tag) }
+                val tage = nachTag.keys.filter { tag -> !tag.isBefore(heute) && !tag.isAfter(bis) && tag !in t.ausgelassen && t.vorkommenAm(tag)?.beginn == tag && doppeltAm(tag) }
                 if (tage.isNotEmpty()) serien += t.copy(ausgelassen = t.ausgelassen + tage)
             }
         }
-        return Ersetzen(papierkorb, serien)
+        return Ersetzen(papierkorb, serien, loeschen.distinct())
     }
 
     /** Kommende Müll-Termine (zum Entfernen und für die Übersicht). */

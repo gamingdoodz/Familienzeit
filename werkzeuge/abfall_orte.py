@@ -149,6 +149,60 @@ def aio_schluessel_aus_ics(wcs, bekannt):
     return gefunden
 
 
+ORTSTEILE_URL = "https://raw.githubusercontent.com/openpotato/openplzapi.data/main/src/de/osm/streets.csv"
+
+
+def normal(t):
+    t = t.lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
+    import unicodedata
+    t = "".join(z for z in unicodedata.normalize("NFD", t) if not unicodedata.combining(z))
+    return re.sub(r"[^a-z0-9]+", " ", t).strip()
+
+
+def ortsteile(orte, quelle=ORTSTEILE_URL):
+    """
+    Ortsteile, die nicht selbst im Verzeichnis stehen („Unterkochen“ gehört zu Aalen), als [name, index in orte].
+    Quelle: openpotato/openplzapi.data (Straßen mit Gemeinde und Ortsteil aus OpenStreetMap, ODbL).
+    Gemeindenamen, die es in Deutschland mehrmals gibt, bleiben weg (sonst landete man beim falschen Betrieb).
+    """
+    import csv
+    import io
+    if quelle.startswith("http"):
+        with urllib.request.urlopen(urllib.request.Request(quelle, headers=UA), timeout=300) as a:
+            text = a.read().decode("utf-8")
+    else:
+        text = open(quelle, encoding="utf-8").read()
+    gemeinde_ags = {}
+    paare = set()
+    for z in csv.DictReader(io.StringIO(text)):
+        ort = z["Locality"].strip()
+        if not ort:
+            continue
+        gemeinde_ags.setdefault(normal(ort), set()).add(z["RegionalKey"][:8])
+        for teil in (z.get("Borough") or "", z.get("Suburb") or ""):
+            teil = teil.strip()
+            if teil:
+                paare.add((teil, ort))
+    namen = {}
+    for i, o in enumerate(orte):
+        namen.setdefault(normal(o[0]), []).append(i)
+        # „Walddorfhäslach (Häslach)“ zählt auch als „Häslach“ (schon im Verzeichnis)
+        if "(" in o[0]:
+            namen.setdefault(normal(o[0].split("(")[1]), [])
+    teile = set()
+    for teil, ort in paare:
+        nt, no = normal(teil), normal(ort)
+        if len(nt) < 3 or nt == no or nt in namen or any(c.isdigit() for c in nt):
+            continue
+        if re.search(r"\b(bezirk|stadtbezirk|innenstadt|stadtmitte|zentrum|kernstadt|nord|sued|ost|west|mitte)\b", nt):
+            continue
+        if len(gemeinde_ags.get(no, ())) != 1:
+            continue
+        for i in namen.get(no, []):
+            teile.add((teil, i))
+    return sorted(([t, i] for t, i in teile), key=lambda e: (e[0].lower(), e[1]))
+
+
 def main():
     wcs, ausgabe, *pruefen = sys.argv[1:]
     awido = liste_aus(f"{wcs}/{QUELLE}/source/awido_de.py", "SERVICE_MAP")
@@ -241,16 +295,31 @@ def main():
         anbieter.append({"s": "stadt", "k": kennung, "n": name})
 
     orte.sort(key=lambda o: (o[0].lower(), o[1]))
+    try:
+        teile = ortsteile(orte)
+        print(f"{len(teile)} Ortsteile", file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        # Ortsteile vom letzten Mal behalten (über Name, Betrieb und Schlüssel neu zuordnen)
+        print(f"  Ortsteile nicht geladen ({e}), alte behalten", file=sys.stderr)
+        neu = {(o[0], anbieter[o[1]]["k"], o[2]): i for i, o in enumerate(orte)}
+        teile = []
+        for t, i in vorher.get("teile", []):
+            o = vorher["orte"][i]
+            j = neu.get((o[0], vorher["anbieter"][o[1]]["k"], o[2]))
+            if j is not None:
+                teile.append([t, j])
     daten = {
         "stand": datetime.date.today().isoformat(),
-        "quelle": "Betriebe laut github.com/mampfes/hacs_waste_collection_schedule (MIT)",
+        "quelle": "Betriebe laut github.com/mampfes/hacs_waste_collection_schedule (MIT); "
+                  "Ortsteile aus OpenStreetMap über openpotato/openplzapi.data (© OpenStreetMap-Mitwirkende, ODbL)",
         "anbieter": anbieter,
         "orte": orte,
+        "teile": teile,
     }
     # Nur das Datum neu? Dann alte Datei lassen (sonst gäbe es jeden Tag eine Änderung)
     try:
         alt = json.load(open(ausgabe, encoding="utf-8"))
-        if alt.get("anbieter") == anbieter and alt.get("orte") == orte:
+        if alt.get("anbieter") == anbieter and alt.get("orte") == orte and alt.get("teile") == teile:
             daten["stand"] = alt.get("stand", daten["stand"])
     except (OSError, ValueError):
         pass

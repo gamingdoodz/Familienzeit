@@ -144,7 +144,7 @@ fun MuellBildschirm(
     val leiste = remember { SnackbarHostState() }
     val haptik = rememberHaptik()
     val einrichtung = muell.einrichtung
-    val kommende = Muell.kommende(kalender.daten)
+    val kommende = remember(kalender.daten) { Muell.kommende(kalender.daten) }
     val mitFamilie = konto.familieId != null && !kalender.daten.beispiel
 
     var schritt by rememberSaveable { mutableStateOf(if (einrichtung != null || kommende.isNotEmpty()) Schritt.UEBERSICHT else Schritt.ORT) }
@@ -166,6 +166,20 @@ fun MuellBildschirm(
     var entfernenFragen by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { orte = muell.orte() }
+
+    // Orte im Hintergrund suchen, kurz nach dem Tippen (sonst ruckelt die Eingabe)
+    var ortTreffer by remember { mutableStateOf<List<MuellOrt>>(emptyList()) }
+    var ortTrefferFuer by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(ortEingabe, orte) {
+        val eingabe = ortEingabe
+        if (Muell.normal(eingabe).length < 2) { ortTreffer = emptyList(); ortTrefferFuer = eingabe; return@LaunchedEffect }
+        if (orte.orte.isEmpty()) return@LaunchedEffect
+        kotlinx.coroutines.delay(120)
+        ortTreffer = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { orte.suchen(eingabe) }
+        ortTrefferFuer = eingabe
+    }
+    // Straßennamen einmal vorbereiten statt bei jedem Buchstaben
+    val strassenNormal = remember(strassen) { strassen.map { Muell.normal(it.name) } }
 
     fun melden(text: String) {
         scope.launch {
@@ -343,7 +357,8 @@ fun MuellBildschirm(
                             OrtSchritt(
                                 eingabe = ortEingabe,
                                 onEingabe = { ortEingabe = it; fehler = null },
-                                treffer = orte.suchen(ortEingabe),
+                                treffer = ortTreffer,
+                                gesucht = ortTrefferFuer == ortEingabe,
                                 laedt = laedt,
                                 onOrt = ::ortGewaehlt,
                                 onLink = { schritt = Schritt.LINK },
@@ -353,7 +368,7 @@ fun MuellBildschirm(
                         Schritt.STRASSE -> {
                             val o = ort
                             if (o != null) {
-                                Schritt("${o.name} · ${o.betrieb.name}", "In welcher Straße wohnt ihr? In kleinen Orten steht hier der Ortsteil.")
+                                Schritt("${o.anzeige} · ${o.betrieb.name}", "In welcher Straße wohnt ihr? In kleinen Orten steht hier der Ortsteil.")
                                 OutlinedTextField(
                                     value = strasseFilter,
                                     onValueChange = { strasseFilter = it },
@@ -363,9 +378,16 @@ fun MuellBildschirm(
                                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                     modifier = Modifier.fillMaxWidth(),
                                 )
+                                if (o.ortsteil != null && strasseFilter.isBlank()) Hinweis("${o.ortsteil} gehört zu ${o.name}. Such hier eure Straße.")
                                 val suche = Muellquellen.sucht(o)
                                 val f = Muell.normal(strasseFilter)
-                                val liste = if (suche) strassen else strassen.filter { f.isBlank() || Muell.normal(it.name).contains(f) }
+                                val liste = if (suche) strassen
+                                else if (f.isBlank()) strassen
+                                else strassen.filterIndexed { i, _ -> strassenNormal.getOrNull(i)?.contains(f) == true }
+                                // Ortsteil statt Straße eingetippt („Unterkochen“ bei Aalen)?
+                                val teil = if (f.length >= 3 && liste.isEmpty()) {
+                                    (listOfNotNull(o.ortsteil) + orte.ortsteileVon(o)).firstOrNull { Muell.normal(it).startsWith(f) || f.startsWith(Muell.normal(it)) }
+                                } else null
                                 if (suche && strasseFilter.trim().length < 3) {
                                     Hinweis("Tipp die ersten drei Buchstaben eurer Straße.")
                                 } else {
@@ -373,7 +395,10 @@ fun MuellBildschirm(
                                         Zeile(w.name.ifBlank { o.name }, null, laedt && strasse == w) { strasseGewaehlt(o, w) }
                                     }
                                     if (liste.size > 80) Text("Tipp die ersten Buchstaben, um die Liste zu kürzen.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    if (liste.isEmpty()) Hinweis("Keine Straße gefunden. Manche Betriebe schreiben „Str.“ statt „Straße“.")
+                                    if (liste.isEmpty()) Hinweis(
+                                        if (teil != null) "$teil gehört zu ${o.name}. Tipp hier den Namen eurer Straße ein, nicht den Ortsteil."
+                                        else "Keine Straße gefunden. Manche Betriebe schreiben „Str.“ statt „Straße“.",
+                                    )
                                 }
                             }
                         }
@@ -569,6 +594,7 @@ internal fun OrtSchritt(
     treffer: List<MuellOrt>,
     laedt: Boolean,
     onOrt: (MuellOrt) -> Unit,
+    gesucht: Boolean = true,
     onLink: () -> Unit,
     onFoto: () -> Unit,
 ) {
@@ -585,12 +611,12 @@ internal fun OrtSchritt(
         modifier = Modifier.fillMaxWidth(),
     )
     treffer.forEach { o ->
-        Zeile(o.name, o.betrieb.name, laedt && gewaehlt == o) {
+        Zeile(o.anzeige, o.betrieb.name, laedt && gewaehlt == o) {
             gewaehlt = o
             onOrt(o)
         }
     }
-    if (Muell.normal(eingabe).length >= 3 && treffer.isEmpty()) {
+    if (gesucht && Muell.normal(eingabe).length >= 3 && treffer.isEmpty()) {
         Hinweis("Für „${eingabe.trim()}“ kennt die App den Abfallbetrieb noch nicht. Mit dem Kalender-Link der Gemeinde klappt es fast immer.")
     }
     Text(
@@ -600,6 +626,12 @@ internal fun OrtSchritt(
     )
     Zeile("Kalender-Link einfügen", "Fast jede Gemeinde bietet die Abfuhrtermine als iCal-Link an", vorne = { Kreis(Symbole.Link) }, onClick = onLink)
     Zeile("Papier- oder PDF-Kalender", "Abfotografieren oder Bildschirmfoto teilen, die App liest die Termine", vorne = { Kreis(Symbole.Kamera) }, onClick = onFoto)
+    Text(
+        "Ortsteile: © OpenStreetMap-Mitwirkende (ODbL)",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+    )
 }
 
 @Composable
