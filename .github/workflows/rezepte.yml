@@ -1,0 +1,41 @@
+name: Rezepte
+
+# Holt alle Rezepte aus dem Wikibooks-Kochbuch (CC BY-SA 4.0) und schreibt sie nach app/src/main/resources/rezepte.json.
+# Die App hat sie offline dabei (Zutaten-Vorschläge und Essensideen), es gibt keine Abfragen zur Laufzeit.
+# Einmal im Vierteljahr auf main aktualisiert; bei Änderungen am Werkzeug in einem PR landet das Ergebnis im Zweig rezepte-daten.
+on:
+  schedule:
+    - cron: "41 3 7 */3 *"
+  workflow_dispatch:
+  pull_request:
+    paths: ["werkzeuge/rezepte.py", ".github/workflows/rezepte.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  rezepte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rezepte holen
+        run: python3 werkzeuge/rezepte.py app/src/main/resources/rezepte.json
+      - name: Ergebnis zum Ansehen (PR)
+        if: github.event_name == 'pull_request'
+        run: |
+          mkdir -p /tmp/r && cp app/src/main/resources/rezepte.json /tmp/r/ && cd /tmp/r
+          git init -q -b rezepte-daten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Rezepte von ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rezepte-daten
+      - name: Speichern, wenn neu (main)
+        if: github.event_name != 'pull_request'
+        run: |
+          if git diff --quiet -- app/src/main/resources/rezepte.json; then echo "Nichts Neues."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/resources/rezepte.json
+          git commit -m "Rezepte aus dem Wikibooks-Kochbuch aktualisiert"
+          git push
