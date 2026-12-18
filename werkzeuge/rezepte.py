@@ -193,7 +193,7 @@ def main(ziel):
         mi = minuten(text)
         if mi is not None and mi <= 30:
             merk += "S"
-        if KEINE_IDEE.search(name):
+        if KEINE_IDEE.search(name) or len(zut) < 4:
             merk += "X"
         rezepte.append({"n": name, "z": ", ".join(zut[:16]), "m": merk})
     rezepte.sort(key=lambda r: r["n"].lower())
