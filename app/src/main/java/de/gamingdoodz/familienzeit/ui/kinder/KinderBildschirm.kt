@@ -423,7 +423,9 @@ private fun HeuteKopf(heute: LocalDate, jetzt: LocalTime, daten: Kalenderdaten, 
                                     s,
                                     style = MaterialTheme.typography.labelLarge,
                                     color = schema.onTertiaryContainer,
-                                    maxLines = 1,
+                                    // Sehr große Schrift: lieber umbrechen als abschneiden („Wochenende!“)
+                                    maxLines = 2,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
                                 )
                                 }
