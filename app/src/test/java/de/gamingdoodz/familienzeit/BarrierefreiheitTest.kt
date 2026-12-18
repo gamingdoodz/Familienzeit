@@ -15,7 +15,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -79,6 +81,55 @@ class BarrierefreiheitTest {
     // Eine Person, zwei Geräte: Begrüßung, Konto holen, Warnung bei gleichem Namen, QR-Code zum Verbinden
     @Test fun zweitesGeraet() = zweitesGeraet(1f)
     @Test fun zweitesGeraetGrosseSchrift() = zweitesGeraet(2f)
+
+    // Essensplan: Gericht eintragen (Zutaten werden vorgeschlagen), danach „Was fehlt noch?“ zum Abhaken
+    @Test fun zutaten() = zutaten(1f)
+    @Test fun zutatenGrosseSchrift() = zutaten(2f)
+
+    private fun zutaten(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val heute = java.time.LocalDate.now()
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen(
+                    bereich = de.gamingdoodz.familienzeit.ui.listen.Liste.ESSEN, onBereich = {}, zahl = { 0 },
+                ) {
+                    de.gamingdoodz.familienzeit.ui.essen.EssenInhalt(
+                        gerichte = beispielEssen(),
+                        montag = de.gamingdoodz.familienzeit.daten.Aufgaben.wochenbeginn(heute),
+                        heute = heute,
+                        darfSchreiben = true,
+                        onWoche = {},
+                        onZurueck = null,
+                        onSpeichern = { g, fertig -> fertig(g.copy(id = "neu")) },
+                        onLoeschen = {},
+                        onEinkaufen = {},
+                        einkaufListe = listOf(de.gamingdoodz.familienzeit.daten.Artikel("a", "Hackfleisch", "", "fleisch")),
+                    )
+                }
+            }
+        }
+        warten(1500)
+        schritt("Essensplan") { pruefeMitScrollen() }
+        schritt("Gericht eintragen") {
+            compose.onAllNodes(hasContentDescription("Gericht eintragen") and hasClickAction()).onFirst().tippen(); warten()
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Lasagne"); warten()
+            pruefe()
+        }
+        schritt("Was fehlt noch?") {
+            text("Speichern").tippen(); warten()
+            compose.onAllNodes(hasText("Was fehlt noch?")).onFirst().fetchSemanticsNode()
+            pruefe()
+            text("Abbrechen").tippen(); warten()
+        }
+        // Den Knopf gibt es nur, wenn diese Woche noch Gerichte mit Zutaten kommen (am Wochenende evtl. nicht)
+        if (compose.onAllNodes(hasText("Zutaten der Woche einkaufen")).fetchSemanticsNodes().isNotEmpty()) schritt("Zutaten der Woche") {
+            text("Zutaten der Woche einkaufen").apply { performScrollTo() }.tippen(); warten()
+            pruefe()
+        }
+        assertTrue("Barrierefreiheit (Zutaten, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
 
     private fun zweitesGeraet(schrift: Float) {
         this.schrift = schrift
@@ -208,7 +259,8 @@ class BarrierefreiheitTest {
 
     private fun pruefe(mitUeberschrift: Boolean = true) {
         val mindestens = with(compose.density) { 48.dp.toPx() } - 1f
-        val wurzel = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        // Mit offenem Dialog gibt es zwei Wurzeln; die erste ist die Seite dahinter (Dialog-Inhalt wird mitgeprüft)
+        val wurzel = compose.onAllNodes(isRoot()).onFirst().fetchSemanticsNode().boundsInRoot
         val knoten = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("alle") { true }).fetchSemanticsNodes()
             .filter { sichtbar(it, wurzel) }
         val einzeln = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("alle") { true }, useUnmergedTree = true)
