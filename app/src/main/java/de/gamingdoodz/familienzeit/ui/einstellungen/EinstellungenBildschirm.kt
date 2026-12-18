@@ -76,6 +76,8 @@ import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.konto.Bestaetigen
 import de.gamingdoodz.familienzeit.ui.konto.Bild
 import de.gamingdoodz.familienzeit.ui.konto.CodeKarte
+import de.gamingdoodz.familienzeit.ui.konto.GeraetVerbindenDialog
+import de.gamingdoodz.familienzeit.ui.konto.KONTO_HOLEN
 import de.gamingdoodz.familienzeit.ui.konto.KontoSymbole
 import de.gamingdoodz.familienzeit.ui.konto.NameAendern
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
@@ -163,7 +165,8 @@ private val SUCHE = listOf(
     Treffer("Feiertage und Schulferien", "Kalender", Ziel.KALENDER, "ferien schule"),
     Treffer("Name", "Konto", Ziel.KONTO, "dein name"),
     Treffer("Wiederherstellungscode", "Konto", Ziel.KONTO, "neues handy code passwort"),
-    Treffer("Konto vom alten Handy holen", "Konto", Ziel.KONTO, "umzug handy wechsel"),
+    Treffer("Weiteres Gerät verbinden", "Konto", Ziel.KONTO, "tablet zweites handy gerät qr zwei geräte"),
+    Treffer(KONTO_HOLEN, "Konto", Ziel.KONTO, "umzug neues handy wechsel tablet zweites gerät"),
     Treffer("Konto und Daten löschen", "Konto", Ziel.KONTO, "abmelden entfernen"),
     Treffer("Einkauf, Aufgaben, Essen, Infos", "Funktionen", Ziel.FUNKTIONEN, "ausschalten einschalten einkaufsliste essensplan wichtige"),
     Treffer("Kinderansicht", "Kinder und Wand", Ziel.KINDER, "kinder schlafen"),
@@ -482,14 +485,24 @@ private fun KontoEinstellungen(konto: Konto, onWillkommen: (Schritt) -> Unit, on
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text("Wiederherstellungscode") },
         supportingContent = {
-            Text(if (konto.code != null) "Damit holst du dein Konto auf ein neues Handy." else "Wird angelegt, sobald Internet da ist.")
+            Text(if (konto.code != null) "Für ein neues Handy oder ein weiteres Gerät." else "Wird angelegt, sobald Internet da ist.")
         },
         leadingContent = { Kachel(KontoSymbole.Schluessel) },
         modifier = Modifier.clickable(enabled = konto.code != null) { onDialog(CODE) },
     )
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Konto vom alten Handy holen") },
+        headlineContent = { Text("Weiteres Gerät verbinden") },
+        supportingContent = {
+            Text(if (konto.code != null) "Tablet oder zweites Handy: Du bleibst eine Person." else "Geht, sobald Internet da ist.")
+        },
+        leadingContent = { Kachel(KontoSymbole.QrCode) },
+        modifier = Modifier.clickable(enabled = konto.code != null) { onDialog(GERAET) },
+    )
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text(KONTO_HOLEN) },
+        supportingContent = { Text("Dieses Gerät übernimmt dein Konto von dort.") },
         leadingContent = { Kachel(KontoSymbole.Wolke) },
         modifier = Modifier.clickable { onWillkommen(Schritt.WIEDERHERSTELLEN) },
     )
@@ -544,6 +557,7 @@ internal fun Kachel(symbol: ImageVector, warnung: Boolean = false) {
 
 private const val NAME = "name"
 private const val CODE = "code"
+private const val GERAET = "geraet"
 private const val LOESCHEN = "loeschen"
 
 @Composable
@@ -569,6 +583,7 @@ private fun KontoDialoge(konto: Konto, dialog: String?, onSchliessen: () -> Unit
                 text = { CodeKarte(code, onKopieren = { kopieren(context, code, geheim = true) }) },
             )
         }
+        GERAET -> konto.code?.let { code -> GeraetVerbindenDialog(code, onSchliessen) }
         LOESCHEN -> {
             val a = rememberAktion()
             Bestaetigen(
