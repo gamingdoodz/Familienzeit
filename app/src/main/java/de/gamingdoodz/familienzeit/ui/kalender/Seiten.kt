@@ -564,7 +564,7 @@ fun MonatsSeite(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .heightIn(min = if (quer) 44.dp else 56.dp)
+                            .heightIn(min = if (quer) 40.dp else 56.dp)
                             .height(IntrinsicSize.Min)
                             .onPlaced {
                                 zeilen[woche] = it.positionInParent().y.toInt()
@@ -740,15 +740,27 @@ private fun MonatsZelle(
             .clickable(onClick = onClick)
             .padding(top = 4.dp),
     ) {
-        DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = !imMonat, groesse = if (kompakt) 26 else 30, feiertag = besonderes?.feiertag != null)
+        DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = !imMonat, groesse = 30, feiertag = besonderes?.feiertag != null)
         Spacer(Modifier.height(if (kompakt) 1.dp else 2.dp))
         // Termine klein mit Titel in Personenfarbe; Geburtstage mit Torte. Passt nicht alles: „+2“.
-        // Handy quer (wenig Höhe): nur ein Termin je Tag, damit der ganze Monat ins Bild passt.
-        val zeigen = when {
-            kompakt -> 1
-            termine.size > 3 -> 2
-            else -> 3
+        // Handy quer (wenig Höhe): Punkte in Personenfarbe statt Titeln, damit der ganze Monat ins Bild passt.
+        // Die Termine des gewählten Tages stehen daneben in der rechten Spalte.
+        if (kompakt) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().height(10.dp).graphicsLayer { alpha = if (imMonat) 1f else 0.45f },
+            ) {
+                termine.take(4).forEach { t ->
+                    val farbe = farbenVon(t, daten.personenVon(t)).first()
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(farbe))
+                }
+                if (termine.size > 4) Icon(Symbole.PlusRund, null, Modifier.size(8.dp), tint = schema.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(4.dp))
+            return@Column
         }
+        val zeigen = if (termine.size > 3) 2 else 3
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
