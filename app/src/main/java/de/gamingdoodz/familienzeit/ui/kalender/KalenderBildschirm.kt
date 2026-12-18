@@ -27,6 +27,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import de.gamingdoodz.familienzeit.ui.theme.fenster
+import de.gamingdoodz.familienzeit.ui.theme.niedrig
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -248,7 +252,9 @@ fun KalenderBildschirm(
     ) { onNeuerTermin(neuerTerminTag()) }
 
     // Tablet quer und große Bildschirme: rechts eine zweite Spalte (Termin-Details oder Agenda)
-    val zweiSpalten = fenster().zweiSpalten
+    // Handy quer: wenig Höhe. Dann keine zweite Spalte (beides würde zu eng) und Kopf mit Ansichten in einer Zeile.
+    val quer = niedrig()
+    val zweiSpalten = fenster().zweiSpalten && !quer
     val bearbeiten: ((Auftrag) -> Unit)? = if (darfSchreiben && !daten.beispiel) {
         { a ->
             offenerTermin = null
@@ -297,7 +303,7 @@ fun KalenderBildschirm(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 12.dp, top = if (familie != null) 4.dp else 12.dp, bottom = 8.dp),
+                    .padding(start = 20.dp, end = 12.dp, top = if (familie != null || quer) 4.dp else 12.dp, bottom = if (quer) 4.dp else 8.dp),
             ) {
                 Column(
                     Modifier
@@ -328,13 +334,18 @@ fun KalenderBildschirm(
                                 )
                                 Text(
                                     t,
-                                    style = MaterialTheme.typography.headlineMedium,
+                                    style = if (quer) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
                     }
+                }
+                // Handy quer: Ansichten mit in der Kopfzeile, so bleibt mehr Höhe für den Kalender
+                if (quer) {
+                    Spacer(Modifier.width(8.dp))
+                    Ansichtswahl(ansicht, Modifier.weight(1.8f)) { ansicht = it }
                 }
                 Spacer(Modifier.width(8.dp))
                 // Werkzeuge gesammelt in einer runden Leiste
@@ -376,7 +387,7 @@ fun KalenderBildschirm(
         Column(Modifier.padding(innen)) {
             AbgleichLeiste(kalender, onFamilie)
             // Ansicht wählen: sichtbare Schalter oben (unten sind die Bereiche Kalender, Einkauf, Aufgaben …)
-            Ansichtswahl(ansicht) { ansicht = it }
+            if (!quer) Ansichtswahl(ansicht, Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 2.dp)) { ansicht = it }
             hinweis()
             // Countdowns (Urlaub, Geburtstage …) oben in Woche und Liste
             val vorfreude = remember(daten, heute, geburtstagCountdown) {
@@ -579,45 +590,61 @@ private fun PlusKnopf(onClick: () -> Unit, onLange: () -> Unit) {
     }
 }
 
-/** Schalter Tag · Woche · Monat · Planer · Agenda: eine runde Leiste, die gewählte Ansicht ist gefüllt. */
+/**
+ * Schalter Tag · Woche · Monat · Planer · Agenda: eine runde Leiste, die gewählte Ansicht ist gefüllt.
+ * Jeder Platz ist so breit wie sein Wort (plus Rand); reicht die Breite nicht (Handy quer, große Schrift),
+ * wird die Schrift kleiner statt dass Wörter abgeschnitten werden oder über die Markierung ragen.
+ */
 @Composable
-private fun Ansichtswahl(ansicht: Ansicht, onAnsicht: (Ansicht) -> Unit) {
+private fun Ansichtswahl(ansicht: Ansicht, modifier: Modifier = Modifier, onAnsicht: (Ansicht) -> Unit) {
     val haptik = rememberHaptik()
     val schema = MaterialTheme.colorScheme
     BegrenzteSchrift(1.1f) {
-        Row(
-            Modifier
+        val stil = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+        val messer = rememberTextMeasurer()
+        BoxWithConstraints(
+            modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 2.dp)
                 .clip(CircleShape)
                 .background(schema.surfaceContainer)
-                .padding(3.dp)
-                .selectableGroup(),
+                .padding(3.dp),
         ) {
-            Ansicht.entries.forEach { eintrag ->
-                val an = eintrag == ansicht
-                val hinten by animateColorAsState(if (an) schema.primary else Color.Transparent, Bewegung.weich(), label = "Ansicht")
-                val vorne by animateColorAsState(if (an) schema.onPrimary else schema.onSurfaceVariant, Bewegung.weich(), label = "Ansicht")
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(eintrag.breite)
-                        .heightIn(min = 48.dp)
-                        .clip(CircleShape)
-                        .background(hinten)
-                        .selectable(selected = an, role = Role.Tab) {
-                            if (!an) haptik.tippen()
-                            onAnsicht(eintrag)
-                        },
-                ) {
-                    Text(
-                        eintrag.titel,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (an) FontWeight.Bold else FontWeight.SemiBold,
-                        color = vorne,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+            val dichte = LocalDensity.current
+            val rand = with(dichte) { 10.dp.toPx() }
+            val woerter = Ansicht.entries.map { messer.measure(it.titel, stil, softWrap = false, maxLines = 1).size.width.toFloat() }
+            val platz = constraints.maxWidth.toFloat()
+            val noetig = woerter.sum() + rand * 2 * woerter.size
+            // Zu eng: zuerst die Schrift verkleinern (höchstens auf 70 %), der Rand bleibt
+            val faktor = if (noetig <= platz) 1f else ((platz - rand * 2 * woerter.size) / woerter.sum()).coerceIn(0.7f, 1f)
+            val schrift = stil.fontSize * faktor
+            Row(Modifier.fillMaxWidth().selectableGroup()) {
+                Ansicht.entries.forEachIndexed { i, eintrag ->
+                    val an = eintrag == ansicht
+                    val hinten by animateColorAsState(if (an) schema.primary else Color.Transparent, Bewegung.weich(), label = "Ansicht")
+                    val vorne by animateColorAsState(if (an) schema.onPrimary else schema.onSurfaceVariant, Bewegung.weich(), label = "Ansicht")
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            // Platz nach Wortlänge: lange Wörter („Agenda“) bekommen mehr, kurze („Tag“) weniger
+                            .weight(woerter[i] * faktor + rand * 2)
+                            .heightIn(min = 48.dp)
+                            .clip(CircleShape)
+                            .background(hinten)
+                            .selectable(selected = an, role = Role.Tab) {
+                                if (!an) haptik.tippen()
+                                onAnsicht(eintrag)
+                            },
+                    ) {
+                        Text(
+                            eintrag.titel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = schrift,
+                            fontWeight = if (an) FontWeight.Bold else FontWeight.SemiBold,
+                            color = vorne,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                 }
             }
         }

@@ -14,11 +14,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import de.gamingdoodz.familienzeit.ui.theme.MittigBegrenzt
 import de.gamingdoodz.familienzeit.ui.theme.fenster
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.font.FontWeight
+import de.gamingdoodz.familienzeit.ui.theme.niedrig
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -227,45 +233,85 @@ private fun Reiter(gewaehlt: Boolean, titel: String, beschreibung: String, onCli
     }
 }
 
-/** Seitliche Leiste fürs Tablet: dieselben Bereiche wie unten auf dem Handy, mittig in der Höhe. */
+/**
+ * Seitliche Leiste für Tablet und Handy quer: dieselben Bereiche wie unten auf dem Handy, Plus darüber,
+ * alles mittig in der Höhe. Eigene Leiste statt NavigationRail: deren Plätze sind fest 80 dp breit,
+ * da wurden „Kalender“ und „Aufgaben“ mit großer Schrift abgeschnitten. Ist die Höhe knapp (Handy quer),
+ * rücken die Plätze zusammen und die Leiste lässt sich notfalls scrollen.
+ */
 @Composable
 private fun SeitenLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> Int, plus: PlusAktion?, wechseln: (Liste?) -> Unit) {
-    NavigationRail(
-        containerColor = kartenFarbe(),
-        // Plus oben in der Leiste, wie bei Material üblich: verdeckt nichts im Kalender
-        header = { plus?.let { RunderPlus(it, Modifier.padding(top = 12.dp)) } },
-        modifier = Modifier.fillMaxHeight().weicherSchatten(RectangleShape, 12.dp).width(96.dp),
+    val eng = niedrig()
+    BoxWithConstraints(
+        Modifier
+            .fillMaxHeight()
+            .weicherSchatten(RectangleShape, 12.dp)
+            .background(kartenFarbe())
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))
+            .width(if (eng) 84.dp else 96.dp),
     ) {
-        val farben = NavigationRailItemDefaults.colors(
-            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedTextColor = MaterialTheme.colorScheme.primary,
-            selectedIconColor = MaterialTheme.colorScheme.primary,
-        )
-        val schrift: @Composable (String) -> Unit = { t ->
-            BegrenzteSchrift(1.2f) { Text(t, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) }
-        }
-        Spacer(Modifier.weight(1f))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            NavigationRailItem(
-                selected = bereich == null,
-                onClick = { wechseln(null) },
-                icon = { Icon(Symbole.Heute, contentDescription = null) },
-                label = { schrift("Kalender") },
-                colors = farben,
-            )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (eng) 2.dp else 12.dp, Alignment.CenterVertically),
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(vertical = 8.dp)
+                .selectableGroup(),
+        ) {
+            plus?.let {
+                RunderPlus(it, groesse = if (eng) 52.dp else 56.dp)
+                Spacer(Modifier.height(if (eng) 6.dp else 12.dp))
+            }
+            SeitenReiter(bereich == null, "Kalender", "Kalender", eng, { wechseln(null) }) {
+                Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(24.dp))
+            }
             listen.forEach { l ->
                 val n = zahl(l)
-                NavigationRailItem(
-                    selected = bereich == l,
-                    onClick = { wechseln(l) },
-                    icon = { ListenSymbol(l, n) },
-                    label = { schrift(l.titel) },
-                    colors = farben,
-                    modifier = Modifier.semantics { contentDescription = if (n > 0) "${l.titel}, $n offen" else l.titel },
-                )
+                SeitenReiter(bereich == l, l.titel, if (n > 0) "${l.titel}, $n offen" else l.titel, eng, { wechseln(l) }) { ListenSymbol(l, n) }
             }
         }
-        Spacer(Modifier.weight(1f))
+    }
+}
+
+/** Ein Platz in der seitlichen Leiste: Bild in einer runden Markierung, darunter der ganze Name. */
+@Composable
+private fun SeitenReiter(gewaehlt: Boolean, titel: String, beschreibung: String, eng: Boolean, onClick: () -> Unit, bild: @Composable () -> Unit) {
+    val schema = MaterialTheme.colorScheme
+    val markierung by animateColorAsState(if (gewaehlt) schema.secondaryContainer else Color.Transparent, Bewegung.weich(), label = "Reiter")
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = if (eng) 58.dp else 64.dp)
+            .selectable(
+                selected = gewaehlt,
+                onClick = onClick,
+                role = Role.Tab,
+                interactionSource = null,
+                indication = ripple(bounded = false, radius = 36.dp),
+            )
+            .semantics(mergeDescendants = true) { contentDescription = beschreibung },
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(width = 52.dp, height = 32.dp).background(markierung, CircleShape),
+        ) {
+            CompositionLocalProvider(LocalContentColor provides if (gewaehlt) schema.primary else schema.onSurfaceVariant) { bild() }
+        }
+        Spacer(Modifier.height(4.dp))
+        BegrenzteSchrift(1.15f) {
+            Text(
+                titel,
+                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp),
+                fontWeight = if (gewaehlt) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (gewaehlt) schema.primary else schema.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 
