@@ -83,7 +83,7 @@ object Countdown {
         return null
     }
 
-    private fun fortschritt(heute: LocalDate, ziel: LocalDate, seit: LocalDate?): Float {
+    fun fortschritt(heute: LocalDate, ziel: LocalDate, seit: LocalDate?): Float {
         if (!ziel.isAfter(heute)) return 1f
         val start = seit?.takeIf { it.isBefore(heute) && it.isBefore(ziel) } ?: ziel.minusDays(VORLAUF.toLong())
         val gesamt = ChronoUnit.DAYS.between(start, ziel).toFloat()

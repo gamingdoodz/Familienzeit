@@ -53,6 +53,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -116,7 +118,7 @@ class WidgetEinrichten : ComponentActivity() {
                     start = WidgetWahl.von(nr).let { if (art == EinrichtArt.KALENDER) it.copy(ansicht = it.ansicht ?: standard) else it },
                     personen = if (geladen && !app.kalender.daten.beispiel) app.kalender.daten.personen else emptyList(),
                     countdowns = if (geladen) {
-                        WidgetCountdown.alle(app.kalender.daten, java.time.LocalDate.now(), app.einstellungen.geburtstagCountdown)
+                        WidgetCountdown.auswahl(app.kalender.daten, java.time.LocalDate.now(), app.einstellungen.geburtstagCountdown)
                     } else {
                         emptyList()
                     },
@@ -176,7 +178,7 @@ fun Einrichten(
                     when (art) {
                         EinrichtArt.KALENDER -> "Was soll es zeigen?"
                         EinrichtArt.AUFGABEN -> "Wessen Aufgaben?"
-                        EinrichtArt.COUNTDOWN -> "Welcher Countdown?"
+                        EinrichtArt.COUNTDOWN -> "Was soll es zählen?"
                     },
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
@@ -193,25 +195,33 @@ fun Einrichten(
                 }
                 if (art == EinrichtArt.COUNTDOWN) {
                     val bekannt = countdowns.any { it.schluessel == wahl.countdown }
-                    WahlKarte("⏳", "Immer der nächste", "Zeigt automatisch, was als Nächstes kommt", gewaehlt = !bekannt) {
+                    WahlKarte("⏳", "Immer der nächste", "Deine Countdowns, sonst Geburtstage, Ferien und Feiertage", gewaehlt = !bekannt) {
                         haptik.tippen()
                         wahl = wahl.copy(countdown = null)
                     }
-                    Spacer(Modifier.height(10.dp))
-                    countdowns.forEach { c ->
-                        WahlKarte(c.bild, c.titel, "${c.text} · ${c.datum}", gewaehlt = c.schluessel == wahl.countdown) {
-                            haptik.tippen()
-                            wahl = wahl.copy(countdown = c.schluessel)
+                    val gruppen = listOf(
+                        "Mit Countdown" to countdowns.filter { it.quelle == CountdownQuelle.MARKIERT },
+                        "Geburtstage, Ferien, Feiertage" to countdowns.filter { it.quelle != CountdownQuelle.MARKIERT && it.quelle != CountdownQuelle.TERMIN },
+                        "Nächste Termine" to countdowns.filter { it.quelle == CountdownQuelle.TERMIN },
+                    )
+                    gruppen.filter { it.second.isNotEmpty() }.forEach { (ueberschrift, liste) ->
+                        Spacer(Modifier.height(18.dp))
+                        Text(ueberschrift, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                        Spacer(Modifier.height(8.dp))
+                        liste.forEach { c ->
+                            WahlKarte(c.bild, c.titel, "${c.text} · ${c.datum}", gewaehlt = c.schluessel == wahl.countdown) {
+                                haptik.tippen()
+                                wahl = wahl.copy(countdown = c.schluessel)
+                            }
+                            Spacer(Modifier.height(10.dp))
                         }
-                        Spacer(Modifier.height(10.dp))
                     }
-                    if (countdowns.isEmpty()) {
-                        Text(
-                            "Noch kein Countdown. Im Termin „Tage bis dahin zählen“ einschalten, dann erscheint er hier.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Tipp: Im Termin „Tage bis dahin zählen“ einschalten, dann zählt er auch oben im Kalender.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (mitPerson && personen.isNotEmpty()) {
                     if (art == EinrichtArt.KALENDER) {
