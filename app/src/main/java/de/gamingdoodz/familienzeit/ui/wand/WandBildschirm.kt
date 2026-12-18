@@ -278,7 +278,8 @@ private fun Kopf(
                     maxLines = 1,
                 )
                 Text(
-                    "${WOCHENTAG[heute.dayOfWeek.value - 1]}, ${heute.dayOfMonth}. ${MONATE[heute.monthValue - 1]}",
+                    "${WOCHENTAG[heute.dayOfWeek.value - 1]}, ${heute.dayOfMonth}. ${MONATE[heute.monthValue - 1]} · " +
+                        de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.kwText(heute),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,

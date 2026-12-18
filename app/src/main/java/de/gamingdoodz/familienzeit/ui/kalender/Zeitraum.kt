@@ -23,6 +23,21 @@ object Zeitraum {
     fun kw(start: LocalDate): Int = start.plusDays(1).get(WeekFields.ISO.weekOfWeekBasedYear())
     fun monat(tag: LocalDate): YearMonth = YearMonth.from(tag)
 
+    /** „KW 51“ für die Woche, in der [tag] liegt (überall gleich geschrieben). */
+    fun kwText(tag: LocalDate): String = "KW ${kw(montag(tag))}"
+
+    /** „Diese Woche“, „Nächste Woche“, „Letzte Woche“ oder null, für die Woche ab [montag]. */
+    fun wocheRelativ(montag: LocalDate, heute: LocalDate): String? = when (montag) {
+        montag(heute) -> "Diese Woche"
+        montag(heute).plusWeeks(1) -> "Nächste Woche"
+        montag(heute).minusWeeks(1) -> "Letzte Woche"
+        else -> null
+    }
+
+    /** Kalenderwoche immer vorn, dazu wenn passend „Diese Woche“: „KW 51 · Diese Woche“ oder „KW 3“. */
+    fun wocheName(montag: LocalDate, heute: LocalDate): String =
+        listOfNotNull("KW ${kw(montag)}", wocheRelativ(montag, heute)).joinToString(" · ")
+
     fun titel(ansicht: Ansicht, heute: LocalDate, versatz: Int): String = when (ansicht) {
         Ansicht.TAG -> {
             val tag = heute.plusDays(versatz.toLong())
@@ -55,8 +70,8 @@ object Zeitraum {
         Ansicht.TAG -> {
             val tag = heute.plusDays(versatz.toLong())
             when (versatz) {
-                in -1..1 -> tagKurz.format(tag) to titel(ansicht, heute, versatz)
-                else -> tagMitMonat.format(tag) + (if (tag.year != heute.year) " " + jahr.format(tag) else "") to wochentag.format(tag)
+                in -1..1 -> tagKurz.format(tag) + " · " + kwText(tag) to titel(ansicht, heute, versatz)
+                else -> tagMitMonat.format(tag) + (if (tag.year != heute.year) " " + jahr.format(tag) else "") + " · " + kwText(tag) to wochentag.format(tag)
             }
         }
         Ansicht.WOCHE, Ansicht.PLANER -> {
@@ -65,12 +80,8 @@ object Zeitraum {
             val sonntag = montag.plusDays(6)
             // kurz halten, die Zeile teilt sich den Platz mit der Werkzeugleiste
             // Planer: das Band jeder Woche sagt schon „Diese Woche“, oben darum nur die KW (sonst doppelt)
-            val oben = if (ansicht == Ansicht.PLANER) "KW $kw" else when (versatz) {
-                1 -> "Nächste Woche"
-                -1 -> "Letzte Woche"
-                0 -> "Diese Woche"
-                else -> "KW $kw"
-            }
+            // Woche: Kalenderwoche immer sichtbar, dazu „Diese Woche“ usw.
+            val oben = if (ansicht == Ansicht.PLANER) "KW $kw" else wocheName(montag, heute)
             val haupt = if (montag.month == sonntag.month) monatKurz.format(montag)
             else monatKurz.format(montag).take(3) + ". / " + monatKurz.format(sonntag).take(3) + "."
             oben to haupt + (if (sonntag.year != heute.year) " " + jahr.format(sonntag) else "")
