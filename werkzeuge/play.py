@@ -89,8 +89,40 @@ def bundle(s, e):
     return r["versionCode"]
 
 
+NEUERUNGEN = ORDNER.parent / "app" / "src" / "main" / "assets" / "neuerungen.txt"
+
+
+def versionshinweise(text, grenze=500):
+    """Play-Versionshinweise aus app/src/main/assets/neuerungen.txt: neueste Punkte, solange sie in die Grenze passen.
+    Erst „Titel: Text“, passt das nicht mehr, nur noch Titel. Gleiche Regeln wie aktualisierung/Neuerungen.kt."""
+    punkte, ausgaben = [], 0
+    for zeile in (z.strip() for z in text.splitlines()):
+        if not zeile or zeile.startswith("#"):
+            continue
+        if zeile.startswith("=="):
+            ausgaben += 1
+            continue
+        if ausgaben:
+            titel, _, erkl = (t.strip() for t in zeile.partition("|"))
+            punkte.append((titel, erkl))
+    zeilen = []
+    for titel, erkl in punkte:
+        for z in (f"• {titel}: {erkl}" if erkl else f"• {titel}", f"• {titel}"):
+            if len("\n".join(zeilen + [z])) <= grenze:
+                zeilen.append(z)
+                break
+        else:
+            break
+    return "\n".join(zeilen)
+
+
 def release(s, e, track, code, entwurf):
-    neu = (ORDNER / "neu" / f"whatsnew-{SPRACHE}").read_text(encoding="utf-8").strip()
+    neu = ""
+    if NEUERUNGEN.exists():
+        neu = versionshinweise(NEUERUNGEN.read_text(encoding="utf-8"))
+    if not neu:
+        neu = (ORDNER / "neu" / f"whatsnew-{SPRACHE}").read_text(encoding="utf-8").strip()
+    print(f"Versionshinweise ({len(neu)} Zeichen):\n{neu}")
     body = {"track": track, "releases": [{
         "name": f"{os.environ.get('VERSIONSNAME', '').strip() or code}",
         "versionCodes": [str(code)],
