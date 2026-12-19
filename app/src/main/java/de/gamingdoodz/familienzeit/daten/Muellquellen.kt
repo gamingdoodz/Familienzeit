@@ -662,7 +662,7 @@ object Muellquellen {
                 readTimeout = 30_000
                 setRequestProperty("Accept", "application/json, text/html, text/calendar, */*")
                 setRequestProperty("Accept-Encoding", "identity")
-                setRequestProperty("User-Agent", "FamilienZeit")
+                setRequestProperty("User-Agent", "FamilienZeit (Familienkalender-App; Kontakt: hitradar.app@gmail.com)")
                 kopf.forEach { (n, w) -> setRequestProperty(n, w) }
                 if (inhalt != null) {
                     requestMethod = "POST"

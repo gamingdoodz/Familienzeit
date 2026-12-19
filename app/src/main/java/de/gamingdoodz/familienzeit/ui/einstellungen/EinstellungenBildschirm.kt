@@ -96,6 +96,7 @@ internal enum class Seite(val titel: String) {
     KONTO("Konto"),
     UEBER("Über die App"),
     LIZENZEN("Lizenzen und Quellen"),
+    IMPRESSUM("Impressum"),
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
@@ -184,6 +185,7 @@ private val SUCHE = listOf(
     Treffer("Fehlerbericht", "Über die App", Ziel.UEBER, "fehler absturz"),
     Treffer("Lizenzen und Quellen", "Über die App", Ziel.UEBER, "open source lizenz quellen schriften symbole"),
     Treffer("Datenschutzerklärung", "Über die App", Ziel.UEBER, "datenschutz dsgvo daten privatsphäre"),
+    Treffer("Impressum", "Über die App", Ziel.UEBER, "anbieter kontakt anschrift entwickler"),
 )
 
 private fun normal(s: String) = s.lowercase().replace("ä", "a").replace("ö", "o").replace("ü", "u").replace("ß", "ss")
@@ -227,7 +229,7 @@ fun EinstellungenBildschirm(
         }
     }
     // Zurück-Taste: erst von der Unterseite zur Startseite, dann Suche leeren
-    val hoch: () -> Unit = { seite = if (seite == Seite.LIZENZEN) Seite.UEBER else null }
+    val hoch: () -> Unit = { seite = if (seite == Seite.LIZENZEN || seite == Seite.IMPRESSUM) Seite.UEBER else null }
     BackHandler(enabled = seite != null || frage.isNotEmpty()) { if (seite != null) hoch() else frage = "" }
     Scaffold(
         topBar = {
@@ -287,9 +289,11 @@ fun EinstellungenBildschirm(
                             }
                         }
                         Eintrag(Symbole.Info, "Lizenzen und Quellen", "Freie Bausteine, Schriften, Symbole und Daten") { seite = Seite.LIZENZEN }
+                        Eintrag(Symbole.Person, "Impressum", "Wer die App anbietet, Kontakt") { seite = Seite.IMPRESSUM }
                         Fehlerbericht()
                     }
                     Seite.LIZENZEN -> LizenzenSeite({ Gruppe(it) }) { Ueberschrift(it) }
+                    Seite.IMPRESSUM -> ImpressumSeite({ Gruppe(it) }) { Ueberschrift(it) }
                 }
                 Spacer(Modifier.height(24.dp))
             }

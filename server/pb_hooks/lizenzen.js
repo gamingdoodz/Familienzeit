@@ -62,6 +62,6 @@ ${zeile("Abfallbetriebe", "Waste Collection Schedule · Steffen Zimmermann", "MI
 </ul>
 <p>Die daraus erzeugten Verzeichnisse stehen ebenfalls unter der ODbL 1.0 (die Rezeptliste unter CC BY-SA 4.0) und liegen öffentlich im <a href="https://github.com/gamingdoodz/Familienzeit/tree/main/server/daten" rel="noopener">Quellcode</a>. Feiertage berechnet die App selbst. Abholtermine für den Müllkalender holt das Handy direkt beim Abfallbetrieb der Gemeinde.</p>
 </div>
-<footer>FamilienZeit · <a href="/datenschutz">Datenschutz</a></footer>
+<footer>FamilienZeit · <a href="/datenschutz">Datenschutz</a> · <a href="/impressum">Impressum</a></footer>
 </main></body></html>`
 }

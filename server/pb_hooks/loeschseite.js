@@ -68,7 +68,7 @@ button.knopf:disabled{opacity:.55;cursor:default}
 <li>Es gibt keine Werbung, kein Tracking und keine Protokolle mit IP-Adressen.</li>
 </ul>
 </div>
-<footer>FamilienZeit · Der Familienkalender</footer>
+<footer>FamilienZeit · <a href="/datenschutz">Datenschutz</a> · <a href="/impressum">Impressum</a></footer>
 </main>
 <script>
 (function(){
