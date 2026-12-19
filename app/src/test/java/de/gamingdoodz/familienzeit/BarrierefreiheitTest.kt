@@ -216,6 +216,7 @@ class BarrierefreiheitTest {
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }
         schritt("Lizenzen und Quellen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Lizenzen und Quellen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
+        schritt("Impressum") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Impressum").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
         listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Andere Kalender").forEach { s ->
             schritt(s) { text(s).apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
         }

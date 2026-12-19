@@ -42,6 +42,9 @@ def pruef(r, was):
     return r.json() if r.content else {}
 
 
+IMPRESSUM = "https://familienzeit.valdrakor.duckdns.org/impressum"
+
+
 def text(name):
     return (ORDNER / "eintrag" / SPRACHE / f"{name}.txt").read_text(encoding="utf-8").strip()
 
@@ -51,10 +54,13 @@ def eintrag(s, e):
     assert len(t["title"]) <= 30 and len(t["shortDescription"]) <= 80 and len(t["fullDescription"]) <= 4000
     pruef(s.put(f"{API}/edits/{e}/listings/{SPRACHE}", json=t), "Texte")
     print("Texte gesetzt")
+    # Website im Store-Eintrag = Impressum (Anbieterkennzeichnung vor dem Herunterladen sichtbar).
+    details = {"defaultLanguage": SPRACHE, "contactWebsite": IMPRESSUM}
     kontakt = os.environ.get("KONTAKT", "").strip()
     if kontakt:
-        pruef(s.patch(f"{API}/edits/{e}/details", json={"defaultLanguage": SPRACHE, "contactEmail": kontakt}), "Kontakt")
-        print(f"Kontakt-E-Mail: {kontakt}")
+        details["contactEmail"] = kontakt
+    pruef(s.patch(f"{API}/edits/{e}/details", json=details), "Kontakt")
+    print(f"Website: {IMPRESSUM}" + (f", Kontakt-E-Mail: {kontakt}" if kontakt else ""))
     bilder = ORDNER / "eintrag" / "bilder"
     for typ, dateien in (("icon", [bilder / "symbol.png"]),
                          ("featureGraphic", [bilder / "feature.png"]),

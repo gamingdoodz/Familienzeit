@@ -14,6 +14,10 @@ const HERUNTERLADEN = "https://github.com/gamingdoodz/familienzeit/releases/down
 // Verantwortlicher und Kontakt für Datenschutzerklärung und Store (eine Stelle zum Ändern)
 const VERANTWORTLICH = "Kevin Gipp (Entwickler „gamingdoodz“)"
 const KONTAKT = "hitradar.app@gmail.com"
+// Ladungsfähige Anschrift fürs Impressum (§ 18 MStV), mehrzeilig mit \n. Leer = Zeile wird weggelassen.
+// Gleicher Wert in app/…/ui/einstellungen/Impressum.kt (ANSCHRIFT).
+const ANSCHRIFT = ""
+const IMPRESSUM_NAME = "Kevin Gipp"
 
 // Gemeinsames Aussehen der Webseiten (Einladung, Konto löschen): hell und dunkel, ohne fremde Dateien
 const STIL = `:root{--hg:#F5FAF8;--karte:#FFFFFF;--text:#171D1B;--leise:#3F4946;--prim:#1F6B5E;--aufprim:#fff;--cont:#A6F2E0;--kasten:#E3EAE7;--rand:#BEC9C5;--akzent:#8A5A2B;--akzentc:#FFDCC0;
@@ -272,6 +276,8 @@ module.exports = {
   HERUNTERLADEN,
   VERANTWORTLICH,
   KONTAKT,
+  ANSCHRIFT,
+  IMPRESSUM_NAME,
 
   // Groß, nur erlaubte Zeichen (Strich und Leerzeichen fallen weg)
   sauberCode(code) {
@@ -341,7 +347,7 @@ ${STIL}</style></head>
 <div class="bild" aria-hidden="true"><i></i><i></i><i></i><i></i><b>&#10084;</b></div>
 <div class="karte">${inhalt}
 </div>
-<footer>FamilienZeit · Der Familienkalender</footer>
+<footer>FamilienZeit · Der Familienkalender · <a href="/impressum">Impressum</a></footer>
 </main>
 <script>
 (function(){
