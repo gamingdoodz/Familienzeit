@@ -35,7 +35,8 @@ ${zeile("ZXing", "QR-Codes für Einladungen", "Apache 2.0", "https://github.com/
 ${zeile("Vosk und Sprachmodell vosk-model-small-de-0.15", "Spracheingabe ohne Google · Alpha Cephei Inc., mit Kaldi und OpenFst", "Apache 2.0", "https://github.com/alphacep/vosk-api/blob/master/COPYING")}
 ${zeile("OpenBLAS", "Rechenteil der Spracheingabe", "BSD 3-Clause", "https://github.com/OpenMathLib/OpenBLAS/blob/develop/LICENSE")}
 ${zeile("JNA", "Verbindung zur Spracheingabe", "Apache 2.0", "https://github.com/java-native-access/jna/blob/master/LICENSE")}
-${zeile("ML Kit Texterkennung und Code-Scanner", "Termine vom Foto, QR-Code scannen · Google LLC", "ML Kit-Nutzungsbedingungen", "https://developers.google.com/ml-kit/terms")}
+${zeile("PaddleOCR", "Termine vom Foto: Texterkennung auf dem Handy · PaddlePaddle-Autoren", "Apache 2.0", "https://github.com/PaddlePaddle/PaddleOCR/blob/main/LICENSE")}
+${zeile("ONNX Runtime", "Rechenteil der Texterkennung · Microsoft", "MIT", "https://github.com/microsoft/onnxruntime/blob/main/LICENSE")}
 </ul>
 
 <h2>In App und Web-Oberfläche</h2>
