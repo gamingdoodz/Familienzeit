@@ -123,6 +123,6 @@ a{color:var(--prim)}
 <h2>Änderungen</h2>
 <p>Kommen neue Funktionen dazu, passen wir diese Erklärung an. Es gilt immer die Fassung auf dieser Seite.</p>
 </div>
-<footer>FamilienZeit · <a href="/lizenzen">Lizenzen und Quellen</a></footer>
+<footer>FamilienZeit · <a href="/lizenzen">Lizenzen und Quellen</a> · <a href="/impressum">Impressum</a></footer>
 </main></body></html>`
 }
