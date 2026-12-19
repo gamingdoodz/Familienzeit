@@ -95,6 +95,7 @@ internal enum class Seite(val titel: String) {
     KINDER("Kinder und Wand"),
     KONTO("Konto"),
     UEBER("Über die App"),
+    NEUERUNGEN("Neuerungen"),
     LIZENZEN("Lizenzen und Quellen"),
     IMPRESSUM("Impressum"),
 }
@@ -182,6 +183,7 @@ private val SUCHE = listOf(
     Treffer("Im Kalender des Handys", "Andere Kalender", Ziel.GOOGLE, "handy kalender normal samsung eigener ohne google spiegeln"),
     Treffer("Abo-Link", "Andere Kalender", Ziel.GOOGLE, "outlook apple iphone thunderbird ics link jolla sailfish abonnieren"),
     Treffer("Papierkorb", "Daten", Ziel.PAPIERKORB, "gelöscht zurückholen"),
+    Treffer("Neuerungen", "Über die App", Ziel.UEBER, "neu was ist neu version update aktualisierung versionshinweise änderungen"),
     Treffer("Fehlerbericht", "Über die App", Ziel.UEBER, "fehler absturz"),
     Treffer("Lizenzen und Quellen", "Über die App", Ziel.UEBER, "open source lizenz quellen schriften symbole"),
     Treffer("Datenschutzerklärung", "Über die App", Ziel.UEBER, "datenschutz dsgvo daten privatsphäre"),
@@ -229,7 +231,7 @@ fun EinstellungenBildschirm(
         }
     }
     // Zurück-Taste: erst von der Unterseite zur Startseite, dann Suche leeren
-    val hoch: () -> Unit = { seite = if (seite == Seite.LIZENZEN || seite == Seite.IMPRESSUM) Seite.UEBER else null }
+    val hoch: () -> Unit = { seite = if (seite == Seite.LIZENZEN || seite == Seite.IMPRESSUM || seite == Seite.NEUERUNGEN) Seite.UEBER else null }
     BackHandler(enabled = seite != null || frage.isNotEmpty()) { if (seite != null) hoch() else frage = "" }
     Scaffold(
         topBar = {
@@ -278,10 +280,16 @@ fun EinstellungenBildschirm(
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             headlineContent = { Text("FamilienZeit") },
-                            supportingContent = { Text("Der Familienkalender von gamingdoodz\nKostenlos, ohne Werbung und ohne Tracking") },
+                            supportingContent = {
+                                Text(
+                                    "Der Familienkalender von gamingdoodz\nKostenlos, ohne Werbung und ohne Tracking\n" +
+                                        "Version ${de.gamingdoodz.familienzeit.BuildConfig.VERSION_NAME} · Build ${de.gamingdoodz.familienzeit.BuildConfig.VERSION_CODE}",
+                                )
+                            },
                             leadingContent = { Kachel(Symbole.Herz) },
                             modifier = Modifier.padding(top = 6.dp),
                         )
+                        Eintrag(Symbole.Stern, "Neuerungen", "Was zuletzt dazukam") { seite = Seite.NEUERUNGEN }
                         val context = androidx.compose.ui.platform.LocalContext.current
                         Eintrag(Symbole.Schloss, "Datenschutzerklärung", "Welche Daten wofür gespeichert werden") {
                             runCatching {
@@ -294,6 +302,7 @@ fun EinstellungenBildschirm(
                     }
                     Seite.LIZENZEN -> LizenzenSeite({ Gruppe(it) }) { Ueberschrift(it) }
                     Seite.IMPRESSUM -> ImpressumSeite({ Gruppe(it) }) { Ueberschrift(it) }
+                    Seite.NEUERUNGEN -> NeuerungenSeite({ Gruppe(it) }) { Ueberschrift(it) }
                 }
                 Spacer(Modifier.height(24.dp))
             }

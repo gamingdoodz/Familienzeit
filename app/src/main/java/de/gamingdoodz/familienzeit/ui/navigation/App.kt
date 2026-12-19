@@ -363,7 +363,12 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,
                                 familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
                                 onFamilienwahl = { familienBlatt = true },
-                                hinweis = { de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto) },
+                                hinweis = {
+                                    androidx.compose.foundation.layout.Column {
+                                        de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen)
+                                        de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto)
+                                    }
+                                },
                                 fremde = if (einstellungen.familienZusammen) {
                                     app.weitere.filter { it.konto.familieId != null }.map {
                                         de.gamingdoodz.familienzeit.daten.Gemeinsam.Fremd(it.konto.platz, it.konto.familienName, it.daten)

@@ -1,0 +1,31 @@
+# Neuerungen in FamilienZeit. Neueste oben.
+# Jede Ausgabe beginnt mit "== TT.MM.JJJJ", darunter ein Punkt pro Zeile: "Titel | kurze Erklärung".
+# Die App zeigt das unter Einstellungen → Über die App → Neuerungen und nach einem Update einmal oben im Kalender.
+# Der Workflow „Play“ macht daraus die Versionshinweise (neueste Punkte, höchstens 500 Zeichen).
+# Kurz und für alle verständlich schreiben, keine Emojis.
+
+== 19.12.2026
+Neuerungen | Hier steht ab jetzt, was neu ist. Nach einem Update zeigt der Kalender einmal kurz die Neuheiten.
+Version | Unter Über die App steht jetzt, welche Version auf dem Handy ist.
+Impressum und Lizenzen | Unter Über die App: wer die App anbietet und welche freien Bausteine sie nutzt.
+
+== 18.12.2026
+Ganz ohne Google-Dienste | Termine vom Foto liest jetzt eine freie Texterkennung auf dem Handy, auch Handschrift.
+Essensideen | Beim Eintragen eines Gerichts sechs Vorschläge passend zu euren Vorlieben, aus über 680 Rezepten.
+Was fehlt noch? | Zum Gericht stehen die Zutaten gleich da. Nur was fehlt, kommt auf die Einkaufsliste.
+Kalenderwoche | Überall steht jetzt die Kalenderwoche, zum Beispiel KW 51.
+Mehrere Geräte | Handy und Tablet mit einem Konto: Einstellungen → Konto → Weiteres Gerät verbinden.
+Querformat | Die ganze App passt jetzt auch quer auf das Handy.
+Müllkalender | Findet jetzt auch Ortsteile und zeigt keine doppelten Tonnen-Termine mehr.
+
+== 17.12.2026
+Müllkalender | Ort und Straße wählen, die Abholtermine kommen von selbst in den Kalender.
+Aufgaben teilen | Aufgaben für mehrere: jeder für sich, abwechselnd oder gemeinsam.
+Designs | Sonnig, Ruhig, Bunt oder Klar unter Einstellungen → Aussehen.
+Grußkarte | Am Geburtstag eine selbst gestaltete Grußkarte verschicken.
+Wer sieht das? | Termine nur für dich oder nicht für alle eintragen.
+Web und Wandbildschirm | Den Kalender am PC oder auf einem großen Bildschirm zeigen, verbunden per QR-Code.
+Verschlüsselt | Alles Private liegt auf dem Server nur verschlüsselt.
+Termin per Sprache | Geht jetzt auch ohne Google, mit einem Sprachpaket auf dem Handy.
+Handy-Kalender | Termine auf Wunsch auch im normalen Kalender des Handys.
+Einstellungen | Neu sortiert, mit großen Karten und Suche.
