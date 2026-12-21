@@ -11,29 +11,17 @@
   "summe": "0d2850dd749b5d1287b2fe2196d43935e44e1d574b3ee0fa7b01ef449e553549",
   "url": "https://download.geonames.org/export/dump/readme.txt"
  },
- "Google APIs Nutzungsbedingungen": {
-  "datei": "google-apis-nutzungsbedingungen.txt",
-  "fehler": 0,
-  "summe": "b4348afcca8897802c4c8df393486975008f0b77f77b4a4f6eb73597f68776bb",
-  "url": "https://developers.google.com/terms"
- },
  "JNA (Apache 2.0/LGPL)": {
   "datei": "jna-apache-2-0-lgpl.txt",
   "fehler": 0,
   "summe": "538f67d0504ce05211bd7f922715afa9fd61ad6c62b5704446ceaf332b7d31f9",
   "url": "https://raw.githubusercontent.com/java-native-access/jna/master/LICENSE"
  },
- "ML Kit Nutzungsbedingungen": {
-  "datei": "ml-kit-nutzungsbedingungen.txt",
+ "ONNX Runtime (MIT)": {
+  "datei": "onnx-runtime-mit.txt",
   "fehler": 0,
-  "summe": "368fbedc0695d5f318ff4441890765adbd09854f9afaed6d3aef3e4bab16d06a",
-  "url": "https://developers.google.com/ml-kit/terms"
- },
- "ML Kit: welche Daten an Google gehen": {
-  "datei": "ml-kit-welche-daten-an-google-gehen.txt",
-  "fehler": 0,
-  "summe": "59ac0ffa1ba42d4b3840c117b8af17f4665ed1434486df866b10b1e0851f2fc9",
-  "url": "https://developers.google.com/ml-kit/android-data-disclosure"
+  "summe": "e9861036987ef519430f50a43532184b9fa0889cb6b3a0102acf7651181e8575",
+  "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/main/LICENSE"
  },
  "OpenBLAS (BSD)": {
   "datei": "openblas-bsd.txt",
@@ -58,6 +46,12 @@
   "fehler": 0,
   "summe": "a59b37de6f1a84607cb405fcf1e5a14a3c8850664e39cc00803584027bf4309c",
   "url": "https://dev.overpass-api.de/overpass-doc/en/preface/commons.html"
+ },
+ "PaddleOCR Texterkennung (Apache 2.0)": {
+  "datei": "paddleocr-texterkennung-apache-2-0.txt",
+  "fehler": 0,
+  "summe": "d192d3e989ff56754f435655597afe35cacaa11d182658a0236ade78f17f388c",
+  "url": "https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/main/LICENSE"
  },
  "Phosphor Icons (MIT)": {
   "datei": "phosphor-icons-mit.txt",
@@ -181,17 +175,13 @@
   "lizenz": "The Apache License, Version 2.0",
   "version": "0.3.75"
  },
- "bibliothek:com.google.android.gms:play-services-code-scanner": {
-  "lizenz": "ML Kit Terms of Service",
-  "version": "16.1.0"
- },
- "bibliothek:com.google.mlkit:text-recognition": {
-  "lizenz": "ML Kit Terms of Service",
-  "version": "16.0.1"
- },
  "bibliothek:com.google.zxing:core": {
   "lizenz": "The Apache Software License, Version 2.0",
   "version": "3.5.4"
+ },
+ "bibliothek:com.microsoft.onnxruntime:onnxruntime-android": {
+  "lizenz": "MIT License",
+  "version": "1.32.0"
  },
  "bibliothek:io.github.takahirom.roborazzi:roborazzi": {
   "lizenz": "Apache-2.0",
