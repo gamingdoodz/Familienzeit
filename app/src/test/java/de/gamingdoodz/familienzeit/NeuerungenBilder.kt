@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import de.gamingdoodz.familienzeit.aktualisierung.Neuerungen
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
@@ -66,7 +67,7 @@ class NeuerungenBilder {
     @Test fun neueInstallation() {
         val einstellungen = kalender(dunkel = false, gesehen = null)
         assertEquals(0, compose.onAllNodesWithText("Neu in FamilienZeit").fetchSemanticsNodes().size)
-        assertEquals("2026-12-19", einstellungen.neuerungenGesehen)
+        assertEquals(Neuerungen.laden(compose.activity).first().datum.toString(), einstellungen.neuerungenGesehen)
     }
 
     @Test fun seite() {

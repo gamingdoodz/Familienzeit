@@ -83,6 +83,7 @@ import de.gamingdoodz.familienzeit.ui.konto.NameAendern
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.kopieren
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
+import de.gamingdoodz.familienzeit.ui.fuehrung.FUEHRUNG_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.hintergrundFarbenMoeglich
 
@@ -101,7 +102,7 @@ internal enum class Seite(val titel: String) {
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
-private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE }
+private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG }
 
 private fun Ziel.seite(): Seite? = when (this) {
     Ziel.AUSSEHEN -> Seite.AUSSEHEN
@@ -145,6 +146,7 @@ private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
 private data class Treffer(val titel: String, val wo: String, val ziel: Ziel, val woerter: String = "")
 
 private val SUCHE = listOf(
+    Treffer(FUEHRUNG_TITEL, "Einstellungen", Ziel.FUEHRUNG, "führung hilfe anleitung rundgang tour funktionen erklärung start"),
     Treffer("Familie und Mitglieder", "Familie", Ziel.FAMILIE, "einladen mitglied person code entfernen verlassen"),
     Treffer("Wichtige Infos", "Familie", Ziel.FAMILIE, "kinderarzt kita wlan telefon nummer"),
     Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
@@ -200,7 +202,7 @@ private fun suchen(frage: String): List<Treffer> {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EinstellungenBildschirm(
+internal fun EinstellungenBildschirm(
     einstellungen: Einstellungen,
     konto: Konto,
     onZurueck: () -> Unit,
@@ -215,9 +217,12 @@ fun EinstellungenBildschirm(
     onGoogle: () -> Unit = {},
     onMuell: () -> Unit = {},
     onFamilie: () -> Unit = {},
+    onFuehrung: () -> Unit = {},
+    /** Gleich diese Unterseite zeigen; Zurück führt dann wieder dorthin, wo man herkam. */
+    startSeite: Seite? = null,
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
-    var seite by rememberSaveable { mutableStateOf<Seite?>(null) }
+    var seite by rememberSaveable { mutableStateOf(startSeite) }
     var frage by rememberSaveable { mutableStateOf("") }
     val oeffnen: (Ziel) -> Unit = { z ->
         when (z) {
@@ -227,11 +232,18 @@ fun EinstellungenBildschirm(
             Ziel.FAMILIE -> onFamilie()
             Ziel.DATEN -> onDaten()
             Ziel.GOOGLE -> onGoogle()
+            Ziel.FUEHRUNG -> onFuehrung()
             else -> seite = z.seite()
         }
     }
     // Zurück-Taste: erst von der Unterseite zur Startseite, dann Suche leeren
-    val hoch: () -> Unit = { seite = if (seite == Seite.LIZENZEN || seite == Seite.IMPRESSUM || seite == Seite.NEUERUNGEN) Seite.UEBER else null }
+    val hoch: () -> Unit = {
+        when {
+            seite == Seite.LIZENZEN || seite == Seite.IMPRESSUM || seite == Seite.NEUERUNGEN -> seite = Seite.UEBER
+            startSeite != null && seite == startSeite -> onZurueck()
+            else -> seite = null
+        }
+    }
     BackHandler(enabled = seite != null || frage.isNotEmpty()) { if (seite != null) hoch() else frage = "" }
     Scaffold(
         topBar = {
@@ -366,6 +378,16 @@ private fun Startseite(
             }
         }
         return
+    }
+    // Ganz oben, damit man auch findet, was man noch nicht kennt
+    Gruppe {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(FUEHRUNG_TITEL, fontWeight = FontWeight.SemiBold) },
+            leadingContent = { Kachel(Symbole.Stern) },
+            trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
+            modifier = Modifier.clickable(role = Role.Button) { haptik.tippen(); onOeffnen(Ziel.FUEHRUNG) }.padding(top = 6.dp),
+        )
     }
     val spalten = if (LocalConfiguration.current.screenWidthDp >= 600) 4 else 2
     GRUPPEN.forEach { (name, kacheln) ->
@@ -552,7 +574,7 @@ private fun Ueberschrift(text: String) {
 
 /** Zusammengehörige Einstellungen auf einer weißen Karte. */
 @Composable
-private fun Gruppe(inhalt: @Composable ColumnScope.() -> Unit) {
+internal fun Gruppe(inhalt: @Composable ColumnScope.() -> Unit) {
     val form = MaterialTheme.shapes.large
     Column(
         Modifier

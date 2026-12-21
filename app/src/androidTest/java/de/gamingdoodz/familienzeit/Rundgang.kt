@@ -83,7 +83,18 @@ class Rundgang {
         felder[1].performTextInput("Familie Emulator")
         tippe(knopf("Familie gründen"))
         // Der Knopf erscheint mit einer Animation: notfalls noch einmal tippen
-        warte(knopf("Zum Kalender"), 30_000)
+        warte(knopf("Weiter"), 30_000)
+        repeat(5) {
+            if (compose.onAllNodes(knopf("Weiter")).fetchSemanticsNodes().isEmpty()) return@repeat
+            Thread.sleep(1_000)
+            runCatching { compose.onAllNodes(knopf("Weiter")).onFirst().performClick() }
+            compose.waitForIdle()
+        }
+        // Führung „Das kann die App“: Müllkalender öffnen, zurück, dann zum Kalender
+        tippe(knopf("Müllkalender"))
+        warte(symbol("Zurück"))
+        tippe(symbol("Zurück"))
+        warte(knopf("Zum Kalender"))
         repeat(5) {
             if (compose.onAllNodes(knopf("Zum Kalender")).fetchSemanticsNodes().isEmpty()) return@repeat
             Thread.sleep(1_000)
