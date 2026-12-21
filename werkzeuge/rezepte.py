@@ -85,11 +85,12 @@ GEFAESS = re.compile(
     r"(?:EL|TL|KL|TL-EL|Eßl|Essl|Teel|Tl|El|Eßlöffel|Esslöffel|Teelöffel|Kaffeelöffel|Löffel|Suppenlöffel|Prisen?|Msp|Msr\.sp|Messerspitzen?|Becher|"
     r"Dosen?|Pckg|Pck|Pkg|Päckchen|Packung(?:en)?|Paket|P|Btl|Beutel|Tüten?|Tütchen|Bund|Büschel|Strauch|Tassen?|Kaffeetassen?|Glas|Gläser|"
     r"Flaschen?|Fläschchen|Tuben?|Tafeln?|Rollen?|Zehen?(?:/n)?|Scheiben?(?:/n)?|Stangen?|Zweige?|Blatt|Blätter|Stengel|Stängel|Stiele?|"
-    r"Handvoll|Spritzer|Schuss|Tropfen|Stich|cm|mm|Kopf|Köpfe|Knollen?|Stücke?|Stück|Stck|Stk|St|Teile?|Zentiliter|Schoppen|Pfund)(?:/n)?(?=[\s.])\.?\s*",
+    r"Handvoll|Spritzer|Schuss|Tropfen|Stich|cm|mm|Kopf|Köpfe|Knollen?|Stücke?|Stück|Stck|Stk|St|Teile?|Zentiliter|Schoppen|Pfund|Würfel|Sträußchen|Portion(?:en)?|"
+    r"(?i:pkg|pck|päckchen|packung(?:en)?|dosen?|becher|bund|tassen?|scheiben?|prisen?|zehen?|gläser))(?:/n)?(?=[\s.])\.?\s*",
 )
 WEGWOERTER = re.compile(
     r"^(?:etwas|evtl\.?|eventuell|ggf\.?|nach belieben|nach geschmack|einige|wenige?|reichlich|noch|je|jeweils|gut|knapp|min\.?|mind\.?|ca\.?|circa|etwa|"
-    r"insgesamt|zusätzliche|diverse|entspr\.?|frisch(?:e|er|es|en)?|(?:frisch |fein |grob )?gemahlen(?:e|er|es|en)?|"
+    r"insgesamt|zusätzliche|diverse|entspr\.?|nochmal|viele|\d+\s*x(?=\s*\d)|frisch(?:e|er|es|en)?|(?:frisch |fein |grob )?gemahlen(?:e|er|es|en)?|"
     r"in (?:\w+ )?(?:scheiben|streifen|stücke|würfel|ringe) geschnitten(?:e|er|es|en)?|gewaschene? und|bzw\.?|von|"
     r"getr\.|gem\.|gestr\.|kl\.|gr\.|mittelgr\.|klein(?:e|er|es)?|groß(?:e|er|es)?|mittelgroß(?:e|er|es)?|mittlere?|"
     r"leicht|weich(?:e|er|es)?|flüssig(?:e|er|es)?|zerlassen(?:e|er|es)?|geschmolzen(?:e|er|es)?|"
@@ -103,9 +104,9 @@ SCHLUSS = re.compile(
     r"\s+(?:(?:n\.?\s?b|z\.\s?b|bzw|ca|usw|etc|nach (?:belieben|geschmack|bedarf|wahl)|je|pro|per|wie|vom|aus (?:der|dem)|im eigenen|typ|type|"
     r"in (?:ca|feine|dünne|kleine|grobe|scheiben|streifen|stücken?|würfel|ringe)|ohne stein|mit (?:haut|möglichst)|von (?:etwa|einem|ca|je)|"
     r"(?:(?:fein|grob|frisch|mittel)\s+)?(?:gewürfelt|gehackt|gerieben|geraspelt|geschält|geschnitten|gepresst|gemahlen|getrocknet)|"
-    r"der sorte|guter qualität|nicht zu|schaumig|halb rind|english style)\b|à|zu (?:je )?\d|in \d|mit \d|\d+\s*%|=|\+|-\s|–\s|\?).*$",
+    r"der sorte|guter qualität|nicht zu|schaumig|halb rind|english style)\b|à|zu (?:je )?\d|in \d|mit \d|\d{3,4}$|\d+\s*(?:g|ml|stück)\b|(?:evtl\.?|ggf\.?|eventuell)\s|\d+\s*%|=|\+|-\s|–\s|\?).*$",
     re.IGNORECASE)
-KEINE_ZUTAT = re.compile(r"=|kochzeit|kochtopf|backpapier|papierförmchen|^das grüne|^jeweils \d+$|^nach geschmack$|schaumig rühren|beilage|verfügbarkeit|abzuziehen|wie gewünscht|aus papier|"
+KEINE_ZUTAT = re.compile(r"=|kochzeit|kochtopf|backpapier|papierförmchen|^das grüne|^jeweils \d+$|^nach geschmack$|rezeptangabe|geeignet|folie$|fürs backblech|^(?:\d+ )?(?:el|tl|portion)$|schaumig rühren|beilage|verfügbarkeit|abzuziehen|wie gewünscht|aus papier|"
                          r"muffinblech|backofen|zahnstocher|schaschlikspieß|^für \S+ \S+$", re.IGNORECASE)
 # Eigenschaftswort ohne Hauptwort („Grob gehackte“, „Rote“): davon hat beim Einkaufen niemand etwas
 NUR_EIGENSCHAFT = re.compile(
@@ -165,6 +166,7 @@ def zutat(zeile):
     for zeichen, bruch in BRUECHE.items():
         t = t.replace(zeichen, " " + bruch + " ")
     t = t.replace("⁄", "/")
+    t = re.sub(r"(\d)\s*[x×]\s*(?=\d)", r"\1 x ", t)  # „2x150 g“
     t = re.sub(r"\([^)]*\)", "", t)          # Klammern weg
     t = re.sub(r"(\d),(\d)", r"\1.\2", t)    # Dezimalkomma ist kein Trennzeichen
     t = re.sub(r"\bje nach (?:gewünschter )?\w+", "", t, flags=re.IGNORECASE)
@@ -207,7 +209,8 @@ def zutat(zeile):
             t = GEFAESS.sub("", re.sub(r"^(?:kg|g|ml|l|cl|dl|dag|ltr|liter)\b\.?\s+", "", t, flags=re.IGNORECASE), count=1)
         if t == vorher:
             break
-    t = SCHLUSS.sub("", t).strip(" .:/*")
+    t = SCHLUSS.sub("", t).strip(" .:/*()")
+    t = re.sub(r"(?:\s+(?:und|oder|mit|auch|evtl|von))+$", "", t)
     if not t or len(t) > 45 or not t[0].isalpha() or t.endswith("-") or len(t) < 2:
         return []
     if WEG_ZUTATEN.match(t):
