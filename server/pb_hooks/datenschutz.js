@@ -72,12 +72,13 @@ a{color:var(--prim)}
 
 <h2>Termin per Sprache</h2>
 <p>Tippst du auf das Mikrofon, hört die App erst dann zu, und nur bis du fertig gesprochen hast. Dafür fragt Android einmal nach der Erlaubnis für das Mikrofon. Die Sprache wandelt die Spracherkennung deines Handys in Text um, wenn möglich direkt auf dem Gerät. Je nach Handy kann das ein Dienst des Herstellers sein (meist Google), dafür gilt dessen Datenschutzerklärung. FamilienZeit speichert keine Aufnahmen und schickt keine Sprache an unseren Server. Den erkannten Satz versteht die App selbst auf dem Handy, erst den fertigen Termin speicherst du wie jeden anderen.</p>
+<p>Hat dein Handy keine eigene Spracherkennung (zum Beispiel ohne Google-Dienste), kannst du ein <b>Sprachpaket</b> laden. Es wird einmal von GitHub (Microsoft) heruntergeladen, dabei erfährt GitHub wie bei jedem Download die IP-Adresse deines Handys. Danach erkennt das Handy die Sprache ganz ohne Internet.</p>
 
 <h2>QR-Code scannen</h2>
-<p>Zum Beitreten oder zum Verbinden eines Bildschirms kannst du einen QR-Code scannen. Auf Handys mit Google Play-Diensten nutzt die App dafür den Scanner von Google, der den Code direkt auf dem Handy liest und keine Kamera-Erlaubnis braucht. Auf Handys ohne Google-Dienste (zum Beispiel Jolla, Huawei oder LineageOS) liest die App den Code mit ihrem eigenen Scanner und fragt dafür nach der Kamera-Erlaubnis. Das Kamerabild wird nur auf dem Handy ausgewertet, nicht gespeichert und nicht verschickt.</p>
+<p>Zum Beitreten oder zum Verbinden eines Bildschirms kannst du einen QR-Code scannen. Die App liest den Code mit ihrem eigenen Scanner, ohne Dienste von Google oder anderen, und fragt dafür einmal nach der Kamera-Erlaubnis. Das Kamerabild wird nur auf dem Handy ausgewertet, nicht gespeichert und nicht verschickt.</p>
 
 <h2>Termine vom Foto</h2>
-<p>Fotografierst du eine Terminkarte, einen Brief oder einen Kalender (oder wählst ein Bild aus der Galerie), liest die App den Text direkt auf deinem Handy. Dafür nutzt sie die Texterkennung ML Kit von Google, deren Modell in der App steckt. Das Foto und der Text verlassen dein Handy nicht und werden nicht gespeichert. Erst die Termine, die du in der Vorschau speicherst, landen wie jeder andere Termin in eurem Kalender. Die Kamera-App deines Handys macht das Foto (Android fragt dafür einmal nach der Kamera-Erlaubnis). ML Kit schickt Google anonyme Angaben zur Fehlersuche und Nutzung (Gerätemodell, Android-Version, App-Version, Dauer und Erfolg der Erkennung, eine Kennung pro Installation), aber keine Bilder und keine Texte. Dafür gilt die Datenschutzerklärung von Google.</p>
+<p>Fotografierst du eine Terminkarte, einen Brief oder einen Kalender (oder wählst ein Bild aus der Galerie), liest die App den Text direkt auf deinem Handy, mit einer freien Texterkennung (PaddleOCR) ohne Dienste von Google oder anderen. Deren Modelle lädt die App beim ersten Foto einmal auf deinen Wunsch aus dem öffentlichen Bereich unseres Projekts bei GitHub (dabei sieht GitHub wie bei jedem Website-Aufruf die IP-Adresse deines Handys, aber nichts von dir oder deinem Foto). Danach liest dein Handy Fotos ohne Internet. Das Foto und der Text verlassen dein Handy nicht und werden nicht gespeichert. Erst die Termine, die du in der Vorschau speicherst, landen wie jeder andere Termin in eurem Kalender. Die Kamera-App deines Handys macht das Foto (Android fragt dafür einmal nach der Kamera-Erlaubnis).</p>
 
 <h2>Müllkalender</h2>
 <p>Richtest du den Müllkalender ein, fragt dein Handy direkt beim Abfallbetrieb eurer Gemeinde nach den Abholterminen (zum Beispiel über die Abfall-Dienste AWIDO, AbfallNavi oder MyMuell, die viele Landkreise nutzen) oder holt den Kalender-Link ab, den du eingefügt hast. Dabei erfährt der Betrieb wie bei jedem Website-Aufruf die IP-Adresse deines Handys und den gewählten Ort und die Straße, aber nicht wer du bist. Über unseren Server läuft das nicht. Die Adresse merkt sich nur dein Handy, damit es jedes Jahr die neuen Termine holen kann. Die Abholtermine selbst stehen wie andere Termine verschlüsselt in eurem Kalender.</p>
@@ -93,10 +94,19 @@ a{color:var(--prim)}
 <p>Einen <b>Abo-Link</b> erstellst du nur auf Knopfdruck. Er ist die einzige Ausnahme von der Verschlüsselung: Kalender-Apps wie Outlook oder der Apple-Kalender können nichts entschlüsseln. Darum legt dein Handy für den Link eine <b>lesbare Kopie</b> genau der Termine auf den Server, die der Link zeigt (die ganze Familie oder eine Person, Vergangenes bis ein Jahr zurück), und hält sie aktuell. Der Link enthält ein langes, zufälliges Geheimnis. Jeder, der den Link hat, kann damit diese Termine lesen (Titel, Zeit, Ort, Notiz, beteiligte Personen, Geburtstage), ohne App und ohne Anmeldung. Gib ihn darum nur an Menschen, denen du vertraust. Du kannst den Link jederzeit abschalten oder einen neuen machen, dann gilt der alte nicht mehr. Abschalten löscht auch die lesbare Kopie. Verlässt du die Familie, wird er gelöscht. Gespeichert wird nur, wann der Link zuletzt abgerufen wurde, keine IP-Adressen.</p>
 
 <h2>Andere Apps</h2>
-<p>Tippst du auf einen Ort, öffnet sich Google Maps. Teilst du einen Termin oder eine Einladung, zum Beispiel per WhatsApp, geht der Text an die App, die du auswählst. Für diese Apps gelten deren Datenschutzerklärungen. FamilienZeit selbst enthält keine Werbung und keine Analyse- oder Tracking-Werkzeuge. Der einzige Baustein eines Drittanbieters ist die Texterkennung für Termine vom Foto (siehe oben).</p>
+<p>Tippst du auf einen Ort, öffnet sich Google Maps. Teilst du einen Termin oder eine Einladung, zum Beispiel per WhatsApp, geht der Text an die App, die du auswählst. Für diese Apps gelten deren Datenschutzerklärungen. FamilienZeit selbst enthält keine Werbung, keine Analyse- oder Tracking-Werkzeuge und keine Dienste von Google oder anderen Anbietern, die Daten über dich sammeln.</p>
 
 <h2>Sicherungen</h2>
 <p>Damit nichts verloren geht, sichert der Server einmal täglich alle Daten, so wie sie auf dem Server liegen, Verschlüsseltes also verschlüsselt. Die Sicherungen bleiben 7 Tage auf dem Server. Eine zusätzlich <b>verschlüsselte</b> Kopie wird 30 Tage bei GitHub (Microsoft) aufbewahrt. Sie lässt sich nur mit unserem Schlüssel öffnen. Danach werden die Sicherungen automatisch gelöscht.</p>
+
+<h2>Updates außerhalb von Google Play</h2>
+<p>Hast du die App nicht aus Google Play, sondern als Datei installiert, fragt sie ab und zu bei GitHub (Microsoft) nach, ob es eine neue Version gibt. Dabei erfährt GitHub die IP-Adresse deines Handys, sonst nichts. Bei Installationen aus Google Play passiert das nicht.</p>
+
+<h2>Absturzberichte</h2>
+<p>Stürzt die App ab, merkt sie sich das nur auf deinem Handy. Unter Einstellungen → Über die App kannst du den Bericht selbst teilen oder löschen. Hast du auf deinem Handy erlaubt, Diagnosedaten an Google zu senden, bekommen wir über Google Play zusätzlich anonyme Absturzberichte (ohne deine Termine).</p>
+
+<h2>Freie Bausteine</h2>
+<p>Alle freien Bausteine und Datenquellen der App stehen mit ihren Lizenzen unter <a href="/lizenzen">Lizenzen und Quellen</a>.</p>
 
 <h2>Wie lange Daten bleiben</h2>
 <ul>
@@ -113,6 +123,6 @@ a{color:var(--prim)}
 <h2>Änderungen</h2>
 <p>Kommen neue Funktionen dazu, passen wir diese Erklärung an. Es gilt immer die Fassung auf dieser Seite.</p>
 </div>
-<footer>FamilienZeit · Der Familienkalender</footer>
+<footer>FamilienZeit · <a href="/lizenzen">Lizenzen und Quellen</a> · <a href="/impressum">Impressum</a></footer>
 </main></body></html>`
 }

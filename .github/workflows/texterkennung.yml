@@ -1,0 +1,95 @@
+name: Texterkennung
+
+# Legt die freie Texterkennung für „Termine vom Foto“ als Release „texterkennung-de“ in dieses Repo:
+# PaddleOCR PP-OCRv5 (Apache 2.0, github.com/PaddlePaddle/PaddleOCR), Text finden (PP-OCRv5_mobile_det) und
+# lateinische Schrift mit Umlauten lesen (latin_PP-OCRv5_mobile_rec), umgewandelt nach ONNX.
+# Die App lädt das Paket nur auf Wunsch von dort; die Prüfsumme steht fest in der App (Textmodell.kt).
+# Danach läuft alles auf dem Handy, ohne Google und ohne Internet.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/texterkennung.yml
+      - werkzeuge/texterkennung_probe.py
+
+permissions:
+  contents: write
+
+jobs:
+  modell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PAKET: texterkennung-de.zip
+      QUELLE: https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Schon da?
+        id: da
+        run: |
+          if gh release view texterkennung-de -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "ja=1" >> "$GITHUB_OUTPUT"
+            gh release view texterkennung-de -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size) \(.digest)"'
+            gh release download texterkennung-de -R "$GITHUB_REPOSITORY" -p "$PAKET" -D vorhanden
+            mkdir -p paket && unzip -o vorhanden/$PAKET -d paket
+          fi
+
+      - name: Werkzeuge
+        run: pip install -q numpy pillow onnxruntime pyyaml ${{ steps.da.outputs.ja != '1' && 'paddlepaddle==3.0.0 paddle2onnx==2.0.1' || '' }}
+
+      - name: Modelle laden und nach ONNX umwandeln
+        if: steps.da.outputs.ja != '1'
+        run: |
+          mkdir -p paket
+          for m in PP-OCRv5_mobile_det latin_PP-OCRv5_mobile_rec; do
+            curl -fsSL -o $m.tar "$QUELLE/${m}_infer.tar"
+            tar xf $m.tar
+            ls -l ${m}_infer
+          done
+          paddle2onnx --model_dir PP-OCRv5_mobile_det_infer --model_filename inference.json --params_filename inference.pdiparams \
+            --save_file paket/finden.onnx --opset_version 14
+          paddle2onnx --model_dir latin_PP-OCRv5_mobile_rec_infer --model_filename inference.json --params_filename inference.pdiparams \
+            --save_file paket/lesen.onnx --opset_version 14
+          python - <<'EOF'
+          import yaml
+          y = yaml.safe_load(open("latin_PP-OCRv5_mobile_rec_infer/inference.yml", encoding="utf-8"))
+          z = y["PostProcess"]["character_dict"]
+          open("paket/zeichen.txt", "w", encoding="utf-8").write("\n".join(z) + "\n")
+          print(len(z), "Zeichen; Umlaute:", all(c in z for c in "äöüÄÖÜß"))
+          EOF
+          cat > paket/LIZENZ.txt <<'EOF'
+          PaddleOCR PP-OCRv5 (PP-OCRv5_mobile_det, latin_PP-OCRv5_mobile_rec)
+          Copyright (c) PaddlePaddle Authors. Lizenz: Apache License 2.0
+          https://github.com/PaddlePaddle/PaddleOCR - https://www.apache.org/licenses/LICENSE-2.0
+          Umgewandelt nach ONNX mit paddle2onnx, sonst unverändert.
+          EOF
+          sed -i 's/^ *//' paket/LIZENZ.txt
+          (cd paket && zip -9 -X ../$PAKET finden.onnx lesen.onnx zeichen.txt LIZENZ.txt)
+          ls -l paket $PAKET
+          sha256sum $PAKET | tee $PAKET.sha256
+
+      - name: Probe mit den Testbildern
+        run: |
+          python - <<'EOF'
+          import onnxruntime as o
+          for n in ("finden", "lesen"):
+              s = o.InferenceSession(f"paket/{n}.onnx")
+              print(n, [(i.name, i.shape) for i in s.get_inputs()], [(i.name, i.shape) for i in s.get_outputs()])
+          EOF
+          python -I werkzeuge/texterkennung_probe.py paket/finden.onnx paket/lesen.onnx paket/zeichen.txt app/src/androidTest/assets/fotos/*
+
+      - name: Release anlegen
+        if: steps.da.outputs.ja != '1'
+        run: |
+          gh release create texterkennung-de "$PAKET" "$PAKET.sha256" -R "$GITHUB_REPOSITORY" --target main \
+            --title "Texterkennung Deutsch (offline)" \
+            --notes "Freie Texterkennung für „Termine vom Foto“, läuft ganz auf dem Handy. Quelle: PaddleOCR PP-OCRv5 (github.com/PaddlePaddle/PaddleOCR), Lizenz Apache 2.0, umgewandelt nach ONNX. Die App lädt das Paket nur auf Wunsch."
+          sleep 5
+          curl -fsSL -o probe.zip "https://github.com/gamingdoodz/Familienzeit/releases/download/texterkennung-de/$PAKET"
+          sha256sum -c <(sed "s/$PAKET/probe.zip/" $PAKET.sha256)

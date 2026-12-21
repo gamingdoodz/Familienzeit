@@ -155,7 +155,7 @@
   // ---------- Kalender ----------
   function zeitraumKopf() {
     const t = U.ansicht === "monat" ? U.monatTag : U.tag
-    if (U.ansicht === "tag") return [t === T.heute() ? "Heute" : WT_LANG[T.wt(t)], T.tagNr(t) + ". " + MONATE[T.monat(t) - 1]]
+    if (U.ansicht === "tag") return [(t === T.heute() ? "Heute" : WT_LANG[T.wt(t)]) + " · KW " + kalenderwoche(t), T.tagNr(t) + ". " + MONATE[T.monat(t) - 1]]
     if (U.ansicht === "monat") return [String(T.jahr(t)), MONATE[T.monat(t) - 1]]
     if (U.ansicht === "agenda") return ["Ab heute", "Agenda"]
     const mo = T.montag(t, E.wochenstart)
@@ -163,7 +163,9 @@
     const heuteWoche = T.montag(T.heute(), E.wochenstart) === mo
     return ["KW " + kw + (heuteWoche ? " · Diese Woche" : ""), MONATE[T.monat(mo) - 1] + (T.monat(T.plus(mo, 6)) !== T.monat(mo) ? " / " + MONATE[T.monat(T.plus(mo, 6)) - 1] : "")]
   }
+  // Kalenderwoche der Woche, in der s liegt (wie in der App: bei Wochenstart Sonntag zählt der Montag danach)
   function kalenderwoche(s) {
+    s = T.plus(T.montag(s, E.wochenstart), 1)
     const d = T.plus(s, 3 - T.wt(s))
     const erster = T.jahr(d) + "-01-04"
     return 1 + Math.round((T.utc(d) - T.utc(T.plus(erster, 3 - T.wt(erster)))) / (7 * 86400000))
@@ -246,10 +248,13 @@
     const erster = t.slice(0, 8) + "01"
     const start = T.montag(erster, E.wochenstart)
     let h = '<div class="monat" role="grid">'
+    h += '<div class="wt kw" aria-hidden="true">KW</div>'
     for (let i = 0; i < 7; i++) h += `<div class="wt">${WT[(i + E.wochenstart) % 7]}</div>`
     for (let i = 0; i < 42; i++) {
       const tag = T.plus(start, i)
       if (i === 35 && T.monat(tag) !== T.monat(erster)) break
+      // Kalenderwoche vorn in jeder Zeile
+      if (i % 7 === 0) h += `<div class="kw" aria-hidden="true">${kalenderwoche(tag)}</div>`
       const liste = FZ.am(tag)
       const b = FZ.besonderes(tag)
       const kl = ["mtag", T.monat(tag) !== T.monat(erster) ? "fremd" : "", tag === T.heute() ? "heute" : "", tag === U.tag ? "gewaehlt" : "", b && b.ferien ? "ferien" : "", b && b.feiertag ? "feiertag" : ""].join(" ")
@@ -291,13 +296,18 @@
     const heute = T.heute()
     let h = '<div class="agenda">'
     let gefunden = 0
+    let letzteWoche = null
     for (let i = 0; i < 120 && gefunden < 60; i++) {
       const tag = T.plus(heute, i)
       const liste = FZ.am(tag)
       if (!liste.length && !FZ.besonderes(tag)) continue
       if (!liste.length) continue
       gefunden++
-      h += `<section class="karte agtag ${tag === heute ? "heute" : ""}"><div class="datum"><b>${T.tagNr(tag)}</b><span>${i === 0 ? "Heute" : i === 1 ? "Morgen" : WT[T.wt(tag)]} · ${MONATE[T.monat(tag) - 1].slice(0, 3)}</span></div>
+      // Am ersten Tag jeder Woche steht die Kalenderwoche dabei
+      const wo = T.montag(tag, E.wochenstart)
+      const kwHier = wo !== letzteWoche ? " · KW " + kalenderwoche(wo) : ""
+      letzteWoche = wo
+      h += `<section class="karte agtag ${tag === heute ? "heute" : ""}"><div class="datum"><b>${T.tagNr(tag)}</b><span>${i === 0 ? "Heute" : i === 1 ? "Morgen" : WT[T.wt(tag)]} · ${MONATE[T.monat(tag) - 1].slice(0, 3)}${kwHier}</span></div>
         <div class="liste">${schilder(tag) ? `<div>${schilder(tag)}</div>` : ""}${liste.map((t) => pille(t, tag, { ort: true, symbol: true })).join("")}</div></section>`
     }
     if (!gefunden) h += `<div class="leer">${sym("Kalender")}<p>In den nächsten Monaten steht nichts an.</p></div>`

@@ -801,7 +801,7 @@ internal fun Auswahl(
         else Text(if (anzahl == 1) "1 Abholung eintragen" else "$anzahl Abholungen eintragen", fontWeight = FontWeight.Bold)
     }
     Text(
-        "Gilt für die ganze Familie. Dieses Handy holt neue Termine von selbst, auch fürs nächste Jahr.",
+        "Gilt für die ganze Familie. Dieses Handy holt neue Termine von selbst, auch fürs nächste Jahr. Die Termine kommen direkt vom Abfallbetrieb, Angaben ohne Gewähr.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 4.dp),

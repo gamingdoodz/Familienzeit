@@ -15,7 +15,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -28,7 +30,12 @@ import de.gamingdoodz.familienzeit.daten.Ferientabelle
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.ui.konto.GeraetVerbindenInhalt
+import de.gamingdoodz.familienzeit.ui.konto.KONTO_HOLEN
+import de.gamingdoodz.familienzeit.ui.konto.Schritt
+import de.gamingdoodz.familienzeit.ui.konto.WillkommenBildschirm
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
+import androidx.compose.foundation.layout.fillMaxSize
 import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +78,106 @@ class BarrierefreiheitTest {
     @Test fun grosseSchriftBunt() = rundgang(Design.BUNT, 2f)
     @Test fun grosseSchriftKlar() = rundgang(Design.KLAR, 2f)
 
+    // Eine Person, zwei Geräte: Begrüßung, Konto holen, Warnung bei gleichem Namen, QR-Code zum Verbinden
+    @Test fun zweitesGeraet() = zweitesGeraet(1f)
+    @Test fun zweitesGeraetGrosseSchrift() = zweitesGeraet(2f)
+
+    // Essensplan: Gericht eintragen (Zutaten werden vorgeschlagen), danach „Was fehlt noch?“ zum Abhaken
+    @Test fun zutaten() = zutaten(1f)
+    @Test fun zutatenGrosseSchrift() = zutaten(2f)
+
+    private fun zutaten(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val heute = java.time.LocalDate.now()
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen(
+                    bereich = de.gamingdoodz.familienzeit.ui.listen.Liste.ESSEN, onBereich = {}, zahl = { 0 },
+                ) {
+                    de.gamingdoodz.familienzeit.ui.essen.EssenInhalt(
+                        gerichte = beispielEssen(),
+                        montag = de.gamingdoodz.familienzeit.daten.Aufgaben.wochenbeginn(heute),
+                        heute = heute,
+                        darfSchreiben = true,
+                        onWoche = {},
+                        onZurueck = null,
+                        onSpeichern = { g, fertig -> fertig(g.copy(id = "neu")) },
+                        onLoeschen = {},
+                        onEinkaufen = {},
+                        einkaufListe = listOf(de.gamingdoodz.familienzeit.daten.Artikel("a", "Hackfleisch", "", "fleisch")),
+                    )
+                }
+            }
+        }
+        warten(1500)
+        schritt("Essensplan") { pruefeMitScrollen() }
+        schritt("Ideen für euch") {
+            compose.onAllNodes(hasContentDescription("Gericht eintragen") and hasClickAction()).onFirst().tippen(); warten()
+            pruefe()
+        }
+        schritt("Vorlieben") {
+            text("Vorlieben angeben").apply { performScrollTo() }.tippen(); warten()
+            pruefe()
+            text("Fertig").tippen(); warten()
+        }
+        schritt("Gericht eintragen") {
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Lasagne"); warten()
+            pruefe()
+        }
+        schritt("Was fehlt noch?") {
+            text("Speichern").tippen(); warten()
+            compose.onAllNodes(hasText("Was fehlt noch?")).onFirst().fetchSemanticsNode()
+            pruefe()
+            text("Abbrechen").tippen(); warten()
+        }
+        // Den Knopf gibt es nur, wenn diese Woche noch Gerichte mit Zutaten kommen (am Wochenende evtl. nicht)
+        if (compose.onAllNodes(hasText("Zutaten der Woche einkaufen")).fetchSemanticsNodes().isNotEmpty()) schritt("Zutaten der Woche") {
+            text("Zutaten der Woche einkaufen").apply { performScrollTo() }.tippen(); warten()
+            pruefe()
+        }
+        assertTrue("Barrierefreiheit (Zutaten, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
+    private fun zweitesGeraet(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        compose.activity.getSharedPreferences("konto", android.content.Context.MODE_PRIVATE).edit().clear()
+            .putString("nutzer", "neu").putString("name", "Lena")
+            .putString("familie", "fam1").putString("familien_name", "Familie Sonnenschein")
+            .putString("rolle", "erwachsener")
+            .putString(
+                "mitglieder",
+                """[{"id":"kev","name":"Kev","role":"ersteller"},{"id":"alt","name":"Lena","role":"erwachsener"},{"id":"neu","name":"Lena","role":"erwachsener"}]""",
+            )
+            .commit()
+        val konto = Konto(compose.activity)
+        val ansicht = androidx.compose.runtime.mutableIntStateOf(0)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                androidx.compose.runtime.key(ansicht.intValue) {
+                    when (ansicht.intValue) {
+                        0 -> WillkommenBildschirm(konto, start = Schritt.START, onFertig = {})
+                        1 -> WillkommenBildschirm(konto, start = Schritt.WIEDERHERSTELLEN, onFertig = {}, onAbbrechen = {})
+                        2 -> WillkommenBildschirm(konto, start = Schritt.DOPPELT, onFertig = {}, onAbbrechen = {})
+                        else -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                            GeraetVerbindenInhalt("K7PM-3QXR-ABCD-EFGH-JKLM-NPQR") {}
+                        }
+                    }
+                }
+            }
+        }
+        listOf("Begrüßung", KONTO_HOLEN, "Bist du schon dabei?", "Weiteres Gerät verbinden").forEachIndexed { i, name ->
+            schritt(name) {
+                compose.runOnUiThread { ansicht.intValue = i }
+                warten()
+                // Diese Seiten haben keine feste Kopfzeile: die Überschrift steht oben und scrollt mit
+                pruefeMitScrollen(ueberschriftNurOben = true)
+            }
+        }
+        assertTrue("Barrierefreiheit (zweites Gerät, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
     private val fehler = linkedSetOf<String>()
     private var seite = ""
     private var schrift = 1f
@@ -108,6 +215,9 @@ class BarrierefreiheitTest {
         listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto", "Über die App").forEach { s ->
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }
+        schritt("Lizenzen und Quellen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Lizenzen und Quellen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
+        schritt("Impressum") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Impressum").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
+        schritt("Neuerungen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Neuerungen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
         listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Andere Kalender").forEach { s ->
             schritt(s) { text(s).apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
         }
@@ -142,7 +252,7 @@ class BarrierefreiheitTest {
     }
 
     /** Prüft die Seite, scrollt dann (falls es etwas zu scrollen gibt) Stück für Stück nach unten und prüft weiter. */
-    private fun pruefeMitScrollen() {
+    private fun pruefeMitScrollen(ueberschriftNurOben: Boolean = false) {
         pruefe()
         val scrollbar = compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes()
             .filter { it.boundsInRoot.height > 200f }
@@ -154,19 +264,20 @@ class BarrierefreiheitTest {
             compose.onNode(androidx.compose.ui.test.SemanticsMatcher("scroll ${inhalt.id}") { it.id == inhalt.id })
                 .performTouchInput { swipeUp() }
             warten(500)
-            pruefe()
+            pruefe(mitUeberschrift = !ueberschriftNurOben)
         }
     }
 
-    private fun pruefe() {
+    private fun pruefe(mitUeberschrift: Boolean = true) {
         val mindestens = with(compose.density) { 48.dp.toPx() } - 1f
-        val wurzel = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        // Mit offenem Dialog gibt es zwei Wurzeln; die erste ist die Seite dahinter (Dialog-Inhalt wird mitgeprüft)
+        val wurzel = compose.onAllNodes(isRoot()).onFirst().fetchSemanticsNode().boundsInRoot
         val knoten = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("alle") { true }).fetchSemanticsNodes()
             .filter { sichtbar(it, wurzel) }
         val einzeln = compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("alle") { true }, useUnmergedTree = true)
             .fetchSemanticsNodes().filter { sichtbar(it, wurzel) }
         // Die Suche beginnt mit dem Suchfeld (TalkBack landet dort), Überschriften kommen mit den Treffern.
-        if (seite != "Suche" && einzeln.none { it.config.contains(SemanticsProperties.Heading) }) fehler += "$seite: keine Überschrift für TalkBack"
+        if (mitUeberschrift && seite != "Suche" && einzeln.none { it.config.contains(SemanticsProperties.Heading) }) fehler += "$seite: keine Überschrift für TalkBack"
         knoten.forEach { k ->
             val name = name(k)
             val klickbar = k.config.contains(SemanticsActions.OnClick)

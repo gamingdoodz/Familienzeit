@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -56,6 +57,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -72,16 +75,19 @@ import de.gamingdoodz.familienzeit.ui.scanner.QrErgebnis
 import de.gamingdoodz.familienzeit.ui.scanner.SCANNER_FEHLT
 import de.gamingdoodz.familienzeit.ui.scanner.rememberQrScanner
 import de.gamingdoodz.familienzeit.konto.EinladungsCode
+import de.gamingdoodz.familienzeit.konto.GeraetVerbinden
 import de.gamingdoodz.familienzeit.konto.EinladungsVorschau
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.Wiederherstellungscode
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 
-enum class Schritt { START, GRUENDEN, BEITRETEN, WIEDERHERSTELLEN, FERTIG }
+/** DOPPELT: nach dem Beitreten gibt es den eigenen Namen schon in der Familie (vielleicht man selbst auf einem anderen Gerät). */
+enum class Schritt { START, GRUENDEN, BEITRETEN, WIEDERHERSTELLEN, DOPPELT, FERTIG }
 
 /**
- * Begrüßung ohne Anmeldung: Familie gründen, mit Code beitreten oder Konto vom alten Handy holen.
+ * Begrüßung ohne Anmeldung: Familie gründen, mit Code beitreten oder Konto von einem anderen Gerät holen
+ * (neues Handy oder zweites Gerät derselben Person, z. B. Tablet).
  * [onAbbrechen] null heißt erster Start: dann gibt es „Erst mal umsehen“.
  */
 @Composable
@@ -94,6 +100,8 @@ fun WillkommenBildschirm(
     weitere: Boolean = false,
 ) {
     var schritt by rememberSaveable { mutableStateOf(start) }
+    // Nach „Ja, das bin ich“: Das eben beigetretene Konto wird durch das eigene ersetzt (niemand doppelt).
+    var ersetzen by rememberSaveable { mutableStateOf(false) }
     val quer = niedrig()
     val context = LocalContext.current
     var vorwaerts by remember { mutableStateOf(true) }
@@ -102,7 +110,8 @@ fun WillkommenBildschirm(
         schritt = neu
     }
     val zurueck: (() -> Unit)? = when {
-        schritt == Schritt.FERTIG -> null
+        schritt == Schritt.FERTIG || schritt == Schritt.DOPPELT -> null
+        schritt == Schritt.WIEDERHERSTELLEN && ersetzen -> ({ ersetzen = false; geheZu(Schritt.DOPPELT) })
         schritt != start -> ({ geheZu(Schritt.START) })
         else -> onAbbrechen
     }
@@ -114,7 +123,7 @@ fun WillkommenBildschirm(
         }
     }
     // Nach dem Gründen führt Zurück zum Kalender, nicht zurück ins Formular.
-    BackHandler(enabled = zurueck != null || schritt == Schritt.FERTIG) { (zurueck ?: fertig).invoke() }
+    BackHandler(enabled = zurueck != null || schritt == Schritt.FERTIG || schritt == Schritt.DOPPELT) { (zurueck ?: fertig).invoke() }
 
     Box(
         Modifier
@@ -180,8 +189,18 @@ fun WillkommenBildschirm(
                             onUmsehen = { konto.willkommenFertig(); onFertig() },
                         )
                         Schritt.GRUENDEN -> Gruenden(konto) { geheZu(Schritt.FERTIG) }
-                        Schritt.BEITRETEN -> Beitreten(konto) { geheZu(Schritt.FERTIG) }
-                        Schritt.WIEDERHERSTELLEN -> Wiederherstellen(konto) {
+                        Schritt.BEITRETEN -> Beitreten(konto) {
+                            // Gleicher Name schon in der Familie? Vielleicht dieselbe Person auf einem anderen Gerät.
+                            // Nicht bei einer weiteren Familie: dort würde „Konto holen“ die erste ersetzen.
+                            val doppelt = !weitere && GeraetVerbinden.namensgleiche(konto.mitglieder, konto.nutzerId, konto.name).isNotEmpty()
+                            geheZu(if (doppelt) Schritt.DOPPELT else Schritt.FERTIG)
+                        }
+                        Schritt.DOPPELT -> Doppelt(
+                            konto,
+                            onIchBins = { ersetzen = true; geheZu(Schritt.WIEDERHERSTELLEN) },
+                            onJemandAnderes = { geheZu(Schritt.FERTIG) },
+                        )
+                        Schritt.WIEDERHERSTELLEN -> Wiederherstellen(konto, ersetzen) {
                             konto.willkommenFertig()
                             // Weitere Familien mit demselben Code gefunden: App neu starten, damit alle da sind
                             val familien = (context.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
@@ -223,6 +242,7 @@ private fun ColumnScope.Start(
         },
         style = MaterialTheme.typography.headlineLarge,
         textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { heading() },
     )
     Spacer(Modifier.height(12.dp))
     Text(
@@ -240,7 +260,7 @@ private fun ColumnScope.Start(
     Spacer(Modifier.height(12.dp))
     FilledTonalButton(
         onClick = onBeitreten,
-        modifier = Modifier.fillMaxWidth().height(60.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
     ) {
         Icon(Symbole.QrCode, contentDescription = null, modifier = Modifier.size(22.dp))
         Spacer(Modifier.size(10.dp))
@@ -249,9 +269,9 @@ private fun ColumnScope.Start(
     Spacer(Modifier.height(20.dp))
     if (!weitere) {
         TextButton(onClick = onWiederherstellen) {
-            Icon(KontoSymbole.Schluessel, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(Symbole.Handy, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.size(8.dp))
-            Text("Konto vom alten Handy holen")
+            Text("Ich nutze FamilienZeit schon")
         }
     }
     if (ersterStart && !weitere) {
@@ -335,7 +355,7 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
     val bereit = name.isNotBlank() && code.length == EinladungsCode.LAENGE && !ungueltig
     val los = { if (bereit) aktion.starte(onErfolg) { konto.beitreten(code, name) } }
 
-    // Mit Google-Scanner oder (ohne Play-Dienste) eigenem Scanner
+    // Eigener QR-Scanner (Kamera + ZXing, ohne Google)
     val scannen = rememberQrScanner { e ->
         when (e) {
             is QrErgebnis.Gelesen -> {
@@ -352,7 +372,7 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
         "Scanne den QR-Code oder gib den Code ein, den du bekommen hast. Er gilt 48 Stunden.",
     )
     AnimatedVisibility(code.isEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-        FilledTonalButton(onClick = scannen, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth().height(60.dp)) {
+        FilledTonalButton(onClick = scannen, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth().heightIn(min = 60.dp)) {
             Icon(KontoSymbole.Scannen, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(10.dp))
             Text("QR-Code scannen", style = MaterialTheme.typography.titleSmall)
@@ -416,19 +436,61 @@ private fun EinladungsVorschauKarte(v: EinladungsVorschau) {
     }
 }
 
-// ---------------- Wiederherstellen ----------------
+// ---------------- Wiederherstellen (auch zweites Gerät) ----------------
+
+/** Titel wie der Eintrag in Einstellungen → Konto. */
+const val KONTO_HOLEN = "Konto von einem anderen Gerät holen"
 
 @Composable
-private fun ColumnScope.Wiederherstellen(konto: Konto, onErfolg: () -> Unit) {
+private fun ColumnScope.Wiederherstellen(konto: Konto, ersetzen: Boolean, onErfolg: () -> Unit) {
     var code by rememberSaveable { mutableStateOf("") }
     val aktion = rememberAktion()
     val bereit = code.length == Wiederherstellungscode.LAENGE
-    val los = { if (bereit) aktion.starte(onErfolg) { konto.wiederherstellen(code) } }
+    val holen = { c: String -> aktion.starte(onErfolg) { konto.wiederherstellen(c, ersetzen) } }
+    val los = { if (bereit) holen(code) }
+    val scannen = rememberQrScanner { e ->
+        when (e) {
+            is QrErgebnis.Gelesen -> {
+                val gelesen = GeraetVerbinden.codeAus(e.text)
+                when {
+                    gelesen != null -> { code = gelesen; holen(gelesen) }
+                    EinladungsCode.ausLink(runCatching { Uri.parse(e.text.trim()) }.getOrNull()) != null ->
+                        aktion.fehler = "Das ist eine Einladung. Hier brauchst du den QR-Code von deinem anderen Gerät."
+                    else -> aktion.fehler = "Das ist kein Konto-QR-Code von FamilienZeit."
+                }
+            }
+            QrErgebnis.NichtVerfuegbar -> aktion.fehler = SCANNER_FEHLT
+            QrErgebnis.Abgebrochen -> Unit
+        }
+    }
 
     Kopf(
-        "Konto vom alten Handy",
-        "Gib deinen Wiederherstellungscode ein. Du findest ihn auf dem alten Handy unter Einstellungen.",
+        KONTO_HOLEN,
+        "Für ein neues Handy oder ein zweites Gerät wie ein Tablet. Du bist dann auf allen Geräten dieselbe Person.",
     )
+    // So kommt man an den QR-Code
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Symbole.Handy, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.size(14.dp))
+            Text(
+                "Auf dem anderen Gerät: Einstellungen → Konto → Weiteres Gerät verbinden. Dort steht der QR-Code.",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+    AnimatedVisibility(code.isEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        FilledTonalButton(onClick = scannen, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth().heightIn(min = 60.dp)) {
+            Icon(KontoSymbole.Scannen, contentDescription = null, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.size(10.dp))
+            Text("QR-Code scannen", style = MaterialTheme.typography.titleSmall)
+        }
+    }
     OutlinedTextField(
         value = code,
         onValueChange = { code = Wiederherstellungscode.bereinigen(it).take(Wiederherstellungscode.LAENGE); aktion.fehler = null },
@@ -451,6 +513,47 @@ private fun ColumnScope.Wiederherstellen(konto: Konto, onErfolg: () -> Unit) {
     FehlerText(aktion.fehler)
     Spacer(Modifier.height(24.dp))
     GrosserKnopf("Konto holen", aktiv = bereit, laeuft = aktion.laeuft, onClick = los)
+}
+
+// ---------------- Doppelt: gleicher Name schon in der Familie ----------------
+
+@Composable
+private fun ColumnScope.Doppelt(konto: Konto, onIchBins: () -> Unit, onJemandAnderes: () -> Unit) {
+    val gleiche = GeraetVerbinden.namensgleiche(konto.mitglieder, konto.nutzerId, konto.name)
+    val name = gleiche.firstOrNull()?.name ?: konto.name
+    Kopf(
+        "Bist du schon dabei?",
+        "In ${konto.familienName.ifBlank { "der Familie" }} gibt es schon jemanden namens $name.",
+    )
+    gleiche.firstOrNull()?.let { m ->
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        ) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Bild(m.name.ifBlank { "?" }, m.id, 44.dp)
+                Spacer(Modifier.size(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(m.name, style = MaterialTheme.typography.titleMedium)
+                    m.rolle?.let {
+                        Text(it.titel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+    Text(
+        "Bist du das auf einem anderen Handy oder Tablet? Dann hol dein Konto hierher. So stehst du nur einmal in der Familie und siehst überall dasselbe.",
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.height(28.dp))
+    GrosserKnopf("Ja, das bin ich", onClick = onIchBins)
+    Spacer(Modifier.height(8.dp))
+    TextButton(onClick = onJemandAnderes, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        Text("Nein, das ist jemand anderes", style = MaterialTheme.typography.titleSmall)
+    }
 }
 
 /** Zeigt den Code in Vierergruppen mit Strich, ohne die Eingabe selbst zu ändern. */
@@ -563,7 +666,7 @@ fun CodeKarte(code: String, onKopieren: () -> Unit) {
 
 @Composable
 private fun Kopf(titel: String, text: String) {
-    Text(titel, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.fillMaxWidth())
+    Text(titel, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.fillMaxWidth().semantics { heading() })
     Spacer(Modifier.height(8.dp))
     Text(
         text,
@@ -619,7 +722,7 @@ fun GrosserKnopf(text: String, aktiv: Boolean = true, laeuft: Boolean = false, o
     Button(
         onClick = onClick,
         enabled = aktiv && !laeuft,
-        modifier = Modifier.fillMaxWidth().height(60.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
     ) {
         AnimatedContent(laeuft, label = "laeuft") { l ->
             if (l) KleinerLader(MaterialTheme.colorScheme.onSurface) else Text(text, style = MaterialTheme.typography.titleSmall)

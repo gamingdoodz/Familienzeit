@@ -287,6 +287,35 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     fun einkaufVorschlaege(mitEssen: Boolean, heute: LocalDate = LocalDate.now()): Einkaufsvorschlaege =
         Gewohnheiten.vorschlaege(einkaufGedaechtnis, einkauf, heute, if (mitEssen) essen else emptyList())
 
+    /** Vorlieben beim Essen (für Ideen im Essensplan), je Familie auf dem Handy. */
+    var essenVorlieben by mutableStateOf(vorliebenLesen())
+        private set
+
+    fun vorliebenSetzen(v: Vorlieben) {
+        essenVorlieben = v
+        gewohnheitenSpeicher.edit().putString(VORLIEBEN, org.json.JSONObject()
+            .put("veg", v.vegetarisch).put("schnell", v.schnell).put("kinder", v.kinder)
+            .put("nicht", org.json.JSONArray(v.magNicht.toList())).toString()).apply()
+    }
+
+    private fun vorliebenLesen(): Vorlieben = runCatching {
+        val j = org.json.JSONObject(gewohnheitenSpeicher.getString(VORLIEBEN, null) ?: return Vorlieben())
+        val n = j.optJSONArray("nicht")
+        Vorlieben(j.optBoolean("veg"), j.optBoolean("schnell"), j.optBoolean("kinder"), (0 until (n?.length() ?: 0)).map { n!!.getString(it) }.toSet())
+    }.getOrDefault(Vorlieben())
+
+    /** Zutaten, die die Familie für geplante Gerichte als „hab ich“ abgewählt hat („Gericht-id|Schlüssel“). */
+    val zutatenVorhanden: Set<String> get() = einkaufGedaechtnis.vorhanden.keys
+
+    /**
+     * „Was fehlt noch?“ übernehmen: Angehaktes kommt auf die Einkaufsliste, Abgewähltes merkt sich das Handy
+     * für diese Gerichte als vorhanden (kommt dann nicht mehr als Vorschlag).
+     */
+    suspend fun zutatenEinkaufen(auswahl: List<ZutatWahl>, heute: LocalDate = LocalDate.now()): Eingetragen {
+        gedaechtnisSetzen(Gewohnheiten.vorhandenMerken(einkaufGedaechtnis, auswahl, essen, heute))
+        return einkaufEintragen(auswahl.filter { it.fehlt && !it.schonDrauf }.joinToString(", ") { it.eingabe })
+    }
+
     /** Ergänzen beim Tippen aus eigenen Käufen und gängigen Sachen. */
     fun einkaufErgaenzen(text: String): List<Vorschlag> = Gewohnheiten.ergaenzen(einkaufGedaechtnis, einkauf, text)
 
@@ -685,6 +714,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         private const val SICHT = "sicht_moeglich"
         private const val DATEN_FAMILIE = "daten_familie"
         private const val GEDAECHTNIS = "gedaechtnis"
+        private const val VORLIEBEN = "essen_vorlieben"
         private const val ZEICHEN = "abcdefghijklmnopqrstuvwxyz0123456789"
         private val zufall = SecureRandom()
 

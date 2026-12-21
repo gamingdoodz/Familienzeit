@@ -6,11 +6,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.Beispieldaten
+import de.gamingdoodz.familienzeit.daten.PaketZustand
 import de.gamingdoodz.familienzeit.ui.sprache.PaketAnzeige
-import de.gamingdoodz.familienzeit.ui.sprache.PaketZustand
 import de.gamingdoodz.familienzeit.ui.sprache.SprachInhalt
 import de.gamingdoodz.familienzeit.ui.sprache.SprachZustand
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
+import java.time.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,7 +19,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
-import java.time.LocalDate
 
 /** Bilder „Termin per Sprache ohne Google“: Angebot Sprachpaket, Laden, Fehler (sp*.png). */
 @RunWith(RobolectricTestRunner::class)

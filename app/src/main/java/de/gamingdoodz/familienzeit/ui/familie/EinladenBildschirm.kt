@@ -524,7 +524,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 /** QR-Code mit runden Punkten und weichen Ecken, gut lesbar für jede Kamera. */
 @Composable
-private fun QrCode(text: String, modifier: Modifier = Modifier) {
+internal fun QrCode(text: String, modifier: Modifier = Modifier) {
     val matrix = remember(text) { qrMatrix(text) }
     val punkt = Color(0xFF0E2A25)
     val auge = Color(0xFF1F6B5E)

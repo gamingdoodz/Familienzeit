@@ -61,7 +61,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.gamingdoodz.familienzeit.daten.Artikel
 import de.gamingdoodz.familienzeit.daten.Aufgaben
+import de.gamingdoodz.familienzeit.daten.Rezepte
+import de.gamingdoodz.familienzeit.daten.Vorlieben
+import de.gamingdoodz.familienzeit.daten.ZutatWahl
 import de.gamingdoodz.familienzeit.daten.Essen
 import de.gamingdoodz.familienzeit.daten.Gericht
 import de.gamingdoodz.familienzeit.daten.Kalender
@@ -72,13 +76,12 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.temporal.IsoFields
 
 private val WOCHENTAG = listOf("MO", "DI", "MI", "DO", "FR", "SA", "SO")
 private val WOCHENTAG_LANG = listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
 private val MONATE = listOf("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
 
-/** Essensplan der Woche: was gibt es wann, Zutaten mit einem Tipp auf die Einkaufsliste. */
+/** Essensplan der Woche: was gibt es wann; Zutaten auswählen („Was fehlt noch?“) und auf die Einkaufsliste. */
 @Composable
 fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -> Unit)?, einkauf: Boolean = true, onZurEinkaufsliste: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
@@ -112,7 +115,11 @@ fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -
         leiste = leiste,
         onWoche = { haptik.tippen(); montag = it },
         onZurueck = onZurueck,
-        onSpeichern = { g -> haptik.fertig(); versuchen { kalender.gerichtSpeichern(g) } },
+        einkaufListe = if (einkauf) kalender.einkauf else emptyList(),
+        vorhanden = kalender.zutatenVorhanden,
+        vorlieben = kalender.essenVorlieben,
+        onVorlieben = { kalender.vorliebenSetzen(it) },
+        onSpeichern = { g, fertig -> haptik.fertig(); versuchen { fertig(kalender.gerichtSpeichern(g)) } },
         onLoeschen = { g ->
             haptik.deutlich()
             versuchen {
@@ -120,20 +127,20 @@ fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -
                 melden("„${Essen.titelOhneBild(weg)}“ gelöscht", "Rückgängig") { kalender.gerichtZurueck(weg) }
             }
         },
-        onEinkaufen = if (!einkauf) null else { liste ->
-            val text = Essen.einkaufText(liste)
-            if (text.isBlank()) return@EssenInhalt
+        onEinkaufen = if (!einkauf) null else { auswahl ->
             haptik.fertig()
             versuchen {
-                val e = kalender.einkaufEintragen(text)
+                val e = kalender.zutatenEinkaufen(auswahl)
                 val neu = e.neu.size + e.wieder.size
+                val drauf = auswahl.count { it.schonDrauf }
                 melden(
                     when {
-                        neu == 0 -> "Steht schon alles auf der Einkaufsliste"
+                        neu == 0 && drauf > 0 -> "Der Rest steht schon auf der Einkaufsliste"
+                        neu == 0 -> "Alles da, nichts auf die Einkaufsliste"
                         neu == 1 -> "1 Zutat auf der Einkaufsliste"
                         else -> "$neu Zutaten auf der Einkaufsliste"
                     },
-                    "Ansehen",
+                    "Ansehen".takeIf { neu > 0 || drauf > 0 },
                 ) { onZurEinkaufsliste() }
             }
         },
@@ -149,16 +156,32 @@ fun EssenInhalt(
     darfSchreiben: Boolean,
     onWoche: (LocalDate) -> Unit,
     onZurueck: (() -> Unit)?,
-    onSpeichern: (Gericht) -> Unit,
+    /** Speichern; der zweite Teil bekommt das gespeicherte Gericht (mit id) zurück. */
+    onSpeichern: (Gericht, (Gericht) -> Unit) -> Unit,
     onLoeschen: (Gericht) -> Unit,
-    /** Null, wenn die Einkaufsliste ausgeschaltet ist: dann keine Einkaufen-Knöpfe. */
-    onEinkaufen: ((List<Gericht>) -> Unit)?,
+    /**
+     * Null, wenn die Einkaufsliste ausgeschaltet ist: dann keine Einkaufen-Knöpfe.
+     * Bekommt die Auswahl aus „Was fehlt noch?“ (angehakt = kommt auf die Liste).
+     */
+    onEinkaufen: ((List<ZutatWahl>) -> Unit)?,
     leiste: SnackbarHostState = remember { SnackbarHostState() },
+    /** Einkaufsliste: was offen draufsteht, wird in „Was fehlt noch?“ markiert. */
+    einkaufListe: List<Artikel> = emptyList(),
+    /** Schon als „hab ich“ abgewählte Zutaten („Gericht-id|Schlüssel“). */
+    vorhanden: Set<String> = emptySet(),
+    /** Nur für die Bilder: „Was fehlt noch?“ gleich offen. */
+    auswahlStart: List<Gericht>? = null,
+    vorlieben: Vorlieben = Vorlieben(),
+    onVorlieben: (Vorlieben) -> Unit = {},
 ) {
+    // Kochbuch einmal im Hintergrund laden, damit die Ideen beim ersten Öffnen nicht ruckeln
+    androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Rezepte.kochbuch } }
     val woche = remember(gerichte, montag) { Essen.woche(gerichte, montag) }
     val alleDerWoche = woche.flatMap { it.second }
     val mitZutaten = alleDerWoche.filter { it.zutaten.isNotBlank() && it.tag >= heute }
     var bearbeiten by remember { mutableStateOf<Gericht?>(null) }
+    // Gerichte, deren Zutaten gerade zur Auswahl stehen („Was fehlt noch?“). Nie direkt eintragen: erst auswählen.
+    var auswahl by remember { mutableStateOf(auswahlStart) }
     // Plus in der Leiste: Gericht eintragen, in dieser Woche für heute, sonst für den ersten Tag der Woche
     plusInLeiste("Gericht eintragen", aktiv = darfSchreiben) {
         val tag = if (heute >= montag && heute < montag.plusDays(7)) heute else montag
@@ -183,13 +206,13 @@ fun EssenInhalt(
                     darfSchreiben = darfSchreiben,
                     onNeu = { bearbeiten = Gericht("", tag, if (liste.any { it.mahlzeit == Mahlzeit.ABEND }) Mahlzeit.MITTAG else Mahlzeit.ABEND, "") },
                     onGericht = { if (darfSchreiben) bearbeiten = it },
-                    onEinkaufen = onEinkaufen?.let { e -> { g: Gericht -> e(listOf(g)) } },
+                    onEinkaufen = onEinkaufen?.let { { g: Gericht -> auswahl = listOf(g) } },
                 )
             }
             if (darfSchreiben && mitZutaten.isNotEmpty() && onEinkaufen != null) {
                 item(key = "einkaufen") {
                     FilledTonalButton(
-                        onClick = { onEinkaufen(mitZutaten) },
+                        onClick = { auswahl = mitZutaten },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 6.dp),
                     ) {
                         Icon(Symbole.Einkauf, contentDescription = null, modifier = Modifier.size(22.dp))
@@ -211,9 +234,32 @@ fun EssenInhalt(
             gericht = g,
             montag = montag,
             alle = gerichte,
-            onSpeichern = { onSpeichern(it); bearbeiten = null },
+            einkaufen = onEinkaufen != null,
+            heute = heute,
+            vorlieben = vorlieben,
+            onVorlieben = onVorlieben,
+            onSpeichern = { neu ->
+                // Neues Gericht (oder neue Zutaten) für heute oder später: gleich fragen, was davon noch fehlt
+                val fragen = onEinkaufen != null && darfSchreiben && neu.zutaten.isNotBlank() && neu.tag >= heute &&
+                    (g.id.isBlank() || neu.zutaten != g.zutaten)
+                onSpeichern(neu) { gespeichert -> if (fragen) auswahl = listOf(gespeichert) }
+                bearbeiten = null
+            },
             onLoeschen = if (g.id.isNotBlank()) ({ onLoeschen(g); bearbeiten = null }) else null,
             onAbbrechen = { bearbeiten = null },
+        )
+    }
+
+    val e = onEinkaufen
+    val fuer = auswahl
+    if (e != null && fuer != null) {
+        // Gerichte frisch aus der Liste nehmen (ein eben gespeichertes kommt erst mit dem nächsten Laden)
+        val aktuell = fuer.map { f -> gerichte.firstOrNull { it.id == f.id } ?: f }
+        ZutatenAuswahl(
+            gerichte = aktuell,
+            start = remember(fuer) { Essen.auswahl(aktuell, einkaufListe, vorhanden) },
+            onFertig = { gewaehlt -> e(gewaehlt); auswahl = null },
+            onAbbrechen = { auswahl = null },
         )
     }
 }
@@ -242,12 +288,7 @@ private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Un
             }
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
                 Text(
-                    when (montag) {
-                        diese -> "Diese Woche"
-                        diese.plusWeeks(1) -> "Nächste Woche"
-                        diese.minusWeeks(1) -> "Letzte Woche"
-                        else -> "KW ${montag.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}"
-                    } + " · " + zeitraum,
+                    de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.wocheName(montag, heute) + " · " + zeitraum,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
@@ -392,21 +433,34 @@ private fun GerichtBearbeiten(
     gericht: Gericht,
     montag: LocalDate,
     alle: List<Gericht>,
+    einkaufen: Boolean,
+    heute: LocalDate,
+    vorlieben: Vorlieben,
+    onVorlieben: (Vorlieben) -> Unit,
     onSpeichern: (Gericht) -> Unit,
     onLoeschen: (() -> Unit)?,
     onAbbrechen: () -> Unit,
 ) {
     var titel by remember { mutableStateOf(gericht.titel) }
     var zutaten by remember { mutableStateOf(gericht.zutaten) }
+    // Zutaten, die die App selbst eingesetzt hat: solange niemand sie ändert, passen sie sich dem Gericht an
+    var vorgeschlagen by remember { mutableStateOf<String?>(null) }
     var mahlzeit by remember { mutableStateOf(gericht.mahlzeit) }
     var tag by remember { mutableStateOf(gericht.tag) }
     val neu = gericht.id.isBlank()
     val schonDa = remember(alle, montag) { Essen.woche(alle, montag).flatMap { it.second }.map { it.titel } }
     val lieblinge = remember(alle, schonDa) { Essen.lieblinge(alle, schonDa, 8) }
+    var runde by remember { mutableStateOf(0) }
+    var vorliebenOffen by remember { mutableStateOf(false) }
+    // Gekocht in den letzten drei Wochen oder diese Woche geplant: kommt nicht als Idee
+    val gekocht = remember(alle, schonDa) { schonDa + alle.filter { it.tag >= heute.minusDays(21) }.map { it.titel } + lieblinge.map { it.titel } }
+    val ideen = remember(vorlieben, mahlzeit, gekocht, runde) {
+        Rezepte.ideen(vorlieben, mahlzeit == Mahlzeit.FRUEH, gekocht, heute.toEpochDay(), runde)
+    }
 
     AlertDialog(
         onDismissRequest = onAbbrechen,
-        title = { Text(if (neu) "Was gibt es?" else "Gericht ändern") },
+        title = { Text(if (neu) "Was gibt es?" else "Gericht ändern", modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -429,8 +483,11 @@ private fun GerichtBearbeiten(
                     value = titel,
                     onValueChange = { neuTitel ->
                         titel = neuTitel.take(120)
-                        // Schon mal gekocht? Zutaten von damals vorschlagen
-                        if (zutaten.isBlank()) Essen.zutatenVon(alle, titel).takeIf { it.isNotBlank() }?.let { zutaten = it }
+                        // Schon mal gekocht? Zutaten von damals, sonst typische Zutaten („Lasagne“ → Lasagneplatten, Hack …)
+                        if (zutaten.isBlank() || zutaten == vorgeschlagen) {
+                            val v = Essen.zutatenVorschlag(alle, titel)
+                            if (v.isNotBlank() || zutaten == vorgeschlagen) { zutaten = v; vorgeschlagen = v.ifBlank { null } }
+                        }
                     },
                     label = { Text("Gericht") },
                     placeholder = { Text("z. B. Spaghetti Bolognese", maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -443,7 +500,11 @@ private fun GerichtBearbeiten(
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         lieblinge.forEach { l ->
                             SuggestionChip(
-                                onClick = { titel = l.titel; if (l.zutaten.isNotBlank()) zutaten = l.zutaten },
+                                onClick = {
+                                    titel = l.titel
+                                    val z = l.zutaten.ifBlank { Rezepte.zutaten(l.titel) }
+                                    if (z.isNotBlank()) { zutaten = z; vorgeschlagen = z }
+                                },
                                 label = { Text(l.titel, maxLines = 1) },
                                 icon = { Bildsymbol(Essen.bild(Gericht("", tag, mahlzeit, l.titel)), groesse = 18.dp) },
                                 shape = CircleShape,
@@ -451,9 +512,33 @@ private fun GerichtBearbeiten(
                         }
                     }
                 }
+                if (titel.isBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Ideen für euch", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f).semantics { heading() })
+                        TextButton(onClick = { runde++ }) { Text("Andere", maxLines = 1) }
+                    }
+                    if (ideen.isEmpty()) {
+                        Text("Keine Idee passt zu euren Vorlieben.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ideen.forEach { r ->
+                            SuggestionChip(
+                                onClick = { titel = r.name.take(120); zutaten = r.zutaten.take(1000); vorgeschlagen = zutaten },
+                                label = { Text(r.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                                icon = { Bildsymbol(Essen.bild(Gericht("", tag, mahlzeit, r.name)), groesse = 18.dp) },
+                                shape = CircleShape,
+                            )
+                        }
+                    }
+                    TextButton(onClick = { vorliebenOffen = true }) {
+                        Icon(Symbole.Einstellungen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (vorlieben.leer) "Vorlieben angeben" else "Vorlieben: " + vorliebenKurz(vorlieben), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 OutlinedTextField(
                     value = zutaten,
-                    onValueChange = { zutaten = it.take(1000) },
+                    onValueChange = { zutaten = it.take(1000); vorgeschlagen = null },
                     label = { Text("Zutaten (freiwillig)") },
                     placeholder = { Text("z. B. Nudeln, 500 g Hackfleisch, Tomaten") },
                     minLines = 2,
@@ -462,7 +547,12 @@ private fun GerichtBearbeiten(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    "Mit Komma trennen. Ein Tipp auf den Einkaufswagen schreibt sie auf die Einkaufsliste.",
+                    when {
+                        vorgeschlagen != null && einkaufen -> "Vorgeschlagen, gern anpassen. Nach dem Speichern wählst du, was noch fehlt."
+                        vorgeschlagen != null -> "Vorgeschlagen, gern anpassen. Mit Komma trennen."
+                        einkaufen -> "Mit Komma trennen. Nach dem Speichern wählst du, was noch fehlt."
+                        else -> "Mit Komma trennen."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -484,5 +574,49 @@ private fun GerichtBearbeiten(
                 TextButton(onClick = onAbbrechen) { Text("Abbrechen") }
             }
         },
+    )
+    if (vorliebenOffen) VorliebenDialog(vorlieben, onFertig = { onVorlieben(it); vorliebenOffen = false; runde = 0 })
+}
+
+/** „vegetarisch, schnell, ohne Fisch“ – kurz für den Knopf. */
+private fun vorliebenKurz(v: Vorlieben): String = buildList {
+    if (v.vegetarisch) add("vegetarisch")
+    if (v.schnell) add("schnell")
+    if (v.kinder) add("für Kinder")
+    if (v.magNicht.isNotEmpty()) add("ohne " + Rezepte.MAG_NICHT.map { it.first }.filter { it in v.magNicht }.joinToString(", "))
+}.joinToString(", ")
+
+/** Vorlieben fürs Essen: vegetarisch, schnell, Kinder mögen's, was bei uns keiner mag. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun VorliebenDialog(start: Vorlieben, onFertig: (Vorlieben) -> Unit) {
+    var v by remember { mutableStateOf(start) }
+    val haptik = rememberHaptik()
+    AlertDialog(
+        onDismissRequest = { onFertig(v) },
+        title = { Text("Vorlieben", modifier = Modifier.semantics { heading() }) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text("Danach richten sich die Ideen.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = v.vegetarisch, onClick = { haptik.tippen(); v = v.copy(vegetarisch = !v.vegetarisch) }, label = { Text("Vegetarisch", maxLines = 1) }, shape = CircleShape)
+                    FilterChip(selected = v.schnell, onClick = { haptik.tippen(); v = v.copy(schnell = !v.schnell) }, label = { Text("Schnell", maxLines = 1) }, shape = CircleShape)
+                    FilterChip(selected = v.kinder, onClick = { haptik.tippen(); v = v.copy(kinder = !v.kinder) }, label = { Text("Kinder mögen's", maxLines = 1) }, shape = CircleShape)
+                }
+                Text("Mag bei uns keiner", style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Rezepte.MAG_NICHT.forEach { (name, _) ->
+                        val an = name in v.magNicht
+                        FilterChip(
+                            selected = an,
+                            onClick = { haptik.tippen(); v = v.copy(magNicht = if (an) v.magNicht - name else v.magNicht + name) },
+                            label = { Text(name, maxLines = 1) },
+                            shape = CircleShape,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onFertig(v) }) { Text("Fertig") } },
     )
 }

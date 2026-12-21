@@ -6,15 +6,18 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.gamingdoodz.familienzeit.daten.Fototext
 import de.gamingdoodz.familienzeit.ui.foto.Texterkennung
+import de.gamingdoodz.familienzeit.ui.foto.Textmodell
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 
 /**
- * Echte Texterkennung (ML Kit) auf dem Emulator mit Beispielfotos aus androidTest/assets/fotos:
- * Gedrucktes muss klappen, Handschrift wird nur gemessen und im Protokoll gezeigt (Zeilen „FOTO …“).
+ * Echte Texterkennung (freie PaddleOCR-Modelle, ONNX Runtime) auf dem Emulator mit Beispielfotos aus
+ * androidTest/assets/fotos. Die Modelle lädt der Test wie die App aus dem Release „texterkennung-de“.
+ * Gedrucktes und ordentliche Handschrift müssen klappen, der Rest wird gemessen und im Protokoll gezeigt (Zeilen „FOTO …“).
  */
 @RunWith(AndroidJUnit4::class)
 class FotoErkennung {
@@ -26,9 +29,15 @@ class FotoErkennung {
         instr.sendStatus(0, Bundle().apply { putString("stream", text.lines().joinToString("") { "FOTO $it\n" }) })
     }
 
+    private val app = instr.targetContext
+
+    @Before fun modellLaden() = runBlocking { Textmodell.jetztLaden(app) }
+
     private fun lesen(datei: String): Fototext.Ergebnis {
         val bild = instr.context.assets.open("fotos/$datei").use { BitmapFactory.decodeStream(it) }
-        val zeilen = runBlocking { Texterkennung.zeilen(bild) }
+        val start = System.currentTimeMillis()
+        val zeilen = runBlocking { Texterkennung.zeilen(app, bild) }
+        melden("== $datei: gelesen in ${System.currentTimeMillis() - start} ms")
         val e = Fototext.lesen(zeilen, heute)
         melden(
             "== $datei: ${e.funde.size} Termine (${e.art})\n" +
@@ -59,7 +68,9 @@ class FotoErkennung {
             val treffer = listOf(LocalDate.of(2027, 1, 14), LocalDate.of(2027, 1, 21), LocalDate.of(2027, 2, 3)).count { tag -> e.funde.any { it.beginn == tag } }
             "$d: $treffer von 3"
         }
-        lesen("hand_echt_englisch.png")
+        val echt = lesen("hand_echt_englisch.png")
         melden("== Handschrift: " + ergebnisse.joinToString(", "))
+        assertTrue("Ordentliche Handschrift: $ergebnisse", ergebnisse[0].endsWith("3 von 3"))
+        assertTrue("Echte Handschrift: ${echt.text}", echt.text.contains("line", ignoreCase = true))
     }
 }

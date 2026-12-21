@@ -23,6 +23,28 @@ routerAdd("GET", "/datenschutz", (e) => {
   return e.html(200, seite(lib))
 })
 
+// ---------- Seite: https://…/lizenzen (freie Bausteine und Datenquellen) ----------
+routerAdd("GET", "/lizenzen", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const seite = require(`${__hooks}/lizenzen.js`)
+  const h = e.response.header()
+  h.set("Cache-Control", "max-age=3600")
+  h.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+  h.set("Referrer-Policy", "no-referrer")
+  return e.html(200, seite(lib))
+})
+
+// ---------- Seite: https://…/impressum (Anbieterkennzeichnung) ----------
+routerAdd("GET", "/impressum", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
+  const seite = require(`${__hooks}/impressum.js`)
+  const h = e.response.header()
+  h.set("Cache-Control", "max-age=3600")
+  h.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+  h.set("Referrer-Policy", "no-referrer")
+  return e.html(200, seite(lib))
+})
+
 // ---------- Löschen mit Wiederherstellungscode ----------
 // {code, pruefen: true} zeigt nur, was gelöscht würde. {code} löscht (Ersteller: ganze Familie, siehe familie.pb.js).
 routerAdd("POST", "/api/familienzeit/konto-loeschen", (e) => {

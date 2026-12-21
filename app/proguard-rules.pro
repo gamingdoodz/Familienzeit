@@ -16,3 +16,6 @@
 -keep class org.vosk.** { *; }
 -dontwarn java.awt.**
 -dontwarn com.sun.jna.**
+
+# Texterkennung (ONNX Runtime): der native Teil sucht Java-Klassen und Felder per Name
+-keep class ai.onnxruntime.** { *; }

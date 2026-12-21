@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import de.gamingdoodz.familienzeit.daten.PaketZustand
 
 /** Was die Spracheingabe gerade tut. */
 enum class SprachZustand { BEREIT, HOERT, DENKT, FEHLER, OHNE }

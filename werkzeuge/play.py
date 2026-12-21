@@ -42,6 +42,9 @@ def pruef(r, was):
     return r.json() if r.content else {}
 
 
+IMPRESSUM = "https://familienzeit.valdrakor.duckdns.org/impressum"
+
+
 def text(name):
     return (ORDNER / "eintrag" / SPRACHE / f"{name}.txt").read_text(encoding="utf-8").strip()
 
@@ -51,10 +54,13 @@ def eintrag(s, e):
     assert len(t["title"]) <= 30 and len(t["shortDescription"]) <= 80 and len(t["fullDescription"]) <= 4000
     pruef(s.put(f"{API}/edits/{e}/listings/{SPRACHE}", json=t), "Texte")
     print("Texte gesetzt")
+    # Website im Store-Eintrag = Impressum (Anbieterkennzeichnung vor dem Herunterladen sichtbar).
+    details = {"defaultLanguage": SPRACHE, "contactWebsite": IMPRESSUM}
     kontakt = os.environ.get("KONTAKT", "").strip()
     if kontakt:
-        pruef(s.patch(f"{API}/edits/{e}/details", json={"defaultLanguage": SPRACHE, "contactEmail": kontakt}), "Kontakt")
-        print(f"Kontakt-E-Mail: {kontakt}")
+        details["contactEmail"] = kontakt
+    pruef(s.patch(f"{API}/edits/{e}/details", json=details), "Kontakt")
+    print(f"Website: {IMPRESSUM}" + (f", Kontakt-E-Mail: {kontakt}" if kontakt else ""))
     bilder = ORDNER / "eintrag" / "bilder"
     for typ, dateien in (("icon", [bilder / "symbol.png"]),
                          ("featureGraphic", [bilder / "feature.png"]),
@@ -83,8 +89,40 @@ def bundle(s, e):
     return r["versionCode"]
 
 
+NEUERUNGEN = ORDNER.parent / "app" / "src" / "main" / "assets" / "neuerungen.txt"
+
+
+def versionshinweise(text, grenze=500):
+    """Play-Versionshinweise aus app/src/main/assets/neuerungen.txt: neueste Punkte, solange sie in die Grenze passen.
+    Erst „Titel: Text“, passt das nicht mehr, nur noch Titel. Gleiche Regeln wie aktualisierung/Neuerungen.kt."""
+    punkte, ausgaben = [], 0
+    for zeile in (z.strip() for z in text.splitlines()):
+        if not zeile or zeile.startswith("#"):
+            continue
+        if zeile.startswith("=="):
+            ausgaben += 1
+            continue
+        if ausgaben:
+            titel, _, erkl = (t.strip() for t in zeile.partition("|"))
+            punkte.append((titel, erkl))
+    zeilen = []
+    for titel, erkl in punkte:
+        for z in (f"• {titel}: {erkl}" if erkl else f"• {titel}", f"• {titel}"):
+            if len("\n".join(zeilen + [z])) <= grenze:
+                zeilen.append(z)
+                break
+        else:
+            break
+    return "\n".join(zeilen)
+
+
 def release(s, e, track, code, entwurf):
-    neu = (ORDNER / "neu" / f"whatsnew-{SPRACHE}").read_text(encoding="utf-8").strip()
+    neu = ""
+    if NEUERUNGEN.exists():
+        neu = versionshinweise(NEUERUNGEN.read_text(encoding="utf-8"))
+    if not neu:
+        neu = (ORDNER / "neu" / f"whatsnew-{SPRACHE}").read_text(encoding="utf-8").strip()
+    print(f"Versionshinweise ({len(neu)} Zeichen):\n{neu}")
     body = {"track": track, "releases": [{
         "name": f"{os.environ.get('VERSIONSNAME', '').strip() or code}",
         "versionCodes": [str(code)],

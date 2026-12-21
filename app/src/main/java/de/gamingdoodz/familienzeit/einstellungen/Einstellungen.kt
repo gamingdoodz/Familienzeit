@@ -221,6 +221,14 @@ class Einstellungen(context: Context) {
 
     fun setzeBundeslandHinweisWeg() { bundeslandHinweisWeg = true; speicher.edit().putBoolean(BUNDESLAND_HINWEIS_WEG, true).apply() }
 
+    /** Datum (ISO) der zuletzt gesehenen Neuerungen, null = noch nie. */
+    var neuerungenGesehen by mutableStateOf(speicher.getString(NEUERUNGEN_GESEHEN, null))
+        private set
+
+    fun setzeNeuerungenGesehen(datum: java.time.LocalDate) {
+        neuerungenGesehen = datum.toString(); speicher.edit().putString(NEUERUNGEN_GESEHEN, datum.toString()).apply()
+    }
+
     // ---------------- Kinderansicht und Countdown ----------------
 
     /** Countdowns oben im Kalender (Woche und Liste). */
@@ -313,6 +321,7 @@ class Einstellungen(context: Context) {
         const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
         const val BUNDESLAND_HINWEIS_WEG = "bundesland_hinweis_weg"
+        const val NEUERUNGEN_GESEHEN = "neuerungen_gesehen"
         const val FEIERTAGE = "feiertage"
         const val FERIEN = "ferien"
         const val FAMILIEN_ZUSAMMEN = "familien_zusammen"

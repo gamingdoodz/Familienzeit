@@ -14,8 +14,7 @@ androidxTestRunner = "1.6.2"
 androidxTestExtJunit = "1.2.1"
 orgjson = "20260814"
 roborazzi = "1.82.0"
-mlkitText = "16.0.1"
-codeScanner = "16.1.0"
+onnxruntime = "1.32.0"
 camerax = "1.5.1"
 vosk = "0.3.75"
 jna = "5.18.1"
@@ -43,8 +42,7 @@ androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExtJunit" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "work" }
-mlkit-text = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitText" }
-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "codeScanner" }
+onnxruntime = { module = "com.microsoft.onnxruntime:onnxruntime-android", version.ref = "onnxruntime" }
 camerax-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
