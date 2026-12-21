@@ -6,12 +6,13 @@ kompakt für die App nach app/src/main/resources/rezepte.json:
   {"quelle": ..., "lizenz": ..., "stand": "2026-12-18", "rezepte": [{"n": Name, "z": "Zutat, 500 g Zutat, …", "m": "V"}]}
 
 Nur Rezepte mit Zutaten-Abschnitt. Zutaten werden für die Einkaufsliste vereinfacht: Wiki-Formatierung,
-Klammern und Zusätze („fein gehackt“) weg, Mengen nur in g/kg/ml/l oder Stück. „m“ enthält V, wenn keine
+Klammern und Zusätze („fein gehackt“) weg, Mengen nur in g/kg/ml/l oder Stück (1/4 l → 250 ml, 20 dag → 200 g). „m“ enthält V, wenn keine
 Zutat nach Fleisch oder Fisch klingt (vegetarisch), S bei höchstens 30 Minuten Zubereitungszeit, wenn angegeben.
 
 Aufruf: python3 werkzeuge/rezepte.py ZIELDATEI
 """
 import datetime
+import html
 import json
 import re
 import sys
@@ -68,16 +69,48 @@ FLEISCH = re.compile(
     r"geflügel|truthahn|wachtel|kaninchen|hase|beef|corned|špekáčky|lyoner|leberwurst|cevapcici",
     re.IGNORECASE,
 )
-EINHEIT_BEHALTEN = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(g|kg|ml|l|Liter|Stück|Stk\.?)?\.?\s+(.+)$", re.IGNORECASE)
-EINHEIT_WEG = re.compile(
-    r"^(?:ca\.?\s*|etwa\s*)?[\d½¼¾⅓⅔/.,\-– ]*\s*(?:EL|TL|Esslöffel|Teelöffel|Prise[n]?|Msp\.?|Messerspitze|Becher|Dose[n]?|"
-    r"Pck\.?|Päckchen|Packung(?:en)?|Bund|Tasse[n]?|Glas|Gläser|Zehe[n]?|Scheibe[n]?|Stange[n]?|Zweig[e]?|Blatt|Blätter|"
-    r"Suppenlöffel|Fläschchen|Stengel|Stängel|Handvoll|Spritzer|Schuss|Würfel|Tropfen|cl|dl|cm|mm|Kopf|Köpfe|Knolle[n]?|Stiel[e]?|Tüte[n]?|Beutel)?\.?\s+",
-    re.IGNORECASE,
+# Mengen: Zahl (auch „1 1/2“, „2-3“, „200 bis 300“) mit Einheit. Gewicht und Volumen werden zu g/kg/ml/l, der Rest fällt weg.
+BRUECHE = {"½": "1/2", "¼": "1/4", "¾": "3/4", "⅓": "1/3", "⅔": "2/3", "⅛": "1/8"}
+ZAHLWORT = {"ein halber": "1/2", "eine halbe": "1/2", "ein halbes": "1/2", "halbe": "1/2", "halber": "1/2", "halbes": "1/2",
+            "achtel": "1/8", "viertel": "1/4", "zwei": "2", "drei": "3", "vier": "4", "fünf": "5", "sechs": "6", "acht": "8", "zehn": "10"}
+ZAHL = r"(?:\d+\s+\d/\d|\d+/\d|\d+(?:[.,]\d+)?)"
+MENGE = re.compile(rf"^({ZAHL})(?:\s*(?:-|–|bis)\s*({ZAHL}))?\s*(.*)$", re.IGNORECASE)
+MASS = {"g": ("g", 1), "gr": ("g", 1), "gramm": ("g", 1), "dag": ("g", 10), "dkg": ("g", 10), "kg": ("g", 1000), "kilo": ("g", 1000),
+        "kilogramm": ("g", 1000), "ml": ("ml", 1), "milliliter": ("ml", 1), "cl": ("ml", 10), "dl": ("ml", 100), "l": ("ml", 1000),
+        "ltr": ("ml", 1000), "liter": ("ml", 1000)}
+MASSEINHEIT = re.compile(r"^(" + "|".join(sorted(MASS, key=len, reverse=True)) + r")\b\.?\s*", re.IGNORECASE)
+# Küchenmaße und Verpackungen: für die Einkaufsliste egal
+GEFAESS = re.compile(
+    r"^(?:(?i:gestr|geh|gr|kl|klein|groß|gestrichen|gehäuft|kräftig|knapp|mittler|voll)(?:e[rnsm]?)?\.?\s+)*"
+    r"(?:EL|TL|KL|TL-EL|Eßl|Essl|Teel|Tl|El|Eßlöffel|Esslöffel|Teelöffel|Kaffeelöffel|Löffel|Suppenlöffel|Prisen?|Msp|Msr\.sp|Messerspitzen?|Becher|"
+    r"Dosen?|Pckg|Pck|Pkg|Päckchen|Packung(?:en)?|Paket|P|Btl|Beutel|Tüten?|Tütchen|Bund|Büschel|Strauch|Tassen?|Kaffeetassen?|Glas|Gläser|"
+    r"Flaschen?|Fläschchen|Tuben?|Tafeln?|Rollen?|Zehen?(?:/n)?|Scheiben?(?:/n)?|Stangen?|Zweige?|Blatt|Blätter|Stengel|Stängel|Stiele?|"
+    r"Handvoll|Spritzer|Schuss|Tropfen|Stich|cm|mm|Kopf|Köpfe|Knollen?|Stücke?|Stück|Stck|Stk|St|Teile?|Zentiliter|Schoppen|Pfund)(?:/n)?(?=[\s.])\.?\s*",
 )
-WEGWOERTER = re.compile(r"^(?:etwas|evtl\.?|eventuell|nach belieben|nach geschmack|einige|wenig|reichlich|frisch(?:e|er|es)?|"
-                        r"gemahlen(?:e|er|es)?|klein(?:e|er|es)?|groß(?:e|er|es)?|mittelgroß(?:e|er|es)?|ein(?:e|en|er)?|n\.\s*b\.)\s+",
-                        re.IGNORECASE)
+WEGWOERTER = re.compile(
+    r"^(?:etwas|evtl\.?|eventuell|ggf\.?|nach belieben|nach geschmack|einige|wenige?|reichlich|noch|je|jeweils|gut|knapp|min\.?|mind\.?|ca\.?|circa|etwa|"
+    r"insgesamt|zusätzliche|diverse|entspr\.?|frisch(?:e|er|es|en)?|(?:frisch |fein |grob )?gemahlen(?:e|er|es|en)?|"
+    r"in (?:\w+ )?(?:scheiben|streifen|stücke|würfel|ringe) geschnitten(?:e|er|es|en)?|gewaschene? und|bzw\.?|von|"
+    r"getr\.|gem\.|gestr\.|kl\.|gr\.|mittelgr\.|klein(?:e|er|es)?|groß(?:e|er|es)?|mittelgroß(?:e|er|es)?|mittlere?|"
+    r"leicht|weich(?:e|er|es)?|flüssig(?:e|er|es)?|zerlassen(?:e|er|es)?|geschmolzen(?:e|er|es)?|"
+    r"ein(?:e|en|er|es)?|der|die|das|und|oder|n\.\s*b\.|x)(?=\s)\s*",
+    re.IGNORECASE)
+# „Saft einer halben Zitrone“, „Abgeriebene Schale von 1 Orange“: gekauft wird die Frucht
+FRUCHT = re.compile(r"^(?i:(?:fein |frisch )?(?:ab)?geriebene\s+)?(?:Saft|Schale|Abrieb|Zitronenschale)(?:\s+und\s+(?:(?:ab)?geriebene\s+)?(?:Saft|Schale|Abrieb))?\s+"
+                    r"(?:(?:von|vom|einer|eines|halben|unbehandelten|ungespritzten|den|der|1/2|\d+)\s+)*([A-ZÄÖÜ][\w-]+)$")
+# Ab hier nur noch Zubereitung oder Erklärung
+SCHLUSS = re.compile(
+    r"\s+(?:(?:n\.?\s?b|z\.\s?b|bzw|ca|usw|etc|nach (?:belieben|geschmack|bedarf|wahl)|je|pro|per|wie|vom|aus (?:der|dem)|im eigenen|typ|type|"
+    r"in (?:ca|feine|dünne|kleine|grobe|scheiben|streifen|stücken?|würfel|ringe)|ohne stein|mit (?:haut|möglichst)|von (?:etwa|einem|ca|je)|"
+    r"(?:(?:fein|grob|frisch|mittel)\s+)?(?:gewürfelt|gehackt|gerieben|geraspelt|geschält|geschnitten|gepresst|gemahlen|getrocknet)|"
+    r"der sorte|guter qualität|nicht zu|schaumig|halb rind|english style)\b|à|zu (?:je )?\d|in \d|mit \d|\d+\s*%|=|\+|-\s|–\s|\?).*$",
+    re.IGNORECASE)
+KEINE_ZUTAT = re.compile(r"=|kochzeit|kochtopf|backpapier|papierförmchen|^das grüne|^jeweils \d+$|^nach geschmack$|schaumig rühren|beilage|verfügbarkeit|abzuziehen|wie gewünscht|aus papier|"
+                         r"muffinblech|backofen|zahnstocher|schaschlikspieß|^für \S+ \S+$", re.IGNORECASE)
+# Eigenschaftswort ohne Hauptwort („Grob gehackte“, „Rote“): davon hat beim Einkaufen niemand etwas
+NUR_EIGENSCHAFT = re.compile(
+    r"(?:(?:^|\s+)(?:rot|grün|gelb|weiß|schwarz|gehackt|gerieben|gewürfelt|geschält|gemischt|zerlassen|roh|frisch|trocken|süß|sauer|saur|warm|kalt|heiß|"
+    r"aromatisch|fein|grob|getrocknet|gemahlen|geraspelt|ganz|weich|scharf|mittel|zart)(?:e|er|es|en|em)?)+$", re.IGNORECASE)
 
 
 WEG_ZUTATEN = re.compile(r"^(?:warmes |kaltes |heißes |lauwarmes )?(?:wasser|eiswürfel|gewürze|nach wahl)$", re.IGNORECASE)
@@ -94,6 +127,8 @@ KEINE_IDEE = re.compile(
 
 
 def wiki_rein(t):
+    t = html.unescape(t).replace("\u00a0", " ")
+    t = re.sub(r"\{\{\s*(?:Bruch|Frac)\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\}\}", r" \1/\2 ", t, flags=re.IGNORECASE)
     t = re.sub(r"<ref[^>]*/>|<ref.*?</ref>", "", t, flags=re.S)
     t = re.sub(r"<[^>]+>", "", t)
     t = re.sub(r"\{\{[^{}]*\}\}", "", t)
@@ -104,38 +139,91 @@ def wiki_rein(t):
     return t
 
 
+def zahl(t):
+    """„1 1/2“, „1/4“, „1.500“, „2,5“ als Zahl."""
+    if re.fullmatch(r"\d{1,3}\.\d{3}", t):
+        return float(t.replace(".", ""))
+    wert = 0.0
+    for teil in t.replace(",", ".").split():
+        a, _, b = teil.partition("/")
+        wert += float(a) / float(b) if b and float(b) else float(a)
+    return wert
+
+
+def menge_text(wert, einheit):
+    """Menge ohne Komma und Bruch: 0.25 l → „250 ml“, 1500 g → „1500 g“, 2000 g → „2 kg“, halbe Stücke aufgerundet."""
+    if not einheit:
+        return str(max(1, -int(-wert // 1)))
+    gross = {"g": "kg", "ml": "l"}[einheit]
+    if wert >= 1000 and wert % 1000 == 0:
+        return f"{int(wert // 1000)} {gross}"
+    return f"{max(1, round(wert))} {einheit}"
+
+
 def zutat(zeile):
-    t = wiki_rein(zeile).strip(" *#:;-–•\t")
+    t = wiki_rein(zeile).lstrip(" *#:;-–•\t").rstrip(" *#:;–•\t")
+    for zeichen, bruch in BRUECHE.items():
+        t = t.replace(zeichen, " " + bruch + " ")
+    t = t.replace("⁄", "/")
     t = re.sub(r"\([^)]*\)", "", t)          # Klammern weg
-    t = re.split(r",|;| oder | zum | für | zur | als | nach Belieben", t)[0]
-    t = re.sub(r"\s+", " ", t).strip(" .:")
-    t = re.sub(r"^(?:Gewürze|Optional|Wahlweise|Zum Beispiel|z\.\s*B\.)\s*:?\s*", "", t, flags=re.IGNORECASE)
-    t = re.sub(r"^(?:Liter|L|Prise|Msp\.?)\s+", "", t)
-    if not t or len(t) > 45:
+    t = re.sub(r"(\d),(\d)", r"\1.\2", t)    # Dezimalkomma ist kein Trennzeichen
+    t = re.sub(r"\bje nach (?:gewünschter )?\w+", "", t, flags=re.IGNORECASE)
+    # „Hühner- oder Gemüsebrühe“ → Gemüsebrühe
+    t = re.sub(r"[A-Za-zÄÖÜäöüß]+-\s+(?:oder|und|bzw\.?)\s+(?=[A-ZÄÖÜa-zäöüß])", "", t)
+    t = re.sub(r"\s+", " ", t.replace('"', "")).strip()
+    t = re.sub(r"^[^:]{1,30}:\s*(?=\S)", "", t)  # „Für Gyros: Knoblauch“, „Zutat 3: 100 g …“
+    if KEINE_ZUTAT.search(t):
         return []
+    t = re.split(r",|;|\(| oder | und/oder | zum | für | zur | als | nach Belieben", t)[0].strip(" .:")
+    t = re.sub(r"^(?:Optional|Wahlweise|Zum Beispiel|Besser|z\.\s*B\.)\s*:?\s*", "", t, flags=re.IGNORECASE)
+    if not t:
+        return []
+    frucht = FRUCHT.match(t)
+    if frucht:
+        return [frucht.group(1)]
+    # Menge hinten: „Kartoffeln 500g“, „Paprika 1-2“, „Butter 2 EL“
+    hinten = re.match(rf"^([A-ZÄÖÜa-zäöüß][^\d]*?)\s+({ZAHL}(?:\s*-\s*{ZAHL})?\s*(?:[A-Za-zß]+\.?)?)$", t)
+    if hinten and not re.search(r"\b(?:je|à|zu|typ|type|ca\.?|etwa|von|aus)$", hinten.group(1), re.IGNORECASE):
+        t = hinten.group(2) + " " + hinten.group(1)
     menge = ""
-    weg = EINHEIT_WEG.match(t)
-    m = None if (weg and re.search(r"[A-Za-zäöü]", weg.group(0))) else EINHEIT_BEHALTEN.match(t)
-    if m:
-        einheit = (m.group(2) or "").lower()
-        if einheit in ("liter",):
-            einheit = "l"
-        if einheit.startswith("st"):
-            einheit = ""
-        menge = (m.group(1) + (" " + einheit if einheit else "")).strip()
-        t = m.group(3)
-    else:
-        t = EINHEIT_WEG.sub("", t, count=1)
-    for _ in range(3):
+    for _ in range(6):
+        vorher = t
         t = WEGWOERTER.sub("", t)
-    t = t.strip(" .:")
-    if not t or not t[0].isalpha() or WEG_ZUTATEN.match(t):
+        for wort, ziffer in ZAHLWORT.items():
+            t = re.sub(rf"^((?:\d+ bis )?){wort}\s+", rf"\g<1>{ziffer} ", t, flags=re.IGNORECASE)
+        m = MENGE.match(t)
+        if m and m.group(3):
+            wert, rest = zahl(m.group(2) or m.group(1)), m.group(3).lstrip(" .")
+            e = None if GEFAESS.match(rest) else MASSEINHEIT.match(rest)
+            if e:
+                name, faktor = MASS[e.group(1).lower()]
+                menge, t = menge_text(wert * faktor, name), rest[e.end():]
+            elif GEFAESS.match(rest):
+                t = GEFAESS.sub("", rest, count=1)
+            else:
+                menge, t = menge or (menge_text(wert, "") if wert else ""), rest
+        else:
+            # Einheit ohne lesbare Zahl davor („l Milch“)
+            t = GEFAESS.sub("", re.sub(r"^(?:kg|g|ml|l|cl|dl|dag|ltr|liter)\b\.?\s+", "", t, flags=re.IGNORECASE), count=1)
+        if t == vorher:
+            break
+    t = SCHLUSS.sub("", t).strip(" .:/*")
+    if not t or len(t) > 45 or not t[0].isalpha() or t.endswith("-") or len(t) < 2:
         return []
-    teile = [x.strip() for x in re.split(r"\s+und\s+|\s*&\s*|\s+/\s+", t) if x.strip()] if len(t.split()) <= 4 else [t]
+    if WEG_ZUTATEN.match(t):
+        return []
+    teile = [x.strip() for x in re.split(r"\s+(?:und|u\.)\s+|\s*&\s*", t) if x.strip()] if len(t.split()) <= 4 or re.search(r" und \d", t) else [t]
     out = []
     for i, x in enumerate(teile):
+        if i > 0:  # zweiter Teil mit eigener Menge („… und 1 Knoblauchzehe“)
+            out += zutat(x)
+            continue
+        x = WEGWOERTER.sub("", x).split("/")[0]  # „Butter/Margarine“: eins reicht
+        x = NUR_EIGENSCHAFT.sub("", x).strip()   # „Paprika rot“ → Paprika, „Rote“ → nichts
+        if len(x) < 2 or not x[0].isalpha() or x.endswith("-"):
+            continue
         x = x[0].upper() + x[1:]
-        out.append(((menge + " ") if (menge and i == 0) else "") + x)
+        out.append(((menge + " ") if menge else "") + x)
     return out
 
 
