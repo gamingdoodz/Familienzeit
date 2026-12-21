@@ -36,7 +36,7 @@ SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
 "$SIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out /tmp/release.apk "$REL"
 adb uninstall $PAKET >/dev/null 2>&1 || true
 adb install /tmp/release.apk
-timeout 600 python3 werkzeuge/knoepfe_echt.py release || fehler=1
+timeout 1200 python3 werkzeuge/knoepfe_echt.py release || fehler=1
 adb uninstall $PAKET >/dev/null 2>&1 || true
 [ "${1:-}" = "schnell" ] && exit $fehler
 

@@ -3,6 +3,8 @@
 
 Läuft ohne Testbibliothek in der App, darum auch mit der verkleinerten Release-App (R8).
 Aufruf: knoepfe_echt.py <name>   (App muss installiert sein, Daten werden gelöscht)
+Mit <name> „release“ zusätzlich die Teile, die R8 leicht kaputt macht und die sonst nur mit der Debug-App
+getestet sind: Neuerungen, Rezepte aus dem Kochbuch, Konto auf zweites Gerät holen, Termine vom Foto.
 """
 import re
 import subprocess
@@ -148,6 +150,7 @@ else:
     adb("shell", "wm", "density", "reset")
 
 # ---------- Start, Familie gründen ----------
+adb("logcat", "-c")
 adb("shell", "pm", "clear", PAKET)
 adb("shell", "pm", "grant", PAKET, "android.permission.POST_NOTIFICATIONS")
 adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
@@ -168,8 +171,8 @@ for versuch in range(3):
         tippe_element(feld)
         adb("shell", "input", "text", wert)
     time.sleep(1)
-    texte = [n.get("text") or "" for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
-    if any("Kev" in t for t in texte) and any("Familie Echt" in t for t in texte):
+    eingaben = [n.get("text") or "" for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
+    if any("Kev" in t for t in eingaben) and any("Familie Echt" in t for t in eingaben):
         break
     print(f"[{NAME}] Eingabe kam nicht an (Versuch {versuch + 1}), noch einmal")
 adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")
@@ -270,6 +273,129 @@ tippe(r"^Einschalten$")
 time.sleep(4)
 bild("08-abo-nachher")
 schritt("Abo-Link erstellen", da(r"^(Kopieren|Teilen)$", 10))
+
+
+def felder():
+    return [n for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
+
+
+def rolle_zu(muster, mal=5):
+    for _ in range(mal):
+        if da(muster, 2):
+            return True
+        wische_hoch()
+    return da(muster, 2)
+
+
+def tastatur_weg():
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+        zurueck()
+
+
+def neue_teile():
+    # ---------- Neuerungen: Texte aus assets/neuerungen.txt ----------
+    neu_starten()
+    tippe(r"^Einstellungen$")
+    rolle_zu(r"^Über die App$")
+    tippe(r"^Über die App$")
+    tippe(r"^Neuerungen$")
+    with open("app/src/main/assets/neuerungen.txt", encoding="utf-8") as f:
+        erster = next(z.split("|")[1].strip() for z in f if "|" in z and not z.startswith("#"))
+    schritt("Neuerungen zeigen die neueste Ausgabe", da("^" + re.escape(erster) + "$", 8))
+    bild("09-neuerungen")
+
+    # ---------- Essen: Zutaten aus dem Kochbuch (rezepte.json, Gericht nicht in der eigenen Liste), dann auf die Einkaufsliste ----------
+    neu_starten()
+    tippe(r"^Essen")
+    tippe(r"^Gericht eintragen$")
+    schritt("Gericht eintragen öffnet", da(r"^Was gibt es\?$", 8))
+    if felder():
+        tippe_element(felder()[0])
+        adb("shell", "input", "text", "Moussaka")
+        time.sleep(2)
+    schritt("Zutaten aus dem Kochbuch", any("Rinderhackfleisch" in (n.get("text") or "") for n in felder()))
+    bild("10-gericht")
+    tastatur_weg()
+    tippe(r"^Speichern$")
+    schritt("Was fehlt noch? öffnet", da(r"^Was fehlt noch\?", 8))
+    bild("11-was-fehlt")
+    tippe(r"^\d+ auf die Liste$")
+    time.sleep(2)
+    tippe(r"^Einkauf")
+    schritt("Zutaten stehen auf der Einkaufsliste", rolle_zu(r"Rinderhackfleisch"))
+    bild("12-einkauf")
+
+    # ---------- Termine vom Foto: Texterkennung laden und ein Beispielfoto lesen ----------
+    adb("push", "app/src/androidTest/assets/fotos/druck_schulkalender.jpg", "/sdcard/Pictures/schulkalender.jpg")
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
+    time.sleep(3)
+    zeilen = adb("shell", "content", "query", "--uri", "content://media/external/images/media", "--projection", "_id:_display_name")
+    m = re.search(r"_id=(\d+), _display_name=schulkalender", zeilen)
+    if m is None:
+        schritt("Beispielfoto auf dem Gerät", False)
+    else:
+        adb("shell", "am", "force-stop", PAKET)
+        print(adb("shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-t", "image/jpeg",
+                  # -d zusätzlich: „am“ gibt die Leseerlaubnis nur für die Adresse im Intent weiter, nicht für EXTRA_STREAM
+                  "-d", f"content://media/external/images/media/{m.group(1)}",
+                  "--eu", "android.intent.extra.STREAM", f"content://media/external/images/media/{m.group(1)}",
+                  "--grant-read-uri-permission", "-n", f"{PAKET}/.MainActivity"))
+        schritt("Geteiltes Foto öffnet Termine vom Foto", da(r"^Jetzt laden$", 20))
+        tippe(r"^Jetzt laden$")
+        schritt("Texterkennung findet Termine", da(r"^\d+ Termine eintragen$", 120))
+        bild("13-foto")
+        tippe(r"^\d+ Termine eintragen$")
+        schritt("Termine vom Foto eingetragen", da(r"^Rückgängig machen$", 15))
+
+    # ---------- Zweites Gerät: Code ansehen, App leeren, Konto mit dem Code holen ----------
+    neu_starten()
+    tippe(r"^Einstellungen$")
+    rolle_zu(r"^Konto$")
+    tippe(r"^Konto$")
+    tippe(r"^Weiteres Gerät verbinden$")
+    schritt("Weiteres Gerät: QR-Code", da(r"^QR-Code für dein anderes Gerät$", 8))
+    bild("14-geraet")
+    zurueck()
+    tippe(r"^Wiederherstellungscode$")
+    da(r"^Dein Wiederherstellungscode$", 8)
+    code = next((re.sub(r"[ -]", "", n.get("text")) for n in baum().iter("node")
+                 if re.fullmatch(r"[A-Z2-9]{24}", re.sub(r"[ -]", "", n.get("text", "")))), None)
+    schritt("Wiederherstellungscode sichtbar", code is not None)
+    if code is None:
+        return
+    time.sleep(8)  # Letzte Änderungen gehen gesammelt zum Server
+    adb("shell", "pm", "clear", PAKET)
+    adb("shell", "pm", "grant", PAKET, "android.permission.POST_NOTIFICATIONS")
+    adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
+    time.sleep(4)
+    rolle_zu(r"^Ich nutze FamilienZeit schon$")
+    tippe(r"^Ich nutze FamilienZeit schon$")
+    if felder():
+        tippe_element(felder()[0])
+        adb("shell", "input", "text", code)
+        time.sleep(1)
+    tastatur_weg()
+    rolle_zu(r"^Konto holen$")
+    tippe(r"^Konto holen$")
+    for _ in range(6):
+        if da(r"^Neuer Termin$", 4):
+            break
+        if not tippe(r"^Zum Kalender$", 2):
+            wische_hoch()
+    schritt("Konto auf dem zweiten Gerät", da(r"^Neuer Termin$", 15))
+    tippe(r"^Essen")
+    schritt("Gericht ist auf dem zweiten Gerät da", rolle_zu(r"Moussaka"))
+    bild("15-zweites-geraet")
+
+
+if NAME == "release":
+    neue_teile()
+
+# Abstürze der App während des ganzen Laufs
+protokoll = adb("logcat", "-d", "-b", "crash")
+if PAKET in protokoll:
+    schritt("Kein Absturz", False)
+    print(protokoll[-4000:])
 
 adb("shell", "settings", "put", "system", "font_scale", "1.0")
 adb("shell", "wm", "density", "reset")
