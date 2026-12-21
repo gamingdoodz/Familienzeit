@@ -33,6 +33,6 @@ class FuehrungTest {
 
     @Test fun einleitungNenntNurEingeschaltetes() {
         assertTrue(einleitung(listOf("Einkauf", "Essen"), seitlich = false).startsWith("Kalender, Einkauf und Essen findest du unten"))
-        assertEquals("Tippe an, was du nutzen möchtest.", einleitung(emptyList(), seitlich = false))
+        assertEquals("Alles zum Antippen.", einleitung(emptyList(), seitlich = false))
     }
 }

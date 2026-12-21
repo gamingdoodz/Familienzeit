@@ -19,25 +19,25 @@ enum class Bereich(val titel: String) {
  * Neue Funktionen hier eintragen (Titel wie der Bildschirm, ein kurzer Satz) und in App.kt das Ziel dazu.
  */
 enum class Punkt(val bereich: Bereich, val titel: String, val text: String, symbol: () -> ImageVector) {
-    EINLADEN(Bereich.EINRICHTEN, "Jemanden einladen", "Per QR-Code, Link oder WhatsApp", { Symbole.PersonPlus }),
+    EINLADEN(Bereich.EINRICHTEN, "Jemanden einladen", "Per QR-Code oder Link", { Symbole.PersonPlus }),
     PERSONEN(Bereich.EINRICHTEN, "Kinder und Personen", "Auch ohne eigenes Handy", { Symbole.Familie }),
-    MUELL(Bereich.EINRICHTEN, "Müllkalender", "Ort wählen, die Abholtermine kommen von selbst", { Symbole.Muell }),
-    FERIEN(Bereich.EINRICHTEN, "Feiertage und Schulferien", "Einmal das Bundesland wählen", { Symbole.Ballon }),
-    UEBERNEHMEN(Bereich.EINRICHTEN, "Termine übernehmen", "Aus Google, Samsung, FamilyWall, Cozi und mehr", { Symbole.Wiederholen }),
+    MUELL(Bereich.EINRICHTEN, "Müllkalender", "Abholtermine von selbst", { Symbole.Muell }),
+    FERIEN(Bereich.EINRICHTEN, "Feiertage und Ferien", "Bundesland wählen", { Symbole.Ballon }),
+    UEBERNEHMEN(Bereich.EINRICHTEN, "Termine übernehmen", "Aus anderen Kalendern", { Symbole.Wiederholen }),
 
-    FOTO(Bereich.EINTRAGEN, "Termine vom Foto", "Elternbrief oder Terminkarte fotografieren", { Symbole.Kamera }),
-    SPRACHE(Bereich.EINTRAGEN, "Termin per Sprache", "Geht auch, wenn du lange auf das Plus drückst", { Symbole.Mikrofon }),
-    VORLAGEN(Bereich.EINTRAGEN, "Vorlagen", "Für Termine, die oft vorkommen", { Symbole.Vorlage }),
+    FOTO(Bereich.EINTRAGEN, "Termine vom Foto", "Zum Beispiel Elternbrief", { Symbole.Kamera }),
+    SPRACHE(Bereich.EINTRAGEN, "Termin per Sprache", "Oder lange aufs Plus", { Symbole.Mikrofon }),
+    VORLAGEN(Bereich.EINTRAGEN, "Vorlagen", "Für häufige Termine", { Symbole.Vorlage }),
 
-    INFOS(Bereich.ZUHAUSE, "Wichtige Infos", "Kinderarzt, Kita und WLAN an einem Ort", { Symbole.Info }),
-    KINDER(Bereich.ZUHAUSE, "Kinderansicht", "Der Tag mit Bildern und „Wie oft noch schlafen?“", { Symbole.Kinder }),
-    WAND(Bereich.ZUHAUSE, "Wandmodus", "Ein altes Tablet als Familienkalender", { Symbole.Wand }),
-    COMPUTER(Bereich.ZUHAUSE, "Kalender am Computer", "Im Browser, verbunden unter Familie", { Symbole.Bildschirm }),
+    INFOS(Bereich.ZUHAUSE, "Wichtige Infos", "Kinderarzt, Kita, WLAN", { Symbole.Info }),
+    KINDER(Bereich.ZUHAUSE, "Kinderansicht", "Der Tag in Bildern", { Symbole.Kinder }),
+    WAND(Bereich.ZUHAUSE, "Wandmodus", "Für ein altes Tablet", { Symbole.Wand }),
+    COMPUTER(Bereich.ZUHAUSE, "Kalender am Computer", "Im Browser ansehen", { Symbole.Bildschirm }),
 
-    WIDGET(Bereich.FUER_DICH, "Widget", "Die Woche auf dem Startbildschirm", { Symbole.Woche }),
-    ERINNERUNGEN(Bereich.FUER_DICH, "Erinnerungen", "Auch morgens und abends eine kurze Übersicht", { Symbole.Glocke }),
-    AUSSEHEN(Bereich.FUER_DICH, "Aussehen", "Farben, Schriftgröße, hell oder dunkel", { Symbole.Sonne }),
-    ANDERE_KALENDER(Bereich.FUER_DICH, "Andere Kalender", "Eure Termine auch in Google, Outlook oder Alexa", { Symbole.Heute }),
+    WIDGET(Bereich.FUER_DICH, "Widget", "Für den Startbildschirm", { Symbole.Woche }),
+    ERINNERUNGEN(Bereich.FUER_DICH, "Erinnerungen", "Auch morgens und abends", { Symbole.Glocke }),
+    AUSSEHEN(Bereich.FUER_DICH, "Aussehen", "Farben und Schriftgröße", { Symbole.Sonne }),
+    ANDERE_KALENDER(Bereich.FUER_DICH, "Andere Kalender", "Google, Outlook, Alexa", { Symbole.Heute }),
     ;
 
     val symbol: ImageVector by lazy(symbol)

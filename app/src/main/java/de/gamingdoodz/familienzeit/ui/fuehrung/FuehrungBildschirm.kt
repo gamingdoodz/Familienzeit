@@ -256,10 +256,10 @@ private fun Zeile(p: Punkt, erledigt: Boolean, onClick: () -> Unit) {
 
 /** Was ohnehin in der Leiste steht, wird nur kurz genannt. */
 internal fun einleitung(listen: List<String>, seitlich: Boolean): String {
-    val tippen = "Tippe an, was du nutzen möchtest."
-    if (listen.isEmpty()) return tippen
+    val tippen = "Hier ist alles andere zum Antippen."
+    if (listen.isEmpty()) return "Alles zum Antippen."
     val namen = (listOf("Kalender") + listen).let { it.dropLast(1).joinToString(", ") + " und " + it.last() }
-    return "$namen findest du ${if (seitlich) "links" else "unten"} in der Leiste. Hier ist der Rest: $tippen"
+    return "$namen findest du ${if (seitlich) "links" else "unten"}. $tippen"
 }
 
 private fun widgetMoeglich(context: Context): Boolean =
