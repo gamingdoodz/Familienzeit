@@ -28,7 +28,7 @@ data class Wahl(val name: String, val schluessel: String)
  * Verzeichnis der Orte, für die der Müllkalender automatisch gefunden wird. Erzeugt jeden Monat der
  * Workflow „Müllkalender-Orte“ (werkzeuge/abfall_orte.py, Liste der Betriebe aus dem freien Projekt
  * hacs_waste_collection_schedule, MIT-Lizenz). Ortsteile („Unterrombach“ → Aalen) aus OpenStreetMap über
- * openpotato/openplzapi.data (ODbL).
+ * openpotato/openplzapi.data (ODbL) und GeoNames (CC BY 4.0).
  */
 class Muellorte(
     val orte: List<MuellOrt>,

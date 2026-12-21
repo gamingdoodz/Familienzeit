@@ -159,77 +159,35 @@ def normal(t):
     return re.sub(r"[^a-z0-9]+", " ", t).strip()
 
 
-OVERPASS = "https://overpass-api.de/api/interpreter"
-ORTSARTEN = "^(village|hamlet|suburb|quarter|isolated_dwelling|neighbourhood|town|locality)$"
+GEONAMES_URL = "https://download.geonames.org/export/dump/DE.zip"
 
 
-def overpass(q, versuche=4):
-    """Overpass-Abfrage (CSV) mit Wiederholung bei Überlastung."""
-    import time
-    letzter = None
-    for versuch in range(versuche):
-        try:
-            daten = urllib.parse.urlencode({"data": q}).encode()
-            with urllib.request.urlopen(urllib.request.Request(OVERPASS, data=daten, headers=UA), timeout=400) as a:
-                text = a.read().decode("utf-8")
-            if "runtime error" in text[:2000].lower() or "<html" in text[:200].lower():
-                raise RuntimeError(text[:200])
-            return text
-        except Exception as e:  # noqa: BLE001
-            letzter = e
-            time.sleep(20 * (versuch + 1))
-    raise RuntimeError(f"Overpass: {letzter}")
-
-
-def osm_kreise():
-    """Alle Landkreise und kreisfreien Städte (admin_level 6) sowie Berlin und Hamburg: Relations-ids."""
-    text = overpass("""[out:csv(::id, name; false)][timeout:300];
-area["ISO3166-1"="DE"]["admin_level"="2"]->.de;
-(rel(area.de)["boundary"="administrative"]["admin_level"="6"];
- rel(area.de)["boundary"="administrative"]["admin_level"="4"]["ISO3166-2"~"^DE-(BE|HH)$"];);
-out;""")
-    kreise = []
+def geonames_orte(url=GEONAMES_URL):
+    """
+    Dörfer und Ortsteile aus GeoNames (CC BY 4.0): [(name, gemeinde, gemeindeschlüssel)].
+    In der deutschen Liste ist admin4 der amtliche Gemeindeschlüssel; die Gemeindenamen stehen in den ADM4-Zeilen.
+    """
+    import io
+    import zipfile
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=300) as a:
+        roh = a.read()
+    text = zipfile.ZipFile(io.BytesIO(roh)).read("DE.txt").decode("utf-8")
+    gemeinden, orte = {}, []
     for zeile in text.splitlines():
         t = zeile.split("\t")
-        if len(t) >= 2 and t[0].isdigit():
-            kreise.append((int(t[0]), t[1]))
-    if len(kreise) < 350:
-        raise RuntimeError(f"nur {len(kreise)} Kreise")
-    return kreise
-
-
-def osm_doerfer(kreis):
-    """
-    Dörfer und Ortsteile eines Kreises aus OpenStreetMap: [(name, gemeinde, ags)].
-    Je Gemeinde (admin_level 8) alle Orte darin; ohne Gemeinden (kreisfreie Stadt, Berlin) zählt der Kreis als Gemeinde.
-    """
-    rid, kname = kreis
-    kopf = '[out:csv(::type, name, "de:amtlicher_gemeindeschluessel"; false)][timeout:300];'
-    q = kopf + f"""
-area({3600000000 + rid})->.k;
-rel(area.k)["boundary"="administrative"]["admin_level"="8"]["de:amtlicher_gemeindeschluessel"];
-map_to_area->.gem;
-foreach.gem->.g(
-  .g out;
-  node(area.g)[place~"{ORTSARTEN}"][name];
-  out;
-);"""
-    text = overpass(q)
-    if "area\t" not in text:
-        text = overpass(kopf + f"""
-area({3600000000 + rid})->.k;
-.k out;
-node(area.k)[place~"{ORTSARTEN}"][name];
-out;""")
-    ergebnis, gemeinde, ags = [], None, None
-    for zeile in text.splitlines():
-        t = zeile.split("\t")
-        if len(t) < 2:
+        if len(t) < 14:
             continue
-        if t[0] == "area":
-            gemeinde, ags = t[1], (t[2] if len(t) > 2 else "")[:8]
-        elif t[0] == "node" and gemeinde and t[1].strip():
-            ergebnis.append((t[1].strip(), gemeinde, ags))
+        name, klasse, art, ags = t[1].strip(), t[6], t[7], t[13].strip()
+        if not re.fullmatch(r"\d{8}", ags):
+            continue
+        if klasse == "A" and art == "ADM4":
+            gemeinden[ags] = name
+        elif klasse == "P" and art in ("PPL", "PPLX", "PPLL", "PPLF", "PPLA4", "PPLA3"):
+            orte.append((name, ags))
+    ergebnis = [(n, gemeinden[a], a) for n, a in orte if a in gemeinden]
+    print(f"  GeoNames: {len(gemeinden)} Gemeinden, {len(ergebnis)} Orte", file=sys.stderr)
+    if len(ergebnis) < 10000:
+        raise RuntimeError(f"GeoNames: nur {len(ergebnis)} Orte")
     return ergebnis
 
 
@@ -303,45 +261,23 @@ def ortsteile(orte, anbieter, quellen):
 
 
 def alle_ortsteil_quellen():
-    """Ortsteile aus openplz und OpenStreetMap. [fehlt] ist wahr, wenn Teile ausfielen (dann alte behalten)."""
+    """Ortsteile aus openplz und GeoNames. [fehlt] ist wahr, wenn eine Quelle ausfiel (dann alte behalten)."""
     import os
     if os.environ.get("FZ_OHNE_OSM"):
         # Schneller Lauf (Push auf einen Zweig): Ortsteile vom letzten Mal behalten
         print("  Ortsteile diesmal nicht neu geladen", file=sys.stderr)
         return set(), True
-    quellen = set()
-    fehlt = False
-    try:
-        quellen |= plz_ortsteile()
-    except Exception as e:  # noqa: BLE001
-        print(f"  openplz nicht geladen: {e}", file=sys.stderr)
-        fehlt = True
-    try:
-        kreise = osm_kreise()
-    except Exception as e:  # noqa: BLE001
-        print(f"  OSM-Kreise nicht geladen: {e}", file=sys.stderr)
-        return quellen, True
-    ohne = []
-    # Zwei gleichzeitig (so viel erlaubt Overpass je Adresse), jeder Kreis eine kleine Abfrage
-    with cf.ThreadPoolExecutor(2) as pool:
-        for k, l in zip(kreise, pool.map(lambda x: _sicher(osm_doerfer, x), kreise)):
-            if l is None:
-                ohne.append(k[1])
-                continue
-            quellen |= set(l)
+    quellen, fehlt = set(), False
+    for name, holen_ in (("openplz", plz_ortsteile), ("GeoNames", geonames_orte)):
+        try:
+            l = set(holen_())
+            quellen |= l
             quellen |= {("", g, a) for _, g, a in l}
-    print(f"  OSM: {len(kreise) - len(ohne)} von {len(kreise)} Kreisen, {len(quellen)} Einträge", file=sys.stderr)
-    if ohne:
-        print(f"  OSM ohne Antwort: {ohne[:30]}", file=sys.stderr)
-    return quellen, fehlt or bool(ohne)
-
-
-def _sicher(f, x):
-    try:
-        return f(x)
-    except Exception as e:  # noqa: BLE001
-        print(f"  {e}", file=sys.stderr)
-        return None
+            print(f"  {name}: {len(l)} Einträge", file=sys.stderr)
+        except Exception as e:  # noqa: BLE001
+            print(f"  {name} nicht geladen: {e}", file=sys.stderr)
+            fehlt = True
+    return quellen, fehlt
 
 
 def main():
@@ -436,24 +372,24 @@ def main():
         anbieter.append({"s": "stadt", "k": kennung, "n": name})
 
     orte.sort(key=lambda o: (o[0].lower(), o[1]))
-    # Ortsteile: neu aus OpenStreetMap; was diesmal nicht kam (Bundesland ohne Antwort), vom letzten Mal behalten
-    quellen, fehlt = alle_ortsteil_quellen()
+    # Ortsteile: neu aus openplz/GeoNames, dazu alle vom letzten Mal
+    quellen, _ = alle_ortsteil_quellen()
     teile = ortsteile(orte, anbieter, quellen)
     neu = {(o[0], anbieter[o[1]]["k"], o[2]): i for i, o in enumerate(orte)}
     da = {(normal(t), i) for t, i in teile}
-    if fehlt or not quellen:
-        for t, i in vorher.get("teile", []):
-            o = vorher["orte"][i]
-            j = neu.get((o[0], vorher["anbieter"][o[1]]["k"], o[2]))
-            if j is not None and (normal(t), j) not in da:
-                teile.append([t, j])
-                da.add((normal(t), j))
-        teile.sort(key=lambda e: (e[0].lower(), e[1]))
+    # Alte Ortsteile immer behalten (Quellen schwanken, Ortsteile verschwinden kaum)
+    for t, i in vorher.get("teile", []):
+        o = vorher["orte"][i]
+        j = neu.get((o[0], vorher["anbieter"][o[1]]["k"], o[2]))
+        if j is not None and (normal(t), j) not in da:
+            teile.append([t, j])
+            da.add((normal(t), j))
+    teile.sort(key=lambda e: (e[0].lower(), e[1]))
     print(f"{len(teile)} Ortsteile", file=sys.stderr)
     daten = {
         "stand": datetime.date.today().isoformat(),
         "quelle": "Betriebe laut github.com/mampfes/hacs_waste_collection_schedule (MIT); "
-                  "Ortsteile aus OpenStreetMap über openpotato/openplzapi.data (© OpenStreetMap-Mitwirkende, ODbL)",
+                  "Ortsteile aus openpotato/openplzapi.data (© OpenStreetMap-Mitwirkende, ODbL) und GeoNames (CC BY 4.0)",
         "anbieter": anbieter,
         "orte": orte,
         "teile": teile,

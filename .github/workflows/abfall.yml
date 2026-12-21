@@ -21,14 +21,14 @@ concurrency:
 jobs:
   orte:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Liste der Betriebe holen
         run: git clone -q --depth 1 https://github.com/mampfes/hacs_waste_collection_schedule /tmp/wcs
       - name: Orte abfragen
         env:
-          # Bei Push auf einen Zweig keine Ortsteile aus OpenStreetMap (dauert über eine Stunde), die kommen monatlich/per Hand
+          # Bei Push auf einen Zweig Ortsteile vom letzten Mal behalten, neu geladen werden sie monatlich/per Hand
           FZ_OHNE_OSM: ${{ github.event_name == 'push' && '1' || '' }}
         run: python3 werkzeuge/abfall_orte.py /tmp/wcs server/daten/abfall-orte.json Munningen Aalen Freiburg Göppingen Reutlingen Unterrombach Ebnat Häslach
       - name: Speichern, wenn neu
