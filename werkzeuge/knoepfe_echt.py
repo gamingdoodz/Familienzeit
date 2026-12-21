@@ -178,11 +178,12 @@ for versuch in range(3):
 adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")
 time.sleep(1)
 tippe(r"^Familie gründen$")
-schritt("Familie gründen", da(r"Zum Kalender|^Willkommen in", 30))
-for _ in range(6):
+schritt("Familie gründen", da(r"^Weiter$|^Willkommen in", 30))
+# Nach „Weiter“ kommt die Führung „Das kann die App“ mit „Zum Kalender“
+for _ in range(8):
     if da(r"^Neuer Termin$", 2):
         break
-    if not tippe(r"^Zum Kalender$", 2):
+    if not tippe(r"^(Weiter|Zum Kalender)$", 2):
         wische_hoch()
 schritt("Kalender sichtbar", da(r"^Neuer Termin$", 15))
 bild("01-kalender")
