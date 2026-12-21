@@ -223,7 +223,8 @@ def zutat(zeile):
             continue
         x = WEGWOERTER.sub("", x).split("/")[0]  # „Butter/Margarine“: eins reicht
         x = NUR_EIGENSCHAFT.sub("", x).strip()   # „Paprika rot“ → Paprika, „Rote“ → nichts
-        if len(x) < 2 or not x[0].isalpha() or x.endswith("-"):
+        x = GEFAESS.sub("", x + " ", count=1).strip()  # übrig gebliebenes „TL“ oder „Päckchen Hefe“
+        if len(x) < 2 or not x[0].isalpha() or x.endswith("-") or WEGWOERTER.fullmatch(x + " "):
             continue
         x = x[0].upper() + x[1:]
         out.append(((menge + " ") if menge else "") + x)
