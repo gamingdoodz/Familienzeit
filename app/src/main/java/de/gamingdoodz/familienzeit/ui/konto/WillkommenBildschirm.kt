@@ -98,6 +98,8 @@ fun WillkommenBildschirm(
     onAbbrechen: (() -> Unit)? = null,
     /** Weitere Familie auf diesem Handy (z. B. die von Freunden): ohne „Konto holen“ und „Umsehen“. */
     weitere: Boolean = false,
+    /** Neu gegründet oder beigetreten, vor [onFertig]: danach folgt die Führung „Das kann die App“. */
+    onNeu: (() -> Unit)? = null,
 ) {
     var schritt by rememberSaveable { mutableStateOf(start) }
     // Nach „Ja, das bin ich“: Das eben beigetretene Konto wird durch das eigene ersetzt (niemand doppelt).
@@ -115,7 +117,7 @@ fun WillkommenBildschirm(
         schritt != start -> ({ geheZu(Schritt.START) })
         else -> onAbbrechen
     }
-    val fertig = { konto.willkommenFertig(); onFertig() }
+    val fertig = { onNeu?.invoke(); konto.willkommenFertig(); onFertig() }
     // Einladungslink kommt herein, während die Begrüßung offen ist
     LaunchedEffect(konto.offeneEinladung) {
         if (konto.offeneEinladung != null && schritt != Schritt.BEITRETEN && schritt != Schritt.FERTIG && !konto.hatFamilie) {
@@ -207,10 +209,7 @@ fun WillkommenBildschirm(
                             if (familien.neustart) familien.wechseln(familien.aktiv, activity = context as? android.app.Activity)
                             onFertig()
                         }
-                        Schritt.FERTIG -> Fertig(konto) {
-                            konto.willkommenFertig()
-                            onFertig()
-                        }
+                        Schritt.FERTIG -> Fertig(konto, weiter = onNeu != null, onWeiter = fertig)
                     }
                 }
             }
@@ -572,7 +571,7 @@ private val Vierergruppen = VisualTransformation { text ->
 // ---------------- Fertig ----------------
 
 @Composable
-private fun ColumnScope.Fertig(konto: Konto, onWeiter: () -> Unit) {
+private fun ColumnScope.Fertig(konto: Konto, weiter: Boolean, onWeiter: () -> Unit) {
     val groesse = remember { Animatable(0.4f) }
     LaunchedEffect(Unit) {
         groesse.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
@@ -601,7 +600,11 @@ private fun ColumnScope.Fertig(konto: Konto, onWeiter: () -> Unit) {
     )
     Spacer(Modifier.height(12.dp))
     Text(
-        if (konto.istErsteller) "Lade jetzt deine Familie ein. Das geht unter Einstellungen → Familie." else "Ab jetzt seht ihr alle denselben Kalender.",
+        when {
+            !konto.istErsteller -> "Ab jetzt seht ihr alle denselben Kalender."
+            weiter -> "Gleich kannst du deine Familie einladen."
+            else -> "Lade jetzt deine Familie ein. Das geht unter Einstellungen → Familie."
+        },
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
@@ -611,7 +614,7 @@ private fun ColumnScope.Fertig(konto: Konto, onWeiter: () -> Unit) {
         CodeKarte(code, onKopieren = { kopieren(context, code, geheim = true) })
     }
     Spacer(Modifier.height(28.dp))
-    GrosserKnopf("Zum Kalender", onClick = onWeiter)
+    GrosserKnopf(if (weiter) "Weiter" else "Zum Kalender", onClick = onWeiter)
     Spacer(Modifier.height(12.dp))
 }
 

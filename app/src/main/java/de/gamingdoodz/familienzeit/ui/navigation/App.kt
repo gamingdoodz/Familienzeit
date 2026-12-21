@@ -13,6 +13,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.AlertDialog
@@ -49,6 +50,9 @@ import de.gamingdoodz.familienzeit.daten.KalenderLink
 import de.gamingdoodz.familienzeit.daten.Textliste
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
 import de.gamingdoodz.familienzeit.ui.einstellungen.PinAbfrage
+import de.gamingdoodz.familienzeit.ui.einstellungen.Seite
+import de.gamingdoodz.familienzeit.ui.fuehrung.FuehrungBildschirm
+import de.gamingdoodz.familienzeit.ui.fuehrung.Punkt
 import de.gamingdoodz.familienzeit.ui.kalender.Ansicht
 import de.gamingdoodz.familienzeit.ui.einstellungen.ErlaubnisEinmalAnfragen
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufBildschirm
@@ -112,6 +116,7 @@ private fun StartOderKalender(einstellungen: Einstellungen, konto: Konto, kalend
                 konto,
                 start = if (konto.offeneEinladung != null) Schritt.BEITRETEN else Schritt.START,
                 onFertig = {},
+                onNeu = einstellungen::fuehrungVormerken,
             )
         }
     }
@@ -122,6 +127,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Auf Wunsch (zum Beispiel Tablet der Kinder) gleich die Kinderansicht, mit dem Kalender dahinter
     val navigator = rememberNavigator(
         when {
+            einstellungen.fuehrungOffen -> listOf(Ziel.KALENDER, Ziel.FUEHRUNG)
             einstellungen.wandStart -> listOf(Ziel.KALENDER, Ziel.WAND)
             einstellungen.kinderStart -> listOf(Ziel.KALENDER, Ziel.KINDER)
             else -> listOf(Ziel.KALENDER)
@@ -287,8 +293,34 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             confirmButton = { TextButton(onClick = { weitereFehler = null }) { Text("OK") } },
         )
     }
-    // Sobald es eine Familie gibt, einmal um Erlaubnis für Benachrichtigungen bitten
-    ErlaubnisEinmalAnfragen(aktiv = konto.hatFamilie)
+    // Führung „Das kann die App“: Stelle in der Liste und, von dort geöffnet, die Unterseite der Einstellungen
+    val fuehrungScroll = rememberScrollState()
+    var einstellungsSeite by rememberSaveable { mutableStateOf<Seite?>(null) }
+    val fuehrungZu = { p: Punkt ->
+        when (p) {
+            Punkt.EINLADEN -> navigator.geheZu(Ziel.EINLADEN)
+            Punkt.PERSONEN, Punkt.COMPUTER -> navigator.geheZu(Ziel.FAMILIE)
+            Punkt.MUELL -> navigator.geheZu(Ziel.MUELL)
+            Punkt.UEBERNEHMEN -> {
+                UmzugStand.neu()
+                navigator.geheZu(Ziel.UMZUG)
+            }
+            Punkt.FOTO -> oeffneFoto()
+            Punkt.VORLAGEN -> navigator.geheZu(Ziel.VORLAGEN)
+            Punkt.INFOS -> navigator.geheZu(Ziel.INFOS)
+            Punkt.KINDER -> navigator.geheZu(Ziel.KINDER)
+            Punkt.WAND -> navigator.geheZu(Ziel.WAND)
+            Punkt.ERINNERUNGEN, Punkt.AUSSEHEN -> {
+                einstellungsSeite = if (p == Punkt.AUSSEHEN) Seite.AUSSEHEN else Seite.BENACHRICHTIGUNGEN
+                navigator.geheZu(Ziel.EINSTELLUNGEN)
+            }
+            Punkt.ANDERE_KALENDER -> navigator.geheZu(Ziel.GOOGLE)
+            // Erledigt die Führung selbst
+            Punkt.FERIEN, Punkt.SPRACHE, Punkt.WIDGET -> Unit
+        }
+    }
+    // Sobald es eine Familie gibt, einmal um Erlaubnis für Benachrichtigungen bitten (nicht mitten in der Führung)
+    ErlaubnisEinmalAnfragen(aktiv = konto.hatFamilie && !einstellungen.fuehrungOffen)
     BackHandler(enabled = navigator.kannZurueck && navigator.aktuell != Ziel.WILLKOMMEN) { navigator.zurueck() }
     // In einer Liste führt Zurück erst zum Kalender
     BackHandler(enabled = navigator.aktuell == Ziel.KALENDER && bereich != null) { bereich = null }
@@ -365,7 +397,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 onFamilienwahl = { familienBlatt = true },
                                 hinweis = {
                                     androidx.compose.foundation.layout.Column {
-                                        de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen)
+                                        de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen) { geschuetzt(Ziel.FUEHRUNG) }
                                         de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto)
                                     }
                                 },
@@ -453,7 +485,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Ziel.EINSTELLUNGEN -> EinstellungenBildschirm(
                 einstellungen,
                 konto,
-                onZurueck = navigator::zurueck,
+                onZurueck = {
+                    einstellungsSeite = null
+                    navigator.zurueck()
+                },
                 onWillkommen = zeigeWillkommen,
                 papierkorb = kalender.daten.papierkorb.size,
                 onPapierkorb = { navigator.geheZu(Ziel.PAPIERKORB) },
@@ -465,6 +500,31 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onGoogle = { navigator.geheZu(Ziel.GOOGLE) },
                 onMuell = { navigator.geheZu(Ziel.MUELL) },
                 onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
+                onFuehrung = {
+                    scope.launch { fuehrungScroll.scrollTo(0) }
+                    navigator.geheZu(Ziel.FUEHRUNG)
+                },
+                startSeite = einstellungsSeite,
+            )
+            Ziel.FUEHRUNG -> FuehrungBildschirm(
+                einstellungen,
+                konto,
+                kalender,
+                ersterStart = einstellungen.fuehrungOffen,
+                onOeffnen = fuehrungZu,
+                onTermin = oeffneTermin,
+                onZurueck = {
+                    if (einstellungen.fuehrungOffen) {
+                        // Erster Start: immer zum Kalender, auch wenn man von den Einstellungen aus gegründet hat
+                        while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
+                        einstellungen.fuehrungFertig()
+                    } else {
+                        navigator.zurueck()
+                    }
+                },
+                meldung = meldung,
+                onMeldung = { meldung = it },
+                scroll = fuehrungScroll,
             )
             Ziel.MUELL -> MuellBildschirm(
                 (LocalContext.current.applicationContext as FamilienZeit).muell,
@@ -518,8 +578,12 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     WillkommenBildschirm(
                         konto,
                         start = willkommenStart,
-                        onFertig = navigator::zurueck,
+                        onFertig = {
+                            navigator.zurueck()
+                            if (einstellungen.fuehrungOffen) navigator.geheZu(Ziel.FUEHRUNG)
+                        },
                         onAbbrechen = navigator::zurueck,
+                        onNeu = einstellungen::fuehrungVormerken,
                     )
                 } else {
                     // Weitere Familie: nach dem Gründen/Beitreten gleich dorthin wechseln
