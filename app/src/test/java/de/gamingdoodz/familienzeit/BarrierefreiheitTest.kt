@@ -212,6 +212,7 @@ class BarrierefreiheitTest {
 
         // Einstellungen mit allen Unterseiten
         schritt("Einstellungen") { cd("Einstellungen").tippen(); warten(); pruefeMitScrollen() }
+        schritt("Das kann die App") { text("Das kann die App").tippen(); warten(); pruefeMitScrollen(); zurueck() }
         listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto", "Über die App").forEach { s ->
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }

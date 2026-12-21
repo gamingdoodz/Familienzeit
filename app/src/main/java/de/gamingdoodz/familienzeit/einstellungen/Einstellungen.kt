@@ -229,6 +229,22 @@ class Einstellungen(context: Context) {
         neuerungenGesehen = datum.toString(); speicher.edit().putString(NEUERUNGEN_GESEHEN, datum.toString()).apply()
     }
 
+    /** Die Seite „Das kann die App“ steht noch aus (gerade gegründet oder beigetreten), bis man zum Kalender geht. */
+    var fuehrungOffen by mutableStateOf(speicher.getString(FUEHRUNG, null) == "offen")
+        private set
+
+    /** Nach dem Gründen oder Beitreten: Führung zeigen, aber nur einmal pro Handy. */
+    fun fuehrungVormerken() {
+        if (speicher.contains(FUEHRUNG)) return
+        fuehrungOffen = true
+        speicher.edit().putString(FUEHRUNG, "offen").apply()
+    }
+
+    fun fuehrungFertig() {
+        fuehrungOffen = false
+        speicher.edit().putString(FUEHRUNG, "fertig").apply()
+    }
+
     // ---------------- Kinderansicht und Countdown ----------------
 
     /** Countdowns oben im Kalender (Woche und Liste). */
@@ -298,6 +314,7 @@ class Einstellungen(context: Context) {
 
     private companion object {
         const val DARSTELLUNG = "darstellung"
+        const val FUEHRUNG = "fuehrung"
         const val SCHRIFT = "schrift"
         const val WOCHENSTART = "wochenstart"
         const val START_ANSICHT = "start_ansicht"

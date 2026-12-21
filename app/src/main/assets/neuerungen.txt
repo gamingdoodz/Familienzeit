@@ -4,6 +4,9 @@
 # Der Workflow „Play“ macht daraus die Versionshinweise (neueste Punkte, höchstens 500 Zeichen).
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
+== 21.12.2026
+Das kann die App | Alle Funktionen auf einer Seite, zum direkten Antippen: Müllkalender, Termine vom Foto, Widget und mehr. Steht oben in den Einstellungen.
+
 == 19.12.2026
 Neuerungen | Hier steht ab jetzt, was neu ist. Nach einem Update zeigt der Kalender einmal kurz die Neuheiten.
 Version | Unter Über die App steht jetzt, welche Version auf dem Handy ist.
