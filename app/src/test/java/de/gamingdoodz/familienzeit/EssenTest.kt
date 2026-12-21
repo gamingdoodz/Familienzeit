@@ -146,5 +146,9 @@ class EssenTest {
         if (buch.isEmpty()) return
         assert(buch.size > 300) { "nur ${buch.size} Rezepte im Kochbuch" }
         assert(buch.all { it.name.isNotBlank() && de.gamingdoodz.familienzeit.daten.Einkauf.eingabe(it.zutaten).size >= 2 })
+        // Keine Reste aus dem Wikitext wie „L Milch“, „1 P. Backpulver“, „Zutat 3: …“, „Zwiebel-“ (werkzeuge/rezepte.py)
+        val unsauber = Regex("""^(?:(?:kg|g|ml|l|cl|dl|EL|TL)(?:[\s.].*)?|\d+ P\..*|.*(?::|[|{}\[\]<>]|&\w+;).*|.*-|.*\s(?:und|oder|n\.\s?B\.?))$""", RegexOption.IGNORE_CASE)
+        val schlecht = buch.flatMap { it.zutaten.split(",") }.map { it.trim() }.filter { unsauber.matches(it) }
+        assert(schlecht.isEmpty()) { "unsaubere Zutaten: ${schlecht.take(20)}" }
     }
 }
