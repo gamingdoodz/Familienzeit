@@ -304,16 +304,16 @@ def neue_teile():
     schritt("Neuerungen zeigen die neueste Ausgabe", da("^" + re.escape(erster) + "$", 8))
     bild("09-neuerungen")
 
-    # ---------- Essen: Zutaten aus dem Kochbuch (rezepte.json), dann auf die Einkaufsliste ----------
+    # ---------- Essen: Zutaten aus dem Kochbuch (rezepte.json, Gericht nicht in der eigenen Liste), dann auf die Einkaufsliste ----------
     neu_starten()
     tippe(r"^Essen")
     tippe(r"^Gericht eintragen$")
     schritt("Gericht eintragen öffnet", da(r"^Was gibt es\?$", 8))
     if felder():
         tippe_element(felder()[0])
-        adb("shell", "input", "text", "Afrikanisches%sHuhn")
+        adb("shell", "input", "text", "Moussaka")
         time.sleep(2)
-    schritt("Zutaten aus dem Kochbuch", any("Erdnussbutter" in (n.get("text") or "") for n in felder()))
+    schritt("Zutaten aus dem Kochbuch", any("Rinderhackfleisch" in (n.get("text") or "") for n in felder()))
     bild("10-gericht")
     tastatur_weg()
     tippe(r"^Speichern$")
@@ -322,7 +322,7 @@ def neue_teile():
     tippe(r"^\d+ auf die Liste$")
     time.sleep(2)
     tippe(r"^Einkauf")
-    schritt("Zutaten stehen auf der Einkaufsliste", rolle_zu(r"Erdnussbutter"))
+    schritt("Zutaten stehen auf der Einkaufsliste", rolle_zu(r"Rinderhackfleisch"))
     bild("12-einkauf")
 
     # ---------- Termine vom Foto: Texterkennung laden und ein Beispielfoto lesen ----------
@@ -336,6 +336,8 @@ def neue_teile():
     else:
         adb("shell", "am", "force-stop", PAKET)
         print(adb("shell", "am", "start", "-W", "-a", "android.intent.action.SEND", "-t", "image/jpeg",
+                  # -d zusätzlich: „am“ gibt die Leseerlaubnis nur für die Adresse im Intent weiter, nicht für EXTRA_STREAM
+                  "-d", f"content://media/external/images/media/{m.group(1)}",
                   "--eu", "android.intent.extra.STREAM", f"content://media/external/images/media/{m.group(1)}",
                   "--grant-read-uri-permission", "-n", f"{PAKET}/.MainActivity"))
         schritt("Geteiltes Foto öffnet Termine vom Foto", da(r"^Jetzt laden$", 20))
@@ -382,7 +384,7 @@ def neue_teile():
             wische_hoch()
     schritt("Konto auf dem zweiten Gerät", da(r"^Neuer Termin$", 15))
     tippe(r"^Essen")
-    schritt("Gericht ist auf dem zweiten Gerät da", rolle_zu(r"Afrikanisches Huhn"))
+    schritt("Gericht ist auf dem zweiten Gerät da", rolle_zu(r"Moussaka"))
     bild("15-zweites-geraet")
 
 
