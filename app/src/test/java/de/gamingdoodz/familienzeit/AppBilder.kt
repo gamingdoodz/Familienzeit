@@ -94,6 +94,14 @@ class AppBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    @org.junit.Before fun spur() {
+        val n = java.util.concurrent.atomic.AtomicInteger()
+        androidx.compose.runtime.snapshots.Snapshot.registerGlobalWriteObserver { z ->
+            val i = n.incrementAndGet()
+            if (i in 3000..3003) println("SPUR-ANFANG $i $z\n" + Throwable().stackTraceToString().lines().take(45).joinToString("\n") + "\nSPUR-ENDE")
+        }
+    }
+
     @After fun schriftZuruecksetzen() = RuntimeEnvironment.setFontScale(1f)
 
     @Test fun hell() = kalender(dunkel = false)
