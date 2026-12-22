@@ -310,7 +310,17 @@
   }
 
   // ---------- Modelle wie in der App ----------
-  const werte = (c) => Array.from((S.roh[c] || new Map()).values())
+  // Gelöschte Personen herausnehmen (ab Stufe 2 kann der Server das nicht mehr selbst)
+  const werte = (c) => {
+    const da = S.roh.persons || new Map()
+    return Array.from((S.roh[c] || new Map()).values(), (r) => {
+      if (c === "persons" || !BUENDEL2[c]) return r
+      const j = { ...r }
+      if (Array.isArray(j.persons)) j.persons = j.persons.filter((p) => da.has(p))
+      for (const f of ["brings", "picks_up", "person"]) if (j[f] && !da.has(j[f])) j[f] = ""
+      return j
+    })
+  }
   const tagVon = (z) => (z ? String(z).slice(0, 10) : null)
 
   function termin(j) {

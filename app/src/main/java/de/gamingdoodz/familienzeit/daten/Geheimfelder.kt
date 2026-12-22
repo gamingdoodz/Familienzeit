@@ -24,6 +24,7 @@ import org.json.JSONObject
 object Geheimfelder {
     const val GEHEIM = "geheim"
     private val LEERE_LISTE = JSONArray()
+    private val PERSONEN_FELDER = setOf("persons", "brings", "picks_up", "person")
 
     private val TEXT = mapOf(
         "events" to listOf("title", "location", "note"),
@@ -177,6 +178,20 @@ object Geheimfelder {
     private fun oeffnen(schluessel: List<ByteArray>, aad: String, wert: String): String? {
         for (s in schluessel) Verschluesselung.entschluesseln(s, aad, wert)?.let { return it }
         return null
+    }
+
+    /** Verweist diese Sammlung verschlüsselt auf Personen? */
+    fun hatPersonen(coll: String): Boolean = BUENDEL2[coll].orEmpty().keys.any { it in PERSONEN_FELDER }
+
+    /** Personen, die es nicht mehr gibt, aus einem lesbaren Eintrag nehmen. */
+    fun ohneGeloeschte(json: JSONObject, personen: Set<String>) {
+        for (f in PERSONEN_FELDER) when (val wert = json.opt(f)) {
+            is JSONArray -> {
+                val ids = (0 until wert.length()).map { wert.optString(it) }
+                if (ids.any { it !in personen }) json.put(f, JSONArray(ids.filter { it in personen }))
+            }
+            is String -> if (wert.isNotEmpty() && wert !in personen) json.put(f, "")
+        }
     }
 
     /** Ist etwas Geschütztes dieses Server-Eintrags noch lesbar gespeichert? (Dann neu verschlüsselt senden.) */

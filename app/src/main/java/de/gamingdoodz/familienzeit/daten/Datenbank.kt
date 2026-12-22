@@ -42,11 +42,22 @@ class Datenbank(context: Context, platz: Int = 0) :
 
     // ---------------- Lesen ----------------
 
+    /**
+     * Alle Einträge einer Sammlung. Gelöschte Personen stehen nicht mehr darin: seit Stufe 2 sieht der Server nicht,
+     * wer zu einem Termin gehört, und kann sie dort nicht selbst herausnehmen.
+     */
     @Synchronized
-    fun alle(coll: String): List<JSONObject> =
-        readableDatabase.rawQuery("SELECT json FROM eintrag WHERE coll = ?", arrayOf(coll)).use { c ->
+    fun alle(coll: String): List<JSONObject> {
+        val liste = readableDatabase.rawQuery("SELECT json FROM eintrag WHERE coll = ?", arrayOf(coll)).use { c ->
             buildList { while (c.moveToNext()) runCatching { add(JSONObject(c.getString(0))) } }
         }
+        if (!Geheimfelder.hatPersonen(coll) || liste.isEmpty()) return liste
+        val personen = readableDatabase.rawQuery("SELECT id FROM eintrag WHERE coll = ?", arrayOf(Abgleich.PERSONEN)).use { c ->
+            buildSet { while (c.moveToNext()) add(c.getString(0)) }
+        }
+        liste.forEach { Geheimfelder.ohneGeloeschte(it, personen) }
+        return liste
+    }
 
     @Synchronized
     fun eintrag(coll: String, id: String): JSONObject? =

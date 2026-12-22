@@ -196,4 +196,14 @@ class VerschluesselungTest {
         val nur2 = JSONObject().put("id", "t1").put("geheim2", server.getString("geheim2"))
         assertTrue(Geheimfelder.veraltet("events", nur2, neu, listOf(k)))
     }
+
+    @Test fun geloeschtePersonenFallenBeimLesenWeg() {
+        val j = JSONObject().put("persons", JSONArray().put("p1").put("weg")).put("brings", "weg").put("picks_up", "p1").put("title", "x")
+        Geheimfelder.ohneGeloeschte(j, setOf("p1"))
+        assertEquals("[\"p1\"]", j.getJSONArray("persons").toString())
+        assertEquals("", j.getString("brings"))
+        assertEquals("p1", j.getString("picks_up"))
+        assertTrue(Geheimfelder.hatPersonen("events") && Geheimfelder.hatPersonen("task_log"))
+        assertFalse(Geheimfelder.hatPersonen("shopping") || Geheimfelder.hatPersonen("persons"))
+    }
 }
