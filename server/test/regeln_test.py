@@ -181,6 +181,7 @@ check("Feed Zeitzone Winter", "DTSTART;TZID=Europe/Berlin:20261214T160000" in ic
 check("Feed Zeitzone Sommer", "DTSTART;TZID=Europe/Berlin:20260701T150000" in ics and "BEGIN:VTIMEZONE" in ics)
 if "20261214T160000" not in ics: print(ics)
 check("Feed ohne private Termine", "Nur für" not in ics and "Geschenk" not in ics)
+time.sleep(1.1) # DTSTAMP ist dann ein anderer
 s,_,_,_=feed(ab1["url"], etag); check("Feed unverändert 304", s==304)
 s,ab1b=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},A); check("Abo-Link bleibt gleich", ab1b.get("url")==ab1["url"])
 s,l=req("GET","/api/familienzeit/abo",None,A); check("Abo-Links auflisten", s==200 and len(l.get("abos",[]))==1)
