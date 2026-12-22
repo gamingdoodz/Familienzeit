@@ -1,6 +1,8 @@
 package de.gamingdoodz.familienzeit
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import de.gamingdoodz.familienzeit.benachrichtigung.Benachrichtigungen
 import de.gamingdoodz.familienzeit.daten.Feriendienst
 import de.gamingdoodz.familienzeit.daten.Kalender
@@ -35,7 +37,23 @@ class FamilienZeit : Application() {
         // Auch ohne Bildschirm (Wecker, Hintergrund) Zustandsänderungen weitergeben
         // (Main statt Main.immediate: nicht mitten im Schreiben melden, sonst kann die App einfrieren)
         Zustandsmelder.starten(scope + Dispatchers.Main)
+        registerActivityLifecycleCallbacks(ersterBildschirm)
     }
+
+    /** Beendet den [Zustandsmelder], sobald der erste Bildschirm im Fenster hängt (erst dann läuft der von Compose). */
+    private val ersterBildschirm = object : ActivityLifecycleCallbacks {
+        override fun onActivityResumed(activity: Activity) {
+            unregisterActivityLifecycleCallbacks(this)
+            activity.window.decorView.post { Zustandsmelder.beenden() }
+        }
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+        override fun onActivityStarted(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
+
     /** Alle Familien auf diesem Handy (meist eine). */
     val familien: Familien by lazy { Familien(this) }
     /** Konto der Familie, die gerade angezeigt wird. */
