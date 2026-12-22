@@ -20,7 +20,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.plus
 
 /** Hält Konto, Kalender, Einstellungen und Benachrichtigungen für die ganze App (eins pro Handy). */
-class FamilienZeit : Application() {
+open class FamilienZeit : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + Absturzprotokoll.auffangen)
 
     override fun onCreate() {

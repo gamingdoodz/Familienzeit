@@ -3,6 +3,8 @@
 set -u
 PAKET=de.gamingdoodz.familienzeit
 adb root; sleep 3; adb wait-for-device
+adb install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null; adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >/dev/null
+adb logcat -c; adb shell am instrument -w -r -e class $PAKET.DialogRuhe $PAKET.test/androidx.test.runner.AndroidJUnitRunner | tail -30; adb logcat -d | grep "RUHE "
 ENDE=$((SECONDS + 1300))
 for i in $(seq 40); do
   [ $SECONDS -gt $ENDE ] && break

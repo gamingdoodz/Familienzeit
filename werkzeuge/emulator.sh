@@ -67,6 +67,9 @@ geraetetest rundgang Rundgang 15
 grep -h "ABEND " "ausgabe-emulator/rundgang-logcat.txt" | sed "s/^.*ABEND /  Abend-Hinweis: /" || true
 # Termine vom Foto: echte Texterkennung mit Beispielfotos (gedruckt muss klappen, Handschrift wird gemessen)
 geraetetest foto FotoErkennung 6
+# Offener Dialog mit Textfeld darf nicht ständig neu zeichnen
+geraetetest dialogruhe DialogRuhe 2
+grep -h "RUHE " "ausgabe-emulator/dialogruhe-logcat.txt" | sed "s/^.*RUHE /  Dialog: Änderungen /" || true
 # Eigener Kalender „FamilienZeit“ ohne Google-Konto im echten Android-Kalender
 geraetetest handykalender HandyKalenderSpiegel 4
 grep -h "FOTO " "ausgabe-emulator/foto.txt" | sed 's/^.*FOTO /  /' || true
