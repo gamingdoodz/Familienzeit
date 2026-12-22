@@ -86,6 +86,32 @@ class BarrierefreiheitTest {
     @Test fun zutaten() = zutaten(1f)
     @Test fun zutatenGrosseSchrift() = zutaten(2f)
 
+    // „Was sieht der Server?“ in allen drei Ständen der Verschlüsselung (im Rundgang nicht dabei: Beispielfamilie)
+    @Test fun serverSicht() = serverSicht(1f)
+    @Test fun serverSichtGrosseSchrift() = serverSicht(2f)
+
+    private fun serverSicht(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val staende = de.gamingdoodz.familienzeit.konto.Tresor.Stand.entries
+        val stand = androidx.compose.runtime.mutableStateOf(staende.first())
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                androidx.compose.runtime.key(stand.value) {
+                    de.gamingdoodz.familienzeit.ui.familie.ServerSichtBildschirm(stand.value) {}
+                }
+            }
+        }
+        staende.forEach { s ->
+            schritt("Was sieht der Server? ($s)") {
+                compose.runOnUiThread { stand.value = s }
+                warten()
+                pruefeMitScrollen()
+            }
+        }
+        assertTrue("Barrierefreiheit (Server, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
     private fun zutaten(schrift: Float) {
         this.schrift = schrift
         RuntimeEnvironment.setFontScale(schrift)

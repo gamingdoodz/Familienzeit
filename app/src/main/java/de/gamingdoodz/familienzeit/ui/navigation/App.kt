@@ -467,7 +467,15 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 },
                 onWeitere = { starteWeitere(Schritt.START, null) },
                 onInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) },
+                onServerSicht = { navigator.geheZu(Ziel.SERVERSICHT) },
             )
+            Ziel.SERVERSICHT -> {
+                @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
+                de.gamingdoodz.familienzeit.ui.familie.ServerSichtBildschirm(
+                    konto.familieId?.let { kalender.tresor.stand(it) },
+                    onZurueck = navigator::zurueck,
+                )
+            }
             Ziel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
             Ziel.GRUSS -> if (grussName.isBlank()) {
                 LaunchedEffect(Unit) { navigator.zurueck() }
