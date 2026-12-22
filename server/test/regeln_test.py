@@ -325,6 +325,16 @@ s,_=req("POST","/api/familienzeit/abo",{"person":"","aktion":"kopie","kopie":kop
 s,icv,_,_=feed(abv["url"]); check("Abo zeigt die Kopie", s==200 and "SUMMARY:Turnen" in icv and "Geburtstag Lena" in icv and "Tresor" in icv)
 s,_=req("POST","/api/familienzeit/abo",{"person":"","aktion":"kopie","kopie":kopie},V2); check("Kopie nur für eigenen Link", s==404)
 s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); check("Stand der Kopie", d["tresor"]["abos"][0]["stand"]=="abc")
+# Link für eine Person: der Server behält nur, was der Link zeigt, auch wenn eine ältere App alles schickt
+time.sleep(1)
+s,abp=req("POST","/api/familienzeit/abo",{"person":pv["id"],"aktion":"holen"},V1)
+voll={"personen":{**kopie["personen"],"oma":{"id":"oma","name":"Oma Erna","birthday":"1950-05-05 00:00:00.000Z"},"opa":{"id":"opa","name":"Opa Karl","birthday":"1948-04-04 00:00:00.000Z"}},
+  "termine":[{**kopie["termine"][0],"picks_up":"oma"},{**kopie["termine"][0],"id":"t2","title":"Skat","persons":["opa"]}]}
+s,_=req("POST","/api/familienzeit/abo",{"person":pv["id"],"aktion":"kopie","kopie":voll,"stand":"p1"},V1); check("Personen-Kopie ablegen", s==200)
+s,icv,_,_=feed(abp["url"]); check("Personen-Link vollständig", s==200 and "SUMMARY:Turnen" in icv and "Holt ab: Oma Erna" in icv and "Geburtstag Lena" in icv)
+check("Personen-Link ohne Fremdes", "Skat" not in icv and "Opa" not in icv and "Geburtstag Oma" not in icv)
+s,icv,_,_=feed(abv["url"]); check("Familien-Link unverändert", s==200 and "SUMMARY:Turnen" in icv and "Geburtstag Lena" in icv)
+s,_=req("POST","/api/familienzeit/abo",{"person":pv["id"],"aktion":"aus"},V1); check("Personen-Link aus", s==200)
 # ---------- Stufe 2: auch Personen, Fälligkeit, Tage und wer eingetragen hat ----------
 fam2=lambda t: req("GET",f"/api/collections/families/records/{fvid}",None,t)[1].get("stufe")
 s,tk0=req("POST","/api/collections/tasks/records",{"family":fvid,"title":"fz1:muell","persons":[pv["id"]],"due":"2026-12-20","repeat":"weekly","stars":2},V2); check("Stufe 1: Aufgabe mit lesbarem Tag", s==200 and tk0["created_by"]==v2)
