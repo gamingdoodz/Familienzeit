@@ -32,11 +32,6 @@ object AboKopie {
 
     /** Kopie im Format, das der Server in einen Kalender (ICS) verwandelt. */
     fun kopie(personen: List<JSONObject>, termine: List<JSONObject>, person: String, jetzt: Instant): JSONObject {
-        val p = JSONObject()
-        for (j in personen) {
-            val id = j.optString("id").ifEmpty { continue }
-            p.put(id, JSONObject().put("id", id).put("name", j.optString("name")).put("birthday", j.optString("birthday")))
-        }
         val grenze = jetzt.minus(Duration.ofDays(365))
         val liste = JSONArray()
         for (t in termine.sortedBy { it.optString("start_at") }) {
@@ -66,6 +61,23 @@ object AboKopie {
                     .put("skip_dates", t.optJSONArray("skip_dates") ?: JSONArray())
                     .put("updated", t.optString("updated")),
             )
+        }
+        // Link für eine Person: Geburtstag nur von ihr, Namen nur von ihr und von allen, die in ihren Terminen vorkommen
+        val noetig = mutableSetOf(person)
+        for (i in 0 until liste.length()) {
+            val t = liste.getJSONObject(i)
+            val ids = t.getJSONArray("persons")
+            for (n in 0 until ids.length()) noetig += ids.optString(n)
+            noetig += t.optString("brings")
+            noetig += t.optString("picks_up")
+        }
+        val p = JSONObject()
+        for (j in personen) {
+            val id = j.optString("id").ifEmpty { continue }
+            if (person.isNotEmpty() && id !in noetig) continue
+            val eintrag = JSONObject().put("id", id).put("name", j.optString("name"))
+            if (person.isEmpty() || id == person) eintrag.put("birthday", j.optString("birthday"))
+            p.put(id, eintrag)
         }
         return JSONObject().put("personen", p).put("termine", liste)
     }
