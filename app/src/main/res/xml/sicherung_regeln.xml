@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android-Sicherung und Umzug ab Android 12. Der eigene Gerätezugang (Meine Geräte) bleibt auf diesem Handy:
+     ein neues Handy bekommt einen eigenen, das alte behält seinen (und lässt sich einzeln abmelden). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="geraet.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="geraet.xml" />
+    </device-transfer>
+</data-extraction-rules>

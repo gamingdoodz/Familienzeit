@@ -36,6 +36,9 @@ import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.WillkommenBildschirm
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
@@ -81,6 +84,10 @@ class BarrierefreiheitTest {
     // Eine Person, zwei Geräte: Begrüßung, Konto holen, Warnung bei gleichem Namen, QR-Code zum Verbinden
     @Test fun zweitesGeraet() = zweitesGeraet(1f)
     @Test fun zweitesGeraetGrosseSchrift() = zweitesGeraet(2f)
+
+    // Meine Geräte: Handys der Person, eins abmelden, neuer Wiederherstellungscode
+    @Test fun meineGeraete() = meineGeraete(1f)
+    @Test fun meineGeraeteGrosseSchrift() = meineGeraete(2f)
 
     // Essensplan: Gericht eintragen (Zutaten werden vorgeschlagen), danach „Was fehlt noch?“ zum Abhaken
     @Test fun zutaten() = zutaten(1f)
@@ -137,6 +144,49 @@ class BarrierefreiheitTest {
             pruefe()
         }
         assertTrue("Barrierefreiheit (Zutaten, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
+    private fun meineGeraete(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val veraltet = androidx.compose.runtime.mutableStateOf(false)
+        val geraete = listOf(
+            de.gamingdoodz.familienzeit.konto.Geraet("g1", "Samsung SM-S938B", "2026-12-22 08:00:00.000Z", true),
+            de.gamingdoodz.familienzeit.konto.Geraet("g2", "Google Pixel 8", "2026-12-21 18:30:00.000Z", false),
+            de.gamingdoodz.familienzeit.konto.Geraet("g3", "Samsung Galaxy Tab S9", "2026-11-03 10:00:00.000Z", false),
+        )
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                androidx.compose.foundation.layout.Column(
+                    androidx.compose.ui.Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    androidx.compose.material3.Text(
+                        "Meine Geräte",
+                        style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
+                        modifier = androidx.compose.ui.Modifier.semantics { heading() },
+                    )
+                    de.gamingdoodz.familienzeit.ui.einstellungen.MeineGeraeteInhalt(
+                        geraete = geraete,
+                        fehler = null,
+                        codeVeraltet = veraltet.value,
+                        codeFehler = null,
+                        onAbmelden = {},
+                        onNeuerCode = {},
+                        onCodeEingeben = {},
+                        gruppe = { inhalt -> androidx.compose.foundation.layout.Column(content = inhalt) },
+                        ueberschrift = { t -> androidx.compose.material3.Text(t, modifier = androidx.compose.ui.Modifier.semantics { heading() }) },
+                    )
+                }
+            }
+        }
+        listOf("Meine Geräte", "Code anderswo erneuert").forEachIndexed { i, name ->
+            schritt(name) {
+                compose.runOnUiThread { veraltet.value = i == 1 }
+                warten()
+                pruefeMitScrollen(ueberschriftNurOben = true)
+            }
+        }
+        assertTrue("Barrierefreiheit (Meine Geräte, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
     }
 
     private fun zweitesGeraet(schrift: Float) {

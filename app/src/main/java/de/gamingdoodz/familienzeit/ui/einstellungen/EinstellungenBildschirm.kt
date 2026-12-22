@@ -95,6 +95,7 @@ internal enum class Seite(val titel: String) {
     FUNKTIONEN("Funktionen"),
     KINDER("Kinder und Wand"),
     KONTO("Konto"),
+    GERAETE("Meine Geräte"),
     UEBER("Über die App"),
     NEUERUNGEN("Neuerungen"),
     LIZENZEN("Lizenzen und Quellen"),
@@ -172,6 +173,8 @@ private val SUCHE = listOf(
     Treffer("Wiederherstellungscode", "Konto", Ziel.KONTO, "neues handy code passwort"),
     Treffer("Weiteres Gerät verbinden", "Konto", Ziel.KONTO, "tablet zweites handy gerät qr zwei geräte"),
     Treffer(KONTO_HOLEN, "Konto", Ziel.KONTO, "umzug neues handy wechsel tablet zweites gerät"),
+    Treffer("Meine Geräte", "Konto", Ziel.KONTO, "handy verloren kaputt gestohlen abmelden geräte liste neuer code"),
+    Treffer("Dieses Handy trennen", "Konto", Ziel.KONTO, "abmelden handy weitergeben verschenken kind"),
     Treffer("Konto und Daten löschen", "Konto", Ziel.KONTO, "abmelden entfernen"),
     Treffer("Einkauf, Aufgaben, Essen, Infos", "Funktionen", Ziel.FUNKTIONEN, "ausschalten einschalten einkaufsliste essensplan wichtige"),
     Treffer("Kinderansicht", "Kinder und Wand", Ziel.KINDER, "kinder schlafen"),
@@ -240,6 +243,7 @@ internal fun EinstellungenBildschirm(
     val hoch: () -> Unit = {
         when {
             seite == Seite.LIZENZEN || seite == Seite.IMPRESSUM || seite == Seite.NEUERUNGEN -> seite = Seite.UEBER
+            seite == Seite.GERAETE -> seite = Seite.KONTO
             startSeite != null && seite == startSeite -> onZurueck()
             else -> seite = null
         }
@@ -287,7 +291,12 @@ internal fun EinstellungenBildschirm(
                         Gruppe { WandEinstellungen(einstellungen, onWand) { Ueberschrift(it) } }
                         Gruppe { KinderschutzEinstellungen(konto) { Ueberschrift(it) } }
                     }
-                    Seite.KONTO -> Gruppe { KontoEinstellungen(konto, onWillkommen) { dialog = it } }
+                    Seite.KONTO -> Gruppe { KontoEinstellungen(konto, onWillkommen, { seite = Seite.GERAETE }) { dialog = it } }
+                    Seite.GERAETE -> {
+                        // Meine Geräte gehören zum Hauptkonto (die weiteren Familien auf einem Handy hängen daran)
+                        val haupt = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien.haupt
+                        MeineGeraeteSeite(haupt, { onWillkommen(Schritt.WIEDERHERSTELLEN) }, { Gruppe(it) }) { Ueberschrift(it) }
+                    }
                     Seite.UEBER -> Gruppe {
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -518,7 +527,7 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
 }
 
 @Composable
-private fun KontoEinstellungen(konto: Konto, onWillkommen: (Schritt) -> Unit, onDialog: (String) -> Unit) {
+private fun KontoEinstellungen(konto: Konto, onWillkommen: (Schritt) -> Unit, onGeraete: () -> Unit, onDialog: (String) -> Unit) {
     Ueberschrift("Dein Konto")
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -532,10 +541,18 @@ private fun KontoEinstellungen(konto: Konto, onWillkommen: (Schritt) -> Unit, on
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text("Wiederherstellungscode") },
         supportingContent = {
-            Text(if (konto.code != null) "Für ein neues Handy oder ein weiteres Gerät." else "Wird angelegt, sobald Internet da ist.")
+            Text(
+                when {
+                    konto.code != null -> "Für ein neues Handy oder ein weiteres Gerät."
+                    konto.codeVeraltet -> "Wurde auf einem anderen Handy erneuert. Tippen, um den neuen einzugeben."
+                    else -> "Wird angelegt, sobald Internet da ist."
+                },
+            )
         },
         leadingContent = { Kachel(KontoSymbole.Schluessel) },
-        modifier = Modifier.clickable(enabled = konto.code != null) { onDialog(CODE) },
+        modifier = Modifier.clickable(enabled = konto.code != null || konto.codeVeraltet) {
+            if (konto.code != null) onDialog(CODE) else onWillkommen(Schritt.WIEDERHERSTELLEN)
+        },
     )
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -548,6 +565,13 @@ private fun KontoEinstellungen(konto: Konto, onWillkommen: (Schritt) -> Unit, on
     )
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text("Meine Geräte") },
+        supportingContent = { Text("Deine Handys ansehen, ein verlorenes abmelden, neuer Code.") },
+        leadingContent = { Kachel(Symbole.Handy) },
+        modifier = Modifier.clickable(onClick = onGeraete),
+    )
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(KONTO_HOLEN) },
         supportingContent = { Text("Dieses Gerät übernimmt dein Konto von dort.") },
         leadingContent = { Kachel(KontoSymbole.Wolke) },
@@ -555,8 +579,15 @@ private fun KontoEinstellungen(konto: Konto, onWillkommen: (Schritt) -> Unit, on
     )
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text("Dieses Handy trennen") },
+        supportingContent = { Text("Nur hier abmelden, z. B. zum Weitergeben. Deine anderen Handys bleiben.") },
+        leadingContent = { Kachel(KontoSymbole.Verlassen) },
+        modifier = Modifier.clickable { onDialog(TRENNEN) },
+    )
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text("Konto und Daten löschen", color = MaterialTheme.colorScheme.error) },
-        supportingContent = { Text("Löscht alles von dir auf dem Server.") },
+        supportingContent = { Text("Löscht dein Konto auf allen Handys und alles von dir auf dem Server.") },
         leadingContent = { Kachel(KontoSymbole.Loeschen, warnung = true) },
         modifier = Modifier.clickable { onDialog(LOESCHEN) },
     )
@@ -605,6 +636,7 @@ internal fun Kachel(symbol: ImageVector, warnung: Boolean = false) {
 private const val NAME = "name"
 private const val CODE = "code"
 private const val GERAET = "geraet"
+private const val TRENNEN = "trennen"
 private const val LOESCHEN = "loeschen"
 
 @Composable
@@ -631,6 +663,26 @@ private fun KontoDialoge(konto: Konto, dialog: String?, onSchliessen: () -> Unit
             )
         }
         GERAET -> konto.code?.let { code -> GeraetVerbindenDialog(code, onSchliessen) }
+        TRENNEN -> {
+            val a = rememberAktion()
+            Bestaetigen(
+                titel = "Dieses Handy trennen?",
+                text = "FamilienZeit vergisst auf diesem Handy dein Konto, deine Familie und alle Termine. " +
+                    "Auf dem Server bleibt alles: Du bleibst in der Familie, deine anderen Handys merken nichts. " +
+                    "Danach fängt das Handy neu an, z. B. mit einem eigenen Konto für ein Kind.\n\n" +
+                    "Ist das dein einziges Handy? Dann schreib dir vorher den Wiederherstellungscode auf.",
+                knopf = "Trennen",
+                aktion = a,
+                symbol = KontoSymbole.Verlassen,
+                onJa = {
+                    a.starte(onSchliessen) {
+                        familien.diesesHandyAbmelden()
+                        familien.wechseln(0, activity = context as? android.app.Activity)
+                    }
+                },
+                onAbbrechen = onSchliessen,
+            )
+        }
         LOESCHEN -> {
             val a = rememberAktion()
             Bestaetigen(
