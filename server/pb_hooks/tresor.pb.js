@@ -3,6 +3,8 @@
 // Er sorgt nur für die Regeln:
 // - Start erst, wenn alle Mitglieder die neue App haben (öffentlicher Schlüssel am Konto), und nur einmal.
 // - Danach nimmt er geschützte Felder nur noch verschlüsselt an (423 = „erst neu abgleichen, dann verschlüsselt senden“).
+// - Stufe 2 (lib.stufePruefen): startet von selbst, wenn alle eine App haben, die das kann. Dann kommen auch Personen,
+//   Fälligkeiten und „wer hat eingetragen“ verschlüsselt.
 // - Eingepackte Schlüssel gehören zur Familie; wer die Familie verlässt, verliert seine, und die Familie bekommt
 //   einen neuen Schlüssel (tresor/wechsel).
 
@@ -84,6 +86,7 @@ onRecordAfterDeleteSuccess((e) => {
 }, "users")
 
 // ---------- Verschlüsselte Familie: geschützte Felder nur verschlüsselt ----------
+// (Stufe 2, lib.stufe2Speichern, ruft familie.pb.js auf: die Reihenfolge der Hook-Dateien ist nicht fest.)
 onRecordCreateRequest((e) => {
   require(`${__hooks}/lib.js`).geheimPruefen(e)
   e.next()

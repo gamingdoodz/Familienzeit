@@ -52,12 +52,14 @@ internal fun verschluesselungKurz(stand: Tresor.Stand?): String = when (stand) {
  * „Was sieht der Server?“: in einfachen Worten, was dort verschlüsselt und was lesbar liegt.
  * Muss zu daten/Geheimfelder.kt und zur Datenschutzerklärung (server/pb_hooks/datenschutz.js) passen.
  * Solange die Familie noch nicht verschlüsselt ist ([Tresor.Stand.OFFEN]), steht das ganz oben.
+ * [stufe] kommt aus [Tresor.stufe]: Erst ab 2 sind auch Personen, Fälligkeiten und wer etwas eingetragen hat verschlüsselt.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ServerSichtBildschirm(stand: Tresor.Stand?, onZurueck: () -> Unit) {
+fun ServerSichtBildschirm(stand: Tresor.Stand?, stufe: Int = 1, onZurueck: () -> Unit) {
     val context = LocalContext.current
     val verschluesselt = stand == Tresor.Stand.BEREIT || stand == Tresor.Stand.WARTET
+    val alles = verschluesselt && stufe >= 2
     Scaffold(
         topBar = {
             TopAppBar(
@@ -93,6 +95,14 @@ fun ServerSichtBildschirm(stand: Tresor.Stand?, onZurueck: () -> Unit) {
                 Punkt("Termine: Titel, Zeit, Ort und Notiz")
                 Punkt("Was auf der Einkaufsliste, bei Aufgaben, im Essensplan und in den Infos steht")
                 Punkt("Personen: Name im Kalender, Geburtstag und Foto")
+                if (alles) SpaeterVerschluesselt()
+            }
+            if (!alles) {
+                Karte(
+                    Symbole.Schloss,
+                    "Noch lesbar, bald verschlüsselt",
+                    "Startet von selbst, etwa zwei Tage nachdem alle in der Familie die neueste FamilienZeit haben.",
+                ) { SpaeterVerschluesselt() }
             }
             Karte(
                 Symbole.Info,
@@ -102,9 +112,9 @@ fun ServerSichtBildschirm(stand: Tresor.Stand?, onZurueck: () -> Unit) {
                 Punkt("Familienname, eure Kontonamen und wer dazugehört")
                 Punkt("Bundesland und Farben")
                 Punkt("Namen eurer Geräte und wann sie zuletzt da waren")
-                Punkt("Welche Personen zu einem Termin oder einer Aufgabe gehören und wer den Termin sehen darf")
-                Punkt("Wann etwas fällig, geplant oder erledigt ist, aber nicht, was")
-                Punkt("Wer etwas wann eingetragen oder geändert hat")
+                Punkt("Wer einen Termin sehen darf, wenn ihr das einschränkt")
+                Punkt("Sterne, was erledigt ist und welches Kind etwas abgehakt hat, aber nicht, was es war")
+                Punkt("Wann zuletzt etwas geändert wurde, aber nicht, was")
             }
             Karte(Symbole.Link, "Ausnahme: Abo-Link", null) {
                 Text(
@@ -125,6 +135,14 @@ fun ServerSichtBildschirm(stand: Tresor.Stand?, onZurueck: () -> Unit) {
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+/** Was erst mit Stufe 2 verschlüsselt ist (BUENDEL2 in daten/Geheimfelder.kt). */
+@Composable
+private fun SpaeterVerschluesselt() {
+    Punkt("Welche Personen zu einem Termin oder einer Aufgabe gehören, wer bringt und wer abholt")
+    Punkt("Wann etwas fällig, geplant oder erledigt ist")
+    Punkt("Wer etwas eingetragen oder geändert hat")
 }
 
 @Composable

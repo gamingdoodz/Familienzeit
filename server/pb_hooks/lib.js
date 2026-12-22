@@ -119,6 +119,76 @@ const GEHEIM_BUENDEL = {
   persons: ["birthday"],
 }
 
+// Stufe 2 (Migration 1700000019): auch das kommt verschlüsselt, sobald alle in der Familie eine App haben, die das kann.
+// Bündel bei Terminen in "geheim2", sonst in "geheim". Gleiche Liste in Geheimfelder.kt und web/daten.js.
+const GEHEIM2 = {
+  events: ["persons", "brings", "picks_up"],
+  templates: ["start_time", "duration_min", "all_day", "persons", "brings", "picks_up", "repeat", "reminders"],
+  tasks: ["persons", "due", "repeat", "mode"],
+  task_log: ["person", "day"],
+  meals: ["day", "slot"],
+  shopping: [],
+  infos: [],
+}
+const buendel2 = (coll) => (coll === "events" ? "geheim2" : "geheim")
+const STUNDE = 3600 * 1000
+
+// Merkt am Konto, was seine App kann (Abgleich mit v=3) oder dass eine ältere da war (höchstens alle 6 Stunden gespeichert).
+function appMerken(app, auth, neu) {
+  try {
+    const alt = Date.parse(auth.getString("alt_zuletzt").replace(" ", "T"))
+    if (neu ? auth.getInt("kann") >= 2 : Date.now() - alt < 6 * STUNDE) return
+    const u = app.findRecordById("users", auth.id)
+    if (neu) u.set("kann", 2)
+    else u.set("alt_zuletzt", new DateTime())
+    app.save(u)
+  } catch (err) {
+    console.log("App merken:", err)
+  }
+}
+
+// Stufe 2 beginnt, wenn alle Mitglieder die neue App haben und zwei Tage lang keine ältere mehr da war (zweites Handy).
+// Bildschirme halten sie nur auf, solange wirklich noch eine alte Seite offen ist.
+function stufePruefen(app, famRec, mitglieder) {
+  if (famRec.getInt("stufe") >= 2) return 2
+  const bereit = mitglieder.every((m) => {
+    const alt = Date.parse(m.getString("alt_zuletzt").replace(" ", "T"))
+    if (Date.now() - alt < 48 * STUNDE) return false
+    return m.getBool("bildschirm") || m.getInt("kann") >= 2
+  })
+  if (!bereit) return 1
+  famRec.set("stufe", 2)
+  app.save(famRec)
+  return 2
+}
+
+// Stufe 2 beim Speichern: Kommt das Bündel verschlüsselt, vergisst der Server, wer eingetragen und geändert hat.
+// Schickt eine ältere App etwas lesbar, geht nichts verloren: "offen" merkt sich die Felder bis zum nächsten Verschlüsseln.
+function stufe2Speichern(e, neu) {
+  const r = e.record
+  const coll = r.collection().name
+  if (!GEHEIM2[coll]) return
+  let f = null
+  try { f = e.app.findRecordById("families", r.getString("family")) } catch (_) {}
+  if (!f || f.getInt("stufe") < 2) return
+  const body = e.requestInfo().body || {}
+  if ("offen" in body && body[buendel2(coll)]) {
+    r.set("offen", "")
+    // Kinder nehmen nur eigene Haken zurück: dafür muss der Server bei ihnen wissen, von wem der Haken ist
+    let kind = false
+    if (coll === "task_log") try { kind = e.app.findRecordById("users", r.getString("created_by")).getString("role") === "kind" } catch (_) {}
+    if (r.collection().fields.getByName("created_by") && !kind) r.set("created_by", "")
+  } else {
+    const da = neu ? [] : r.original().getString("offen").split(",").filter((x) => x)
+    for (const k of GEHEIM2[coll]) if (k in body && da.indexOf(k) < 0) da.push(k)
+    r.set("offen", da.join(","))
+  }
+  if (coll === "events") {
+    if (body.geaendert) r.set("updated_by", "")
+    else r.set("geaendert", "")
+  }
+}
+
 // Werte aus dem Anfrage-Körper können Go-Objekte sein (z. B. Datum), darum auch über JSON prüfen.
 function istLeer(w) {
   if (w === undefined || w === null || w === "" || w === false || (Array.isArray(w) && w.length === 0)) return true
@@ -152,8 +222,9 @@ function geheimPruefen(e) {
 function nurUmstellung(e) {
   const body = e.requestInfo().body || {}
   const keys = Object.keys(body)
-  const erlaubt = GEHEIM_TEXT.events.concat(GEHEIM_BUENDEL.events, ["geheim"])
+  const erlaubt = GEHEIM_TEXT.events.concat(GEHEIM_BUENDEL.events, GEHEIM2.events, ["geheim", "geheim2", "geaendert", "offen", "umgestellt"])
   if (!keys.length || !keys.every((k) => erlaubt.indexOf(k) >= 0)) return false
+  if (body.umgestellt === true) return true // die App sagt es selbst (Stufe 2, Schlüsselwechsel)
   if (String(e.record.original().getString("title")).indexOf("fz1:") === 0) return false
   return String(e.record.getString("title")).indexOf("fz1:") === 0
 }
@@ -166,6 +237,7 @@ function tresorLage(app, auth, fam) {
   const mitglieder = app.findRecordsByFilter("users", "family = {:f}", "", 0, 0, { f: fam })
   const lage = { id, wechsel: !!id && famRec.getBool("wechsel"), pub: auth.getString("pub"), alle: mitglieder.every((m) => !!m.getString("pub")), meine: [], fehlen: [], abos: [] }
   if (!id) return lage
+  lage.stufe = stufePruefen(app, famRec, mitglieder)
   for (const r of app.findRecordsByFilter("schluessel", "family = {:f} && user = {:u}", "", 0, 0, { f: fam, u: auth.id })) {
     lage.meine.push({ art: r.getString("art"), fuer: r.getString("fuer"), inhalt: r.getString("inhalt") })
   }
@@ -242,6 +314,8 @@ function wechselVormerken(app, fam) {
 }
 
 module.exports = {
+  appMerken,
+  stufe2Speichern,
   sichtSetzen,
   sichtbarFuer,
   CODE_ZEICHEN,

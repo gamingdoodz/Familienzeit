@@ -475,6 +475,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
                 de.gamingdoodz.familienzeit.ui.familie.ServerSichtBildschirm(
                     konto.familieId?.let { kalender.tresor.stand(it) },
+                    stufe = konto.familieId?.let { kalender.tresor.stufe(it) } ?: 1,
                     onZurueck = navigator::zurueck,
                 )
             }

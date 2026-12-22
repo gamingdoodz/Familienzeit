@@ -35,18 +35,19 @@ class ServerSichtBilder {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun seite() {
-        val lage = mutableStateOf(Tresor.Stand.BEREIT to false)
+        val lage = mutableStateOf(Triple(Tresor.Stand.BEREIT, 2, false))
         compose.setContent {
-            val (stand, dunkel) = lage.value
+            val (stand, stufe, dunkel) = lage.value
             FamilienZeitTheme(dunkel = dunkel, schrift = 1.15f) {
-                key(lage.value) { ServerSichtBildschirm(stand) {} }
+                key(lage.value) { ServerSichtBildschirm(stand, stufe) {} }
             }
         }
         for ((name, neu) in listOf(
-            "bereit_hell" to (Tresor.Stand.BEREIT to false),
-            "bereit_dunkel" to (Tresor.Stand.BEREIT to true),
-            "offen_hell" to (Tresor.Stand.OFFEN to false),
-            "wartet_hell" to (Tresor.Stand.WARTET to false),
+            "bereit_hell" to Triple(Tresor.Stand.BEREIT, 2, false),
+            "bereit_dunkel" to Triple(Tresor.Stand.BEREIT, 2, true),
+            "bald_hell" to Triple(Tresor.Stand.BEREIT, 1, false),
+            "offen_hell" to Triple(Tresor.Stand.OFFEN, 1, false),
+            "wartet_hell" to Triple(Tresor.Stand.WARTET, 2, false),
         )) {
             compose.runOnUiThread { lage.value = neu }
             warten()
