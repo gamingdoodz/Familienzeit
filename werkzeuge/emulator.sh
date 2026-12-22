@@ -10,6 +10,12 @@ absturz() { # $1 = Name, prüft das Protokoll auf Abstürze der App
   if grep -E "FATAL EXCEPTION|ANR in $PAKET" -A 30 "ausgabe-emulator/$1-logcat.txt" | grep -q "$PAKET"; then
     echo "::error::$1: App abgestürzt oder hängt"
     grep -E "FATAL EXCEPTION|ANR in" -A 30 "ausgabe-emulator/$1-logcat.txt" | head -60
+    # Bei einem Hänger: wo steht der Hauptthread, und wer hält die Sperre?
+    if grep -q "ANR in $PAKET" "ausgabe-emulator/$1-logcat.txt"; then
+      adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+      adb shell 'cat $(ls -t /data/anr/anr_* | head -1)' > "ausgabe-emulator/$1-anr.txt" 2>/dev/null || true
+      grep -E -A 25 '^"(main|Instr|DefaultDispatcher)' "ausgabe-emulator/$1-anr.txt" | head -150
+    fi
     fehler=1
   fi
 }
@@ -61,6 +67,9 @@ geraetetest rundgang Rundgang 15
 grep -h "ABEND " "ausgabe-emulator/rundgang-logcat.txt" | sed "s/^.*ABEND /  Abend-Hinweis: /" || true
 # Termine vom Foto: echte Texterkennung mit Beispielfotos (gedruckt muss klappen, Handschrift wird gemessen)
 geraetetest foto FotoErkennung 6
+# Offener Dialog mit Textfeld darf nicht ständig neu zeichnen
+geraetetest dialogruhe DialogRuhe 2
+grep -h "RUHE " "ausgabe-emulator/dialogruhe-logcat.txt" | sed "s/^.*RUHE /  Dialog: Änderungen /" || true
 # Eigener Kalender „FamilienZeit“ ohne Google-Konto im echten Android-Kalender
 geraetetest handykalender HandyKalenderSpiegel 4
 grep -h "FOTO " "ausgabe-emulator/foto.txt" | sed 's/^.*FOTO /  /' || true
