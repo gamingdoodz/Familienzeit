@@ -188,6 +188,10 @@ fun FamilieBildschirm(
                             item(key = "doppelt") { DoppeltKarte(bleibt, weg, onClick = { onPerson(weg.id) }, modifier = Modifier.animateItem()) }
                         }
                     }
+                    // Zweimal Mitglied mit eigenem Konto (z. B. mit zwei Handys angemeldet): erst ein Handy umstellen
+                    doppelteMitglieder(personen).firstOrNull()?.let { p ->
+                        item(key = "doppelt_mitglied") { DoppeltMitgliedKarte(p.name, Modifier.animateItem()) }
+                    }
                     items(personen, key = { "p" + it.id }) { p ->
                         PersonZeile(
                             person = p,
@@ -722,6 +726,38 @@ private fun DoppeltKarte(bleibt: Person, weg: Person, onClick: () -> Unit, modif
             }
             Spacer(Modifier.size(8.dp))
             Icon(KontoSymbole.Weiter, contentDescription = null)
+        }
+    }
+}
+
+/** Gleichnamige Personen, die beide mit einem eigenen Konto verknüpft sind (je eine pro Name). */
+internal fun doppelteMitglieder(personen: List<Person>): List<Person> =
+    personen.filter { it.nutzer != null && !it.id.startsWith("familie-") }
+        .groupBy { it.name.trim().replace(Regex("\\s+"), " ").lowercase() }
+        .filter { (name, liste) -> name.isNotEmpty() && liste.size > 1 }
+        .map { it.value.first() }
+
+/** „Gerda ist zweimal Mitglied“: so wird aus zwei Handys eine Person. */
+@Composable
+private fun DoppeltMitgliedKarte(name: String, modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+            Icon(Symbole.Handy, contentDescription = null, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.size(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("$name ist zweimal Mitglied", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Wohl mit zwei Handys angemeldet. Auf dem einen Handy: Einstellungen → Konto → Weiteres Gerät verbinden. " +
+                        "Auf dem anderen: Einstellungen → Konto → Konto von einem anderen Gerät holen und den QR-Code scannen. " +
+                        "Danach steht hier „$name steht zweimal da“ zum Zusammenlegen.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }

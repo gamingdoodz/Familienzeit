@@ -589,11 +589,21 @@ class Konto(
             if (e.status == 400) throw ServerFehler(400, "Diesen Code kennen wir nicht. Bitte genau prüfen.")
             throw e
         }
-        val loeschbar = !hatFamilie || (ersetzen && rolle != Rolle.ERSTELLER)
-        val altesLeeresKonto = token?.takeIf { loeschbar && nutzerId != null && nutzerId != antwort.getJSONObject("record").getString("id") }
+        val neu = antwort.getJSONObject("record")
+        // Zweites Handy derselben Person in derselben Familie (z. B. mit zwei Handys angemeldet): das bisherige
+        // Konto dieses Handys verlässt die Familie und wird gelöscht. Seine Person bleibt (ohne Handy) mit allen
+        // Terminen und lässt sich danach unter Familie zusammenlegen. Nie beim Ersteller.
+        val gleicheFamilie = hatFamilie && neu.optString("family").isNotBlank() && neu.optString("family") == familieId
+        val loeschbar = !hatFamilie || ((ersetzen || gleicheFamilie) && rolle != Rolle.ERSTELLER)
         val alteId = nutzerId
-        if (altesLeeresKonto != null && alteId != null) {
-            runCatching { Server.anfrage("DELETE", "/api/collections/users/records/$alteId", token = altesLeeresKonto) }
+        val altesKonto = if (loeschbar && alteId != null && alteId != neu.getString("id")) {
+            token ?: if (hatFamilie) runCatching { anmelden() }.getOrNull() else null
+        } else {
+            null
+        }
+        if (altesKonto != null && alteId != null) {
+            if (hatFamilie) runCatching { Server.anfrage("POST", "/api/familienzeit/verlassen", token = altesKonto) }
+            runCatching { Server.anfrage("DELETE", "/api/collections/users/records/$alteId", token = altesKonto) }
         }
         sperre.withLock {
             speicher.edit().putString(KENNUNG, kennung).putString(PASSWORT, passwort).putBoolean(ANMELDUNG_NEU, true).commit()

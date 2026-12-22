@@ -386,6 +386,37 @@ class AbgleichTest {
         assertEquals(tag.plusDays(6), neu.termin("Urlaub")!!.ende)
     }
 
+    /** Gerda mit zwei Handys angemeldet: zweites Handy holt das Konto vom ersten, danach zusammenlegen. */
+    @Test fun zweiHandysDerselbenPersonWerdenEine() {
+        val (a, b) = familie()
+        val b2 = beitreten(a, Rolle.ERWACHSENER, "Ben")
+        val alteId = b2.konto.nutzerId!!
+        val altePerson = b2.ichAlsPerson()
+        speichern(b2, Termin("", "Zahnarzt", tag, personen = listOf(altePerson.id)))
+        assertTrue(b2.abgleichen())
+        Thread.sleep(3_300)
+        runBlocking { b2.konto.wiederherstellen(b.konto.code!!) }
+        assertEquals(b.konto.nutzerId, b2.konto.nutzerId)
+        assertEquals(a.konto.familieId, b2.konto.familieId)
+        // Das alte Konto des zweiten Handys ist weg, seine Person bleibt (ohne Handy) mit dem Termin
+        warte("Altes Konto nicht mehr in der Familie") {
+            runBlocking { a.konto.mitgliederLaden() }
+            a.konto.mitglieder.none { it.id == alteId }
+        }
+        warte("Alte Person ohne Handy") { b2.abgleichen() && b2.kalender.daten.person(altePerson.id)?.nutzer == null }
+        val paar = de.gamingdoodz.familienzeit.ui.familie.doppeltePersonen(b2.kalender.daten.personen)
+        assertEquals(1, paar.size)
+        val (bleibt, weg) = paar.first()
+        assertEquals(b.konto.nutzerId, bleibt.nutzer)
+        assertEquals(altePerson.id, weg.id)
+        runBlocking { b2.kalender.personenZusammenlegen(weg, bleibt) }
+        assertTrue(b2.abgleichen())
+        warte("A sieht Ben einmal, Termin bei Ben") {
+            a.abgleichen() && a.kalender.daten.personen.count { it.name == "Ben" } == 1 &&
+                a.termin("Zahnarzt")?.personen == listOf(bleibt.id)
+        }
+    }
+
     @Test fun erstellerLöschtKontoFamilieIstWeg() {
         val (a, b) = familie()
         speichern(a, Termin("", "Geheim", tag))
