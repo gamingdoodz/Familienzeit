@@ -509,7 +509,7 @@ fun PersonBildschirm(
                 FehlerText(speichern.fehler)
 
                 // Doppelt da (z. B. einmal ohne Handy angelegt, einmal beim Beitreten entstanden): zu einer machen
-                val zumZusammenlegen = if (alt == null || kalender.daten.beispiel) emptyList() else kandidatenZumZusammenlegen(alt, andere)
+                val zumZusammenlegen = if (alt == null || kalender.daten.beispiel) emptyList() else kandidatenZumZusammenlegen(alt, andere, konto.nutzerId)
                 if (!neu && darf && zumZusammenlegen.isNotEmpty()) {
                     val gleich = zumZusammenlegen.firstOrNull { GeraetVerbinden.gleicherName(it.name, alt!!.name) }
                     if (gleich != null) {
@@ -615,7 +615,7 @@ fun PersonBildschirm(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(8.dp))
-                    kandidatenZumZusammenlegen(alt, andere).forEach { p ->
+                    kandidatenZumZusammenlegen(alt, andere, konto.nutzerId).forEach { p ->
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(MaterialTheme.shapes.medium)
                                 .clickable { zusammenWaehlen = false; zusammenMit = p }.padding(horizontal = 8.dp, vertical = 6.dp),
@@ -855,9 +855,9 @@ private fun Hinweis(text: String) {
 }
 
 /**
- * Mit wem [person] zusammengelegt werden kann: alle anderen außer denen, bei denen beide ein Handy haben
- * (dann erst das doppelte Mitglied unter Familie entfernen). Gleicher Name zuerst.
+ * Mit wem [person] zusammengelegt werden kann ([Zusammenlegen.darf]): mit jemandem mit Handy nur auf
+ * dessen eigenem Handy. Gleicher Name zuerst.
  */
-internal fun kandidatenZumZusammenlegen(person: Person, andere: List<Person>): List<Person> =
-    andere.filter { it.id != person.id && !it.id.startsWith("familie-") && Zusammenlegen.wasBleibt(person, it) != null }
+internal fun kandidatenZumZusammenlegen(person: Person, andere: List<Person>, ichId: String?): List<Person> =
+    andere.filter { it.id != person.id && !it.id.startsWith("familie-") && Zusammenlegen.darf(person, it, ichId) }
         .sortedByDescending { GeraetVerbinden.gleicherName(it.name, person.name) }

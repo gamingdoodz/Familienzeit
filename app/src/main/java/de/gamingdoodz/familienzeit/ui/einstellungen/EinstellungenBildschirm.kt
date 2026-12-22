@@ -172,6 +172,7 @@ private val SUCHE = listOf(
     Treffer("Wiederherstellungscode", "Konto", Ziel.KONTO, "neues handy code passwort"),
     Treffer("Weiteres Gerät verbinden", "Konto", Ziel.KONTO, "tablet zweites handy gerät qr zwei geräte"),
     Treffer(KONTO_HOLEN, "Konto", Ziel.KONTO, "umzug neues handy wechsel tablet zweites gerät"),
+    Treffer("Dieses Handy trennen", "Konto", Ziel.KONTO, "abmelden handy weitergeben verschenken kind"),
     Treffer("Konto und Daten löschen", "Konto", Ziel.KONTO, "abmelden entfernen"),
     Treffer("Einkauf, Aufgaben, Essen, Infos", "Funktionen", Ziel.FUNKTIONEN, "ausschalten einschalten einkaufsliste essensplan wichtige"),
     Treffer("Kinderansicht", "Kinder und Wand", Ziel.KINDER, "kinder schlafen"),
@@ -555,8 +556,15 @@ private fun KontoEinstellungen(konto: Konto, onWillkommen: (Schritt) -> Unit, on
     )
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text("Dieses Handy trennen") },
+        supportingContent = { Text("Nur hier abmelden, z. B. zum Weitergeben. Deine anderen Handys bleiben.") },
+        leadingContent = { Kachel(KontoSymbole.Verlassen) },
+        modifier = Modifier.clickable { onDialog(TRENNEN) },
+    )
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text("Konto und Daten löschen", color = MaterialTheme.colorScheme.error) },
-        supportingContent = { Text("Löscht alles von dir auf dem Server.") },
+        supportingContent = { Text("Löscht dein Konto auf allen Handys und alles von dir auf dem Server.") },
         leadingContent = { Kachel(KontoSymbole.Loeschen, warnung = true) },
         modifier = Modifier.clickable { onDialog(LOESCHEN) },
     )
@@ -605,6 +613,7 @@ internal fun Kachel(symbol: ImageVector, warnung: Boolean = false) {
 private const val NAME = "name"
 private const val CODE = "code"
 private const val GERAET = "geraet"
+private const val TRENNEN = "trennen"
 private const val LOESCHEN = "loeschen"
 
 @Composable
@@ -631,6 +640,26 @@ private fun KontoDialoge(konto: Konto, dialog: String?, onSchliessen: () -> Unit
             )
         }
         GERAET -> konto.code?.let { code -> GeraetVerbindenDialog(code, onSchliessen) }
+        TRENNEN -> {
+            val a = rememberAktion()
+            Bestaetigen(
+                titel = "Dieses Handy trennen?",
+                text = "FamilienZeit vergisst auf diesem Handy dein Konto, deine Familie und alle Termine. " +
+                    "Auf dem Server bleibt alles: Du bleibst in der Familie, deine anderen Handys merken nichts. " +
+                    "Danach fängt das Handy neu an, z. B. mit einem eigenen Konto für ein Kind.\n\n" +
+                    "Ist das dein einziges Handy? Dann schreib dir vorher den Wiederherstellungscode auf.",
+                knopf = "Trennen",
+                aktion = a,
+                symbol = KontoSymbole.Verlassen,
+                onJa = {
+                    a.starte(onSchliessen) {
+                        familien.diesesHandyTrennen()
+                        familien.wechseln(0, activity = context as? android.app.Activity)
+                    }
+                },
+                onAbbrechen = onSchliessen,
+            )
+        }
         LOESCHEN -> {
             val a = rememberAktion()
             Bestaetigen(

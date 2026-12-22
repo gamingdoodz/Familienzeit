@@ -189,6 +189,21 @@ class Familien(private val context: Context) {
         return true
     }
 
+    /** Nur dieses Handy trennen (alle Familien), auf dem Server bleibt alles. True: weitere Familien waren da. */
+    fun diesesHandyTrennen(): Boolean {
+        val weitere = plaetze.filter { it != 0 }
+        for (nr in weitere) {
+            konto(nr).diesesHandyTrennen()
+            konten.remove(nr)
+        }
+        haupt.diesesHandyTrennen()
+        if (weitere.isEmpty()) return false
+        plaetzeSpeichern(listOf(0))
+        speicher.edit().putInt(AKTIV, 0).commit()
+        weitere.forEach(::dateienLoeschen)
+        return true
+    }
+
     // ---------------- intern ----------------
 
     private fun ladePlaetze(): List<Int> {

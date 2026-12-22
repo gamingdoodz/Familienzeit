@@ -575,6 +575,17 @@ class Konto(
     }
 
     /**
+     * Nur dieses Handy trennen: Konto und Familie werden hier vergessen, auf dem Server bleibt alles
+     * (die Person und die anderen Handys mit demselben Konto merken nichts). Danach fängt das Handy neu an.
+     */
+    fun diesesHandyTrennen() {
+        vergessen()
+        name = ""
+        willkommenErledigt = false
+        speicher.edit().clear().commit()
+    }
+
+    /**
      * Konto von einem anderen Gerät holen (neues Handy oder zweites Gerät derselben Person).
      * Das bisherige Gerätekonto wird nur gelöscht, wenn es leer war, oder mit [ersetzen]: Es ist gerade erst
      * per Einladung beigetreten und die Person stand schon in der Familie (sonst stünde sie doppelt da).
@@ -612,9 +623,14 @@ class Konto(
         }
         hinweis = null
         if (hatFamilie) mitgliederLaden()
+        // Gleiche Person, anderes Handy: der übrig gebliebene Eintrag des alten Kontos geht gleich in die eigene Person auf
+        if (gleicheFamilie && altesKonto != null && alteId != null) runCatching { nachUmzugInDerFamilie?.invoke(alteId) }
         // Weitere Familien desselben Codes mitholen
         runCatching { nachWiederherstellen?.invoke() }
     }
+
+    /** Setzt der Kalender: dieses Handy hat das Konto derselben Person übernommen, alte Person zusammenlegen. */
+    var nachUmzugInDerFamilie: (suspend (alteNutzerId: String) -> Unit)? = null
 
     /** Setzt der Kalender: jemand ist der Familie beigetreten (Schlüssel gleich weitergeben). */
     var neuesMitglied: (suspend () -> Unit)? = null
