@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -100,6 +101,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Zusammenlegen
+import de.gamingdoodz.familienzeit.konto.GeraetVerbinden
+import de.gamingdoodz.familienzeit.ui.kalender.PersonBild
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.Mitglied
 import de.gamingdoodz.familienzeit.ui.familie.MitgliedBlatt
@@ -172,6 +176,9 @@ fun PersonBildschirm(
     var bildFehler by remember { mutableStateOf<String?>(null) }
     var datumWaehlen by remember { mutableStateOf(false) }
     var loeschen by remember { mutableStateOf(false) }
+    // Zusammenlegen: erst die andere Person wählen, dann bestätigen
+    var zusammenWaehlen by remember { mutableStateOf(false) }
+    var zusammenMit by remember { mutableStateOf<Person?>(null) }
     var verwerfen by remember { mutableStateOf(false) }
     var mitglied by remember { mutableStateOf<Mitglied?>(null) }
     val speichern = rememberAktion()
@@ -501,6 +508,24 @@ fun PersonBildschirm(
 
                 FehlerText(speichern.fehler)
 
+                // Doppelt da (z. B. einmal ohne Handy angelegt, einmal beim Beitreten entstanden): zu einer machen
+                val zumZusammenlegen = if (alt == null || kalender.daten.beispiel) emptyList() else kandidatenZumZusammenlegen(alt, andere)
+                if (!neu && darf && zumZusammenlegen.isNotEmpty()) {
+                    val gleich = zumZusammenlegen.firstOrNull { GeraetVerbinden.gleicherName(it.name, alt!!.name) }
+                    if (gleich != null) {
+                        Hinweis("${alt!!.name} steht zweimal in der Familie. Leg beide zu einer Person zusammen, dann bleiben alle Termine erhalten.")
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    OutlinedButton(
+                        onClick = { if (gleich != null && zumZusammenlegen.size == 1) zusammenMit = gleich else zusammenWaehlen = true },
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 56.dp),
+                    ) {
+                        Icon(PersonenSymbole.Zusammenlegen, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Mit anderer Person zusammenlegen")
+                    }
+                }
+
                 if (!neu && darf && alt?.nutzer == null) {
                     OutlinedButton(
                         onClick = { loeschen = true },
@@ -576,6 +601,63 @@ fun PersonBildschirm(
             onJa = { a.starte({ loeschen = false; onZurueck() }) { kalender.personLoeschen(alt.id) } },
             onAbbrechen = { loeschen = false },
         )
+    }
+
+    if (zusammenWaehlen && alt != null) {
+        AlertDialog(
+            onDismissRequest = { zusammenWaehlen = false },
+            title = { Text("Mit wem zusammenlegen?") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(
+                        "Wähle die Person, die dieselbe ist wie ${alt.name}.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    kandidatenZumZusammenlegen(alt, andere).forEach { p ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(MaterialTheme.shapes.medium)
+                                .clickable { zusammenWaehlen = false; zusammenMit = p }.padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PersonBild(p, 40.dp)
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(p.name, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    if (p.nutzer != null) "Mit eigenem Handy" else "Ohne eigenes Handy",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { zusammenWaehlen = false }) { Text("Abbrechen") } },
+        )
+    }
+
+    zusammenMit?.let { mit ->
+        val a = rememberAktion()
+        val plan = alt?.let { Zusammenlegen.wasBleibt(it, mit) }
+        if (plan != null) {
+            val (bleibt, weg) = plan
+            Bestaetigen(
+                titel = "Zu einer Person machen?",
+                text = "Alle Termine, Aufgaben und Vorlagen von ${weg.name} (ohne Handy) gehen an ${bleibt.name}" +
+                    (if (bleibt.nutzer != null) " (mit Handy)" else "") +
+                    ". Danach gibt es ${bleibt.name} nur noch einmal. Nichts wird gelöscht außer dem doppelten Eintrag.",
+                knopf = "Zusammenlegen",
+                aktion = a,
+                symbol = PersonenSymbole.Zusammenlegen,
+                gefaehrlich = false,
+                onJa = { a.starte({ zusammenMit = null; onZurueck() }) { kalender.personenZusammenlegen(weg, bleibt) } },
+                onAbbrechen = { zusammenMit = null },
+            )
+        }
     }
 
     if (verwerfen) {
@@ -771,3 +853,11 @@ private fun Hinweis(text: String) {
         Text(text, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyMedium)
     }
 }
+
+/**
+ * Mit wem [person] zusammengelegt werden kann: alle anderen außer denen, bei denen beide ein Handy haben
+ * (dann erst das doppelte Mitglied unter Familie entfernen). Gleicher Name zuerst.
+ */
+internal fun kandidatenZumZusammenlegen(person: Person, andere: List<Person>): List<Person> =
+    andere.filter { it.id != person.id && !it.id.startsWith("familie-") && Zusammenlegen.wasBleibt(person, it) != null }
+        .sortedByDescending { GeraetVerbinden.gleicherName(it.name, person.name) }

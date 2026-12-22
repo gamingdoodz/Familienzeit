@@ -71,6 +71,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.drawBehind
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Zusammenlegen
+import de.gamingdoodz.familienzeit.konto.GeraetVerbinden
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.kalender.PersonBild
 import de.gamingdoodz.familienzeit.ui.kalender.PersonenStapel
@@ -180,6 +182,12 @@ fun FamilieBildschirm(
                         VerschluesselungZeile(konto.familieId?.let { kalender.tresor.stand(it) })
                     }
                     item { Abschnitt("Personen im Kalender") }
+                    // Jemand steht doppelt da (z. B. ohne Handy angelegt und beim Beitreten neu entstanden)
+                    if (konto.darfSchreiben) {
+                        doppeltePersonen(personen).firstOrNull()?.let { (bleibt, weg) ->
+                            item(key = "doppelt") { DoppeltKarte(bleibt, weg, onClick = { onPerson(weg.id) }, modifier = Modifier.animateItem()) }
+                        }
+                    }
                     items(personen, key = { "p" + it.id }) { p ->
                         PersonZeile(
                             person = p,
@@ -676,5 +684,44 @@ private fun VerschluesselungZeile(stand: Tresor.Stand?) {
         Icon(KontoSymbole.Schluessel, contentDescription = null, tint = if (stand == Tresor.Stand.BEREIT) schema.primary else schema.onSurfaceVariant, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = schema.onSurfaceVariant)
+    }
+}
+
+/** Paare (bleibt, weg) gleichnamiger Personen, die sich zusammenlegen lassen. */
+internal fun doppeltePersonen(personen: List<Person>): List<Pair<Person, Person>> {
+    val paare = mutableListOf<Pair<Person, Person>>()
+    val schon = mutableSetOf<String>()
+    for (a in personen) for (b in personen) {
+        if (a.id >= b.id || a.id in schon || b.id in schon) continue
+        if (a.id.startsWith("familie-") || b.id.startsWith("familie-")) continue
+        if (!GeraetVerbinden.gleicherName(a.name, b.name)) continue
+        Zusammenlegen.wasBleibt(a, b)?.let { paare += it; schon += a.id; schon += b.id }
+    }
+    return paare
+}
+
+/** Hinweis: „Gerda steht zweimal da“, Antippen öffnet die Person ohne Handy zum Zusammenlegen. */
+@Composable
+private fun DoppeltKarte(bleibt: Person, weg: Person, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Symbole.Link, contentDescription = null, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.size(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("${bleibt.name} steht zweimal da", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Antippen und zu einer Person zusammenlegen. Termine und Aufgaben bleiben erhalten.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Spacer(Modifier.size(8.dp))
+            Icon(KontoSymbole.Weiter, contentDescription = null)
+        }
     }
 }
