@@ -195,6 +195,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     weitereKonto?.let { w -> LaunchedEffect(w.hatFamilie) { if (w.hatFamilie) familien.aufnehmen(w.platz) } }
     // Angezeigte Familie verlassen oder entfernt: zu einer anderen wechseln, wenn es eine gibt
     LaunchedEffect(konto.hatFamilie) { if (!konto.hatFamilie) familien.nachVerlust(context as? android.app.Activity) }
+    // Auf einem anderen Handy abgemeldet (Meine Geräte): alles ist vergessen, App fängt neu an
+    LaunchedEffect(familien.abgemeldet) { if (familien.abgemeldet) familien.wechseln(0, activity = context as? android.app.Activity) }
     // Einladungslink geöffnet: ohne Familie gleich zum Beitreten, sonst als weitere Familie anbieten.
     var zusaetzlich by remember { mutableStateOf<String?>(null) }
     // Kinderschutz: Einstellungen und Familie (Mitglieder, Familie löschen) erst nach der PIN

@@ -22,7 +22,16 @@ enum class Rolle(val wert: String, val titel: String, val erklaerung: String) {
     }
 }
 
+/** Hinweis auf einem Handy, das unter „Meine Geräte“ auf einem anderen Handy abgemeldet wurde. */
+internal const val ABGEMELDET = "Dieses Handy wurde auf einem anderen Handy abgemeldet. Deine Termine sind hier gelöscht."
+
+/** Der Code wurde auf einem anderen Handy erneuert. */
+internal const val CODE_ANDERSWO = "Dein Wiederherstellungscode wurde auf einem anderen Handy erneuert. Gib den neuen hier unter „Konto von einem anderen Gerät holen“ ein."
+
 data class Mitglied(val id: String, val name: String, val rolle: Rolle?)
+
+/** Ein Handy mit diesem Konto (Einstellungen → Meine Geräte). [id] ist einer seiner Einträge beim Server. */
+data class Geraet(val id: String, val name: String, val zuletzt: String, val diesesHandy: Boolean)
 
 /** Verbundener Bildschirm (Web-Oberfläche, Wandbildschirm): eigenes Konto der Familie, Kind = nur ansehen. */
 data class Bildschirm(val id: String, val name: String, val nurAnsehen: Boolean, val gekoppeltVon: String)
@@ -42,6 +51,16 @@ class Konto(
     private val haupt: Konto? = null,
 ) {
     private val speicher: android.content.SharedPreferences = context.getSharedPreferences(Familien.name("konto", platz), Context.MODE_PRIVATE)
+    /**
+     * Eigener Zugang dieses Handys (Meine Geräte), für alle Plätze in einer Datei. Kommt nicht in die Android-Sicherung
+     * (res/xml/sicherung*.xml): ein neues Handy aus der Sicherung bekommt einen eigenen Zugang, das alte behält seinen.
+     */
+    private val geraete: android.content.SharedPreferences = context.getSharedPreferences(GERAETE_DATEI, Context.MODE_PRIVATE)
+    private val geraetName: String = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
+        .mapNotNull { it?.trim()?.ifBlank { null } }
+        .let { teile -> if (teile.size == 2 && teile[1].startsWith(teile[0], ignoreCase = true)) listOf(teile[1]) else teile }
+        .joinToString(" ") { it.replaceFirstChar(Char::uppercaseChar) }
+        .ifBlank { "Handy" }
     private val sperre = Mutex()
     /**
      * Token vom Server. Bleibt auf dem Handy gespeichert (gilt einige Tage), damit nicht jeder App-Start und jedes
@@ -130,9 +149,19 @@ class Konto(
             if (haupt != null) return haupt.code
             val k = speicher.getString(KENNUNG, null) ?: return null
             val p = speicher.getString(PASSWORT, null) ?: return null
-            if (nutzerId == null) return null
+            if (nutzerId == null || codeVeraltet) return null
             return Wiederherstellungscode.lesbar(Wiederherstellungscode.zusammensetzen(k, p))
         }
+
+    /**
+     * Der Code wurde auf einem anderen Handy erneuert: der hier gespeicherte gilt nicht mehr. Dieses Handy bleibt mit
+     * seinem eigenen Zugang angemeldet, zeigt den alten Code aber nicht mehr an (neuen per „Konto holen“ eingeben).
+     */
+    val codeVeraltet: Boolean get() = haupt?.codeVeraltet ?: veraltet
+    private var veraltet by mutableStateOf(speicher.getBoolean(CODE_VERALTET, false))
+
+    /** Dieses Handy wurde unter „Meine Geräte“ auf einem anderen Handy abgemeldet (setzt [Familien] zurück). */
+    var nachAbmeldung: (() -> Unit)? = null
 
     fun willkommenFertig() {
         willkommenErledigt = true
@@ -165,7 +194,11 @@ class Konto(
     }
 
     private suspend fun anmeldenOhneSperre(): String {
-        token?.takeIf { Token.gueltig(it) }?.let { return it }
+        token?.takeIf { Token.gueltig(it) }?.let {
+            geraetEintragen(it)
+            return it
+        }
+        geraetAnmelden()?.let { return it }
         var kennung = speicher.getString(KENNUNG, null)
         var passwort = speicher.getString(PASSWORT, null)
         if (platz > 0) return anmeldenWeitere(kennung, passwort)
@@ -204,7 +237,130 @@ class Konto(
         val t = antwort.getString("token")
         tokenMerken(t)
         uebernehmen(antwort.getJSONObject("record"))
+        geraetEintragen(t)
         return t
+    }
+
+    // ---------------- Meine Geräte ----------------
+
+    /**
+     * Mit dem eigenen Zugang dieses Handys anmelden (seit Meine Geräte). null = kein Zugang (dann wie bisher mit dem
+     * Passwort). Wurde das Handy auf einem anderen abgemeldet, vergisst es alles ([nachAbmeldung]).
+     */
+    private suspend fun geraetAnmelden(): String? {
+        val id = geraete.getString(ZUGANG + platz, null) ?: return null
+        val geheim = geraete.getString(GEHEIM + platz, null) ?: return null
+        val antwort = try {
+            Server.anfrage("POST", "/api/familienzeit/geraet/anmelden", JSONObject().put("id", id).put("geheim", geheim))
+        } catch (e: ServerFehler) {
+            if (e.status == 404 && e.message.orEmpty().contains("abgemeldet")) {
+                geraetVergessen()
+                abgemeldetLokal()
+                nachAbmeldung?.invoke() ?: haupt?.nachAbmeldung?.invoke()
+                throw ServerFehler(401, ABGEMELDET)
+            }
+            throw e
+        }
+        val t = antwort.getString("token")
+        tokenMerken(t)
+        uebernehmen(antwort.getJSONObject("record"))
+        return t
+    }
+
+    /** Nach dem Anmelden mit Passwort: eigenen Zugang für dieses Handy anlegen (höchstens alle 6 Stunden ein Versuch). */
+    private suspend fun geraetEintragen(t: String) {
+        if (geraete.getString(ZUGANG + platz, null) != null) return
+        val her = System.currentTimeMillis() - geraete.getLong(VERSUCH + platz, 0L)
+        if (her in 0 until 6 * 3_600_000L) return
+        geraete.edit().putLong(VERSUCH + platz, System.currentTimeMillis()).apply()
+        val geheim = Verschluesselung.base64(java.security.SecureRandom().let { r -> ByteArray(32).also(r::nextBytes) })
+        val inhalt = JSONObject().put("geraet", geraetKennung()).put("name", geraetName).put("geheim", geheim)
+        if (platz > 0) haupt?.nutzerId?.let { inhalt.put("haupt", it) }
+        runCatching { Server.anfrage("POST", "/api/familienzeit/geraet/neu", inhalt, t) }.getOrNull()?.optString("id")?.ifBlank { null }?.let { id ->
+            geraete.edit().putString(ZUGANG + platz, id).putString(GEHEIM + platz, geheim).remove(VERSUCH + platz).commit()
+        }
+    }
+
+    /** Kennung dieses Handys, gleich für alle Familien darauf (so erscheint es unter Meine Geräte nur einmal). */
+    private fun geraetKennung(): String = geraete.getString(KENNUNG_GERAET, null) ?: synchronized(geraete) {
+        geraete.getString(KENNUNG_GERAET, null) ?: java.util.UUID.randomUUID().toString().also {
+            geraete.edit().putString(KENNUNG_GERAET, it).commit()
+        }
+    }
+
+    private fun geraetVergessen() {
+        geraete.edit().remove(ZUGANG + platz).remove(GEHEIM + platz).remove(VERSUCH + platz).commit()
+    }
+
+    /** Alle Handys mit diesem Konto, dieses zuerst, dann nach „zuletzt da“. */
+    suspend fun geraeteLaden(): List<Geraet> {
+        val ich = geraetKennung()
+        val antwort = mitToken("GET", "/api/collections/geraete/records?perPage=200&sort=-zuletzt")
+        val items = antwort.optJSONArray("items") ?: JSONArray()
+        val liste = (0 until items.length()).mapNotNull { items.optJSONObject(it) }
+        return liste.groupBy { it.optString("geraet") }.map { (kennung, eintraege) ->
+            // Am liebsten der Eintrag des eigenen Kontos (die weiteren Familien desselben Handys hängen daran)
+            val e = eintraege.firstOrNull { it.optString("konto") == nutzerId } ?: eintraege.first()
+            Geraet(e.getString("id"), e.optString("name").ifBlank { "Handy" }, eintraege.maxOf { it.optString("zuletzt") }, kennung == ich)
+        }.sortedWith(compareByDescending<Geraet> { it.diesesHandy }.thenByDescending { it.zuletzt })
+    }
+
+    /** Ein anderes Handy abmelden: es kommt nicht mehr an Konto und Familie (auch nicht an weitere Familien darauf). */
+    suspend fun geraetAbmelden(geraet: Geraet) {
+        try {
+            mitToken("POST", "/api/familienzeit/geraet/abmelden", JSONObject().put("id", geraet.id))
+        } catch (e: ServerFehler) {
+            if (e.status != 404) throw e
+        }
+        // Alle Anmeldungen sind jetzt ungültig: dieses Handy meldet sich mit seinem eigenen Zugang neu an
+        tokenMerken(null)
+    }
+
+    /** Beim Trennen: den eigenen Eintrag unter Meine Geräte entfernen. Ohne Netz bleibt er stehen (dort abmeldbar). */
+    internal suspend fun eigenesGeraetAbmelden() {
+        val id = geraete.getString(ZUGANG + platz, null) ?: return
+        runCatching { mitToken("POST", "/api/familienzeit/geraet/abmelden", JSONObject().put("id", id)) }
+    }
+
+    /**
+     * Neuen Wiederherstellungscode erstellen (z. B. nachdem ein Handy verloren ging). Der alte gilt danach nirgends mehr,
+     * auch nicht für die weiteren Familien. Gibt den neuen Code lesbar zurück.
+     */
+    suspend fun codeErneuern(): String {
+        if (platz != 0) return haupt?.codeErneuern() ?: throw ServerFehler(400, "Kein Konto.")
+        if (codeVeraltet) throw ServerFehler(400, CODE_ANDERSWO)
+        val k = speicher.getString(KENNUNG, null) ?: throw ServerFehler(0, Server.KEINE_VERBINDUNG)
+        val alt = speicher.getString(PASSWORT, null) ?: throw ServerFehler(0, Server.KEINE_VERBINDUNG)
+        val neu = Wiederherstellungscode.neuesPasswort()
+        sperre.withLock {
+            val t = anmeldenOhneSperre()
+            val a = Server.anfrage("POST", "/api/familienzeit/code-neu", JSONObject().put("alt", alt).put("neu", neu), t)
+            speicher.edit().putString(PASSWORT, neu).putBoolean(ANMELDUNG_NEU, true).remove(CODE_VERALTET)
+                .putInt(CODE_STAND, a.getJSONObject("record").optInt("code_stand")).commit()
+            veraltet = false
+            tokenMerken(a.getString("token"))
+            uebernehmen(a.getJSONObject("record"))
+        }
+        // Die weiteren Familien auf diesem Handy bekommen ihre neuen Zugänge (sie melden sich sonst mit dem eigenen Gerätezugang an)
+        runCatching { nachCodeNeu?.invoke(neu) }
+        return Wiederherstellungscode.lesbar(Wiederherstellungscode.zusammensetzen(k, neu))
+    }
+
+    /** Setzt [Familien]: neue Zugänge der weiteren Familien nach [codeErneuern]. */
+    internal var nachCodeNeu: (suspend (neuesPasswort: String) -> Unit)? = null
+
+    /** Für [Familien]: nach dem Erneuern den abgeleiteten Zugang dieses Platzes austauschen (Rest bleibt). */
+    internal fun passwortErsetzen(kennung: String, passwort: String) {
+        speicher.edit().putString(KENNUNG, kennung).putString(PASSWORT, passwort).commit()
+        token = null
+    }
+
+    private fun abgemeldetLokal() {
+        vergessen()
+        name = ""
+        willkommenErledigt = false
+        speicher.edit().clear().commit()
+        hinweis = ABGEMELDET
     }
 
     /**
@@ -232,6 +388,7 @@ class Konto(
         val t = antwort.getString("token")
         tokenMerken(t)
         uebernehmen(antwort.getJSONObject("record"))
+        geraetEintragen(t)
         return t
     }
 
@@ -285,6 +442,7 @@ class Konto(
     /** Kennung und Passwort des Wiederherstellungscodes (Hauptkonto), für den Schlüssel der Wiederherstellung. */
     internal fun codeZugang(): Pair<String, String>? {
         if (platz != 0) return haupt?.codeZugang()
+        if (codeVeraltet) return null
         val k = speicher.getString(KENNUNG, null) ?: return null
         val p = speicher.getString(PASSWORT, null) ?: return null
         return k to p
@@ -334,6 +492,7 @@ class Konto(
     internal suspend fun hauptPasswort(): String? {
         if (platz != 0) return null
         runCatching { anmelden() }
+        if (codeVeraltet) throw ServerFehler(400, CODE_ANDERSWO)
         return speicher.getString(PASSWORT, null)
     }
 
@@ -379,6 +538,15 @@ class Konto(
         name = nutzer.optString("name")
         familieId = fam
         rolle = Rolle.aus(nutzer.optString("role"))
+        if (platz == 0 && nutzer.has("code_stand")) {
+            val stand = nutzer.optInt("code_stand")
+            val bisher = speicher.getInt(CODE_STAND, -1)
+            if (bisher in 0 until stand) {
+                veraltet = true
+                speicher.edit().putBoolean(CODE_VERALTET, true).apply()
+            }
+            if (stand > bisher) speicher.edit().putInt(CODE_STAND, stand).apply()
+        }
         if (fam == null) {
             familienName = ""
             bundesland = null
@@ -568,6 +736,7 @@ class Konto(
         } catch (e: ServerFehler) {
             if (e.status != 404) throw e
         }
+        geraetVergessen()
         vergessen()
         name = ""
         willkommenErledigt = false
@@ -579,6 +748,7 @@ class Konto(
      * (die Person und die anderen Handys mit demselben Konto merken nichts). Danach fängt das Handy neu an.
      */
     fun diesesHandyTrennen() {
+        geraetVergessen()
         vergessen()
         name = ""
         willkommenErledigt = false
@@ -617,9 +787,14 @@ class Konto(
             runCatching { Server.anfrage("DELETE", "/api/collections/users/records/$alteId", token = altesKonto) }
         }
         sperre.withLock {
-            speicher.edit().putString(KENNUNG, kennung).putString(PASSWORT, passwort).putBoolean(ANMELDUNG_NEU, true).commit()
+            // Anderes Konto: der Gerätezugang des bisherigen gilt nicht mehr. Der eingegebene Code ist der gültige.
+            if (alteId != neu.getString("id")) geraetVergessen()
+            speicher.edit().putString(KENNUNG, kennung).putString(PASSWORT, passwort).putBoolean(ANMELDUNG_NEU, true)
+                .remove(CODE_VERALTET).putInt(CODE_STAND, neu.optInt("code_stand")).commit()
+            veraltet = false
             tokenMerken(antwort.getString("token"))
             uebernehmen(antwort.getJSONObject("record"))
+            geraetEintragen(antwort.getString("token"))
         }
         hinweis = null
         if (hatFamilie) mitgliederLaden()
@@ -660,5 +835,12 @@ class Konto(
         const val ANMELDUNG_NEU = "anmeldung_neu"
         const val PRIVAT = "schluessel_privat"
         const val OEFFENTLICH = "schluessel_oeffentlich"
+        const val CODE_STAND = "code_stand"
+        const val CODE_VERALTET = "code_veraltet"
+        const val GERAETE_DATEI = "geraet"
+        const val KENNUNG_GERAET = "kennung"
+        const val ZUGANG = "zugang_"
+        const val GEHEIM = "geheim_"
+        const val VERSUCH = "versuch_"
     }
 }

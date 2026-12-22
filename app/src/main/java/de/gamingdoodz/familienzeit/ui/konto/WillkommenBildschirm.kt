@@ -176,6 +176,7 @@ fun WillkommenBildschirm(
                                 onBeitreten = { geheZu(Schritt.BEITRETEN) },
                                 onWiederherstellen = { geheZu(Schritt.WIEDERHERSTELLEN) },
                                 onUmsehen = { konto.willkommenFertig(); onFertig() },
+                                hinweis = konto.hinweis.takeIf { !weitere },
                             )
                         }
                     }
@@ -189,6 +190,7 @@ fun WillkommenBildschirm(
                             onBeitreten = { geheZu(Schritt.BEITRETEN) },
                             onWiederherstellen = { geheZu(Schritt.WIEDERHERSTELLEN) },
                             onUmsehen = { konto.willkommenFertig(); onFertig() },
+                            hinweis = konto.hinweis.takeIf { !weitere },
                         )
                         Schritt.GRUENDEN -> Gruenden(konto) { geheZu(Schritt.FERTIG) }
                         Schritt.BEITRETEN -> Beitreten(konto) {
@@ -228,6 +230,7 @@ private fun ColumnScope.Start(
     onBeitreten: () -> Unit,
     onWiederherstellen: () -> Unit,
     onUmsehen: () -> Unit,
+    hinweis: String? = null,
 ) {
     if (mitBild) {
         FamilienBild()
@@ -254,6 +257,11 @@ private fun ColumnScope.Start(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
+    // Z. B. „Dieses Handy wurde auf einem anderen Handy abgemeldet“
+    hinweis?.let {
+        Spacer(Modifier.height(16.dp))
+        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+    }
     Spacer(Modifier.height(36.dp))
     GrosserKnopf("Familie gründen", onClick = onGruenden)
     Spacer(Modifier.height(12.dp))

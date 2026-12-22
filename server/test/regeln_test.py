@@ -407,4 +407,47 @@ s,_,_=abruf(None); check("Sicherung ohne Schlüssel verboten", s==403)
 s,_,_=abruf("falsch"); check("Sicherung mit falschem Schlüssel verboten", s==403)
 if os.environ.get("ABRUF_TEST"):
     s,b,st=abruf(os.environ["ABRUF_TEST"]); check("Sicherung abholen", s==200 and b==b"verschluesselt\n" and st.isdigit())
+# ---------- Meine Geräte: eigener Zugang pro Handy, abmelden, Code erneuern ----------
+import hmac, hashlib, secrets
+Z="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+def ableiten(nachricht, pw, n):
+    h=hmac.new(pw.encode(), nachricht.encode(), hashlib.sha256).hexdigest()
+    return "".join(Z[int(h[i*2:i*2+2],16)%len(Z)] for i in range(n))
+def code_konto(kennung, pw):
+    time.sleep(3.2)
+    req("POST","/api/collections/users/records",{"email":f"{kennung.lower()}@geraet.invalid","password":ableiten("anmelden",pw,16),"passwordConfirm":ableiten("anmelden",pw,16),"name":"Renate"})
+    s,d=req("POST","/api/collections/users/auth-with-password",{"identity":f"{kennung.lower()}@geraet.invalid","password":ableiten("anmelden",pw,16)})
+    return d["token"], d["record"]["id"]
+KEN="RENATE22"; PW="".join(secrets.choice(Z) for _ in range(16))
+R1,rid=code_konto(KEN,PW)
+# weitere Familie desselben Handys (abgeleitetes Konto, Platz 1)
+w=ableiten("familie-1",PW,24); time.sleep(3.2)
+req("POST","/api/collections/users/records",{"email":f"{w[:8].lower()}@geraet.invalid","password":w[8:],"passwordConfirm":w[8:]})
+s,d=req("POST","/api/collections/users/auth-with-password",{"identity":f"{w[:8].lower()}@geraet.invalid","password":w[8:]}); W1,wid=d["token"],d["record"]["id"]
+G1=secrets.token_hex(20); G2=secrets.token_hex(20)
+s,g1=req("POST","/api/familienzeit/geraet/neu",{"geraet":"handy-eins-000000","name":"Handy 1","geheim":G1},R1); check("Gerät 1 anmelden", s==200 and g1.get("id"))
+s,g2=req("POST","/api/familienzeit/geraet/neu",{"geraet":"handy-zwei-000000","name":"Handy 2","geheim":G2},R1); check("Gerät 2 anmelden", s==200)
+G2W=secrets.token_hex(20)
+s,g2w=req("POST","/api/familienzeit/geraet/neu",{"geraet":"handy-zwei-000000","name":"Handy 2","geheim":G2W,"haupt":rid},W1); check("Gerät 2 auch in weiterer Familie", s==200)
+s,d=req("POST","/api/familienzeit/geraet/anmelden",{"id":g2["id"],"geheim":G2}); check("Mit Gerätezugang anmelden", s==200 and d["record"]["id"]==rid and d.get("token")); T2=d.get("token")
+s,_=req("POST","/api/familienzeit/geraet/anmelden",{"id":g2["id"],"geheim":G1}); check("Falsches Geheimnis abgelehnt", s==404)
+s,l=req("GET","/api/collections/geraete/records",None,R1); check("Meine Geräte: Liste ohne Geheimnis", s==200 and l["totalItems"]==3 and all("geheim" not in x for x in l["items"]))
+s,l=req("GET","/api/collections/geraete/records",None,C); check("Fremde sehen keine Geräte", s==200 and l["totalItems"]==0)
+s,_=req("POST","/api/familienzeit/geraet/abmelden",{"id":g2["id"]},C); check("Fremder meldet nicht ab", s==404)
+s,d=req("POST","/api/familienzeit/geraet/abmelden",{"id":g2["id"]},R1); check("Handy 2 abmelden (mit weiterer Familie)", s==200 and d.get("abgemeldet")==2)
+s,_=req("POST","/api/familienzeit/geraet/anmelden",{"id":g2["id"],"geheim":G2}); check("Abgemeldetes Handy kommt nicht mehr rein", s==404)
+s,_=req("POST","/api/familienzeit/geraet/anmelden",{"id":g2w["id"],"geheim":G2W}); check("auch nicht in die weitere Familie", s==404)
+s,_=req("POST","/api/collections/users/auth-refresh",None,T2); check("Alte Anmeldung ungültig", s!=200)
+s,d=req("POST","/api/familienzeit/geraet/anmelden",{"id":g1["id"],"geheim":G1}); check("Handy 1 meldet sich neu an", s==200); R1=d.get("token")
+PW2="".join(secrets.choice(Z) for _ in range(16))
+s,_=req("POST","/api/familienzeit/code-neu",{"alt":PW2,"neu":PW2},R1); check("Code erneuern nur mit altem Code", s!=200)
+s,d=req("POST","/api/familienzeit/code-neu",{"alt":PW,"neu":PW2},R1); check("Code erneuern", s==200 and d["record"].get("code_stand")==1 and d.get("token")); R1=d.get("token")
+s,_=req("POST","/api/collections/users/auth-with-password",{"identity":f"{KEN.lower()}@geraet.invalid","password":ableiten("anmelden",PW,16)}); check("Alter Code gilt nicht mehr", s!=200)
+time.sleep(3.2)
+s,_=req("POST","/api/collections/users/auth-with-password",{"identity":f"{KEN.lower()}@geraet.invalid","password":ableiten("anmelden",PW2,16)}); check("Neuer Code gilt", s==200)
+w2=ableiten("familie-1",PW2,24); time.sleep(3.2)
+s,d=req("POST","/api/collections/users/auth-with-password",{"identity":f"{w2[:8].lower()}@geraet.invalid","password":w2[8:]}); check("Weitere Familie hat neuen Zugang", s==200 and d["record"]["id"]==wid)
+s,_=req("POST","/api/familienzeit/geraet/anmelden",{"id":g1["id"],"geheim":G1}); check("Handy 1 bleibt angemeldet", s==200)
+s,_=req("PATCH",f"/api/collections/users/records/{rid}",{"code_stand":0},R1); check("code_stand nicht selbst setzen", s!=200)
+
 print("ALLES OK" if ok else "FEHLER"); sys.exit(0 if ok else 1)

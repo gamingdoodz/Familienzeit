@@ -439,6 +439,46 @@ class AbgleichTest {
         assertEquals(2, a.konto.mitglieder.size)
     }
 
+    /**
+     * Handy verloren: auf einem anderen eigenen Handy unter „Meine Geräte“ abmelden. Das verlorene kommt nicht mehr
+     * rein und vergisst alles, der alte Code gilt nach dem Erneuern nicht mehr, der neue holt Konto und Schlüssel.
+     */
+    @Test fun verlorenesHandyAbmeldenUndNeuerCode() {
+        val (a, b) = familie()
+        val alterCode = b.konto.code!!
+        val weg = Geraet("weg${System.nanoTime()}")
+        runBlocking { weg.konto.wiederherstellen(alterCode) }
+        warte("Zweites Handy hat die Familie") { weg.abgleichen() && weg.kalender.daten.personen.any { it.nutzer == b.konto.nutzerId } }
+        val liste = runBlocking { b.konto.geraeteLaden() }
+        assertEquals(2, liste.size)
+        assertEquals(1, liste.count { it.diesesHandy })
+        runBlocking { b.konto.geraetAbmelden(liste.first { !it.diesesHandy }) }
+        // Das verlorene Handy kommt nicht mehr an die Familie und vergisst alles
+        warte("Verlorenes Handy ist abgemeldet") { weg.abgleichen(); weg.konto.familieId == null }
+        assertNull(weg.konto.nutzerId)
+        assertTrue(weg.kalender.daten.termine.isEmpty())
+        // B arbeitet weiter (meldet sich mit dem eigenen Gerätezugang neu an) und bekommt einen neuen Code
+        assertTrue(b.abgleichen())
+        Thread.sleep(3_300)
+        val neuerCode = runBlocking { b.konto.codeErneuern() }
+        assertNotEquals(alterCode, neuerCode)
+        assertEquals(neuerCode, b.konto.code)
+        speichern(b, Termin("", "Nach dem Verlust", tag))
+        warte("A bekommt den Termin") { b.abgleichen() && a.abgleichen() && a.termin("Nach dem Verlust") != null }
+        // Alter Code geht nirgends mehr, der neue holt Konto und Familienschlüssel auf ein neues Handy
+        val neu = Geraet("neu${System.nanoTime()}")
+        Thread.sleep(3_300)
+        try {
+            runBlocking { neu.konto.wiederherstellen(alterCode) }
+            fail("Alter Code darf nicht mehr gehen")
+        } catch (_: ServerFehler) {
+        }
+        Thread.sleep(3_300)
+        runBlocking { neu.konto.wiederherstellen(neuerCode) }
+        assertEquals(b.konto.nutzerId, neu.konto.nutzerId)
+        warte("Neues Handy liest den Kalender") { b.abgleichen(); neu.abgleichen() && neu.termin("Nach dem Verlust") != null }
+    }
+
     @Test fun erstellerLöschtKontoFamilieIstWeg() {
         val (a, b) = familie()
         speichern(a, Termin("", "Geheim", tag))
