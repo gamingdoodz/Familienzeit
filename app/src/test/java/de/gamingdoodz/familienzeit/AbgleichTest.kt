@@ -213,6 +213,57 @@ class AbgleichTest {
         }
     }
 
+    /** Stufe 2: auch Personen, Fälligkeit und wer eingetragen hat sind verschlüsselt, eine ältere App stört nicht. */
+    @Test fun serverSiehtAuchPersonenUndTageNicht() {
+        val (a, b) = familie()
+        val fam = a.konto.familieId!!
+        assertEquals(2, a.kalender.tresor.stufe(fam))
+        assertEquals(2, b.kalender.tresor.stufe(fam))
+        val pa = a.ichAlsPerson().id
+        val pb = b.ichAlsPerson().id
+        fun roh(coll: String, id: String) = runBlocking { a.konto.anfrage("GET", "/api/collections/$coll/records/$id") }
+        val t = speichern(a, Termin("", "Turnen", tag, personen = listOf(pa), bringt = pb))
+        a.abgleichen()
+        val amServer = roh("events", t.id).toString()
+        for (w in listOf(pa, pb, a.konto.nutzerId!!)) assertFalse(amServer.contains(w))
+        b.abgleichen()
+        assertEquals(listOf(pa), b.termin("Turnen")!!.personen)
+        assertEquals(pb, b.termin("Turnen")!!.bringt)
+        assertEquals(a.konto.nutzerId, b.termin("Turnen")!!.geaendertVon)
+
+        // Ein Handy mit älterer App ändert die Personen und legt eine Aufgabe an (beides lesbar): kommt an, wird dann verschlüsselt
+        runBlocking { b.konto.anfrage("PATCH", "/api/collections/events/records/${t.id}", JSONObject().put("persons", org.json.JSONArray().put(pb))) }
+        val k = b.kalender.tresor.schluessel(fam)!!
+        val aufgabe = "aufgabe" + System.nanoTime().toString().takeLast(8).padStart(8, '0')
+        runBlocking {
+            b.konto.anfrage(
+                "POST", "/api/collections/tasks/records",
+                JSONObject().put("id", aufgabe).put("family", fam).put("stars", 2).put("due", tag.toString())
+                    .put("title", Verschluesselung.verschluesseln(k, "tasks/$aufgabe/title", "Müll")),
+            )
+        }
+        warte("A verschlüsselt, was die ältere App lesbar geschickt hat") {
+            a.abgleichen(); a.abgleichen()
+            roh("events", t.id).let { it.getString("offen").isEmpty() && it.getJSONArray("persons").length() == 0 } &&
+                roh("tasks", aufgabe).let { it.getString("due").isEmpty() && it.getString("created_by").isEmpty() }
+        }
+        assertEquals(listOf(pb), a.kalender.termin(t.id)!!.personen)
+        assertEquals(pb, a.kalender.termin(t.id)!!.bringt)
+        b.abgleichen()
+        assertEquals(listOf(pb), b.kalender.termin(t.id)!!.personen)
+        val beiB = b.kalender.aufgaben.first { it.id == aufgabe }
+        assertEquals("Müll", beiB.titel)
+        assertEquals(tag, beiB.tag)
+        assertEquals(2, beiB.sterne)
+        assertEquals(b.konto.nutzerId, beiB.von)
+        // Zur Ruhe gekommen: es wird nicht immer wieder neu verschlüsselt
+        a.abgleichen()
+        val stand = roh("events", t.id).getString("updated")
+        a.abgleichen(); b.abgleichen(); a.abgleichen()
+        assertEquals(stand, roh("events", t.id).getString("updated"))
+        assertEquals(0, a.kalender.wartend)
+    }
+
     @Test fun terminKommtBeimAnderenAn() {
         val (a, b) = familie()
         val t = speichern(a, Termin("", "Turnen", tag, von = LocalTime.of(15, 0), bis = LocalTime.of(16, 0), personen = listOf(a.ichAlsPerson().id), erinnerungen = listOf(15)))

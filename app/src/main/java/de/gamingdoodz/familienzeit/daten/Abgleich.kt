@@ -78,7 +78,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
 
     /** Nur die Lage der Verschlüsselung holen (ohne Daten). */
     suspend fun tresorAuffrischen(familie: String): Tresor.Stand {
-        val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=2&nur=tresor")
+        val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=3&nur=tresor")
         if (antwort.optJSONObject("ich")?.optString("family") != familie) return tresor.stand(familie)
         val e = tresor.nachAbgleich(familie, antwort.optJSONObject("tresor"))
         if (e.allesNeuHolen) db.staendeZuruecksetzen()
@@ -112,7 +112,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         var sichtMit: Boolean? = null
         while (true) {
             val q = SAMMLUNGEN.joinToString("&") { (coll, k) -> "$k=" + Server.kodiert(db.stand(coll)) }
-            val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=2&$q")
+            val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=3&$q")
             lage = Lage.aus(antwort.optString("lage"))
             val kann = antwort.optJSONArray("kann")?.let { k -> (0 until k.length()).map { k.optString(it) } }.orEmpty()
             sicht = "sicht" in kann
@@ -136,6 +136,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
                 continue
             }
             val k = if (t.stand == Tresor.Stand.BEREIT) tresor.schluessel(familie) else null
+            val stufe = tresor.stufe(familie)
             val umstellen = k != null && konto.rolle != Rolle.KIND && konto.rolle != null
             val alte = if (k != null) tresor.alteSchluessel(familie) else emptyList()
             if (k != null) antwort.optJSONObject("tresor")?.optJSONArray("abos")?.let { a ->
@@ -154,8 +155,8 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
                     // Noch lesbar beim Server (vor der Verschlüsselung angelegt): verschlüsselt zurückschicken
                     if (umstellen) liste.forEachIndexed { i, roh ->
                         // oder noch mit dem Schlüssel von vor einem Schlüsselwechsel: mit dem neuen zurückschicken
-                        if (Geheimfelder.nochLesbar(coll, roh) || Geheimfelder.veraltet(coll, roh, k!!, alte)) {
-                            val felder = Geheimfelder.zumNeuVerschluesseln(coll, offen[i])
+                        if (Geheimfelder.nochLesbar(coll, roh, stufe) || Geheimfelder.veraltet(coll, roh, k!!, alte)) {
+                            val felder = Geheimfelder.zumNeuVerschluesseln(coll, offen[i], stufe)
                             if (felder.length() > 0) db.lokalAendern(coll, roh.optString("id"), felder)
                         }
                     }
@@ -252,7 +253,14 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
 
     /** Mit Familienschlüssel: geschützte Felder verschlüsseln (siehe [Geheimfelder]). */
     private fun verschluesselt(a: Aenderung, felder: JSONObject, k: ByteArray?): JSONObject =
-        if (k == null) felder else Geheimfelder.zu(a.coll, a.id, felder, db.eintrag(a.coll, a.id), k)
+        if (k == null) {
+            felder
+        } else {
+            Geheimfelder.zu(
+                a.coll, a.id, felder, db.eintrag(a.coll, a.id), k,
+                stufe = konto.familieId?.let(tresor::stufe) ?: 1, ich = konto.nutzerId.orEmpty(), neu = a.aktion == Aktion.ANLEGEN,
+            )
+        }
 
     private fun ohneKennung(j: JSONObject): JSONObject {
         val k = JSONObject(j.toString())

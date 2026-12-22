@@ -104,7 +104,12 @@ class Datenbank(context: Context, platz: Int = 0) :
         when (wartet?.aktion) {
             null -> speichereAusgang(db, coll, id, Aktion.AENDERN, felder)
             Aktion.LOESCHEN -> Unit
-            else -> speichereAusgang(db, coll, id, wartet.aktion, zusammen(wartet.felder, felder))
+            else -> {
+                val beide = zusammen(wartet.felder, felder)
+                // „nur neu verschlüsselt“ gilt nur, wenn keine echte Änderung dabei ist
+                if (!wartet.felder.has(Geheimfelder.UMGESTELLT) || !felder.has(Geheimfelder.UMGESTELLT)) beide.remove(Geheimfelder.UMGESTELLT)
+                speichereAusgang(db, coll, id, wartet.aktion, beide)
+            }
         }
     }
 

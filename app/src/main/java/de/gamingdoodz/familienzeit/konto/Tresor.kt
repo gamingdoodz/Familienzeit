@@ -50,6 +50,12 @@ class Tresor(context: Context, private val konto: Konto) {
         else -> Stand.WARTET
     }
 
+    /**
+     * Stufe der Verschlüsselung laut Server: 2 = auch Personen, Fälligkeiten und wer eingetragen hat gehen verschlüsselt raus
+     * (sobald alle in der Familie eine App haben, die das kann), sonst 1.
+     */
+    fun stufe(familie: String): Int = speicher.getInt(STUFE + familie, 1)
+
     /** Frühere Schlüssel der Familie (vor einem Schlüsselwechsel), neuester zuerst. Zum Lesen von noch nicht neu Verschlüsseltem. */
     fun alteSchluessel(familie: String): List<ByteArray> =
         speicher.getString(ALT + familie, "").orEmpty().split(",").filter { it.isNotEmpty() }.mapNotNull { runCatching { Verschluesselung.ausBase64(it) }.getOrNull() }
@@ -141,6 +147,12 @@ class Tresor(context: Context, private val konto: Konto) {
             if (gilt.isNotEmpty() && gilt != id) return Ergebnis(if (gilt == kid2) Stand.BEREIT else Stand.WARTET, allesNeuHolen = gilt == kid2)
         }
 
+        // Stufe 2 beginnt: einmal alles holen, dann schicken die Handys das noch Lesbare verschlüsselt zurück
+        if (lage.optInt("stufe", 1) > stufe(familie)) {
+            speicher.edit().putInt(STUFE + familie, lage.optInt("stufe", 1)).commit()
+            neu = true
+        }
+
         // Weitergeben an Handys der Familie, die noch keinen Schlüssel haben
         val fehlen = lage.optJSONArray("fehlen")
         if (fehlen != null) for (i in 0 until fehlen.length()) {
@@ -211,6 +223,7 @@ class Tresor(context: Context, private val konto: Konto) {
         const val CODE = "code_"
         const val ALT = "alt_"
         const val NEU = "neu_"
-        val PRO_FAMILIE = listOf(ID, SCHLUESSEL, ALT, NEU)
+        const val STUFE = "stufe_"
+        val PRO_FAMILIE = listOf(ID, SCHLUESSEL, ALT, NEU, STUFE)
     }
 }

@@ -50,6 +50,15 @@
     persons: { birthday: "" },
   }
 
+  // Stufe 2: zweites Bündel (bei Terminen "geheim2", sonst "geheim") und ihr leerer Wert auf dem Server
+  const BUENDEL2 = {
+    events: { persons: [], brings: "", picks_up: "" },
+    templates: { start_time: "", duration_min: 0, all_day: false, persons: [], brings: "", picks_up: "", repeat: "", reminders: null },
+    tasks: { persons: [], due: "", repeat: "", mode: "" }, task_log: { person: "", day: "" }, meals: { day: "", slot: "" },
+    shopping: {}, infos: {},
+  }
+  const buendel2 = (coll) => (coll === "events" ? "geheim2" : "geheim")
+
   // Personenfarben wie PersonFarben (hell, dunkel)
   const FARBEN = [["#D32F2F", "#FF8A80"], ["#E65100", "#FFB74D"], ["#B28704", "#FFE082"], ["#2E7D32", "#A5D6A7"], ["#00838F", "#80DEEA"], ["#1565C0", "#90CAF9"], ["#6A1B9A", "#CE93D8"], ["#C2185B", "#F48FB1"], ["#6D4C41", "#BCAAA4"], ["#546E7A", "#B0BEC5"]]
   function farbIndex(hex, id) {
@@ -67,7 +76,7 @@
 
   // ---------- Zustand ----------
   const S = {
-    zugang: null, token: "", ich: null, familie: "", lage: "frei", stand: {}, roh: {}, schluessel: [], tresorId: "",
+    zugang: null, token: "", ich: null, familie: "", lage: "frei", stand: {}, roh: {}, schluessel: [], tresorId: "", stufe: 1,
     wartet: false, getrennt: false, offline: false, zuletzt: 0, ferien: null,
     personen: [], termine: [], vorlagen: [], einkauf: [], aufgaben: [], haken: [], essen: [], infos: [],
   }
@@ -160,37 +169,61 @@
   // ---------- Entschlüsseln ----------
   async function auf(coll, rec) {
     const aus = { ...rec }
+    const pfad = coll + "/" + rec.id + "/"
     for (const f of TEXT[coll] || []) {
-      if (K.istVerschluesselt(aus[f])) aus[f] = (await K.oeffnen(S.schluessel, coll + "/" + rec.id + "/" + f, aus[f])) ?? ""
+      if (K.istVerschluesselt(aus[f])) aus[f] = (await K.oeffnen(S.schluessel, pfad + f, aus[f])) ?? ""
     }
-    const g = aus.geheim
-    delete aus.geheim
-    if (g && S.schluessel.length) {
-      const text = await K.oeffnen(S.schluessel, coll + "/" + rec.id + "/geheim", g)
+    // erst das alte, dann das zweite Bündel (bei Terminen gilt "geheim2" vor den Kopien in "geheim")
+    for (const f of ["geheim", "geheim2"]) {
+      const g = aus[f]
+      delete aus[f]
+      if (!g || !S.schluessel.length) continue
+      const text = await K.oeffnen(S.schluessel, pfad + f, g)
       if (text) { try { Object.assign(aus, JSON.parse(text)) } catch (_) {} }
     }
+    // Von einer älteren App lesbar geschickt: gilt vor dem Bündel
+    for (const f of String(rec.offen || "").split(",")) if (f && f in rec) aus[f] = rec[f]
+    delete aus.offen
+    if (!aus.updated_by && rec.geaendert) aus.updated_by = (await K.oeffnen(S.schluessel, pfad + "geaendert", rec.geaendert)) ?? ""
+    delete aus.geaendert
     return aus
   }
 
-  async function zu(coll, id, felder) {
+  async function zu(coll, id, felder, neu) {
     if (!S.tresorId) return felder
     const k = S.schluessel.find((s) => s.id === S.tresorId)
     if (!k) throw new Fehler(423, "Schlüssel fehlt noch")
     const aus = { ...felder }
+    const pfad = coll + "/" + id + "/"
     for (const f of TEXT[coll] || []) {
-      if (typeof aus[f] === "string" && aus[f] && !K.istVerschluesselt(aus[f])) aus[f] = await K.verschliessen(k.k, coll + "/" + id + "/" + f, aus[f])
+      if (typeof aus[f] === "string" && aus[f] && !K.istVerschluesselt(aus[f])) aus[f] = await K.verschliessen(k.k, pfad + f, aus[f])
     }
-    const leer = BUENDEL[coll]
-    if (leer && Object.keys(leer).some((f) => f in aus)) {
-      const lokal = S.roh[coll] && S.roh[coll].get(id)
+    const lokal = S.roh[coll] && S.roh[coll].get(id)
+    const sammeln = (namen) => {
       const b = {}
-      for (const f of Object.keys(leer)) {
+      for (const f of namen) {
         const q = f in felder ? felder : lokal
         if (q && q[f] !== undefined && q[f] !== null) b[f] = q[f]
       }
-      aus.geheim = await K.verschliessen(k.k, coll + "/" + id + "/geheim", JSON.stringify(b))
+      return b
+    }
+    // Stufe 2: Personen, Fälligkeit, Tage und wer eingetragen hat
+    const leer2 = S.stufe >= 2 ? BUENDEL2[coll] : null
+    const b2 = leer2 ? sammeln(Object.keys(leer2)) : {}
+    if (leer2) {
+      const von = neu ? S.ich.id : lokal && lokal.created_by
+      if (von) b2.created_by = von
+    }
+    const leer = BUENDEL[coll]
+    if (leer && Object.keys(leer).some((f) => f in aus)) {
+      aus.geheim = await K.verschliessen(k.k, pfad + "geheim", JSON.stringify({ ...b2, ...sammeln(Object.keys(leer)) }))
       Object.assign(aus, leer)
     }
+    if (leer2 && (neu || Object.keys(leer2).some((f) => f in felder))) {
+      aus[buendel2(coll)] = await K.verschliessen(k.k, pfad + buendel2(coll), JSON.stringify(b2))
+      Object.assign(aus, leer2, { offen: "" })
+    }
+    if (leer2 && coll === "events") aus.geaendert = await K.verschliessen(k.k, pfad + "geaendert", S.ich.id)
     return aus
   }
 
@@ -201,8 +234,11 @@
     if (t.pub !== pub) { try { await api("PATCH", "/api/collections/users/records/" + S.ich.id, { pub }) } catch (_) {} }
     S.tresorId = t.id || ""
     if (!S.tresorId) { S.schluessel = []; return true }
+    const stufe = t.stufe || 1
+    const hoeher = stufe > S.stufe
+    S.stufe = stufe
     S.schluessel = await K.familienSchluessel(S.familie)
-    if (S.schluessel.some((s) => s.id === S.tresorId)) return true
+    if (S.schluessel.some((s) => s.id === S.tresorId)) return hoeher ? "neu" : true
     const fp = await K.fingerabdruck(pub)
     for (const m of t.meine || []) {
       if (m.art !== "geraet" || m.fuer !== fp) continue
@@ -226,7 +262,7 @@
   async function abgleichenEcht() {
     if (!S.zugang || S.getrennt) return
     for (let runde = 0; runde < 20; runde++) {
-      const q = new URLSearchParams({ v: "2" })
+      const q = new URLSearchParams({ v: "3" })
       for (const [c, k] of SAMMLUNGEN) if (S.stand[c]) q.set(k, S.stand[c])
       let a
       try {
@@ -420,7 +456,7 @@
   async function speichern(coll, id, felder) {
     const neu = !id
     if (neu) id = neueId()
-    const koerper = await zu(coll, id, felder)
+    const koerper = await zu(coll, id, felder, neu)
     const antwort = neu
       ? await api("POST", "/api/collections/" + coll + "/records", { ...koerper, id, family: S.familie })
       : await api("PATCH", "/api/collections/" + coll + "/records/" + id, koerper)

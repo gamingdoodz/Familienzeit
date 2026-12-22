@@ -136,4 +136,64 @@ class VerschluesselungTest {
         val lesbar = JSONObject().put("id", "s2").put("title", "Brot")
         assertEquals("Brot", Geheimfelder.auf("shopping", lesbar, k).getString("title"))
     }
+
+    // ---------------- Stufe 2 ----------------
+
+    @Test fun stufe2VerstecktPersonenUndWerEingetragenHat() {
+        val felder = JSONObject().put("title", "Turnen").put("start_at", "2026-12-20 10:00:00.000Z").put("persons", JSONArray().put("p1"))
+            .put("brings", "p2").put("picks_up", "").put("sicht", "mit").put("sicht_mit", JSONArray().put("p1"))
+        val raus = Geheimfelder.zu("events", "t1", felder, null, k, stufe = 2, ich = "konto1", neu = true).put("id", "t1")
+        val ohneSicht = JSONObject(raus.toString()).apply { remove("sicht_mit") }.toString()
+        for (w in listOf("p1", "p2", "konto1", "Turnen", "2026")) assertFalse(w, ohneSicht.contains("\"$w"))
+        assertEquals("p1", raus.getJSONArray("sicht_mit").getString(0)) // wer es sehen darf, muss der Server wissen
+        assertEquals("", raus.getString("offen"))
+        assertFalse(Geheimfelder.nochLesbar("events", raus, 2))
+        val zurueck = Geheimfelder.auf("events", raus, k)
+        assertEquals("p1", zurueck.getJSONArray("persons").getString(0))
+        assertEquals("p2", zurueck.getString("brings"))
+        assertEquals("konto1", zurueck.getString("created_by"))
+        assertEquals("konto1", zurueck.getString("updated_by"))
+        for (f in listOf("geheim", "geheim2", "geaendert", "offen")) assertFalse(f, zurueck.has(f))
+    }
+
+    @Test fun stufe2FuerListen() {
+        val lokal = JSONObject().put("id", "a1").put("title", "Müll").put("persons", JSONArray().put("p1")).put("due", "2026-12-20")
+            .put("repeat", "weekly").put("mode", "turns").put("stars", 2).put("created_by", "konto1")
+        assertFalse(Geheimfelder.nochLesbar("tasks", JSONObject(lokal.toString()).put("title", "")))
+        assertTrue(Geheimfelder.nochLesbar("tasks", lokal, 2))
+        val um = Geheimfelder.zumNeuVerschluesseln("tasks", lokal, 2)
+        val raus = Geheimfelder.zu("tasks", "a1", um, lokal, k, stufe = 2, ich = "konto2").put("id", "a1").put("stars", 2)
+        assertFalse(raus.has("umgestellt"))
+        assertFalse(Geheimfelder.nochLesbar("tasks", raus, 2))
+        val zurueck = Geheimfelder.auf("tasks", raus, k)
+        assertEquals("2026-12-20", zurueck.getString("due"))
+        assertEquals("turns", zurueck.getString("mode"))
+        assertEquals("konto1", zurueck.getString("created_by")) // bleibt, wer es eingetragen hat
+        // Einkauf: nur abhaken schickt kein Bündel, neu eintragen schon
+        assertFalse(Geheimfelder.zu("shopping", "s1", JSONObject().put("done", true), lokal, k, stufe = 2, ich = "x").has("geheim"))
+        assertTrue(Geheimfelder.zu("shopping", "s1", JSONObject().put("title", "Milch"), null, k, stufe = 2, ich = "x", neu = true).has("geheim"))
+        // Haken vom Kind: created_by darf lesbar bleiben, ohne dass immer neu verschlüsselt wird
+        assertFalse(Geheimfelder.nochLesbar("task_log", JSONObject().put("day", "").put("person", "").put("created_by", "kind"), 2))
+    }
+
+    @Test fun aeltereAppLiestStufe2UndIhreAenderungGilt() {
+        val felder = JSONObject().put("title", "Turnen").put("start_at", "2026-12-20 10:00:00.000Z").put("persons", JSONArray().put("p1"))
+        val server = Geheimfelder.zu("events", "t1", felder, null, k, stufe = 2, ich = "konto1", neu = true).put("id", "t1")
+        // ältere App kennt nur "geheim": Personen stehen als Kopie darin
+        val alt = JSONObject(Verschluesselung.entschluesseln(k, "events/t1/geheim", server.getString("geheim"))!!)
+        assertEquals("p1", alt.getJSONArray("persons").getString(0))
+        // sie ändert die Personen lesbar, der Server merkt es sich in "offen"
+        server.put("persons", JSONArray().put("p9")).put("offen", "persons").put("updated_by", "konto9").put("geaendert", "")
+        assertTrue(Geheimfelder.nochLesbar("events", server, 2))
+        val offen = Geheimfelder.auf("events", server, k)
+        assertEquals("p9", offen.getJSONArray("persons").getString(0))
+        assertEquals("konto9", offen.getString("updated_by"))
+        // auch Geleertes gilt
+        server.put("persons", JSONArray())
+        assertEquals(0, Geheimfelder.auf("events", server, k).getJSONArray("persons").length())
+        // nach dem Schlüsselwechsel wird auch das zweite Bündel erkannt
+        val neu = Verschluesselung.neuerSchluessel()
+        val nur2 = JSONObject().put("id", "t1").put("geheim2", server.getString("geheim2"))
+        assertTrue(Geheimfelder.veraltet("events", nur2, neu, listOf(k)))
+    }
 }

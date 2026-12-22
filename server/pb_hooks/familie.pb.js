@@ -44,6 +44,7 @@ onRecordCreateRequest((e) => {
   // Papierkorb: die 30 Tage zählen ab Serverzeit (falsch gestellte Handyuhren löschen nichts zu früh)
   if (e.record.collection().name === "events" && e.record.getString("deleted_at")) e.record.set("deleted_at", lib.zeit())
   if (e.record.collection().name === "events") lib.sichtSetzen(e.app, e, true)
+  lib.stufe2Speichern(e, true)
   e.next()
 }, "events", "templates")
 
@@ -63,19 +64,22 @@ onRecordUpdateRequest((e) => {
     else if (jetzt && vorher) e.record.set("deleted_at", vorher) // liegt schon drin: Frist nicht verschieben
     lib.sichtSetzen(e.app, e, false)
   }
+  lib.stufe2Speichern(e, false)
   e.next()
 }, "events", "templates")
 
 // Einkaufsliste, Aufgaben und Haken: wer etwas eingetragen hat, setzt der Server
 onRecordCreateRequest((e) => {
   e.record.set("created_by", e.auth ? e.auth.id : "")
+  require(`${__hooks}/lib.js`).stufe2Speichern(e, true)
   e.next()
 }, "shopping", "tasks", "task_log", "meals", "infos")
 
 onRecordUpdateRequest((e) => {
   e.record.set("created_by", e.record.original().getString("created_by"))
+  require(`${__hooks}/lib.js`).stufe2Speichern(e, false)
   e.next()
-}, "shopping", "tasks", "meals", "infos")
+}, "shopping", "tasks", "task_log", "meals", "infos")
 
 // Aufgaben: Personen müssen zur Familie gehören
 onRecordCreateRequest((e) => {
@@ -244,8 +248,13 @@ cronAdd("familienzeit_aufraeumen", "17 3 * * *", () => {
   // Haken älter als ein Jahr braucht niemand mehr (Sterne zählen nur die Woche)
   loeschen("task_log", `created < '${lib.zeit(-400 * tag)}'`)
   // Essensplan: nach gut einem Jahr weg (Lieblingsgerichte bleiben, solange sie gekocht werden)
-  loeschen("meals", `day < '${lib.zeit(-400 * tag).slice(0, 10)}'`)
+  // (Tag verschlüsselt: dann zählt die letzte Änderung)
+  loeschen("meals", `day != '' && day < '${lib.zeit(-400 * tag).slice(0, 10)}'`)
+  loeschen("meals", `day = '' && updated < '${lib.zeit(-400 * tag)}'`)
   loeschen("tombstones", `created < '${lib.zeit(-90 * tag)}'`)
+  // Gelöschtes und Überschriebenes (z. B. von vor der Verschlüsselung) auch aus der Datenbankdatei entfernen,
+  // vor der nächtlichen Sicherung
+  try { $app.vacuum() } catch (err) { console.log("Aufräumen der Datei:", err) }
 })
 
 // ---------- Mitglieder und ihre Personen im Kalender ----------
