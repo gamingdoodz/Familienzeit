@@ -266,7 +266,7 @@ fun TerminBearbeitenBildschirm(
                 if ((kalender.sichtMoeglich && !daten.beispiel) || entwurf.privat) {
                     val ich = remember(daten) { kalender.eigenePerson() }
                     Abschnitt(Symbole.Schloss, "Wer sieht das?") {
-                        SichtWahl(entwurf, daten.personen.filter { it.id != ich }) { entwurf = it }
+                        SichtWahl(entwurf, daten.personen.filter { it.id != ich }, mitMoeglich = kalender.sichtMitMoeglich) { entwurf = it }
                     }
                 }
 

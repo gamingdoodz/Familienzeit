@@ -157,6 +157,15 @@ check("Abgleich B ohne private", s==200 and not ({"Nur für A","Geschenk für Be
 check("Abgleich B: verborgen nur Kennung", {pi["id"],po["id"]} <= {x["id"] for x in ab.get("verborgen",[])} and all(set(x)=={"id","updated"} for x in ab["verborgen"]))
 s,ab=req("GET",f"/api/familienzeit/abgleich?e=",None,A); check("Abgleich A mit privaten", {"Nur für A","Geschenk für Bea"} <= {x["title"] for x in ab["events"]} and ab.get("verborgen")==[])
 s,x=req("PATCH",f"/api/collections/events/records/{po['id']}",{"sicht":"","sicht_ohne":[]},A); check("wieder für alle", s==200 and "Geschenk für Bea" in titel(Bt))
+# Nur für …: nur gewählte Personen (Kind) und wer es eingestellt hat; die Person ohne Handy (Lena) ändert nichts
+s,pm=req("POST","/api/collections/events/records",{"family":fid,"title":"Nur für Kind","sicht":"mit","sicht_mit":[mp[kid]["id"],p["id"]],**T0},A); check("Nur für anlegen", s==200 and pm.get("sicht_von")==aid and set(pm.get("sicht_mit",[]))=={mp[kid]["id"],p["id"]})
+check("Nur für: A und Kind sehen, B nicht", "Nur für Kind" in titel(A) and "Nur für Kind" in titel(K) and "Nur für Kind" not in titel(Bt))
+time.sleep(1)
+s,ab=req("GET",f"/api/familienzeit/abgleich?e=",None,Bt); check("Nur für: Abgleich B verborgen", pm["id"] in {x["id"] for x in ab.get("verborgen",[])} and "Nur für Kind" not in {x["title"] for x in ab["events"]})
+s,ab=req("GET",f"/api/familienzeit/abgleich?e=",None,K); check("Nur für: Abgleich Kind sichtbar", "Nur für Kind" in {x["title"] for x in ab["events"]})
+s,pl=req("POST","/api/collections/events/records",{"family":fid,"title":"Nur für leer","sicht":"mit","sicht_mit":[],**T0},A); check("Nur für ohne Person wird Nur ich", s==200 and pl.get("sicht")=="ich" and pl.get("sicht_von")==aid)
+s,x=req("PATCH",f"/api/collections/events/records/{pm['id']}",{"sicht":"mit","sicht_mit":[mp[bid]["id"]]},A); check("Nur für umstellen auf B", s==200 and "Nur für Kind" in titel(Bt) and "Nur für Kind" not in titel(K))
+s,x=req("PATCH",f"/api/collections/events/records/{pm['id']}",{"title":"Nur für B geändert"},Bt); check("B (gewählt) darf ändern, Ersteller bleibt", s==200 and x.get("sicht_von")==aid and "Nur für B geändert" in titel(A))
 s,x=req("PATCH",f"/api/collections/events/records/{po['id']}",{"sicht":"ich"},A); check("auf Nur ich", s==200 and x.get("sicht_von")==aid and "Geschenk für Bea" not in titel(K))
 # ---------- Abo-Links (ICS-Feed) ----------
 def feed(url, etag=None):
@@ -171,7 +180,7 @@ s,ics,etag,typ=feed(ab1["url"]); check("Feed ohne Konto", s==200 and ics.startsw
 check("Feed Zeitzone Winter", "DTSTART;TZID=Europe/Berlin:20261214T160000" in ics and "RRULE:FREQ=WEEKLY" in ics and "EXDATE;TZID=Europe/Berlin:20261221T160000" in ics)
 check("Feed Zeitzone Sommer", "DTSTART;TZID=Europe/Berlin:20260701T150000" in ics and "BEGIN:VTIMEZONE" in ics)
 if "20261214T160000" not in ics: print(ics)
-check("Feed ohne private Termine", "Nur für A" not in ics and "Geschenk" not in ics)
+check("Feed ohne private Termine", "Nur für" not in ics and "Geschenk" not in ics)
 s,_,_,_=feed(ab1["url"], etag); check("Feed unverändert 304", s==304)
 s,ab1b=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},A); check("Abo-Link bleibt gleich", ab1b.get("url")==ab1["url"])
 s,l=req("GET","/api/familienzeit/abo",None,A); check("Abo-Links auflisten", s==200 and len(l.get("abos",[]))==1)
