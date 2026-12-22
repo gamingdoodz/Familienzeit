@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
 import java.time.Instant
@@ -462,6 +463,54 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     suspend fun infoZurueck(i: Info) = schreiben {
         val n = i.copy(id = neueId())
         db.lokalAnlegen(Abgleich.INFOS, n.id, Infos.felder(n))
+    }
+
+    /**
+     * Zwei Personen zu einer machen ([Zusammenlegen]): alles von [weg] geht an [bleibt], dann ist [weg] gelöscht.
+     * Fehlt [bleibt] ein Foto, bekommt sie das von [weg].
+     */
+    suspend fun personenZusammenlegen(weg: Person, bleibt: Person) = schreiben {
+        require(weg.id != bleibt.id && weg.nutzer == null) { "Diese Person kann nicht wegfallen." }
+        val w = weg.id
+        val b = bleibt.id
+        // Nur die Personen-Felder ändern, alles andere (Zeiten, Zeitzone …) bleibt genau wie es ist
+        db.alle(Abgleich.TERMINE).forEach { j ->
+            val t = runCatching { Umwandlung.termin(j) }.getOrNull() ?: return@forEach
+            val felder = JSONObject()
+            Zusammenlegen.termin(t, w, b)?.let { n ->
+                felder.put("persons", JSONArray(n.personen)).put("brings", n.bringt.orEmpty()).put("picks_up", n.holtAb.orEmpty())
+                if (n.sicht == Sicht.OHNE) felder.put("sicht_ohne", JSONArray(n.verborgenVor))
+            }
+            // „Nur für …“ (sicht_mit): nur umschreiben, wenn der Termin das Feld hat
+            j.optJSONArray("sicht_mit")?.let { a ->
+                val alt = (0 until a.length()).map { a.optString(it) }
+                val neu = Zusammenlegen.ids(alt, w, b)
+                if (neu != alt) felder.put("sicht_mit", JSONArray(neu))
+            }
+            if (felder.length() > 0) db.lokalAendern(Abgleich.TERMINE, t.id, felder)
+        }
+        db.alle(Abgleich.VORLAGEN).mapNotNull { runCatching { Umwandlung.vorlage(it) }.getOrNull() }.forEach { v ->
+            Zusammenlegen.vorlage(v, w, b)?.let { n ->
+                db.lokalAendern(
+                    Abgleich.VORLAGEN, n.id,
+                    JSONObject().put("persons", JSONArray(n.personen)).put("brings", n.bringt.orEmpty()).put("picks_up", n.holtAb.orEmpty()),
+                )
+            }
+        }
+        db.alle(Abgleich.AUFGABEN).mapNotNull { runCatching { Aufgaben.aufgabe(it) }.getOrNull() }.forEach { a ->
+            Zusammenlegen.aufgabe(a, w, b)?.let { n -> db.lokalAendern(Abgleich.AUFGABEN, n.id, JSONObject().put("persons", JSONArray(n.personen))) }
+        }
+        // Haken lassen sich am Server nicht ändern: neu für die bleibende Person, die alten weg
+        val plan = Zusammenlegen.haken(db.alle(Abgleich.HAKEN).mapNotNull { runCatching { Aufgaben.haken(it) }.getOrNull() }, w, b)
+        plan.umziehen.forEach { h ->
+            val n = h.copy(id = neueId(), person = b)
+            db.lokalAnlegen(Abgleich.HAKEN, n.id, Aufgaben.felder(n))
+        }
+        (plan.umziehen + plan.wegfallen).forEach { db.lokalLoeschen(Abgleich.HAKEN, it.id) }
+        speichern(Abgleich.PERSONEN, b, Umwandlung.felder(Zusammenlegen.person(bleibt, weg)))
+        if (fotos.datei(b) == null) fotos.datei(w)?.let { f -> runCatching { fotos.setzen(b, f.readBytes()) } }
+        db.lokalLoeschen(Abgleich.PERSONEN, w)
+        fotos.entfernen(w)
     }
 
     suspend fun personLoeschen(id: String) = schreiben {
