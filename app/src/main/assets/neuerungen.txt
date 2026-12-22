@@ -8,6 +8,7 @@
 Mehrere Handys | Wer FamilienZeit auf zwei oder mehr Handys nutzt, steht trotzdem nur einmal im Kalender.
 Meine Geräte | Unter Einstellungen → Konto: deine Handys ansehen und ein verlorenes Handy abmelden. Danach gibt es gleich einen neuen Wiederherstellungscode.
 Was sieht der Server? | Einfach erklärt, was verschlüsselt ist und was nicht: Einstellungen → Familie.
+Noch privater | Der Server sieht jetzt auch nicht mehr, wer zu Terminen und Aufgaben gehört und wann etwas fällig ist. Startet von selbst, etwa zwei Tage nachdem alle die neue App haben.
 Stabiler | Die App konnte in seltenen Fällen einfrieren. Das ist behoben.
 
 == 21.12.2026

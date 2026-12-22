@@ -1,6 +1,6 @@
 # Prüft die Zugriffsregeln gegen ein frisches PocketBase (siehe .github/workflows/server.yml).
 # Rollen, fremde Familien, Einladungen, Konto löschen. Pausen wegen der eingebauten Anfrage-Bremse.
-import json, urllib.request, sys
+import json, urllib.request, urllib.parse, sys
 import os
 B=os.environ.get("PB_URL","http://127.0.0.1:8399")
 def req(m, p, body=None, tok=None):
@@ -181,6 +181,7 @@ check("Feed Zeitzone Winter", "DTSTART;TZID=Europe/Berlin:20261214T160000" in ic
 check("Feed Zeitzone Sommer", "DTSTART;TZID=Europe/Berlin:20260701T150000" in ics and "BEGIN:VTIMEZONE" in ics)
 if "20261214T160000" not in ics: print(ics)
 check("Feed ohne private Termine", "Nur für" not in ics and "Geschenk" not in ics)
+time.sleep(1.1) # DTSTAMP ist dann ein anderer
 s,_,_,_=feed(ab1["url"], etag); check("Feed unverändert 304", s==304)
 s,ab1b=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},A); check("Abo-Link bleibt gleich", ab1b.get("url")==ab1["url"])
 s,l=req("GET","/api/familienzeit/abo",None,A); check("Abo-Links auflisten", s==200 and len(l.get("abos",[]))==1)
@@ -335,6 +336,43 @@ s,icv,_,_=feed(abp["url"]); check("Personen-Link vollständig", s==200 and "SUMM
 check("Personen-Link ohne Fremdes", "Skat" not in icv and "Opa" not in icv and "Geburtstag Oma" not in icv)
 s,icv,_,_=feed(abv["url"]); check("Familien-Link unverändert", s==200 and "SUMMARY:Turnen" in icv and "Geburtstag Lena" in icv)
 s,_=req("POST","/api/familienzeit/abo",{"person":pv["id"],"aktion":"aus"},V1); check("Personen-Link aus", s==200)
+# ---------- Stufe 2: auch Personen, Fälligkeit, Tage und wer eingetragen hat ----------
+fam2=lambda t: req("GET",f"/api/collections/families/records/{fvid}",None,t)[1].get("stufe")
+s,tk0=req("POST","/api/collections/tasks/records",{"family":fvid,"title":"fz1:muell","persons":[pv["id"]],"due":"2026-12-20","repeat":"weekly","stars":2},V2); check("Stufe 1: Aufgabe mit lesbarem Tag", s==200 and tk0["created_by"]==v2)
+s,d=req("GET","/api/familienzeit/abgleich?v=3&nur=tresor",None,V1); check("Stufe 2 wartet auf alle", d["tresor"].get("stufe")==1)
+req("GET","/api/familienzeit/abgleich?v=3&nur=tresor",None,V2); req("GET","/api/familienzeit/abgleich?v=3&nur=tresor",None,VK)
+s,d=req("GET","/api/familienzeit/abgleich?v=3&nur=tresor",None,V1); check("alte App (vor Kurzem) hält Stufe 2 auf", d["tresor"].get("stufe")==1 and me(V1).get("kann")==2 and me(V1).get("alt_zuletzt")!="")
+s,_=req("PATCH",f"/api/collections/users/records/{v1}",{"alt_zuletzt":""},V1); check("alt_zuletzt setzt nur der Server", s!=200)
+s,_=req("PATCH",f"/api/collections/families/records/{fvid}",{"stufe":2},V1); check("Stufe setzt nur der Server", s!=200)
+if os.environ.get("PB_DATEN"): # zwei Tage vorspulen
+    import sqlite3
+    q=sqlite3.connect(os.environ["PB_DATEN"]+"/data.db",timeout=10); q.execute("UPDATE users SET alt_zuletzt='2026-01-01 00:00:00.000Z' WHERE alt_zuletzt!=''"); q.commit(); q.close()
+    s,d=req("GET","/api/familienzeit/abgleich?v=3&nur=tresor",None,V1); check("Stufe 2 startet von selbst", d["tresor"].get("stufe")==2 and fam2(V1)==2)
+    voll={"geheim":"fz1:b","offen":""}
+    s,t2=req("PATCH",f"/api/collections/tasks/records/{tk0['id']}",{**voll,"persons":[],"due":"","repeat":"","mode":""},V1); check("Aufgabe umgestellt: nichts mehr lesbar", s==200 and t2["persons"]==[] and t2["due"]=="" and t2["created_by"]=="" and t2["stars"]==2)
+    s,h2=req("POST","/api/collections/task_log/records",{"family":fvid,"task":tk0["id"],"person":"","day":"",**voll},V1); check("Haken verschlüsselt, Sterne vom Server", s==200 and h2["day"]=="" and h2["created_by"]=="" and h2["stars"]==2)
+    s,hk=req("POST","/api/collections/task_log/records",{"family":fvid,"task":tk0["id"],"person":"","day":"",**voll},VK); check("Haken vom Kind bleibt zugeordnet", s==200 and hk["created_by"]==vk)
+    s,_=req("DELETE",f"/api/collections/task_log/records/{h2['id']}",None,VK); check("Kind nimmt fremden Haken nicht zurück", s!=204 and s!=200)
+    s,x=req("PATCH",f"/api/collections/task_log/records/{hk['id']}",voll,V1); check("Haken vom Kind umstellen: bleibt zugeordnet", s==200 and x["created_by"]==vk)
+    s,_=req("PATCH",f"/api/collections/task_log/records/{hk['id']}",voll,VK); check("Kind ändert keine Haken", s!=200)
+    s,_=req("PATCH",f"/api/collections/task_log/records/{hk['id']}",{"stars":5},V1); check("Sterne am Haken fest", s!=200)
+    s,_=req("POST","/api/collections/task_log/records",{"family":fvid,"task":tk0["id"],"day":"morgen"},V1); check("falscher Tag weiter abgelehnt", s!=200)
+    s,es=req("POST","/api/collections/meals/records",{"family":fvid,"title":"fz1:nudeln","day":"","slot":"",**voll},V1); check("Essen ohne lesbaren Tag", s==200 and es["day"]=="" and es["created_by"]=="")
+    s,vo=req("POST","/api/collections/templates/records",{"family":fvid,"title":"fz1:turnen","start_time":"","duration_min":0,"all_day":False,"persons":[],"repeat":"","reminders":None,**voll},V1); check("Vorlage verschlüsselt", s==200)
+    for c,t in (("shopping","fz1:milch"),("infos","fz1:arzt")):
+        s,x=req("POST",f"/api/collections/{c}/records",{"family":fvid,"title":t,**voll},V1); check(c+": wer eingetragen hat ist weg", s==200 and x["created_by"]=="")
+    s,x=req("PATCH",f"/api/collections/shopping/records/{req('GET','/api/collections/shopping/records?filter='+urllib.parse.quote('created_by!=\"\"'),None,V1)[1]['items'][0]['id']}",{"done":True},V1); check("nur Abhaken lässt den Rest", s==200 and x["created_by"]==v1)
+    s,t3=req("POST","/api/collections/events/records",{"family":fvid,"title":"fz1:abc","geheim":"fz1:z","geheim2":"fz1:p","persons":[],"brings":"","picks_up":"","offen":"","geaendert":"fz1:ich","sicht":"mit","sicht_mit":[next(x["id"] for x in pl["items"] if x["user"]==v1)]},V1)
+    check("Termin Stufe 2: niemand lesbar, Sichtbarkeit bleibt beim Server", s==200 and t3["created_by"]=="" and t3["updated_by"]=="" and t3["sicht"]=="mit" and t3["sicht_von"]==v1)
+    s,_=req("GET",f"/api/collections/events/records/{t3['id']}",None,V2); check("„Nur für …“ hält der Server weiter zurück", s==404)
+    # ältere App in der Familie: nichts wird abgelehnt, nichts geht verloren
+    s,x=req("PATCH",f"/api/collections/events/records/{ev['id']}",{"title":"fz1:abc","geheim":"fz1:z","geheim2":"fz1:p","persons":[],"brings":"","picks_up":"","offen":"","geaendert":"fz1:ich","umgestellt":True,"deleted_at":""},V1)
+    s,x=req("PATCH",f"/api/collections/events/records/{ev['id']}",{"persons":[pv["id"]]},V2); check("ältere App ändert Personen: gemerkt", s==200 and x["offen"]=="persons" and x["persons"]==[pv["id"]] and x["geheim2"]=="fz1:p" and x["updated_by"]==v2 and x["geaendert"]=="")
+    s,x=req("PATCH",f"/api/collections/events/records/{ev['id']}",{"picks_up":""},V2); check("auch Geleertes gemerkt", s==200 and x["offen"]=="persons,picks_up")
+    s,x=req("PATCH",f"/api/collections/events/records/{ev['id']}",{"geheim2":"fz1:q","persons":[],"brings":"","picks_up":"","offen":"","geaendert":"fz1:er","umgestellt":True},V1); check("wieder verschlüsselt, kein Hinweis", s==200 and x["offen"]=="" and x["persons"]==[] and x["updated_by"]=="" and x["umgestellt"] is True)
+    s,x=req("PATCH",f"/api/collections/events/records/{ev['id']}",{"title":"fz1:neu","geaendert":"fz1:ich"},V1); check("echte Änderung: Hinweis", s==200 and x["umgestellt"] is False and x["updated_by"]=="")
+    s,x=req("PATCH",f"/api/collections/tasks/records/{tk0['id']}",{"due":"2026-12-24"},V2); check("ältere App ändert Aufgabe", s==200 and x["offen"]=="due" and x["due"]=="2026-12-24")
+    s,d=req("GET","/api/familienzeit/abgleich?v=2",None,V2); check("ältere App gleicht weiter ab, Stufe bleibt", s==200 and d["tresor"]["stufe"]==2 and len(d["tasks"])==1 and fam2(V1)==2)
 # Verlassen: Schlüssel weg
 s,_=req("POST","/api/familienzeit/verlassen",None,V2)
 s,l=req("GET","/api/collections/schluessel/records?perPage=50",None,V1); check("verlassen nimmt Schlüssel mit", s==200 and all(x["user"]!=v2 for x in l["items"]))

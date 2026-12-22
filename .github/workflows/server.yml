@@ -39,6 +39,7 @@ jobs:
       - name: Zugriffsregeln testen
         env:
           ABRUF_TEST: test-abruf
+          PB_DATEN: /tmp/pb_data
         run: python3 server/test/regeln_test.py
       - name: Protokoll
         if: always()

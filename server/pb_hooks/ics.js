@@ -224,8 +224,8 @@ module.exports = {
       try { abo.set("abgerufen", lib.zeit()); e.app.saveNoValidate(abo) } catch (_) {}
     }
 
-    // Ohne DTSTAMP gerechnet: gleicher Inhalt = gleicher ETag
-    const etag = '"' + $security.sha256(text.replace(/^DTSTAMP:.*$/gm, "")).slice(0, 32) + '"'
+    // Ohne DTSTAMP gerechnet: gleicher Inhalt = gleicher ETag (kein ^…$: das findet hier vor \r\n kein Zeilenende)
+    const etag = '"' + $security.sha256(text.replace(/\r\nDTSTAMP:[0-9TZ]+/g, "")).slice(0, 32) + '"'
     e.response.header().set("ETag", etag)
     e.response.header().set("Cache-Control", "private, max-age=900")
     e.response.header().set("X-Robots-Tag", "noindex")
