@@ -247,6 +247,7 @@ module.exports = {
   CODE_ZEICHEN,
   wechselVormerken,
   weitererZugang,
+  WEITERE_PLAETZE,
   weitereKonten,
   anmeldePasswort,
   passwortStimmt,

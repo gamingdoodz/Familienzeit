@@ -88,7 +88,7 @@ fun ServerSichtBildschirm(stand: Tresor.Stand?, onZurueck: () -> Unit) {
             Karte(
                 Symbole.Schloss,
                 if (verschluesselt) "Nicht lesbar" else "Danach nicht mehr lesbar",
-                "Verschlüsselt. Den Schlüssel bekommt der Server nie.",
+                "Verschlüsselt. Den Schlüssel haben nur eure Geräte.",
             ) {
                 Punkt("Termine: Titel, Zeit, Ort und Notiz")
                 Punkt("Was auf der Einkaufsliste, bei Aufgaben, im Essensplan und in den Infos steht")
@@ -101,6 +101,7 @@ fun ServerSichtBildschirm(stand: Tresor.Stand?, onZurueck: () -> Unit) {
             ) {
                 Punkt("Familienname, eure Kontonamen und wer dazugehört")
                 Punkt("Bundesland und Farben")
+                Punkt("Namen eurer Geräte und wann sie zuletzt da waren")
                 Punkt("Welche Personen zu einem Termin oder einer Aufgabe gehören und wer den Termin sehen darf")
                 Punkt("Wann etwas fällig, geplant oder erledigt ist, aber nicht, was")
                 Punkt("Wer etwas wann eingetragen oder geändert hat")

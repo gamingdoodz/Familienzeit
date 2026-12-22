@@ -95,7 +95,7 @@ module.exports = {
 
   // Lesbare Kopie auf das kürzen, was der Link zeigt (auch von älteren Apps, die mehr schicken). Link für eine Person:
   // Geburtstag nur von ihr, Namen nur von ihr und von Personen, die in ihren Terminen vorkommen.
-  // Gleiche Regel in AboKopie.kt (App) und Migration 1700000017.
+  // Gleiche Regel in AboKopie.kt (App) und Migration 1700000018.
   kopieKuerzen(kopie, person) {
     const termine = kopie.termine.filter((t) => t && this.gehoertZu(t, person))
     if (!person) return { personen: kopie.personen, termine }

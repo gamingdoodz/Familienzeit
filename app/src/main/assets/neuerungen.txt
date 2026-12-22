@@ -5,6 +5,8 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 22.12.2026
+Mehrere Handys | Wer FamilienZeit auf zwei oder mehr Handys nutzt, steht trotzdem nur einmal im Kalender.
+Meine Geräte | Unter Einstellungen → Konto: deine Handys ansehen und ein verlorenes Handy abmelden. Danach gibt es gleich einen neuen Wiederherstellungscode.
 Was sieht der Server? | Einfach erklärt, was verschlüsselt ist und was nicht: Einstellungen → Familie.
 
 == 21.12.2026
