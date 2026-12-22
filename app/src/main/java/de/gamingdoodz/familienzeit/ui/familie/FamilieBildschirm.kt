@@ -469,7 +469,6 @@ private fun MitgliedZeile(
                         it.erklaerung,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
                     )
                 }
             }
@@ -520,7 +519,6 @@ private fun PersonZeile(
                     ).joinToString(" · ").ifBlank { mitglied?.rolle?.erklaerung ?: "Mitglied" },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (feiern) farbe else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
                 )
             }
             Spacer(Modifier.size(8.dp))
