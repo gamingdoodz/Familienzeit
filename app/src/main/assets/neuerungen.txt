@@ -4,6 +4,10 @@
 # Der Workflow „Play“ macht daraus die Versionshinweise (neueste Punkte, höchstens 500 Zeichen).
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
+== 22.12.2026
+Mehrere Handys | Wer FamilienZeit auf zwei oder mehr Handys nutzt, steht trotzdem nur einmal im Kalender.
+Meine Geräte | Unter Einstellungen → Konto: deine Handys ansehen und ein verlorenes Handy abmelden. Danach gibt es gleich einen neuen Wiederherstellungscode.
+
 == 21.12.2026
 Das kann die App | Alle Funktionen auf einer Seite, zum direkten Antippen: Müllkalender, Termine vom Foto, Widget und mehr. Steht oben in den Einstellungen.
 Bessere Zutaten | Bei den Rezepten aus dem Kochbuch stimmen Mengen und Einheiten jetzt auch auf der Einkaufsliste.

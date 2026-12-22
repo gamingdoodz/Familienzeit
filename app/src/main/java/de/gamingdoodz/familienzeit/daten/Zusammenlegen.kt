@@ -18,6 +18,15 @@ object Zusammenlegen {
         else -> geoeffnet to andere
     }
 
+    /**
+     * Darf dieses Handy ([ichId] = eigenes Konto) die beiden zusammenlegen? Haben beide kein Handy: ja (wie Löschen).
+     * Hat eine ein Handy: nur auf deren eigenem Handy, sonst könnte jeder fremde Konten übernehmen.
+     */
+    fun darf(a: Person, b: Person, ichId: String?): Boolean {
+        val (bleibt, _) = wasBleibt(a, b) ?: return false
+        return bleibt.nutzer == null || (ichId != null && bleibt.nutzer == ichId)
+    }
+
     /** Die bleibende Person bekommt, was ihr fehlt (Geburtstag, Symbol). Name und Farbe bleiben. */
     fun person(bleibt: Person, weg: Person): Person = bleibt.copy(
         geburtstag = bleibt.geburtstag ?: weg.geburtstag,

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android-Sicherung bis Android 11. Der eigene Gerätezugang (Meine Geräte) bleibt auf diesem Handy:
+     ein aus der Sicherung eingerichtetes neues Handy bekommt einen eigenen. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="geraet.xml" />
+</full-backup-content>
