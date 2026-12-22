@@ -73,6 +73,7 @@ class SichtBilder {
         val varianten = listOf(
             "ohne" to geschenk,
             "nur_ich" to geschenk.copy(sicht = Sicht.NUR_ICH, verborgenVor = emptyList()),
+            "nur_fuer" to geschenk.copy(sicht = Sicht.NUR_FUER, verborgenVor = emptyList(), nurFuer = listOf("papa")),
             "alle" to geschenk.copy(sicht = Sicht.ALLE, verborgenVor = emptyList()),
         )
         for (dunkel in listOf(false, true)) {

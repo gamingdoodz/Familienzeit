@@ -7,6 +7,7 @@ import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Sicht
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Umwandlung
+import de.gamingdoodz.familienzeit.ui.termin.ohneHandyWarnung
 import de.gamingdoodz.familienzeit.ui.termin.sichtKurz
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -78,4 +79,31 @@ class SichtTest {
         assertEquals(null, sichtKurz(geschenk.copy(sicht = Sicht.ALLE), listOf(lena)))
     }
 
+
+    @Test fun nurFuer() {
+        val t = geschenk.copy(sicht = Sicht.NUR_FUER, verborgenVor = emptyList(), nurFuer = listOf("max"))
+        val j = Umwandlung.felder(t)
+        assertEquals("mit", j.getString("sicht"))
+        assertEquals("max", j.getJSONArray("sicht_mit").getString(0))
+        assertEquals(0, j.getJSONArray("sicht_ohne").length())
+        assertEquals(listOf("max"), hinUndZurueck(t).nurFuer)
+        assertTrue(hinUndZurueck(t).privat)
+        // ohne Person: nur ich (lieber zu eng als für alle)
+        assertEquals(Sicht.NUR_ICH, Entwurf.aufraeumen(t.copy(nurFuer = listOf("weg")), setOf("lena", "max")).sicht)
+        assertEquals(Sicht.NUR_ICH, hinUndZurueck(t.copy(nurFuer = emptyList())).sicht)
+        assertEquals("Nur für Max", sichtKurz(t, listOf(lena, max)))
+        val d = Kalenderdaten(listOf(lena, max), listOf(t))
+        assertTrue(d.ohnePrivate().am(tag).isEmpty())
+    }
+
+    @Test fun warnungBeiDoppelterOderHandyloserPerson() {
+        val gerdaHand = Person("r1", "Gerda", 2)
+        val gerdaHandy = Person("r2", "Gerda", 4, nutzer = "u2")
+        val t = geschenk.copy(verborgenVor = listOf("r1"))
+        val w = ohneHandyWarnung(t, listOf(gerdaHand, gerdaHandy, max))
+        assertTrue(w!!.contains("zweimal"))
+        assertEquals(null, ohneHandyWarnung(t.copy(verborgenVor = listOf("r1", "r2")), listOf(gerdaHand, gerdaHandy, max))?.takeIf { it.contains("zweimal") })
+        assertTrue(ohneHandyWarnung(geschenk.copy(verborgenVor = listOf("max")), listOf(max))!!.contains("kein Handy"))
+        assertEquals(null, ohneHandyWarnung(geschenk.copy(verborgenVor = listOf("r2")), listOf(gerdaHandy)))
+    }
 }

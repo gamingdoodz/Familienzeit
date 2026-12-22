@@ -40,6 +40,8 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         val abos: List<Pair<String, String>> = emptyList(),
         /** Server kann „Wer sieht das?“ (verborgene Termine gibt er Ausgeschlossenen nicht heraus). null = unbekannt. */
         val sicht: Boolean? = null,
+        /** Server kann „Nur für …“ (sicht "mit"). */
+        val sichtMit: Boolean? = null,
     )
 
     /** Familienschlüssel zum Senden: null = unverschlüsselt senden. Wirft, wenn er noch fehlt (dann nichts senden). */
@@ -107,11 +109,14 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         var runde = 0
         var abos = emptyList<Pair<String, String>>()
         var sicht: Boolean? = null
+        var sichtMit: Boolean? = null
         while (true) {
             val q = SAMMLUNGEN.joinToString("&") { (coll, k) -> "$k=" + Server.kodiert(db.stand(coll)) }
             val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=2&$q")
             lage = Lage.aus(antwort.optString("lage"))
-            sicht = antwort.optJSONArray("kann")?.let { k -> (0 until k.length()).any { k.optString(it) == "sicht" } } ?: false
+            val kann = antwort.optJSONArray("kann")?.let { k -> (0 until k.length()).map { k.optString(it) } }.orEmpty()
+            sicht = "sicht" in kann
+            sichtMit = "sicht_mit" in kann
 
             val ich = antwort.optJSONObject("ich")
             val fam = ich?.optString("family").orEmpty().ifBlank { null }
@@ -168,7 +173,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
 
             if (!antwort.optBoolean("mehr") || ++runde >= 20) break
         }
-        Ergebnis(lage, 0, familieGeaendert = false, abos = abos, sicht = sicht)
+        Ergebnis(lage, 0, familieGeaendert = false, abos = abos, sicht = sicht, sichtMit = sichtMit)
     }
 
     // ---------------- Senden ----------------
