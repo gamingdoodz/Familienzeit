@@ -41,4 +41,5 @@ object PersonenSymbole {
     val Torte get() = Symbole.Torte
     val Handy get() = Symbole.Handy
     val Kind get() = Symbole.Kind
+    val Zusammenlegen get() = Symbole.Link
 }
