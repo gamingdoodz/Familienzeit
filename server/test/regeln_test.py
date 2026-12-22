@@ -351,7 +351,7 @@ if os.environ.get("PB_DATEN"): # zwei Tage vorspulen
     for c,t in (("shopping","fz1:milch"),("infos","fz1:arzt")):
         s,x=req("POST",f"/api/collections/{c}/records",{"family":fvid,"title":t,**voll},V1); check(c+": wer eingetragen hat ist weg", s==200 and x["created_by"]=="")
     s,x=req("PATCH",f"/api/collections/shopping/records/{req('GET','/api/collections/shopping/records?filter='+urllib.parse.quote('created_by!=\"\"'),None,V1)[1]['items'][0]['id']}",{"done":True},V1); check("nur Abhaken lässt den Rest", s==200 and x["created_by"]==v1)
-    s,t3=req("POST","/api/collections/events/records",{"family":fvid,"title":"fz1:abc","geheim":"fz1:z","geheim2":"fz1:p","persons":[],"brings":"","picks_up":"","offen":"","geaendert":"fz1:ich","sicht":"mit","sicht_mit":[pv["id"]]},V1)
+    s,t3=req("POST","/api/collections/events/records",{"family":fvid,"title":"fz1:abc","geheim":"fz1:z","geheim2":"fz1:p","persons":[],"brings":"","picks_up":"","offen":"","geaendert":"fz1:ich","sicht":"mit","sicht_mit":[next(x["id"] for x in pl["items"] if x["user"]==v1)]},V1)
     check("Termin Stufe 2: niemand lesbar, Sichtbarkeit bleibt beim Server", s==200 and t3["created_by"]=="" and t3["updated_by"]=="" and t3["sicht"]=="mit" and t3["sicht_von"]==v1)
     s,_=req("GET",f"/api/collections/events/records/{t3['id']}",None,V2); check("„Nur für …“ hält der Server weiter zurück", s==404)
     # ältere App in der Familie: nichts wird abgelehnt, nichts geht verloren
