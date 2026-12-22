@@ -185,7 +185,11 @@ fun FamilieBildschirm(
                     // Jemand steht doppelt da (z. B. ohne Handy angelegt und beim Beitreten neu entstanden)
                     if (konto.darfSchreiben) {
                         doppeltePersonen(personen).firstOrNull()?.let { (bleibt, weg) ->
-                            item(key = "doppelt") { DoppeltKarte(bleibt, weg, onClick = { onPerson(weg.id) }, modifier = Modifier.animateItem()) }
+                            // Mit Handy: nur auf dem eigenen Handy der Person, die anderen sehen nur den Hinweis
+                            val selbst = Zusammenlegen.darf(bleibt, weg, konto.nutzerId)
+                            item(key = "doppelt") {
+                                DoppeltKarte(bleibt, weg, onClick = if (selbst) ({ onPerson(weg.id) }) else null, modifier = Modifier.animateItem())
+                            }
                         }
                     }
                     // Zweimal Mitglied mit eigenem Konto (z. B. mit zwei Handys angemeldet): erst ein Handy umstellen
@@ -706,27 +710,31 @@ internal fun doppeltePersonen(personen: List<Person>): List<Pair<Person, Person>
 
 /** Hinweis: „Renate steht zweimal da“, Antippen öffnet die Person ohne Handy zum Zusammenlegen. */
 @Composable
-private fun DoppeltKarte(bleibt: Person, weg: Person, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick,
-        color = MaterialTheme.colorScheme.tertiaryContainer,
-        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        shape = MaterialTheme.shapes.large,
-        modifier = modifier.fillMaxWidth(),
-    ) {
+private fun DoppeltKarte(bleibt: Person, weg: Person, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val inhalt: @Composable () -> Unit = {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Symbole.Link, contentDescription = null, modifier = Modifier.size(26.dp))
             Spacer(Modifier.size(14.dp))
             Column(Modifier.weight(1f)) {
                 Text("${bleibt.name} steht zweimal da", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Antippen und zu einer Person zusammenlegen. Termine und Aufgaben bleiben erhalten.",
+                    if (onClick != null) "Antippen und zu einer Person zusammenlegen. Termine und Aufgaben bleiben erhalten."
+                    else "Zusammenlegen kann ${bleibt.name} auf dem eigenen Handy (Einstellungen → Familie).",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            Spacer(Modifier.size(8.dp))
-            Icon(KontoSymbole.Weiter, contentDescription = null)
+            if (onClick != null) {
+                Spacer(Modifier.size(8.dp))
+                Icon(KontoSymbole.Weiter, contentDescription = null)
+            }
         }
+    }
+    val farbe = MaterialTheme.colorScheme.tertiaryContainer
+    val text = MaterialTheme.colorScheme.onTertiaryContainer
+    if (onClick != null) {
+        Surface(onClick = onClick, color = farbe, contentColor = text, shape = MaterialTheme.shapes.large, modifier = modifier.fillMaxWidth()) { inhalt() }
+    } else {
+        Surface(color = farbe, contentColor = text, shape = MaterialTheme.shapes.large, modifier = modifier.fillMaxWidth()) { inhalt() }
     }
 }
 
@@ -754,7 +762,7 @@ private fun DoppeltMitgliedKarte(name: String, modifier: Modifier = Modifier) {
                 Text(
                     "Wohl mit zwei Handys angemeldet. Auf dem einen Handy: Einstellungen → Konto → Weiteres Gerät verbinden. " +
                         "Auf dem anderen: Einstellungen → Konto → Konto von einem anderen Gerät holen und den QR-Code scannen. " +
-                        "Danach steht hier „$name steht zweimal da“ zum Zusammenlegen.",
+                        "Danach ist $name auf beiden Handys dieselbe Person.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

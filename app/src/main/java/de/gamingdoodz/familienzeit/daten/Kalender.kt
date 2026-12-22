@@ -124,6 +124,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     init {
         // Jemand ist gerade beigetreten (Einladen-Bildschirm): gleich abgleichen, dann bekommt er den Schlüssel
         konto.neuesMitglied = { abgleichen(vonHand = true) }
+        konto.nachUmzugInDerFamilie = { alteId -> eigenePersonUebernehmen(alteId) }
         scope.launch {
             neuLaden()
             // Familie gewechselt, verlassen oder entfernt: lokale Daten passend machen und abgleichen
@@ -472,8 +473,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
      * Zwei Personen zu einer machen ([Zusammenlegen]): alles von [weg] geht an [bleibt], dann ist [weg] gelöscht.
      * Fehlt [bleibt] ein Foto, bekommt sie das von [weg].
      */
-    suspend fun personenZusammenlegen(weg: Person, bleibt: Person) = schreiben {
-        require(weg.id != bleibt.id && weg.nutzer == null) { "Diese Person kann nicht wegfallen." }
+    suspend fun personenZusammenlegen(weg: Person, bleibt: Person, alterNutzer: String? = null) = schreiben {
+        require(weg.id != bleibt.id && (weg.nutzer == null || weg.nutzer == alterNutzer)) { "Diese Person kann nicht wegfallen." }
         val w = weg.id
         val b = bleibt.id
         // Nur die Personen-Felder ändern, alles andere (Zeiten, Zeitzone …) bleibt genau wie es ist
@@ -514,6 +515,23 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         if (fotos.datei(b) == null) fotos.datei(w)?.let { f -> runCatching { fotos.setzen(b, f.readBytes()) } }
         db.lokalLoeschen(Abgleich.PERSONEN, w)
         fotos.entfernen(w)
+    }
+
+    /**
+     * Nach „Konto von einem anderen Gerät holen“ in derselben Familie: Die Person des alten Kontos dieses Handys
+     * geht in die eigene Person auf (Termine, Aufgaben … bleiben). Die eigene Person kommt notfalls erst mit dem Abgleich.
+     */
+    suspend fun eigenePersonUebernehmen(alteNutzerId: String) {
+        val weg = daten.personen.firstOrNull { it.nutzer == alteNutzerId } ?: return
+        if (!konto.darfSchreiben) return
+        var bleibt = daten.personen.firstOrNull { it.nutzer != null && it.nutzer == konto.nutzerId }
+        if (bleibt == null) {
+            abgleichen(vonHand = true)
+            bleibt = daten.personen.firstOrNull { it.nutzer != null && it.nutzer == konto.nutzerId } ?: return
+        }
+        val alt = daten.person(weg.id) ?: return
+        if (alt.nutzer != null && alt.nutzer != alteNutzerId) return
+        personenZusammenlegen(alt, bleibt, alterNutzer = alteNutzerId)
     }
 
     suspend fun personLoeschen(id: String) = schreiben {

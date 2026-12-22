@@ -39,9 +39,30 @@ class Familien(private val context: Context) {
     /** Die Familie, die diese App-Sitzung zeigt. Ändert sich nur durch [wechseln] (mit Neustart). */
     val aktiv: Int = startPlatz()
 
+    /** Dieses Handy wurde auf einem anderen abgemeldet und hat alles vergessen: App startet neu (siehe App). */
+    var abgemeldet by mutableStateOf(false)
+        private set
+
     init {
         haupt.nachWiederherstellen = { weitereSuchen() }
+        haupt.nachCodeNeu = { pw -> zugaengeErneuern(pw) }
+        haupt.nachAbmeldung = {
+            diesesHandyTrennen()
+            haupt.hinweis = ABGEMELDET
+            speicher.edit().putBoolean(ABGEMELDET_MERKEN, true).commit()
+            abgemeldet = true
+        }
+        if (speicher.getBoolean(ABGEMELDET_MERKEN, false) && !haupt.willkommenErledigt) haupt.hinweis = ABGEMELDET
+        if (haupt.willkommenErledigt) speicher.edit().remove(ABGEMELDET_MERKEN).apply()
         speicher.edit().putInt(AKTIV, aktiv).apply()
+    }
+
+    /** Nach einem neuen Wiederherstellungscode: abgeleitete Zugänge der weiteren Familien austauschen (der Server hat sie schon umgestellt). */
+    private fun zugaengeErneuern(neuesPasswort: String) {
+        for (nr in plaetze) if (nr != 0) {
+            val (k, p) = Ableitung.zugang(neuesPasswort, nr)
+            konto(nr).passwortErsetzen(k, p)
+        }
     }
 
     fun konto(nr: Int): Konto = konten.getOrPut(nr) { Konto(context, nr, haupt) }
@@ -189,6 +210,30 @@ class Familien(private val context: Context) {
         return true
     }
 
+    /**
+     * Wie [diesesHandyTrennen], vorher verschwindet das Handy (wenn Internet da ist) auch unter „Meine Geräte“.
+     * Die Familie wechselt danach den Schlüssel, die anderen eigenen Handys melden sich still neu an.
+     */
+    suspend fun diesesHandyAbmelden(): Boolean {
+        haupt.eigenesGeraetAbmelden()
+        return diesesHandyTrennen()
+    }
+
+    /** Nur dieses Handy trennen (alle Familien), auf dem Server bleibt alles. True: weitere Familien waren da. */
+    fun diesesHandyTrennen(): Boolean {
+        val weitere = plaetze.filter { it != 0 }
+        for (nr in weitere) {
+            konto(nr).diesesHandyTrennen()
+            konten.remove(nr)
+        }
+        haupt.diesesHandyTrennen()
+        if (weitere.isEmpty()) return false
+        plaetzeSpeichern(listOf(0))
+        speicher.edit().putInt(AKTIV, 0).commit()
+        weitere.forEach(::dateienLoeschen)
+        return true
+    }
+
     // ---------------- intern ----------------
 
     private fun ladePlaetze(): List<Int> {
@@ -230,6 +275,7 @@ class Familien(private val context: Context) {
     companion object {
         private const val PLAETZE = "plaetze"
         private const val AKTIV = "aktiv"
+        private const val ABGEMELDET_MERKEN = "abgemeldet"
 
         /** Alles, was pro Familie auf dem Handy liegt (Platz 0 ohne Zusatz, wie bisher). */
         private val PREF_NAMEN = listOf("konto", "kalender", "fotos", "spiegel")

@@ -190,12 +190,18 @@ class Tresor(context: Context, private val konto: Konto) {
         speicher.edit().putString(NEU + familie, Verschluesselung.base64(k)).commit()
     }
 
-    /** Schlüssel aus dem Wiederherstellungscode (dauert etwas, darum gemerkt, gebunden an die Kennung). */
+    /**
+     * Schlüssel aus dem Wiederherstellungscode (dauert etwas, darum gemerkt, gebunden an den Code: nach einem neuen
+     * Code entsteht ein neuer). Gilt der Code hier nicht mehr (anderswo erneuert), gibt es keinen.
+     */
     private fun codeSchluessel(): ByteArray? {
         val (kennung, passwort) = konto.codeZugang() ?: return null
-        speicher.getString(CODE + kennung, null)?.let(Verschluesselung::ausBase64)?.let { return it }
+        val merk = CODE + kennung + "_" + Verschluesselung.schluesselId(passwort.toByteArray(Charsets.UTF_8))
+        speicher.getString(merk, null)?.let(Verschluesselung::ausBase64)?.let { return it }
         val k = Verschluesselung.codeSchluessel(kennung, passwort)
-        speicher.edit().putString(CODE + kennung, Verschluesselung.base64(k)).apply()
+        val e = speicher.edit()
+        for (alt in speicher.all.keys) if (alt.startsWith(CODE)) e.remove(alt)
+        e.putString(merk, Verschluesselung.base64(k)).apply()
         return k
     }
 
