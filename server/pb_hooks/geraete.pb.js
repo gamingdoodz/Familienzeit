@@ -78,44 +78,48 @@ routerAdd("POST", "/api/familienzeit/geraet/abmelden", (e) => {
 }, $apis.requireAuth("users"))
 
 // ---------- Wiederherstellungscode erneuern ----------
-// {alt, neu}: Passwort-Teil des alten und neuen Codes (16 Zeichen). Hauptkonto und abgeleitete Konten der weiteren
-// Familien bekommen neue Zugänge, die Code-Kopien des Familienschlüssels fallen weg (die App legt sie neu an).
+// Der Server sieht den Code nie (sonst könnte er mit dem neuen Code die Code-Kopie des Familienschlüssels öffnen).
+// Die App schickt nur Abgeleitetes: {alt, neu} = Anmelde-Passwörter (Verschluesselung.anmeldePasswort) des alten und
+// neuen Codes, weitere = [{alt: {kennung, passwort}, neu: {kennung, passwort}}] für die Konten der weiteren Familien
+// (Ableitung.zugang). Die Code-Kopien des Familienschlüssels fallen weg (die App legt sie mit dem neuen Code neu an).
 // Antwort wie auth-with-password, mit neuem Token für dieses Handy.
 routerAdd("POST", "/api/familienzeit/code-neu", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const me = e.auth
   const body = e.requestInfo().body || {}
+  const alt = String(body.alt || "")
+  const neu = String(body.neu || "")
   const sauber = (t) => String(t || "").toUpperCase().split("").filter((c) => lib.CODE_ZEICHEN.indexOf(c) >= 0).join("")
-  const alt = sauber(body.alt)
-  const neu = sauber(body.neu)
-  if (alt.length !== 16 || neu.length !== 16) throw new BadRequestError("Ungültiger Code.")
+  const zugang = (z) => ({ kennung: sauber(z && z.kennung), passwort: String((z && z.passwort) || "") })
+  const weitere = (Array.isArray(body.weitere) ? body.weitere : []).slice(0, lib.WEITERE_PLAETZE)
+    .map((w) => ({ alt: zugang(w && w.alt), neu: zugang(w && w.neu) }))
+  if (alt.length < 16 || neu.length < 16 || alt.length > 100 || neu.length > 100) throw new BadRequestError("Ungültiger Code.")
+  for (const w of weitere) {
+    if (w.alt.kennung.length !== 8 || w.neu.kennung.length !== 8 || w.alt.passwort.length < 16 || w.neu.passwort.length < 16) throw new BadRequestError("Ungültiger Zugang.")
+  }
   if (me.getBool("bildschirm") || !me.getString("email").endsWith("@geraet.invalid")) throw new ForbiddenError("Nur für Handys.")
-  if (!lib.passwortStimmt(me, alt)) throw new BadRequestError("Der bisherige Code stimmt nicht.")
-  let antwortKonto = null
+  if (!me.validatePassword(alt)) throw new BadRequestError("Der bisherige Code stimmt nicht.")
   e.app.runInTransaction((tx) => {
     const ids = [me.id]
-    for (let nr = 1; nr <= lib.WEITERE_PLAETZE; nr++) {
-      const z = lib.weitererZugang(alt, nr)
+    for (const w of weitere) {
       let k = null
-      try { k = tx.findAuthRecordByEmail("users", z.kennung.toLowerCase() + "@geraet.invalid") } catch (_) {}
-      if (!k || !k.validatePassword(z.passwort)) continue
-      const z2 = lib.weitererZugang(neu, nr)
-      k.set("email", z2.kennung.toLowerCase() + "@geraet.invalid")
-      k.setPassword(z2.passwort)
+      try { k = tx.findAuthRecordByEmail("users", w.alt.kennung.toLowerCase() + "@geraet.invalid") } catch (_) {}
+      if (!k || k.id === me.id || !k.validatePassword(w.alt.passwort)) continue
+      k.set("email", w.neu.kennung.toLowerCase() + "@geraet.invalid")
+      k.setPassword(w.neu.passwort)
       k.refreshTokenKey()
       tx.save(k)
       ids.push(k.id)
     }
     const u = tx.findRecordById("users", me.id)
-    u.setPassword(lib.anmeldePasswort(neu))
+    u.setPassword(neu)
     u.set("code_stand", u.getInt("code_stand") + 1)
     u.refreshTokenKey()
     tx.save(u)
     for (const kid of ids) {
       for (const s of tx.findRecordsByFilter("schluessel", "user = {:u} && art = 'code'", "", 0, 0, { u: kid })) tx.delete(s)
     }
-    antwortKonto = u
   })
   e.response.header().set("Cache-Control", "no-store")
-  return $apis.recordAuthResponse(e, e.app.findRecordById("users", antwortKonto.id), "password")
+  return $apis.recordAuthResponse(e, e.app.findRecordById("users", me.id), "password")
 }, $apis.requireAuth("users"))
