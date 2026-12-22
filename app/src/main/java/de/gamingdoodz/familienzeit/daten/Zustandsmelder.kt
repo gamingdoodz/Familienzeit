@@ -11,11 +11,16 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Compose meldet Änderungen an Zuständen nur, solange ein Bildschirm da ist. Läuft die App im Hintergrund
  * (Wecker, Nachsehen, Abgleich), würden Kalender und Benachrichtigungen sonst nichts mitbekommen,
  * z. B. dass die lokalen Daten fertig geladen sind oder die Familie gewechselt hat.
+ *
+ * Gemeldet wird erst nach dem Schreiben, nie mittendrin: Während der Beobachter läuft, hält Compose eine
+ * Sperre. Wer dann gleich meldet (Main.immediate), wartet auf den Recomposer, und räumt der gerade in einem
+ * anderen Thread auf (z. B. ein Widget), warten beide für immer aufeinander und die App friert ein.
  */
 object Zustandsmelder {
     private val gestartet = AtomicBoolean(false)
     private val geplant = AtomicBoolean(false)
 
+    /** [scope] darf nicht sofort ausführen (kein `Main.immediate`, kein `Unconfined`), siehe oben. */
     fun starten(scope: CoroutineScope) {
         if (!gestartet.compareAndSet(false, true)) return
         Snapshot.registerGlobalWriteObserver {

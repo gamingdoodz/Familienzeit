@@ -15,6 +15,7 @@ import de.gamingdoodz.familienzeit.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.plus
 
 /** Hält Konto, Kalender, Einstellungen und Benachrichtigungen für die ganze App (eins pro Handy). */
 class FamilienZeit : Application() {
@@ -32,7 +33,8 @@ class FamilienZeit : Application() {
         spiegel
         muell
         // Auch ohne Bildschirm (Wecker, Hintergrund) Zustandsänderungen weitergeben
-        Zustandsmelder.starten(scope)
+        // (Main statt Main.immediate: nicht mitten im Schreiben melden, sonst kann die App einfrieren)
+        Zustandsmelder.starten(scope + Dispatchers.Main)
     }
     /** Alle Familien auf diesem Handy (meist eine). */
     val familien: Familien by lazy { Familien(this) }
