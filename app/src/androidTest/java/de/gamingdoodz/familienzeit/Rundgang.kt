@@ -161,7 +161,13 @@ class Rundgang {
             app.benachrichtigungen.klingeln()
         }
         val nm = app.getSystemService(android.app.NotificationManager::class.java)
-        val abend = nm.activeNotifications.firstOrNull { it.id == 4 }
+        // Android trägt Benachrichtigungen erst kurz nach notify() ein, darum bis zu 10 s warten
+        var abend = nm.activeNotifications.firstOrNull { it.id == 4 }
+        for (i in 1..100) {
+            if (abend != null) break
+            Thread.sleep(100)
+            abend = nm.activeNotifications.firstOrNull { it.id == 4 }
+        }
         assertNotNull("Abend-Hinweis fehlt", abend)
         val extras = abend!!.notification.extras
         val text = (listOf(extras.getCharSequence("android.title"), extras.getCharSequence("android.text")) +
