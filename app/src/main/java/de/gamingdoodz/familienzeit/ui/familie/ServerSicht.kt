@@ -107,7 +107,7 @@ fun ServerSichtBildschirm(stand: Tresor.Stand?, onZurueck: () -> Unit) {
             }
             Karte(Symbole.Link, "Ausnahme: Abo-Link", null) {
                 Text(
-                    "Nur wenn jemand von euch einen Abo-Link einschaltet, liegt eine lesbare Kopie der Termine auf dem Server, " +
+                    "Nur wenn jemand von euch einen Abo-Link einschaltet, liegt eine lesbare Kopie der Termine auf dem Server, die er zeigt, " +
                         "mit Namen und Geburtstagen. Termine, die nicht alle sehen dürfen, fehlen darin. Ausschalten löscht die Kopie.",
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
