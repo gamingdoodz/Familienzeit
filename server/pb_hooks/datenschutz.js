@@ -35,7 +35,7 @@ a{color:var(--prim)}
 <p>${lib.VERANTWORTLICH}<br>E-Mail: <a href="mailto:${mail}">${mail}</a></p>
 
 <h2>Konto ohne Anmeldung</h2>
-<p>Beim ersten Start legt die App ein Konto für dein Handy an: eine zufällige Kennung und ein zufälliges Passwort. Beides zusammen ist dein <b>Wiederherstellungscode</b>. Du gibst keine E-Mail-Adresse und keine Telefonnummer an. Gespeichert wird außerdem der Name, den du in der App eingibst. Der Server bekommt nicht den Code selbst, sondern nur ein daraus abgeleitetes Passwort, und auch davon nur einen nicht umkehrbaren Prüfwert. Nur wenn du den Code erneuerst oder dein Konto auf der Löschseite löschst, wird er einmal zur Prüfung geschickt und nicht gespeichert.</p>
+<p>Beim ersten Start legt die App ein Konto für dein Handy an: eine zufällige Kennung und ein zufälliges Passwort. Beides zusammen ist dein <b>Wiederherstellungscode</b>. Du gibst keine E-Mail-Adresse und keine Telefonnummer an. Gespeichert wird außerdem der Name, den du in der App eingibst. Der Server bekommt nicht den Code selbst, sondern nur ein daraus abgeleitetes Passwort, und auch davon nur einen nicht umkehrbaren Prüfwert. Auch wenn du den Code erneuerst, bekommt der Server nur die abgeleiteten Passwörter. Nur auf der Löschseite im Browser wird der Code einmal zur Prüfung geschickt und nicht gespeichert.</p>
 <p>Jedes Handy, das du mit deinem Konto verbindest, bekommt einen eigenen Zugang. Unter <b>Einstellungen → Konto → Meine Geräte</b> siehst du deine Handys (Gerätename und wann es zuletzt da war) und kannst ein verlorenes Handy abmelden.</p>
 
 <h2>Ende-zu-Ende-Verschlüsselung</h2>

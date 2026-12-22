@@ -487,8 +487,12 @@ s,_=req("POST","/api/familienzeit/geraet/anmelden",{"id":g2w["id"],"geheim":G2W}
 s,_=req("POST","/api/collections/users/auth-refresh",None,T2); check("Alte Anmeldung ungültig", s!=200)
 s,d=req("POST","/api/familienzeit/geraet/anmelden",{"id":g1["id"],"geheim":G1}); check("Handy 1 meldet sich neu an", s==200); R1=d.get("token")
 PW2="".join(secrets.choice(Z) for _ in range(16))
-s,_=req("POST","/api/familienzeit/code-neu",{"alt":PW2,"neu":PW2},R1); check("Code erneuern nur mit altem Code", s!=200)
-s,d=req("POST","/api/familienzeit/code-neu",{"alt":PW,"neu":PW2},R1); check("Code erneuern", s==200 and d["record"].get("code_stand")==1 and d.get("token")); R1=d.get("token")
+A=lambda p: ableiten("anmelden",p,16)
+def zug(p,n):
+    z=ableiten(f"familie-{n}",p,24); return {"kennung":z[:8],"passwort":z[8:]}
+WEITERE=[{"alt":zug(PW,n),"neu":zug(PW2,n)} for n in range(1,5)]
+s,_=req("POST","/api/familienzeit/code-neu",{"alt":A(PW2),"neu":A(PW2),"weitere":WEITERE},R1); check("Code erneuern nur mit altem Code", s!=200)
+s,d=req("POST","/api/familienzeit/code-neu",{"alt":A(PW),"neu":A(PW2),"weitere":WEITERE},R1); check("Code erneuern", s==200 and d["record"].get("code_stand")==1 and d.get("token")); R1=d.get("token")
 s,_=req("POST","/api/collections/users/auth-with-password",{"identity":f"{KEN.lower()}@geraet.invalid","password":ableiten("anmelden",PW,16)}); check("Alter Code gilt nicht mehr", s!=200)
 time.sleep(3.2)
 s,_=req("POST","/api/collections/users/auth-with-password",{"identity":f"{KEN.lower()}@geraet.invalid","password":ableiten("anmelden",PW2,16)}); check("Neuer Code gilt", s==200)

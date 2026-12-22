@@ -334,7 +334,21 @@ class Konto(
         val neu = Wiederherstellungscode.neuesPasswort()
         sperre.withLock {
             val t = anmeldenOhneSperre()
-            val a = Server.anfrage("POST", "/api/familienzeit/code-neu", JSONObject().put("alt", alt).put("neu", neu), t)
+            // Der Server bekommt nie den Code selbst (der neue öffnet die Code-Kopie des Familienschlüssels), nur Abgeleitetes
+            val weitere = JSONArray()
+            for (nr in 1..Ableitung.GROESSTER_PLATZ) {
+                val (ak, ap) = Ableitung.zugang(alt, nr)
+                val (nk, np) = Ableitung.zugang(neu, nr)
+                weitere.put(
+                    JSONObject().put("alt", JSONObject().put("kennung", ak).put("passwort", ap))
+                        .put("neu", JSONObject().put("kennung", nk).put("passwort", np)),
+                )
+            }
+            val inhalt = JSONObject()
+                .put("alt", Verschluesselung.anmeldePasswort(alt))
+                .put("neu", Verschluesselung.anmeldePasswort(neu))
+                .put("weitere", weitere)
+            val a = Server.anfrage("POST", "/api/familienzeit/code-neu", inhalt, t)
             speicher.edit().putString(PASSWORT, neu).putBoolean(ANMELDUNG_NEU, true).remove(CODE_VERALTET)
                 .putInt(CODE_STAND, a.getJSONObject("record").optInt("code_stand")).commit()
             veraltet = false
