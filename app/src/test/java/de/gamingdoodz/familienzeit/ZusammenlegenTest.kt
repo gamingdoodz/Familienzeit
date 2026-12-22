@@ -7,6 +7,7 @@ import de.gamingdoodz.familienzeit.daten.Sicht
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Vorlage
 import de.gamingdoodz.familienzeit.daten.Zusammenlegen
+import de.gamingdoodz.familienzeit.ui.familie.doppelteMitglieder
 import de.gamingdoodz.familienzeit.ui.familie.doppeltePersonen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -71,5 +72,11 @@ class ZusammenlegenTest {
         val kev = Person("kev", "Kev", 0, nutzer = "k")
         assertEquals(listOf(mit to ohne), doppeltePersonen(listOf(kev, ohne, mit)))
         assertTrue(doppeltePersonen(listOf(kev, mit, mit.copy(id = "zz", nutzer = "k2"))).isEmpty())
+    }
+
+    @Test fun doppelteMitgliederMitZweiHandys() {
+        val zweites = mit.copy(id = "zz", name = "Renate ", nutzer = "konto2")
+        assertEquals(listOf("neu"), doppelteMitglieder(listOf(ohne, mit, zweites)).map { it.id })
+        assertTrue(doppelteMitglieder(listOf(ohne, mit)).isEmpty())
     }
 }
