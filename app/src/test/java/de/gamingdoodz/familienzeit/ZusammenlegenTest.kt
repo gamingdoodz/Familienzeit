@@ -45,6 +45,10 @@ class ZusammenlegenTest {
         assertNull(Zusammenlegen.termin(Termin("u", "Turnen", tag, personen = listOf("kev")), "alt", "neu"))
     }
 
+    @Test fun idsOhneDoppelte() {
+        assertEquals(listOf("neu", "kev"), Zusammenlegen.ids(listOf("alt", "neu", "kev"), "alt", "neu"))
+    }
+
     @Test fun vorlageUndAufgabe() {
         assertEquals(listOf("neu"), Zusammenlegen.vorlage(Vorlage("v", "Kita", personen = listOf("alt")), "alt", "neu")!!.personen)
         assertEquals(listOf("neu", "kev"), Zusammenlegen.aufgabe(Aufgabe("a", "Müll", personen = listOf("alt", "kev")), "alt", "neu")!!.personen)

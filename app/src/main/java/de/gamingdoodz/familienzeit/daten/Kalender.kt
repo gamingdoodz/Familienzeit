@@ -474,14 +474,20 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         val w = weg.id
         val b = bleibt.id
         // Nur die Personen-Felder ändern, alles andere (Zeiten, Zeitzone …) bleibt genau wie es ist
-        db.alle(Abgleich.TERMINE).mapNotNull { runCatching { Umwandlung.termin(it) }.getOrNull() }.forEach { t ->
+        db.alle(Abgleich.TERMINE).forEach { j ->
+            val t = runCatching { Umwandlung.termin(j) }.getOrNull() ?: return@forEach
+            val felder = JSONObject()
             Zusammenlegen.termin(t, w, b)?.let { n ->
-                db.lokalAendern(
-                    Abgleich.TERMINE, n.id,
-                    JSONObject().put("persons", JSONArray(n.personen)).put("brings", n.bringt.orEmpty()).put("picks_up", n.holtAb.orEmpty())
-                        .put("sicht_ohne", JSONArray(if (n.sicht == Sicht.OHNE) n.verborgenVor else emptyList())),
-                )
+                felder.put("persons", JSONArray(n.personen)).put("brings", n.bringt.orEmpty()).put("picks_up", n.holtAb.orEmpty())
+                if (n.sicht == Sicht.OHNE) felder.put("sicht_ohne", JSONArray(n.verborgenVor))
             }
+            // „Nur für …“ (sicht_mit): nur umschreiben, wenn der Termin das Feld hat
+            j.optJSONArray("sicht_mit")?.let { a ->
+                val alt = (0 until a.length()).map { a.optString(it) }
+                val neu = Zusammenlegen.ids(alt, w, b)
+                if (neu != alt) felder.put("sicht_mit", JSONArray(neu))
+            }
+            if (felder.length() > 0) db.lokalAendern(Abgleich.TERMINE, t.id, felder)
         }
         db.alle(Abgleich.VORLAGEN).mapNotNull { runCatching { Umwandlung.vorlage(it) }.getOrNull() }.forEach { v ->
             Zusammenlegen.vorlage(v, w, b)?.let { n ->

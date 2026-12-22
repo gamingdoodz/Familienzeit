@@ -24,8 +24,11 @@ object Zusammenlegen {
         symbol = bleibt.symbol.ifBlank { weg.symbol },
     )
 
-    private fun liste(ids: List<String>, weg: String, bleibt: String): List<String> =
+    /** Personen-ids: [weg] wird [bleibt], ohne Doppelte (auch für Felder wie sicht_mit). */
+    fun ids(ids: List<String>, weg: String, bleibt: String): List<String> =
         ids.map { if (it == weg) bleibt else it }.distinct()
+
+    private fun liste(ids: List<String>, weg: String, bleibt: String): List<String> = ids(ids, weg, bleibt)
 
     private fun eine(id: String?, weg: String, bleibt: String): String? = if (id == weg) bleibt else id
 
