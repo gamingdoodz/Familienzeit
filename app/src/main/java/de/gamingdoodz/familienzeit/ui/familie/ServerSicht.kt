@@ -43,7 +43,7 @@ internal const val SERVER_SICHT_TITEL = "Was sieht der Server?"
 
 /** Kurzer Stand der Verschlüsselung (Zeile unter Familie). */
 internal fun verschluesselungKurz(stand: Tresor.Stand?): String = when (stand) {
-    Tresor.Stand.BEREIT -> "Ende-zu-Ende-verschlüsselt"
+    Tresor.Stand.BEREIT -> "Ende-zu-Ende verschlüsselt"
     Tresor.Stand.WARTET -> "Verschlüsselt, Schlüssel kommt noch"
     else -> "Noch nicht verschlüsselt"
 }
@@ -76,7 +76,7 @@ fun ServerSichtBildschirm(stand: Tresor.Stand?, onZurueck: () -> Unit) {
             if (!verschluesselt) {
                 Hinweis(
                     "Noch nicht verschlüsselt",
-                    "Bis dahin kann der Server alles lesen, was ihr eintragt. Die Verschlüsselung startet von selbst, " +
+                    "Im Moment kann der Server alles lesen, was ihr eintragt. Die Verschlüsselung startet von selbst, " +
                         "sobald alle in der Familie die neueste FamilienZeit geöffnet haben.",
                 )
             } else if (stand == Tresor.Stand.WARTET) {
