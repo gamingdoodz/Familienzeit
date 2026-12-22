@@ -93,6 +93,24 @@ module.exports = {
     return p.length === 0 || p.indexOf(person) >= 0 || ev.brings === person || ev.picks_up === person
   },
 
+  // Lesbare Kopie auf das kürzen, was der Link zeigt (auch von älteren Apps, die mehr schicken). Link für eine Person:
+  // Geburtstag nur von ihr, Namen nur von ihr und von Personen, die in ihren Terminen vorkommen.
+  // Gleiche Regel in AboKopie.kt (App) und Migration 1700000018.
+  kopieKuerzen(kopie, person) {
+    const termine = kopie.termine.filter((t) => t && this.gehoertZu(t, person))
+    if (!person) return { personen: kopie.personen, termine }
+    const noetig = {}
+    noetig[person] = true
+    for (const t of termine) for (const id of (t.persons || []).concat([t.brings, t.picks_up])) if (id) noetig[id] = true
+    const personen = {}
+    for (const id of Object.keys(kopie.personen)) {
+      if (!noetig[id]) continue
+      const p = kopie.personen[id] || {}
+      personen[id] = id === person ? p : { id, name: p.name }
+    }
+    return { personen, termine }
+  },
+
   // ev: { id, title, start_at, end_at, all_day, time_zone, persons[], brings, picks_up, location, note, repeat,
   //       repeat_until, skip_dates[], updated }, personen: { id: {name, birthday} }
   kalender({ name, termine, personen, geburtstage, ttl, jetzt }) {

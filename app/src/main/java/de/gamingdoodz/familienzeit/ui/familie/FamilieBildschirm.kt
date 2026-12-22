@@ -107,6 +107,8 @@ fun FamilieBildschirm(
     onWeitere: () -> Unit = {},
     /** Wichtige Infos (Kinderarzt, Kita, WLAN …): stehen hier statt unten in der Leiste. null = ausgeschaltet. */
     onInfos: (() -> Unit)? = null,
+    /** „Was sieht der Server?“ */
+    onServerSicht: () -> Unit = {},
 ) {
     val familien = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
     val laden = rememberAktion()
@@ -179,7 +181,7 @@ fun FamilieBildschirm(
                     onInfos?.let { item(key = "infos") { InfosKarte(it) } }
                     item(key = "tresor") {
                         @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
-                        VerschluesselungZeile(konto.familieId?.let { kalender.tresor.stand(it) })
+                        VerschluesselungKarte(konto.familieId?.let { kalender.tresor.stand(it) }, onServerSicht)
                     }
                     item { Abschnitt("Personen im Kalender") }
                     // Jemand steht doppelt da (z. B. ohne Handy angelegt und beim Beitreten neu entstanden)
@@ -674,22 +676,19 @@ internal fun MitgliedBlatt(konto: Konto, mitglied: Mitglied, onSchliessen: () ->
     }
 }
 
-/** Ob die Familie Ende-zu-Ende-verschlüsselt ist, in einem ruhigen Satz. */
+/** Stand der Verschlüsselung, Antippen öffnet „Was sieht der Server?“ ([ServerSichtBildschirm]). */
 @Composable
-private fun VerschluesselungZeile(stand: Tresor.Stand?) {
-    val schema = MaterialTheme.colorScheme
-    val text = when (stand) {
-        Tresor.Stand.BEREIT -> "Ende-zu-Ende-verschlüsselt. Termine, Listen, Infos und Fotos können nur eure Handys lesen, auch wir nicht."
-        Tresor.Stand.WARTET -> "Eure Daten sind verschlüsselt. Der Schlüssel kommt, sobald jemand aus der Familie FamilienZeit öffnet."
-        else -> "Die Verschlüsselung startet von selbst, sobald alle in der Familie die neueste FamilienZeit haben."
-    }
-    Row(
-        verticalAlignment = Alignment.Top,
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = 4.dp, vertical = 2.dp),
+internal fun VerschluesselungKarte(stand: Tresor.Stand?, onClick: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
     ) {
-        Icon(KontoSymbole.Schluessel, contentDescription = null, tint = if (stand == Tresor.Stand.BEREIT) schema.primary else schema.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(10.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = schema.onSurfaceVariant)
+        Column(Modifier.padding(vertical = 6.dp)) {
+            AnsichtZeile(Symbole.Schloss, verschluesselungKurz(stand), SERVER_SICHT_TITEL, onClick)
+        }
     }
 }
 

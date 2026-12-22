@@ -9,6 +9,7 @@ import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Umwandlung
 import de.gamingdoodz.familienzeit.ui.termin.ohneHandyWarnung
 import de.gamingdoodz.familienzeit.ui.termin.sichtKurz
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -70,6 +71,24 @@ class SichtTest {
         val kopie = AboKopie.kopie(emptyList(), termine, "", Instant.parse("2026-12-01T00:00:00Z"))
         val liste = kopie.getJSONArray("termine")
         assertEquals(listOf("o"), (0 until liste.length()).map { liste.getJSONObject(it).getString("id") })
+    }
+
+    /** Link für eine Person: nur ihr Geburtstag und die Namen, die in ihren Terminen vorkommen. */
+    @Test fun aboKopieNurNoetiges() {
+        fun person(id: String) = JSONObject().put("id", id).put("name", id).put("birthday", "2015-03-01 00:00:00.000Z")
+        val personen = listOf(person("lena"), person("max"), person("oma"))
+        val termine = listOf(
+            Umwandlung.felder(Termin("o", "Turnen", tag, personen = listOf("lena"), holtAb = "oma")).put("id", "o"),
+            Umwandlung.felder(Termin("m", "Skat", tag, personen = listOf("max"))).put("id", "m"),
+        )
+        val jetzt = Instant.parse("2026-12-01T00:00:00Z")
+        val eine = AboKopie.kopie(personen, termine, "lena", jetzt).getJSONObject("personen")
+        assertEquals(setOf("lena", "oma"), eine.keys().asSequence().toSet())
+        assertTrue(eine.getJSONObject("lena").has("birthday"))
+        assertTrue(!eine.getJSONObject("oma").has("birthday"))
+        val alle = AboKopie.kopie(personen, termine, "", jetzt).getJSONObject("personen")
+        assertEquals(3, alle.length())
+        assertTrue(alle.getJSONObject("max").has("birthday"))
     }
 
     @Test fun kurztext() {

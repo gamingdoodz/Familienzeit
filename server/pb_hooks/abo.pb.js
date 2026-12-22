@@ -40,10 +40,11 @@ routerAdd("POST", "/api/familienzeit/abo", (e) => {
     // Verschlüsselte Familie: das Handy legt die lesbare Kopie für diesen Abo-Link ab (nur Termine und Personen,
     // die der Link zeigt). Ohne Abo-Link gibt es keine Kopie.
     if (!rec) throw new NotFoundError("Diesen Abo-Link gibt es nicht.")
-    const kopie = body.kopie
-    if (!kopie || typeof kopie !== "object" || !Array.isArray(kopie.termine) || typeof kopie.personen !== "object") throw new BadRequestError("Kopie ungültig.")
+    let kopie = null
+    try { kopie = JSON.parse(JSON.stringify(body.kopie)) } catch (_) {}
+    if (!kopie || typeof kopie !== "object" || !Array.isArray(kopie.termine) || !kopie.personen || typeof kopie.personen !== "object") throw new BadRequestError("Kopie ungültig.")
     if (JSON.stringify(kopie).length > 3500000) throw new BadRequestError("Zu viele Termine für den Abo-Link.")
-    rec.set("kopie", kopie)
+    rec.set("kopie", require(`${__hooks}/ics.js`).kopieKuerzen(kopie, person))
     rec.set("kopie_stand", String(body.stand || "").slice(0, 64))
     e.app.save(rec)
     return e.json(200, { ok: true })
