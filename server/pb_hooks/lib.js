@@ -191,10 +191,16 @@ function sichtSetzen(app, e, neu) {
   const vorher = neu ? null : r.original()
   let sicht = r.getString("sicht")
   if (sicht && (!e.auth || e.auth.getBool("bildschirm"))) sicht = ""
-  if (sicht === "ich") {
-    if (!vorher || vorher.getString("sicht") !== "ich" || !vorher.getString("sicht_von")) r.set("sicht_von", e.auth.id)
+  const mitFeld = !!r.collection().fields.getByName("sicht_mit")
+  if (sicht === "mit" && !mitFeld) sicht = "ich" // älterer Server-Stand: lieber zu eng als zu weit
+  if (sicht === "mit" && !r.getStringSlice("sicht_mit").filter((id) => id).length) sicht = "ich"
+  if (sicht === "ich" || sicht === "mit") {
+    // Wer es eingestellt hat, sieht es immer; bleibt beim Bearbeiten durch andere Berechtigte erhalten
+    const war = vorher ? vorher.getString("sicht") : ""
+    if (!vorher || (war !== "ich" && war !== "mit") || !vorher.getString("sicht_von")) r.set("sicht_von", e.auth.id)
     else r.set("sicht_von", vorher.getString("sicht_von"))
     r.set("sicht_ohne", [])
+    if (sicht === "ich" && mitFeld) r.set("sicht_mit", [])
   } else if (sicht === "ohne") {
     let ich = ""
     try { ich = app.findFirstRecordByFilter("persons", "family = {:f} && user = {:u}", { f: r.getString("family"), u: e.auth.id }).id } catch (_) {}
@@ -203,9 +209,11 @@ function sichtSetzen(app, e, neu) {
     r.set("sicht_von", "")
     if (!ohne.length) sicht = ""
   }
+  if (sicht === "ohne" && mitFeld) r.set("sicht_mit", [])
   if (!sicht) {
     r.set("sicht_von", "")
     r.set("sicht_ohne", [])
+    if (mitFeld) r.set("sicht_mit", [])
   }
   r.set("sicht", sicht)
 }
@@ -217,6 +225,7 @@ function sichtbarFuer(rec, auth, kontoVon) {
   if (auth.getBool("bildschirm")) return false
   if (sicht === "ich") return rec.getString("sicht_von") === auth.id
   if (sicht === "ohne") return rec.getStringSlice("sicht_ohne").every((p) => kontoVon(p) !== auth.id)
+  if (sicht === "mit") return rec.getString("sicht_von") === auth.id || rec.getStringSlice("sicht_mit").some((p) => kontoVon(p) === auth.id)
   return false
 }
 
@@ -375,7 +384,7 @@ if(!/Android/i.test(navigator.userAgent)){var o=document.getElementById("oeffnen
   // (z. B. von einem anderen Handy, während dieses offline war) fallen still weg, damit die übrige Änderung ankommt.
   pruefePersonen(app, record) {
     const fam = record.getString("family")
-    for (const feld of ["persons", "brings", "picks_up", "sicht_ohne"]) {
+    for (const feld of ["persons", "brings", "picks_up", "sicht_ohne", "sicht_mit"]) {
       if (!record.collection().fields.getByName(feld)) continue
       const ids = record.getStringSlice(feld)
       const bleiben = []
@@ -386,7 +395,7 @@ if(!/Android/i.test(navigator.userAgent)){var o=document.getElementById("oeffnen
         if (p.getString("family") !== fam) throw new BadRequestError("Person gehört nicht zu dieser Familie.")
         bleiben.push(id)
       }
-      if (bleiben.length !== ids.length) record.set(feld, feld === "persons" || feld === "sicht_ohne" ? bleiben : (bleiben[0] || ""))
+      if (bleiben.length !== ids.length) record.set(feld, feld === "persons" || feld === "sicht_ohne" || feld === "sicht_mit" ? bleiben : (bleiben[0] || ""))
     }
   },
 

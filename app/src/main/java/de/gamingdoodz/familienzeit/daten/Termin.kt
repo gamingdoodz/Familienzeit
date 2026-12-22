@@ -75,6 +75,8 @@ enum class Sicht(val wert: String) {
     ALLE(""),
     /** Nur das eigene Konto (auf dem Server: sicht_von). */
     NUR_ICH("ich"),
+    /** Nur die Personen in [Termin.nurFuer] (deren Handys) und wer es eingestellt hat (auf dem Server: sicht_von). */
+    NUR_FUER("mit"),
     /** Alle außer den Personen in [Termin.verborgenVor] (und deren Handys). */
     OHNE("ohne"),
     ;
@@ -126,6 +128,8 @@ data class Termin(
     val sicht: Sicht = Sicht.ALLE,
     /** Bei [Sicht.OHNE]: Personen, die ihn nicht sehen. */
     val verborgenVor: List<String> = emptyList(),
+    /** Bei [Sicht.NUR_FUER]: Personen, die ihn sehen (dazu immer, wer es eingestellt hat). */
+    val nurFuer: List<String> = emptyList(),
 ) {
     /** Nicht für alle sichtbar: erscheint nie auf gemeinsamen Bildschirmen (Wand, Kinderansicht, Abo, Google). */
     val privat: Boolean get() = sicht != Sicht.ALLE

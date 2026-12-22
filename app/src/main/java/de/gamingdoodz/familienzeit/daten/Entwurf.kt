@@ -124,10 +124,14 @@ object Entwurf {
     ).let { neu ->
         // „Alle außer …“ ohne gültige Person heißt: alle sehen ihn
         val ohne = neu.verborgenVor.filter { it in personen }.distinct()
+        val mit = neu.nurFuer.filter { it in personen }.distinct()
         when {
-            neu.sicht != Sicht.OHNE -> neu.copy(verborgenVor = emptyList())
-            ohne.isEmpty() -> neu.copy(sicht = Sicht.ALLE, verborgenVor = emptyList())
-            else -> neu.copy(verborgenVor = ohne)
+            // „Nur für …“ ohne Person: lieber zu eng (nur ich) als für alle
+            neu.sicht == Sicht.NUR_FUER && mit.isEmpty() -> neu.copy(sicht = Sicht.NUR_ICH, verborgenVor = emptyList(), nurFuer = emptyList())
+            neu.sicht == Sicht.NUR_FUER -> neu.copy(verborgenVor = emptyList(), nurFuer = mit)
+            neu.sicht != Sicht.OHNE -> neu.copy(verborgenVor = emptyList(), nurFuer = emptyList())
+            ohne.isEmpty() -> neu.copy(sicht = Sicht.ALLE, verborgenVor = emptyList(), nurFuer = emptyList())
+            else -> neu.copy(verborgenVor = ohne, nurFuer = emptyList())
         }
     }
 
