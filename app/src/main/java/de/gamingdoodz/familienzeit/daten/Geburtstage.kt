@@ -61,6 +61,31 @@ object Geburtstage {
         return Treffer(name, jahr?.takeIf { it in 1900..tag.year })
     }
 
+    /**
+     * Jährlicher Geburtstag: Eine Änderung gilt für alle Jahre ab dem Beginn der Serie, nicht erst ab dem angetippten.
+     * Geteilte Serien („diesen und alle folgenden“) würden hier auch nicht halten, [ordnen] macht jede wieder unbegrenzt.
+     * Anders als [erkennen] auch mit Uhrzeit. [t] ist der gespeicherte Termin.
+     */
+    fun alleJahre(t: Termin): Boolean =
+        t.wiederholung == Wiederholung.JAEHRLICH && !t.mehrtaegig && t.geburtstagVon == null &&
+            erkennen(t.titel, t.notiz, t.beginn) != null
+
+    /**
+     * Ganze Geburtstagsreihe geändert: Das Geburtsjahr in der Notiz folgt dem neuen Beginn, wenn es vorher dazu passte
+     * oder jetzt danach läge. Ausgelassene Jahre bleiben auch an einem anderen Tag ausgelassen.
+     */
+    fun reiheGeaendert(vorher: Termin, neu: Termin): Termin {
+        if (vorher.beginn == neu.beginn) return neu
+        val stelle = neu.notiz?.let { NOTIZ_JAHR.find(it)?.groups?.get(1) }
+        val jahr = stelle?.value?.toInt()
+        val unveraendert = jahr != null && jahr == vorher.notiz?.let { NOTIZ_JAHR.find(it)?.groupValues?.get(1)?.toInt() }
+        val folgt = unveraendert && neu.beginn.year != vorher.beginn.year && (jahr == vorher.beginn.year || jahr!! > neu.beginn.year)
+        return neu.copy(
+            notiz = if (folgt) neu.notiz!!.replaceRange(stelle!!.range, neu.beginn.year.toString()) else neu.notiz,
+            ausgelassen = neu.ausgelassen.map { neu.beginn.withYear(it.year) }.toSet(),
+        )
+    }
+
     /** Titel für die Anzeige: „Nora wird 34“ (mit Geburtsjahr) oder „Nora hat Geburtstag“. */
     fun anzeige(name: String, alter: Int?): String = if (alter != null && alter > 0) "$name wird $alter" else "$name hat Geburtstag"
 

@@ -545,7 +545,7 @@ fun CountdownWahl(t: Termin, heute: LocalDate, onAendern: (Boolean) -> Unit) {
             Spacer(Modifier.width(12.dp))
             Switch(checked = t.countdown, onCheckedChange = null)
         }
-        val tage = Countdown.schlafen(heute, t.beginn)
+        val tage = Countdown.schlafen(heute, Entwurf.naechstesMal(t, heute).beginn)
         AnimatedVisibility(
             visible = t.countdown || (passt && t.beginn.isAfter(heute)),
             enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),

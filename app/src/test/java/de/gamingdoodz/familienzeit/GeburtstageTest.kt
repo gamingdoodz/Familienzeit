@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit
 
+import de.gamingdoodz.familienzeit.daten.Entwurf
 import de.gamingdoodz.familienzeit.daten.FremdeZeit
 import de.gamingdoodz.familienzeit.daten.FremderTermin
 import de.gamingdoodz.familienzeit.daten.Geburtstage
@@ -132,5 +133,60 @@ class GeburtstageTest {
         assertEquals(listOf("Elternabend", "Sabine Sommer wird 39", "Helga Winter wird 68"), v.map { it.titel })
         assertEquals(listOf(LocalDate.of(2027, 1, 12), LocalDate.of(2027, 4, 22), LocalDate.of(2027, 8, 9)), v.map { it.beginn })
         assertTrue(v.drop(1).all { it.istGeburtstag })
+    }
+
+    // ---------------- Bearbeiten: alle Jahre ab dem Geburtsjahr ----------------
+
+    private val oma = Termin("o", "Geburtstag Oma", LocalDate.of(1958, 3, 12), wiederholung = Wiederholung.JAEHRLICH, notiz = "Geboren 1958")
+
+    @Test fun nurGeburtstageGeltenFuerAlleJahre() {
+        assertTrue(Geburtstage.alleJahre(oma))
+        assertTrue(Geburtstage.alleJahre(oma.copy(von = LocalTime.of(10, 0), bis = LocalTime.of(11, 0))))
+        assertFalse(Geburtstage.alleJahre(oma.copy(wiederholung = null)))
+        assertFalse(Geburtstage.alleJahre(oma.copy(titel = "Hochzeitstag")))
+        assertFalse(Geburtstage.alleJahre(oma.copy(titel = "Geburtstagsfeier Oma")))
+    }
+
+    @Test fun andererTagGiltAuchFuerVergangeneJahre() {
+        val neu = Geburtstage.reiheGeaendert(oma, oma.copy(beginn = LocalDate.of(1958, 3, 14), ende = LocalDate.of(1958, 3, 14)))
+        val d = Kalenderdaten(emptyList(), listOf(neu))
+        for (jahr in listOf(1959, 2020, 2026, 2027)) {
+            assertTrue(d.am(LocalDate.of(jahr, 3, 12)).isEmpty())
+            assertEquals("Oma wird ${jahr - 1958}", d.am(LocalDate.of(jahr, 3, 14)).single().titel)
+        }
+        // bleibt so: das Aufräumen ändert nichts mehr daran
+        assertTrue(Geburtstage.ordnen(listOf(neu), emptyList(), heute).behalten.isEmpty())
+    }
+
+    @Test fun andersGeburtsjahrAendertDasAlter() {
+        fun ab(vorher: Termin, jahr: Int, notiz: String? = vorher.notiz): String? {
+            val tag = vorher.beginn.withYear(jahr)
+            return Geburtstage.reiheGeaendert(vorher, vorher.copy(beginn = tag, ende = tag, notiz = notiz)).notiz
+        }
+        assertEquals("Geboren 1956", ab(oma, 1956))
+        assertEquals("Geboren 1960", ab(oma, 1960))
+        // Selbst geänderte Notiz bleibt
+        assertEquals("Geboren 1957", ab(oma, 1956, "Geboren 1957"))
+        // Erst später eingetragen: Geburtsjahr in der Notiz stimmt weiter
+        val spaeter = oma.copy(beginn = LocalDate.of(2026, 3, 12), ende = LocalDate.of(2026, 3, 12))
+        assertEquals("Geboren 1958", ab(spaeter, 1958))
+        assertEquals("Geboren 1958", ab(spaeter, 2025))
+        assertEquals("Geboren 1956", ab(spaeter, 1956))
+    }
+
+    @Test fun ausgelasseneJahreBleibenAusgelassen() {
+        val mitLuecke = oma.copy(ausgelassen = setOf(LocalDate.of(2025, 3, 12)))
+        val neu = Geburtstage.reiheGeaendert(mitLuecke, mitLuecke.copy(beginn = LocalDate.of(1958, 3, 14), ende = LocalDate.of(1958, 3, 14)))
+        assertNull(neu.vorkommenAm(LocalDate.of(2025, 3, 14)))
+        assertTrue(neu.vorkommenAm(LocalDate.of(2026, 3, 14)) != null)
+    }
+
+    @Test fun naechstesMalAbHeute() {
+        assertEquals(LocalDate.of(2027, 3, 12), Entwurf.naechstesMal(oma, heute).beginn)
+        assertEquals(heute, Entwurf.naechstesMal(oma.copy(beginn = heute.withYear(1958), ende = heute.withYear(1958)), heute).beginn)
+        val kommt = oma.copy(beginn = heute.plusDays(3), ende = heute.plusDays(3))
+        assertEquals(kommt, Entwurf.naechstesMal(kommt, heute))
+        val einmal = oma.copy(wiederholung = null)
+        assertEquals(einmal, Entwurf.naechstesMal(einmal, heute))
     }
 }

@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
 import de.gamingdoodz.familienzeit.daten.Entwurf
+import de.gamingdoodz.familienzeit.daten.Geburtstage
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Sprachsatz
 import de.gamingdoodz.familienzeit.daten.Termin
@@ -9,6 +10,8 @@ import de.gamingdoodz.familienzeit.daten.Termin
 class Ausgangslage(val original: Termin?, val entwurf: Termin, val vorlageId: String? = null) {
     val neu: Boolean get() = original == null
     val serie: Boolean get() = original?.wiederholung != null
+    /** Geburtstag: Änderungen gelten für alle Jahre (siehe [Geburtstage.alleJahre]). */
+    val alleJahre: Boolean get() = original?.let(Geburtstage::alleJahre) == true
 }
 
 fun ausgangslage(kalender: Kalender, auftrag: Auftrag): Ausgangslage {
@@ -42,7 +45,10 @@ suspend fun speichern(kalender: Kalender, auftrag: Auftrag, vorlage: Ausgangslag
             kalender.terminSpeichern(serie)
         }
         // Ab dem ersten Termin der Serie: die Serie selbst ändern
-        !auftrag.tag.isAfter(original.beginn) -> kalender.terminSpeichern(sauber.copy(id = original.id))
+        !auftrag.tag.isAfter(original.beginn) -> {
+            val reihe = if (vorlage.alleJahre) Geburtstage.reiheGeaendert(original, sauber) else sauber
+            kalender.terminSpeichern(reihe.copy(id = original.id))
+        }
         else -> {
             val (alt, neu) = Entwurf.abHier(original, auftrag.tag, sauber)
             kalender.terminSpeichern(neu)
