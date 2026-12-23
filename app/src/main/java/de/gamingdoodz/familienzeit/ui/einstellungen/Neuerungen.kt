@@ -96,11 +96,13 @@ fun NeuerungenHinweis(einstellungen: Einstellungen, onFuehrung: (() -> Unit)? = 
     val context = LocalContext.current
     val alle = remember { Neuerungen.laden(context) }
     val neueste = alle.firstOrNull()?.datum ?: return
-    val gesehen = einstellungen.neuerungenGesehen?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val gesehenAm = einstellungen.neuerungenGesehen?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val alleSchluessel = remember(alle) { Neuerungen.alleSchluessel(alle) }
+    val merken = { einstellungen.setzeNeuerungenGesehen(alleSchluessel, neueste) }
     LaunchedEffect(Unit) {
-        if (einstellungen.neuerungenGesehen == null && frischInstalliert(context)) einstellungen.setzeNeuerungenGesehen(neueste)
+        if (einstellungen.neuerungenGesehenePunkte == null && einstellungen.neuerungenGesehen == null && frischInstalliert(context)) merken()
     }
-    val neu = Neuerungen.ungelesen(alle, gesehen)
+    val neu = Neuerungen.ungelesen(alle, einstellungen.neuerungenGesehenePunkte, gesehenAm)
     val punkte = neu.flatMap { it.punkte }
     var offen by rememberSaveable { mutableStateOf(false) }
     val haptik = rememberHaptik()
@@ -136,13 +138,13 @@ fun NeuerungenHinweis(einstellungen: Einstellungen, onFuehrung: (() -> Unit)? = 
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = { haptik.tippen(); einstellungen.setzeNeuerungenGesehen(neueste) }) { KnopfText("Gelesen") }
+                TextButton(onClick = { haptik.tippen(); merken() }) { KnopfText("Gelesen") }
                 Button(onClick = { haptik.tippen(); offen = true }) { KnopfText("Ansehen") }
             }
         }
     }
     if (offen) {
-        val fertig = { offen = false; einstellungen.setzeNeuerungenGesehen(neueste) }
+        val fertig = { offen = false; merken() }
         ModalBottomSheet(onDismissRequest = fertig, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(

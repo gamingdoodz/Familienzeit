@@ -33,9 +33,21 @@ class NeuerungenTest {
 
     @Test fun ungelesen() {
         val a = Neuerungen.lesen(beispiel)
+        // Noch nie gesehen: nur die neueste Ausgabe
         assertEquals(1, Neuerungen.ungelesen(a, null).size)
-        assertEquals(2, Neuerungen.ungelesen(a, LocalDate.of(2026, 12, 17)).size)
-        assertTrue(Neuerungen.ungelesen(a, LocalDate.of(2026, 12, 19)).isEmpty())
+        // Altes Datum: ab diesem Tag, der Tag selbst zählt mit
+        assertEquals(2, Neuerungen.ungelesen(a, null, LocalDate.of(2026, 12, 18)).size)
+        // Alles gemerkt: nichts
+        assertTrue(Neuerungen.ungelesen(a, Neuerungen.alleSchluessel(a)).isEmpty())
+    }
+
+    /** Zwei Updates am selben Tag: der zweite bringt einen Punkt dazu, nur der erscheint. */
+    @Test fun mehrereUpdatesAmSelbenTag() {
+        val vorher = Neuerungen.lesen("== 23.12.2026\nErstes | früh am Tag")
+        val gemerkt = Neuerungen.alleSchluessel(vorher)
+        val nachher = Neuerungen.lesen("== 23.12.2026\nZweites | später am Tag\nErstes | früh am Tag")
+        val neu = Neuerungen.ungelesen(nachher, gemerkt).flatMap { it.punkte }
+        assertEquals(listOf(Neuerungen.Punkt("Zweites", "später am Tag")), neu)
     }
 
     /** Die echte Datei: lesbar, jeder Punkt mit Titel und Erklärung, keine Emojis. */

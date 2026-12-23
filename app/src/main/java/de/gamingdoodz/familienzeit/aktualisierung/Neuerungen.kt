@@ -33,12 +33,22 @@ object Neuerungen {
     fun laden(context: Context): List<Ausgabe> =
         runCatching { context.assets.open("neuerungen.txt").bufferedReader().use { lesen(it.readText()) } }.getOrDefault(emptyList())
 
+    /** Ein Punkt wird einzeln gemerkt, damit mehrere Updates am selben Tag jeweils ihre neuen Punkte zeigen. */
+    fun schluessel(a: Ausgabe, p: Punkt): String = "${a.datum}|${p.titel}"
+
+    fun alleSchluessel(alle: List<Ausgabe>): Set<String> = alle.flatMap { a -> a.punkte.map { schluessel(a, it) } }.toSet()
+
     /**
-     * Was die Karte nach einem Update zeigt. [gesehen] = Datum der zuletzt gesehenen Ausgabe.
-     * Noch nie gesehen (erstes Update mit dieser Funktion): nur die neueste Ausgabe.
+     * Was die Karte nach einem Update zeigt: alle Punkte, die noch nicht in [gesehenePunkte] stehen.
+     * Ohne gemerkte Punkte, aber mit altem Datum [gesehenAm]: alles ab diesem Tag (auch der Tag selbst,
+     * weil früher später am Tag ergänzte Punkte verloren gingen). Ganz ohne: nur die neueste Ausgabe.
      */
-    fun ungelesen(alle: List<Ausgabe>, gesehen: LocalDate?): List<Ausgabe> =
-        if (gesehen == null) alle.take(1) else alle.filter { it.datum.isAfter(gesehen) }
+    fun ungelesen(alle: List<Ausgabe>, gesehenePunkte: Set<String>?, gesehenAm: LocalDate? = null): List<Ausgabe> = when {
+        gesehenePunkte != null -> alle.map { a -> a.copy(punkte = a.punkte.filter { schluessel(a, it) !in gesehenePunkte }) }
+            .filter { it.punkte.isNotEmpty() }
+        gesehenAm != null -> alle.filter { !it.datum.isBefore(gesehenAm) }
+        else -> alle.take(1)
+    }
 
     fun datumText(d: LocalDate): String = d.format(DateTimeFormatter.ofPattern("d. MMMM uuuu", java.util.Locale.GERMAN))
 }
