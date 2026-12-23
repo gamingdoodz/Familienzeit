@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Frisch
+import de.gamingdoodz.familienzeit.ui.symbole.SternFarbe
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import kotlinx.coroutines.delay
 import kotlin.math.PI
