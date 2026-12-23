@@ -9,6 +9,8 @@ class BildschirmCodeTest {
     @Test fun ausQrCode() {
         assertEquals("ABCD2345" to "0123456789abcdef", BildschirmCode.aus("https://familienzeit.valdrakor.duckdns.org/k/ABCD2345#0123456789abcdef"))
         assertEquals("ABCD2345" to null, BildschirmCode.aus("https://familienzeit.valdrakor.duckdns.org/k/ABCD2345"))
+        // neue Adresse seit 23.12.2026, die frühere (oben) gilt weiter
+        assertEquals("ABCD2345" to "0123456789abcdef", BildschirmCode.aus("https://${BuildConfig.WEB_HOST}/k/ABCD2345#0123456789abcdef"))
     }
 
     @Test fun ausAppLinkDerSeite() {

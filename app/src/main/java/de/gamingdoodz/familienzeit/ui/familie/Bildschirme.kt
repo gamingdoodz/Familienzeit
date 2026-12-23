@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.BuildConfig
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.konto.Bildschirm
 import de.gamingdoodz.familienzeit.konto.BildschirmCode
@@ -60,8 +61,11 @@ import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 
-/** Adresse der Web-Oberfläche (zum Vorlesen und Abtippen). */
-const val WEB_ADRESSE = "familienzeit.valdrakor.duckdns.org/web"
+/** Adresse der Web-Oberfläche (zum Vorlesen und Abtippen), der Server leitet zu /web/ weiter. */
+const val WEB_ADRESSE = BuildConfig.WEB_HOST
+
+/** Dieselbe Adresse zum Anzeigen: bricht bei Platzmangel nur nach einem Punkt um, nie mitten im Wort und nie vor der Endung. */
+internal val webAdresseAnzeige = WEB_ADRESSE.replace(Regex("\\.(?=[^.]*\\.)"), ".\u200B")
 
 /** Darf dieses Handy Bildschirme verbinden und trennen? (Erwachsene, kein Kinderschutz) */
 private val Konto.darfBildschirme: Boolean get() = darfSchreiben && (rolle == Rolle.ERSTELLER || rolle == Rolle.ERWACHSENER)
@@ -91,7 +95,7 @@ fun BildschirmeKarte(konto: Konto, modifier: Modifier = Modifier) {
                 Column(Modifier.weight(1f)) {
                     Text("Am PC und an der Wand", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        WEB_ADRESSE,
+                        webAdresseAnzeige,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -209,7 +213,7 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
                     )
                     info == null -> {
                         Text(
-                            "Öffne $WEB_ADRESSE am PC, Tablet oder Wandbildschirm. Scanne dort den QR-Code oder tippe den Code ein.",
+                            "Öffne $webAdresseAnzeige am PC, Tablet oder Wandbildschirm. Scanne dort den QR-Code oder tippe den Code ein.",
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         OutlinedButton(

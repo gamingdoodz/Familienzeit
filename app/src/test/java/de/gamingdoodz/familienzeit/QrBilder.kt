@@ -115,7 +115,7 @@ class QrBilder {
     @Composable
     private fun UnechtesKamerabild() {
         val matrix = remember {
-            QRCodeWriter().encode("https://familienzeit.valdrakor.duckdns.org/e/K7PM3QXR", BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 0))
+            QRCodeWriter().encode("https://familienzeit-app.duckdns.org/e/K7PM3QXR", BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 0))
         }
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Brush.verticalGradient(listOf(Color(0xFF6B5B4B), Color(0xFF3E342B))))
