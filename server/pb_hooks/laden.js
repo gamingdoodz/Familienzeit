@@ -65,7 +65,8 @@ module.exports = {
     const d = DATEIEN[name]
     const summe = String(info.sha256 || "")
     const url = String(info.url || "")
-    if (!d || !/^[0-9a-f]{64}$/.test(summe) || !QUELLE.test(url)) throw new BadRequestError("Unvollständige Angaben.")
+    const groesse = Math.floor(Number(info.groesse || 0))
+    if (!d || !/^[0-9a-f]{64}$/.test(summe) || !QUELLE.test(url) || !(groesse > 0) || groesse > d.max) throw new BadRequestError("Unvollständige Angaben.")
     const ein = eingang(e.app)
     const datei = `${ein}/${name}.${summe}`
     if (da(datei)) {
@@ -78,19 +79,28 @@ module.exports = {
       return { fertig: false, fehler }
     }
     const laeuft = da(`${datei}.laeuft`)
-    if (laeuft && Date.now() / 1000 - laeuft.modTime().unix() < 120) return { fertig: false, bytes: laeuft.size() }
+    if (laeuft && Date.now() / 1000 - laeuft.modTime().unix() < 420) return { fertig: false }
     if (!d.intern && require(`${__hooks}/schutz.js`).platz(e.app) !== "ok") throw new ApiError(507, "Zu wenig Platz auf dem Server.")
     $os.mkdirAll(ein, 0o750)
-    // $1 = Zieldatei, $2 = Adresse, $3 = Prüfsumme, $4 = Größe höchstens, $5 = Name. Läuft weiter, wenn die Anfrage zu Ende ist.
-    const skript = `cd "$(dirname "$1")" && find . -name "$5.*" ! -name "*.unterschrift" -mmin +60 -delete
-: > "$1.laeuft"
-( if curl -fsSL --proto =https --connect-timeout 20 -m 1500 --speed-limit 500 --speed-time 60 --max-filesize "$4" -o "$1.laeuft" "$2" 2> "$1.grund" \\
-     && [ "$(sha256sum < "$1.laeuft" | cut -c1-64)" = "$3" ]
-  then mv "$1.laeuft" "$1"
-  else echo "Laden fehlgeschlagen: $(cut -c1-200 "$1.grund")" > "$1.fehler"; rm -f "$1.laeuft"
-  fi; rm -f "$1.grund" ) > /dev/null 2>&1 < /dev/null &`
-    $os.cmd("sh", "-c", skript, "sh", datei, url, summe, String(d.max), name).run()
-    return { fertig: false, bytes: 0 }
+    // In Stücken von 1 MB, fünf zugleich: die Leitung zum Server ist manchmal sehr schlecht. Fertige Stücke bleiben liegen,
+    // ein neuer Versuch macht dort weiter. $1 = Zieldatei, $2 = Adresse, $3 = Prüfsumme, $4 = Größe, $5 = Name.
+    // Läuft weiter, wenn die Anfrage zu Ende ist.
+    const skript = `cd "$(dirname "$1")" && find . -name "$5.*" ! -name "*.unterschrift" -mmin +1440 -delete
+: > "$1.laeuft"; export Z="$1" U="$2" G="$4" S=1048576
+( n=$(( (G + S - 1) / S )); i=0
+  while [ $i -lt $n ]; do echo $i; i=$((i + 1)); done | xargs -P 5 -I N sh -c '
+    [ -f "$Z.sN" ] && exit 0
+    a=$((N * S)); b=$((a + S)); [ $b -gt $G ] && b=$G
+    curl -fsS --proto =https --connect-timeout 20 -m 400 --speed-limit 200 --speed-time 40 -r $a-$((b - 1)) -o "$Z.tN" "$U" 2> "$Z.grund" \\
+      && [ "$(wc -c < "$Z.tN")" -eq $((b - a)) ] && mv "$Z.tN" "$Z.sN"; : >> "$Z.laeuft"; touch "$Z.laeuft"; exit 0'
+  i=0; while [ $i -lt $n ] && [ -f "$1.s$i" ]; do i=$((i + 1)); done
+  if [ $i -lt $n ]; then echo "$(ls "$1".s* 2>/dev/null | wc -l) von $n Stücken da: $(cut -c1-200 "$1.grund")" > "$1.fehler"
+  else
+    i=0; : > "$1.neu"; while [ $i -lt $n ]; do cat "$1.s$i" >> "$1.neu"; rm -f "$1.s$i"; i=$((i + 1)); done
+    if [ "$(sha256sum < "$1.neu" | cut -c1-64)" = "$3" ]; then mv "$1.neu" "$1"; else rm -f "$1.neu"; echo "Prüfsumme falsch" > "$1.fehler"; fi
+  fi; rm -f "$1.laeuft" "$1.grund" "$1".t* ) > /dev/null 2>&1 < /dev/null &`
+    $os.cmd("sh", "-c", skript, "sh", datei, url, summe, String(groesse), name).run()
+    return { fertig: false }
   },
 
   ablegen(e, name, summe, info) {
