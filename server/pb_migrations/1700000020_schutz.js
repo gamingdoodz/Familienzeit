@@ -3,7 +3,7 @@
 // dass eine große Familie mit vielen Handys im selben WLAN sie nie erreicht.
 // Reihenfolge zählt: bei Pfaden mit "/" am Ende gewinnt der erste passende Eintrag, "/" (alles Übrige) steht zuletzt.
 const VORNE = [
-  { label: "users:create", maxRequests: 30, duration: 600, audience: "" }, // neue Konten
+  { label: "users:create", maxRequests: 100, duration: 600, audience: "" }, // neue Konten; im Mobilfunk teilen sich viele Handys einen Anschluss
   { label: "/api/familienzeit/einladung/", maxRequests: 60, duration: 60, audience: "" },
   { label: "/api/familienzeit/beitreten", maxRequests: 30, duration: 60, audience: "" },
   { label: "/api/familienzeit/bildschirm/start", maxRequests: 30, duration: 600, audience: "" },

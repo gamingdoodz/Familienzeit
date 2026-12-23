@@ -528,12 +528,12 @@ for w in ("/api/health","/api/familienzeit/lage"):
     s,d=von("10.1.0.1","GET",w); check("von außen offen: "+w, s==200)
 check("Lage meldet Platz", d.get("platz") in ("ok","knapp","voll"))
 s,_=von("10.1.0.2","POST","/api/familienzeit/konto-loeschen",daten=b'{"x":"'+b"y"*100_000+b'"}'); check("Große Anfrage ohne Konto abgelehnt", s==413)
-# Massenhaft Konten von einem Anschluss: Schluss nach 30 in 10 Minuten (in Schüben wegen der kurzen Bremse), andere merken nichts
+# Massenhaft Konten von einem Anschluss: Schluss nach 100 in 10 Minuten (in Schüben wegen der kurzen Bremse), andere merken nichts
 erg=[]
-for i in range(36):
-    if i==18: time.sleep(5.1)
+for i in range(106):
+    if i and i%18==0: time.sleep(5.1)
     erg.append(von("10.1.0.3","POST","/api/collections/users/records",{"email":f"flut{i}@schutz.de","password":"geheim12345","passwordConfirm":"geheim12345"})[0])
-check("Konten-Flut gebremst", erg.count(200)==30 and erg[-1]==429)
+check("Konten-Flut gebremst", erg.count(200)==100 and erg[-1]==429)
 s,G,gid=konto("10.1.0.4","g"); check("anderer Anschluss bekommt sein Konto", s==200)
 # Große Familie im selben WLAN: 12 Handys gleichen gleichzeitig 10-mal ab, nichts wird gebremst
 s,fg=von("10.1.0.4","POST","/api/collections/families/records",{"name":"Groß","owner":gid},G)
