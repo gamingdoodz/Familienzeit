@@ -782,13 +782,13 @@ internal fun Auswahl(
         Switch(checked = vorabend != null, onCheckedChange = null)
     }
     if (vorabend != null) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(start = 4.dp)) {
             listOf(17, 18, 19, 20).forEach { h ->
                 FilterChip(
                     selected = vorabend == h * 60,
                     onClick = { haptik.tippen(); onVorabend(h * 60) },
-                    label = { KnopfText("$h Uhr") },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    label = { KnopfText("$h Uhr", Modifier.fillMaxWidth()) },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 )
             }
         }

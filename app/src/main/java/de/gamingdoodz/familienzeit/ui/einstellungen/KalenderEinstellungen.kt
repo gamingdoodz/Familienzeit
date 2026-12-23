@@ -28,6 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,7 +67,8 @@ fun SchriftEinstellung(einstellungen: Einstellungen) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.size(8.dp))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        // Alle vier gleich hoch, auch wenn das große „A“ mehr Platz braucht
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
             val alle = Schriftgroesse.entries
             alle.forEachIndexed { i, s ->
                 SegmentedButton(
@@ -72,7 +76,7 @@ fun SchriftEinstellung(einstellungen: Einstellungen) {
                     onClick = { haptik.tippen(); einstellungen.setzeSchrift(s) },
                     shape = SegmentedButtonDefaults.itemShape(index = i, count = alle.size),
                     icon = {},
-                    modifier = Modifier.heightIn(min = 52.dp).semantics { contentDescription = "Schrift ${s.titel}" },
+                    modifier = Modifier.fillMaxHeight().heightIn(min = 52.dp).semantics { contentDescription = "Schrift ${s.titel}" },
                 ) {
                     // Feste Größe, damit die vier „A“ immer gleich zueinander stehen
                     Text("A", fontSize = (14 + i * 4).sp, maxLines = 1)

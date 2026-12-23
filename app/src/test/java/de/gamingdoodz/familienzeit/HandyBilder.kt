@@ -161,7 +161,17 @@ open class HandyBilder {
         compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
         compose.onAllNodes(hasText("Familie") and hasClickAction()).onFirst().tippen(); warten()
         foto("h_9_familie")
-        compose.onAllNodes(hasText("Person ohne Handy hinzufügen") and hasClickAction()).onFirst().apply { performScrollTo() }.tippen(); warten()
+    }
+
+    @Test fun neuePerson() {
+        val konto = Konto(compose.activity).apply { willkommenFertig() }
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm(kalender, konto, "", onZurueck = {})
+            }
+        }
+        warten(1500)
         compose.onNode(hasText("Buchstabe") and hasClickAction()).performScrollTo(); warten()
         foto("h_23_neue_person")
     }

@@ -477,7 +477,7 @@ private fun GerichtBearbeiten(
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Mahlzeit.entries.forEach { m ->
-                        FilterChip(selected = mahlzeit == m, onClick = { mahlzeit = m }, label = { KnopfText(m.text, maxLines = 1) }, leadingIcon = { Bildsymbol(m.bild, groesse = 18.dp) }, shape = CircleShape)
+                        FilterChip(selected = mahlzeit == m, onClick = { mahlzeit = m }, label = { KnopfText(m.text, maxLines = 1) }, leadingIcon = { Bildsymbol(m.bild, groesse = 18.dp) }, shape = CircleShape, modifier = Modifier.heightIn(min = 48.dp))
                     }
                 }
                 OutlinedTextField(

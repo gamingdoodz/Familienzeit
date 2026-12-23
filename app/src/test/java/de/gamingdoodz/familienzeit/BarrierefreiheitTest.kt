@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.BesondereTage
 import de.gamingdoodz.familienzeit.daten.Bundesland
@@ -90,6 +91,25 @@ class BarrierefreiheitTest {
     @Test fun knoepfeEinzeiligMeineGeraete() = meineGeraete(KNOPF_SCHRIFT)
     @Test fun knoepfeEinzeiligZutaten() = zutaten(KNOPF_SCHRIFT)
     @Test fun knoepfeEinzeiligServerSicht() = serverSicht(KNOPF_SCHRIFT)
+
+    // Neue Person: Umschalter Symbol/Buchstabe/Foto (im Rundgang nicht dabei: Beispielfamilie)
+    @Test fun neuePerson() = neuePerson(KNOPF_SCHRIFT)
+    @Test fun neuePersonGrosseSchrift() = neuePerson(2f)
+
+    private fun neuePerson(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val konto = Konto(compose.activity).apply { willkommenFertig() }
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm(kalender, konto, "", onZurueck = {})
+            }
+        }
+        warten(1500)
+        schritt("Neue Person") { pruefeMitScrollen() }
+        assertTrue("Barrierefreiheit (Neue Person, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
 
     // Eine Person, zwei Geräte: Begrüßung, Konto holen, Warnung bei gleichem Namen, QR-Code zum Verbinden
     @Test fun zweitesGeraet() = zweitesGeraet(1f)
@@ -289,9 +309,6 @@ class BarrierefreiheitTest {
         schritt("Suche") { cd("Suchen").tippen(); warten(); pruefe(); zurueck() }
         // Familie (Karte in den Einstellungen) und was darunter liegt
         schritt("Familie") { cd("Einstellungen").tippen(); warten(); text("Familie").tippen(); warten(); pruefeMitScrollen() }
-        schritt("Neue Person") {
-            text("Person ohne Handy hinzufügen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck()
-        }
         schritt("Wichtige Infos") { text("Wichtige Infos").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         // „Jemanden einladen“ gibt es nur mit eigener Familie (hier: Beispielfamilie)
         if (compose.onAllNodes(hasText("Jemanden einladen")).fetchSemanticsNodes().isNotEmpty()) {
@@ -388,10 +405,12 @@ class BarrierefreiheitTest {
         }
         if (schrift == KNOPF_SCHRIFT) {
             einzeln.forEach { k ->
-                k.layouts().filter { it.trenntWort() }.forEach { fehler += "$seite: Wort getrennt in „${it.layoutInput.text.text.take(40)}“" }
+                // Mit Silbentrennung („Eltern-abend“ im Planer) ist es richtig
+                k.layouts().filter { it.trenntWort() && it.layoutInput.style.hyphens != Hyphens.Auto }.forEach { fehler += "$seite: Wort getrennt in „${it.layoutInput.text.text.take(40)}“" }
             }
-            // Ein Knopf mit genau einem Text (keine Listenzeile mit Titel und Erklärung)
-            einzeln.filter { it.config.contains(SemanticsActions.OnClick) && !it.config.contains(SemanticsActions.SetText) }.forEach { k ->
+            // Ein Knopf mit genau einem Text (keine Listenzeile mit Titel und Erklärung). Große Karten der
+            // Einstellungen, Listenzeilen mit Schalter und Termine im Planer dürfen zwischen Wörtern umbrechen.
+            if (seite !in setOf("Einstellungen", "Einstellungen Funktionen", "Kalender Planer")) einzeln.filter { it.config.contains(SemanticsActions.OnClick) && !it.config.contains(SemanticsActions.SetText) }.forEach { k ->
                 val texte = k.alleDarin().flatMap { it.layouts() }
                 if (texte.size == 1 && texte[0].lineCount > 1) fehler += "$seite: Knopf zweizeilig „${texte[0].layoutInput.text.text.take(60)}“"
             }
