@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  FZ_HOST: familienzeit.valdrakor.duckdns.org
+  FZ_HOST: familienzeit-app.duckdns.org
 
 jobs:
   holen:

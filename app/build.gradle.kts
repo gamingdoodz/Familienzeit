@@ -7,8 +7,11 @@ plugins {
 val keystoreFile = System.getenv("UPLOAD_KEYSTORE_FILE")?.let { file(it) }
 val hasSigning = keystoreFile?.exists() == true
 
+// Web-Adresse von FamilienZeit (App Links, Einladungen, Web-Oberfläche). Die frühere Adresse steht zusätzlich im Manifest
+// und bleibt auf dem Server gültig (server/einrichten.sh).
+val webHost = "familienzeit-app.duckdns.org"
 // Server der App. Für Tests auf dem Emulator kann ein eigener (lokaler) Server angegeben werden: -PserverAdresse=http://10.0.2.2:8399
-val serverAdresse = (findProperty("serverAdresse") as String?)?.ifBlank { null } ?: "https://familienzeit.valdrakor.duckdns.org"
+val serverAdresse = (findProperty("serverAdresse") as String?)?.ifBlank { null } ?: "https://$webHost"
 // Test-Server für die Unit-Tests (Abgleich gegen ein frisches PocketBase), leer = diese Tests überspringen
 val testServer = System.getenv("FZ_TEST_SERVER").orEmpty()
 
@@ -28,6 +31,8 @@ android {
         // Ältere 32-Bit-Intel-Geräte gibt es praktisch nicht mehr; spart Platz (Spracherkennung bringt eigene Bibliotheken mit)
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         buildConfigField("String", "SERVER", "\"$serverAdresse\"")
+        buildConfigField("String", "WEB_HOST", "\"$webHost\"")
+        manifestPlaceholders["webHost"] = webHost
         // Klartext (http) nur, wenn ausdrücklich ein lokaler Test-Server gewählt ist
         manifestPlaceholders["klartext"] = serverAdresse.startsWith("http://").toString()
     }
