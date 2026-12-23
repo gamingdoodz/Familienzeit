@@ -341,7 +341,7 @@ fun TerminKarte(
  * so sieht man auf einen Blick, wem was gehört.
  */
 @Composable
-fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Boolean, onClick: () -> Unit) {
+fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Boolean, zeilen: Int = 1, onClick: () -> Unit) {
     val personen = daten.personenVon(termin)
     val farben = farbenVon(termin, personen)
     val tonne = Muell.tonneVon(termin)
@@ -392,7 +392,7 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
             termin.titel,
             color = tf.text,
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
+            maxLines = zeilen,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )

@@ -30,6 +30,9 @@ enum class Fenster {
             breiteDp >= 600 -> MITTEL
             else -> SCHMAL
         }
+
+        /** Siehe [aufgeklappt]. */
+        fun aufgeklappt(breiteDp: Int, hoeheDp: Int): Boolean = breiteDp in 840 until 1100 && hoeheDp >= 480
     }
 }
 
@@ -43,6 +46,14 @@ fun fenster(): Fenster = Fenster.aus(LocalConfiguration.current.screenWidthDp)
  */
 @Composable
 fun niedrig(): Boolean = LocalConfiguration.current.screenHeightDp < 480
+
+/**
+ * Fast quadratischer Bildschirm, z. B. aufgeklapptes Foldable (851 x 882 dp): breit genug für zwei Spalten,
+ * aber zu schmal für den Kalender plus feste Spalte daneben (dem Kalender blieben nur rund 350 dp).
+ * Der Kalender nutzt darum die ganze Breite: Woche als Doppelseite, Blättern in der Kopfzeile, zweite Spalte nur in „Tag“.
+ */
+@Composable
+fun aufgeklappt(): Boolean = LocalConfiguration.current.let { Fenster.aufgeklappt(it.screenWidthDp, it.screenHeightDp) }
 
 /** Größte Breite für Formulare und Listen: auf dem Tablet mittig statt über die ganze Breite gezogen. */
 val LeseBreite: Dp = 760.dp
