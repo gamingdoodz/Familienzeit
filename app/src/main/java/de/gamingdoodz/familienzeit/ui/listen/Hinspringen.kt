@@ -22,11 +22,16 @@ import kotlinx.coroutines.delay
  * [stelle] ist der Platz in der Liste (-1 = gerade nicht zu sehen, dann bleibt die Liste oben).
  */
 @Composable
-fun hinspringen(liste: LazyListState, zeige: String?, onGezeigt: () -> Unit, stelle: (String) -> Int): String? {
+fun hinspringen(liste: LazyListState, zeige: String?, onGezeigt: () -> Unit, stelle: (String) -> Int): String? =
+    hinspringen(zeige, onGezeigt) { liste to stelle(it) }
+
+/** Wie oben, für Seiten mit zwei Listen nebeneinander: [stelle] sagt auch, in welcher der Eintrag steht. */
+@Composable
+fun hinspringen(zeige: String?, onGezeigt: () -> Unit, stelle: (String) -> Pair<LazyListState, Int>): String? {
     var hell by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(zeige) {
         if (zeige == null) return@LaunchedEffect
-        val nr = stelle(zeige)
+        val (liste, nr) = stelle(zeige)
         if (nr >= 0) {
             // Einen Platz darüber anfangen, so bleibt die Überschrift sichtbar
             liste.scrollToItem((nr - 1).coerceAtLeast(0))

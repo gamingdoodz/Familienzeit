@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KartenSpalten
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -272,8 +273,9 @@ internal fun EinstellungenBildschirm(
         ) { s ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Spacer(Modifier.height(4.dp))
-                when (s) {
-                    null -> Startseite(einstellungen, konto, papierkorb, frage, { frage = it }, oeffnen)
+                if (s == null) Startseite(einstellungen, konto, papierkorb, frage, { frage = it }, oeffnen)
+                // Foldable und Tablet quer: Karten in zwei Spalten
+                else KartenSpalten { when (s) {
                     Seite.AUSSEHEN -> AussehenEinstellungen(einstellungen)
                     Seite.KALENDER -> {
                         Gruppe { KalenderEinstellungen(einstellungen) { Ueberschrift(it) } }
@@ -327,7 +329,7 @@ internal fun EinstellungenBildschirm(
                     Seite.LIZENZEN -> LizenzenSeite({ Gruppe(it) }) { Ueberschrift(it) }
                     Seite.IMPRESSUM -> ImpressumSeite({ Gruppe(it) }) { Ueberschrift(it) }
                     Seite.NEUERUNGEN -> NeuerungenSeite({ Gruppe(it) }) { Ueberschrift(it) }
-                }
+                } }
                 Spacer(Modifier.height(24.dp))
             }
         }

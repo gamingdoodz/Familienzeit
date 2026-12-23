@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.essen
 
+import androidx.compose.foundation.lazy.LazyListScope
+import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
+import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.listen.hinspringen
 import de.gamingdoodz.familienzeit.ui.listen.gesucht
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -216,14 +219,15 @@ fun EssenInhalt(
         topBar = { Kopf(montag, heute, onWoche, onZurueck) },
     ) { innen ->
         val rollen = rememberLazyListState()
-        val hell = hinspringen(rollen, zeige, onGezeigt) { id -> woche.indexOfFirst { (_, g) -> g.any { it.id == id } } }
-        LazyColumn(
-            state = rollen,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(innen).fillMaxSize(),
-        ) {
-            items(woche, key = { it.first.toString() }) { (tag, liste) ->
+        val rechts = rememberLazyListState()
+        // Foldable und Tablet quer: die ganze Woche auf einen Blick, links vier Tage, rechts drei und der Einkauf
+        val zwei = doppelt()
+        val hell = hinspringen(zeige, onGezeigt) { id ->
+            val nr = woche.indexOfFirst { (_, g) -> g.any { it.id == id } }
+            if (zwei && nr >= 4) rechts to nr - 4 else rollen to nr
+        }
+        val tage: LazyListScope.(List<Pair<LocalDate, List<Gericht>>>) -> Unit = { teil ->
+            items(teil, key = { it.first.toString() }) { (tag, liste) ->
                 TagKarte(
                     tag = tag,
                     heute = heute,
@@ -235,6 +239,8 @@ fun EssenInhalt(
                     onEinkaufen = onEinkaufen?.let { { g: Gericht -> auswahl = listOf(g) } },
                 )
             }
+        }
+        val einkaufen: LazyListScope.() -> Unit = {
             if (darfSchreiben && mitZutaten.isNotEmpty() && onEinkaufen != null) {
                 item(key = "einkaufen") {
                     FilledTonalButton(
@@ -251,6 +257,20 @@ fun EssenInhalt(
                         )
                     }
                 }
+            }
+        }
+        val raender = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf)
+        if (zwei) {
+            ZweiListen(rollen, rechts, raender, 10.dp, Modifier.padding(innen), links = { tage(woche.take(4)) }, rechts = { tage(woche.drop(4)); einkaufen() })
+        } else {
+            LazyColumn(
+                state = rollen,
+                contentPadding = raender,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(innen).fillMaxSize(),
+            ) {
+                tage(woche)
+                einkaufen()
             }
         }
     }

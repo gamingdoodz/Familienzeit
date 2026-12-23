@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.navigation
 
+import de.gamingdoodz.familienzeit.ui.theme.DoppelBreite
+import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
@@ -662,8 +664,14 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
  */
 @Composable
 private fun Rahmen(ziel: Ziel, inhalt: @Composable () -> Unit) {
-    if (ziel == Ziel.KALENDER || ziel == Ziel.KINDER || ziel == Ziel.WAND) inhalt() else MittigBegrenzt(inhalt = inhalt)
+    if (ziel == Ziel.KALENDER || ziel == Ziel.KINDER || ziel == Ziel.WAND) inhalt()
+    else MittigBegrenzt(if (doppelt() && ziel in ZWEISPALTIG) DoppelBreite else LeseBreite, inhalt)
 }
+
+/** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
+private val ZWEISPALTIG = setOf(
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE,
+)
 
 @Composable
 private fun ZusaetzlichBeitreten(familie: String, moeglich: Boolean, onJa: () -> Unit, onNein: () -> Unit) {

@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
+import androidx.compose.foundation.lazy.LazyListScope
+import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
+import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.listen.hinspringen
 import de.gamingdoodz.familienzeit.ui.listen.gesucht
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -221,21 +224,23 @@ fun AufgabenInhalt(
             }
             val zeigePerson = nur == null && personen.size > 1
             val rollen = rememberLazyListState()
-            val hell = hinspringen(rollen, zeige, onGezeigt) { id ->
-                // Gleiche Reihenfolge wie unten in der Liste; leere Abschnitte haben keine Überschrift
-                buildList {
-                    if (liste.heute.isNotEmpty() && liste.heute.all { it.istErledigt } && liste.ueberfaellig.isEmpty()) add("geschafft")
-                    listOf(liste.ueberfaellig, liste.heute, liste.bald, liste.irgendwann, liste.erledigt).filter { it.isNotEmpty() }
-                        .forEach { zeilen -> add("kopf"); zeilen.forEach { add(it.aufgabe.id) } }
-                }.indexOf(id)
+            val rechts = rememberLazyListState()
+            // Foldable und Tablet quer: links, was jetzt dran ist, rechts der Rest
+            val zwei = doppelt() && (liste.ueberfaellig.isNotEmpty() || liste.heute.isNotEmpty()) &&
+                (liste.bald.isNotEmpty() || liste.irgendwann.isNotEmpty() || liste.erledigt.isNotEmpty())
+            val hell = hinspringen(zeige, onGezeigt) { id ->
+                // Gleiche Reihenfolge wie unten in den Listen; leere Abschnitte haben keine Überschrift
+                fun ids(vararg teile: List<Pflicht>) = teile.filter { it.isNotEmpty() }.flatMap { zeilen -> listOf("kopf") + zeilen.map { it.aufgabe.id } }
+                val geschafft = if (liste.heute.isNotEmpty() && liste.heute.all { it.istErledigt } && liste.ueberfaellig.isEmpty()) listOf("geschafft") else emptyList()
+                val jetzt = geschafft + ids(liste.ueberfaellig, liste.heute)
+                val spaeter = ids(liste.bald, liste.irgendwann, liste.erledigt)
+                when {
+                    !zwei -> rollen to (jetzt + spaeter).indexOf(id)
+                    id in jetzt -> rollen to jetzt.indexOf(id)
+                    else -> rechts to spaeter.indexOf(id)
+                }
             }
-            LazyColumn(
-                state = rollen,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                fun abschnitt(key: String, bild: String, titel: String, zeilen: List<Pflicht>, ende: (@Composable () -> Unit)? = null) {
+            fun LazyListScope.abschnitt(key: String, bild: String, titel: String, zeilen: List<Pflicht>, ende: (@Composable () -> Unit)? = null) {
                     if (zeilen.isEmpty()) return
                     item(key = "k_$key") { Abschnitt(bild, titel, zeilen.size, ende, Modifier.animateItem()) }
                     items(zeilen, key = { "${key}_${it.schluessel}" }) { p ->
@@ -250,15 +255,32 @@ fun AufgabenInhalt(
                         )
                     }
                 }
+            val jetztTeil: LazyListScope.() -> Unit = {
                 if (liste.heute.isNotEmpty() && liste.heute.all { it.istErledigt } && liste.ueberfaellig.isEmpty()) {
                     item(key = "geschafft") { Geschafft(Modifier.animateItem()) }
                 }
                 abschnitt("ueber", "⏰", "Überfällig", liste.ueberfaellig)
                 abschnitt("heute", "☀️", "Heute", liste.heute)
+            }
+            val spaeterTeil: LazyListScope.() -> Unit = {
                 abschnitt("bald", "📅", "Die nächsten Tage", liste.bald)
                 abschnitt("irgendwann", "💭", "Irgendwann", liste.irgendwann)
                 abschnitt("erledigt", "🎉", "Erledigt", liste.erledigt) {
                     if (darfSchreiben) TextButton(onClick = onAufraeumen) { KnopfText("Aufräumen") }
+                }
+            }
+            val raender = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf)
+            if (zwei) {
+                ZweiListen(rollen, rechts, raender, 8.dp, links = jetztTeil, rechts = spaeterTeil)
+            } else {
+                LazyColumn(
+                    state = rollen,
+                    contentPadding = raender,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    jetztTeil()
+                    spaeterTeil()
                 }
             }
         }

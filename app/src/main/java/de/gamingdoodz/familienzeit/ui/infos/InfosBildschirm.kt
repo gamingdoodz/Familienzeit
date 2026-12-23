@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.infos
 
+import androidx.compose.foundation.layout.Box
+import de.gamingdoodz.familienzeit.ui.theme.paarweise
+import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
@@ -169,6 +172,7 @@ fun InfosInhalt(
             }
         },
     ) { innen ->
+        val zwei = doppelt()
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -199,8 +203,8 @@ fun InfosInhalt(
                     )
                 }
             }
-            items(liste, key = { it.id }) { i ->
-                InfoKarte(i, darfSchreiben, onAnrufen, onBearbeiten = { bearbeiten = i }, modifier = Modifier.animateItem())
+            paarweise(liste, zwei, key = { it.id }) { i, m ->
+                InfoKarte(i, darfSchreiben, onAnrufen, onBearbeiten = { bearbeiten = i }, modifier = m)
             }
             if (frage.isBlank()) {
                 item(key = "notruf_kopf") {
@@ -215,7 +219,7 @@ fun InfosInhalt(
                         )
                     }
                 }
-                items(Infos.NOTRUFE, key = { "n_" + it.nummer }) { n -> NotrufZeile(n, onAnrufen) }
+                paarweise(Infos.NOTRUFE, zwei, key = { "n_" + it.nummer }) { n, m -> Box(m) { NotrufZeile(n, onAnrufen) } }
             }
         }
     }

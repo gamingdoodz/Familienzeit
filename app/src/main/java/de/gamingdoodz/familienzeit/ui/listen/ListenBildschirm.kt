@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.listen
 
+import de.gamingdoodz.familienzeit.ui.theme.DoppelBreite
+import de.gamingdoodz.familienzeit.ui.theme.LeseBreite
+import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -119,7 +122,7 @@ fun Hauptrahmen(
                 modifier = Modifier.fillMaxSize(),
             ) { b ->
                 // Listen auf dem Tablet mittig und nicht über die ganze Breite gezogen; der Kalender nutzt alles
-                if (b == null) inhalt(null) else MittigBegrenzt { inhalt(b) }
+                if (b == null) inhalt(null) else MittigBegrenzt(if (doppelt()) DoppelBreite else LeseBreite) { inhalt(b) }
             }
         } }
     }

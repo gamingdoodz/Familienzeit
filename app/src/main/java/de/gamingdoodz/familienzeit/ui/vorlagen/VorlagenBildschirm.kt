@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.vorlagen
 
+import de.gamingdoodz.familienzeit.ui.theme.paarweise
+import de.gamingdoodz.familienzeit.ui.theme.doppelt
+import de.gamingdoodz.familienzeit.ui.theme.Zweispaltig
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
@@ -128,6 +131,7 @@ fun VorlagenInhalt(
             )
         },
     ) { innen ->
+        val zwei = doppelt()
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = innen.calculateTopPadding() + 4.dp, bottom = innen.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -149,7 +153,7 @@ fun VorlagenInhalt(
                     HinweisKarte(Symbole.Familie, "Das sind Beispiel-Vorlagen. Eigene legst du an, sobald du eine Familie hast. Ausprobieren kannst du sie schon beim neuen Termin.")
                 }
             }
-            items(daten.vorlagen, key = { it.id }) { v ->
+            paarweise(daten.vorlagen, zwei, key = { it.id }) { v, _ ->
                 VorlagenKarte(v, daten, onClick = if (aendern) ({ onBearbeiten(v.id) }) else null, modifier = Modifier.erscheinen(daten.vorlagen.indexOf(v)))
             }
             if (aendern && daten.vorschlaege.isNotEmpty()) {
@@ -160,7 +164,7 @@ fun VorlagenInhalt(
                         modifier = Modifier.padding(top = 12.dp, start = 4.dp).semantics { heading() },
                     )
                 }
-                items(daten.vorschlaege, key = { it.id }) { v ->
+                paarweise(daten.vorschlaege, zwei, key = { it.id }) { v, _ ->
                     VorschlagKarte(v, daten) { onUebernehmen(v) }
                 }
             }
@@ -375,6 +379,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
                 }
             }
 
+            Zweispaltig(abstand = 14.dp, links = {
             Abschnitt(Symbole.Familie, "Für wen?") {
                 PersonenWahl(daten.personen, v.personen) { v = v.copy(personen = it) }
             }
@@ -440,6 +445,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
                 }
             }
 
+            }, rechts = {
             if (daten.personen.isNotEmpty()) {
                 BringtHoltTeil(probe, daten.personen) { t -> v = v.copy(bringt = t.bringt, holtAb = t.holtAb) }
             }
@@ -469,6 +475,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
             Abschnitt(Symbole.Glocke, "Erinnern") {
                 ErinnerungsWahl(probe) { v = v.copy(erinnerungen = it) }
             }
+            })
 
             if (!neu) {
                 Spacer(Modifier.height(4.dp))

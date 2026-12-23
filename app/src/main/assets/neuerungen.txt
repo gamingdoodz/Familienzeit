@@ -5,7 +5,7 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 23.12.2026
-Aufgeklappte Handys | Auf Foldables nutzt der Kalender jetzt den ganzen Bildschirm: die Woche als Doppelseite, dazu ein Blick auf die nächste Woche.
+Aufgeklappte Handys und Tablets | Auf Foldables steht die Woche jetzt als Doppelseite da. Einkauf, Aufgaben, Essen, Familie, Einstellungen und neue Termine haben zwei Spalten.
 Geburtstage ändern | Eine Änderung gilt jetzt für alle Jahre ab dem Geburtsjahr, nicht erst ab dem nächsten Mal.
 Neuerungen nach jedem Update | Kommen mehrere Updates an einem Tag, zeigt die Karte jetzt trotzdem jedes Mal, was dazukam.
 Eigene Web-Adresse | Links zu FamilienZeit haben jetzt eine eigene Adresse. Für PC und Wand steht sie unter Familie. Alte Links gehen weiter.

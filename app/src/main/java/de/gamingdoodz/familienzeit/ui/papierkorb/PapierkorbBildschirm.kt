@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.papierkorb
 
+import de.gamingdoodz.familienzeit.ui.theme.paarweise
+import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.AnimatedContent
@@ -238,6 +240,7 @@ fun PapierkorbInhalt(
             if (leer) {
                 Leer()
             } else {
+                val zwei = doppelt()
                 LazyColumn(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -256,7 +259,7 @@ fun PapierkorbInhalt(
                                     .semantics { heading() },
                             )
                         }
-                        items(termine, key = { it.id }) { t ->
+                        paarweise(termine, zwei, key = { it.id }) { t, m ->
                             GeloeschterTermin(
                                 termin = t,
                                 daten = daten,
@@ -265,7 +268,7 @@ fun PapierkorbInhalt(
                                 darfSchreiben = darfSchreiben,
                                 onZurueckholen = { onZurueckholen(t) },
                                 onLoeschen = { onLoeschen(t) },
-                                modifier = Modifier.animateItem(),
+                                modifier = m,
                             )
                         }
                     }
