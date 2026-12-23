@@ -34,6 +34,9 @@ import java.time.LocalTime
 open class QuerBilder : HandyBilder() {
     override val schriftFaktor = 1.3f
 
+    /** Statusleiste 24 dp oben, Drei-Tasten-Navigation 48 dp rechts (wie bei Kev). */
+    override val leisten: Pair<Int, Int>? = 24 to 48
+
     override fun datei(name: String) = "q_" + name.removePrefix("h_")
 
     /** Termin antippen: Details (Blatt oder Spalte). */
@@ -121,10 +124,10 @@ open class QuerBilder : HandyBilder() {
     }
 }
 
-/** Kleineres Handy quer (832 x 384 dp, Schrift 115 %). Dateien beginnen mit „k_“. */
+/** Kevs S25 Ultra quer: 832 x 384 dp, Schrift 130 %, Leisten oben und rechts. Dateien beginnen mit „k_“. */
 @Config(sdk = [36], qualifiers = "de-rDE-w832dp-h384dp-land-450dpi")
 class QuerKleinBilder : QuerBilder() {
-    override val schriftFaktor = 1.15f
+    override val schriftFaktor = 1.3f
 
     override fun datei(name: String) = "k_" + name.removePrefix("h_")
 }

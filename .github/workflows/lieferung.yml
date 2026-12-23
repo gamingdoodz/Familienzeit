@@ -1,0 +1,54 @@
+name: Lieferung
+
+# Bringt neuen Server-Code, die APK und die ladbaren Pakete (Sprache, Texterkennung) auf den FamilienZeit-Server.
+# Der Server muss dadurch nichts bei GitHub holen: das Repository kann öffentlich oder privat sein.
+# Geliefert wird nur, was dort noch fehlt. Der Server-Code ist mit SICHERUNG_SCHLUESSEL unterschrieben,
+# der Server spielt nur Fassungen mit gültiger Unterschrift ein (server/aktualisieren.sh).
+on:
+  push:
+    branches: [main]
+    paths: ["server/**", "app/src/main/resources/rezepte.json", "werkzeuge/liefern.py", ".github/workflows/lieferung.yml"]
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "41 20 * * *"  # holt nach, was einmal nicht geklappt hat
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write  # alte Artefakte löschen, nur bei privatem Repository
+
+concurrency:
+  group: lieferung
+
+jobs:
+  liefern:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Liefern
+        env:
+          ABRUF: ${{ secrets.SICHERUNG_ABRUF }}
+          SCHLUESSEL: ${{ secrets.SICHERUNG_SCHLUESSEL }}
+        run: python3 werkzeuge/liefern.py https://familienzeit-app.duckdns.org
+
+      # Private Repositories haben nur 500 MB für Artefakte. Die Sicherungen (30 Tage) brauchen den Platz.
+      - name: Platz für die Sicherung schaffen
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != true ]; then echo "Öffentlich: nichts zu tun"; exit 0; fi
+          gestern=$(date -u -d '1 day ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select((.name | startswith(\"sicherung-\") | not) and .expired == false and .created_at < \"$gestern\") | .id" > ids
+          echo "$(wc -l < ids) alte Artefakte"
+          # GitHub bremst ab etwa 1000 Anfragen pro Stunde: der Rest ist am nächsten Tag dran
+          head -n 800 ids | while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" || break; done
