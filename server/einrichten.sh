@@ -15,7 +15,9 @@ PB_SHA=d22c66ceb67ca92b7d767f36d826e848a276bcfa3c197ead20bf87c42208984f   # pock
 U=familienzeit
 D=/opt/familienzeit
 PORT=8300
-HOST=${FZ_HOST:-familienzeit.valdrakor.duckdns.org}
+# Erste Adresse: die aktuelle. Zweite: die frühere (bis 23.12.2026), muss bleiben: ältere App-Versionen,
+# verschickte Einladungen, Abo-Links und verbundene Bildschirme benutzen sie weiter.
+HOSTS=${FZ_HOSTS:-familienzeit-app.duckdns.org familienzeit.valdrakor.duckdns.org}
 REPO_URL=https://github.com/gamingdoodz/familienzeit.git
 
 echo "== Benutzer und Ordner"
@@ -128,23 +130,27 @@ python3 "$D/repo/server/absprache.py" melde leicht
 sleep 3
 curl -s -m 5 "http://127.0.0.1:$PORT/api/health"; echo
 
-echo "== Caddy ($HOST)"
+echo "== Caddy ($HOSTS)"
 CF=/etc/caddy/Caddyfile
-if ! command -v caddy >/dev/null || [ ! -f "$CF" ]; then
-  echo "Caddy ist nicht eingerichtet: kein HTTPS-Eintrag gesetzt."
-elif grep -qF "$HOST" "$CF"; then
-  echo "Eintrag für $HOST ist schon da."
-else
-  B="$CF.vor-familienzeit-$(date -u +%Y%m%d%H%M%S)"
-  cp -p "$CF" "$B"
-  printf '\n# FamilienZeit (PocketBase), eingetragen von familienzeit/server/einrichten.sh\n%s {\n\tencode zstd gzip\n\treverse_proxy 127.0.0.1:%s\n}\n' "$HOST" "$PORT" >> "$CF"
-  if caddy validate --config "$CF" --adapter caddyfile >/dev/null 2>&1; then
-    systemctl reload caddy && echo "Eintrag gesetzt, Caddy sanft neu geladen (Sicherung: $B)"
+for HOST in $HOSTS; do
+  if ! command -v caddy >/dev/null || [ ! -f "$CF" ]; then
+    echo "Caddy ist nicht eingerichtet: kein HTTPS-Eintrag gesetzt."; break
+  elif grep -qE "^[[:space:]]*${HOST//./\\.}[[:space:]]*\{" "$CF"; then
+    echo "Eintrag für $HOST ist schon da."
   else
-    cp -p "$B" "$CF"; echo "Caddy-Prüfung fehlgeschlagen: Sicherung zurück, nichts geändert"
+    B="$CF.vor-familienzeit-$(date -u +%Y%m%d%H%M%S)"
+    cp -p "$CF" "$B"
+    printf '\n# FamilienZeit (PocketBase), eingetragen von familienzeit/server/einrichten.sh\n%s {\n\tencode zstd gzip\n\treverse_proxy 127.0.0.1:%s\n}\n' "$HOST" "$PORT" >> "$CF"
+    if caddy validate --config "$CF" --adapter caddyfile >/dev/null 2>&1; then
+      systemctl reload caddy && echo "Eintrag gesetzt, Caddy sanft neu geladen (Sicherung: $B)"
+    else
+      cp -p "$B" "$CF"; echo "Caddy-Prüfung fehlgeschlagen: Sicherung zurück, nichts geändert"
+    fi
   fi
-fi
+done
 sleep 10
-curl -s -m 20 -o /dev/null -w "https://$HOST/api/health → HTTP %{http_code}\n" "https://$HOST/api/health" || echo "HTTPS noch nicht erreichbar (Zertifikat braucht evtl. eine Minute)"
+for HOST in $HOSTS; do
+  curl -s -m 20 -o /dev/null -w "https://$HOST/api/health → HTTP %{http_code}\n" "https://$HOST/api/health" || echo "$HOST: HTTPS noch nicht erreichbar (Zertifikat braucht evtl. eine Minute)"
+done
 echo "== Fertig"
 systemctl --no-pager -n 0 status familienzeit.service | head -5

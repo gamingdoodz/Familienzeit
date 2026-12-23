@@ -15,7 +15,7 @@ on:
 
 env:
   PB_VER: "0.40.6"
-  FZ_HOST: familienzeit.valdrakor.duckdns.org
+  FZ_HOSTS: familienzeit-app.duckdns.org familienzeit.valdrakor.duckdns.org  # neue und frühere Adresse, beide müssen gehen
 
 jobs:
   regeln:
@@ -52,5 +52,14 @@ jobs:
     steps:
       - name: Server von außen
         run: |
-          curl -s -m 20 -w "\nHTTP %{http_code}\n" "https://$FZ_HOST/api/health"
-          curl -s -m 20 "https://$FZ_HOST/api/familienzeit/lage"; echo
+          gut=1
+          for h in $FZ_HOSTS; do
+            echo "== $h ($(getent hosts "$h" | awk '{print $1}'))"
+            curl -s -m 20 -w "\nHTTP %{http_code}\n" "https://$h/api/health" || gut=0
+            curl -s -m 20 "https://$h/api/familienzeit/lage" || true; echo
+            for p in /web/ /datenschutz /konto-loeschen /impressum /.well-known/assetlinks.json; do
+              code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "https://$h$p") || true
+              echo "$p HTTP $code"; [ "$code" = 200 ] || gut=0
+            done
+          done
+          [ $gut = 1 ]
