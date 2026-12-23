@@ -11,6 +11,7 @@ import de.gamingdoodz.familienzeit.daten.Zustandsmelder
 import de.gamingdoodz.familienzeit.daten.Sicherung
 import de.gamingdoodz.familienzeit.daten.Spiegel
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
+import de.gamingdoodz.familienzeit.ui.theme.AnimationsTempo
 import de.gamingdoodz.familienzeit.konto.Familien
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.widget.Widgets
@@ -32,6 +33,7 @@ open class FamilienZeit : Application() {
         familien
         konto
         einstellungen
+        AnimationsTempo.einrichten(tempo)
         spiegel
         muell
         // Auch ohne Bildschirm (Wecker, Hintergrund) Zustandsänderungen weitergeben
@@ -59,6 +61,8 @@ open class FamilienZeit : Application() {
     /** Konto der Familie, die gerade angezeigt wird. */
     val konto: Konto by lazy { familien.aktivesKonto }
     val einstellungen: Einstellungen by lazy { Einstellungen(this) }
+    /** Tempo aller Animationen (Schalter „Animationen“, Handy-Einstellung). */
+    val tempo: AnimationsTempo by lazy { AnimationsTempo(this) { einstellungen.animationen } }
     val benachrichtigungen: Benachrichtigungen by lazy { Benachrichtigungen(this, konto, einstellungen, scope) }
     /** Feiertage und Ferien. */
     val feriendienst: Feriendienst by lazy { Feriendienst(this, konto, einstellungen, scope) }

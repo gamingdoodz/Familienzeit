@@ -29,6 +29,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawBehind
@@ -37,6 +39,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.WindowRecomposerPolicy
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Frisch
@@ -49,7 +53,7 @@ import kotlin.math.sin
 
 /**
  * Tempo aller Animationen der App: wie im Handy eingestellt, mit dem Schalter „Animationen“ aus stehen alle still.
- * Hängt einmal am Fenster (MainActivity), so gilt es überall, ohne dass jede Stelle daran denken muss. Scrollen bleibt.
+ * Gilt für jedes Fenster der App ([einrichten], einmal beim Start), ohne dass jede Stelle daran denken muss. Scrollen bleibt.
  */
 class AnimationsTempo(private val context: Context, private val an: () -> Boolean) : MotionDurationScale {
     @Volatile private var handy = lesen()
@@ -59,6 +63,14 @@ class AnimationsTempo(private val context: Context, private val an: () -> Boolea
     fun pruefen() { handy = lesen() }
 
     private fun lesen() = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+
+    companion object {
+        /** Über die Fabrik von Compose statt am einzelnen Fenster: so können die Tests weiter ihre eigene Uhr einsetzen. */
+        @OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
+        fun einrichten(tempo: AnimationsTempo) {
+            WindowRecomposerPolicy.setFactory { fenster -> fenster.createLifecycleAwareWindowRecomposer(tempo) }
+        }
+    }
 }
 
 /** Wechsel zwischen Nachbarn (Bereiche, Ansichten): rutscht ein Stück in die Richtung, in der der neue liegt. */
