@@ -132,9 +132,9 @@ private fun DrawScope.fliegend(spass: Spass, t: Teilchen, z: Float, dunkel: Bool
                 val b = (4f + 4f * t.groesse) * density
                 drawRoundRect(bunt(t, dunkel), Offset(-b, -b * 0.45f), Size(b * 2, b * 0.9f), CornerRadius(b * 0.3f))
             }
-            Spass.SCHNEE -> rotate(drehung * 0.3f, Offset.Zero) { flocke((4f + 7f * t.groesse) * density, dunkel) }
-            Spass.BLUETEN -> rotate(drehung * 0.6f, Offset.Zero) { bluete((6f + 6f * t.groesse) * density, dunkel) }
-            Spass.LAUB -> rotate(drehung * 0.5f + welle * 25f, Offset.Zero) { blatt((11f + 9f * t.groesse) * density, t.farbe) }
+            Spass.SCHNEE -> rotate(drehung * 0.3f, Offset.Zero) { flocke((4f + 7f * t.groesse) * density, flockenFarbe(dunkel)) }
+            Spass.BLUETEN -> rotate(drehung * 0.6f, Offset.Zero) { bluete((6f + 6f * t.groesse) * density, if (dunkel) Color(0xFFF8BBD0) else Color(0xFFEC7FA9)) }
+            Spass.LAUB -> rotate(drehung * 0.5f + welle * 25f, Offset.Zero) { blatt((11f + 9f * t.groesse) * density, laubFarben[t.farbe % laubFarben.size]) }
             Spass.SEIFENBLASEN -> blase((9f + 20f * t.groesse) * density, dunkel)
             Spass.HERZEN -> rotate(welle * 14f, Offset.Zero) { herz((9f + 13f * t.groesse) * density, t.farbe, dunkel) }
             Spass.BALLONS -> rotate(welle * 5f, Offset.Zero) { ballon((21f + 9f * t.groesse) * density, bunt(t, dunkel), dunkel) }
@@ -143,9 +143,10 @@ private fun DrawScope.fliegend(spass: Spass, t: Teilchen, z: Float, dunkel: Bool
     }
 }
 
-private fun DrawScope.flocke(r: Float, dunkel: Boolean) {
-    // Auf hellem Grund wäre Weiß unsichtbar
-    val farbe = if (dunkel) Color.White.copy(alpha = 0.9f) else Color(0xFF6FA8D6)
+/** Auf hellem Grund wäre Weiß unsichtbar. */
+private fun flockenFarbe(dunkel: Boolean) = if (dunkel) Color.White.copy(alpha = 0.9f) else Color(0xFF6FA8D6)
+
+internal fun DrawScope.flocke(r: Float, farbe: Color) {
     val strich = (r * 0.17f).coerceAtLeast(1.2f * density)
     repeat(6) { i ->
         rotate(i * 60f, Offset.Zero) {
@@ -158,18 +159,16 @@ private fun DrawScope.flocke(r: Float, dunkel: Boolean) {
     }
 }
 
-private fun DrawScope.bluete(r: Float, dunkel: Boolean) {
-    val rosa = if (dunkel) Color(0xFFF8BBD0) else Color(0xFFEC7FA9)
+internal fun DrawScope.bluete(r: Float, rosa: Color, mitte: Color = Color(0xFFFFC53D)) {
     repeat(5) { i ->
         rotate(i * 72f, Offset.Zero) { drawOval(rosa, Offset(-r * 0.36f, -r), Size(r * 0.72f, r * 0.9f)) }
     }
-    drawCircle(Color(0xFFFFC53D), r * 0.25f, Offset.Zero)
+    drawCircle(mitte, r * 0.25f, Offset.Zero)
 }
 
-private val laubFarben = listOf(Color(0xFFD9772B), Color(0xFFC0432F), Color(0xFFE0A526), Color(0xFF9A6A3A))
+internal val laubFarben = listOf(Color(0xFFD9772B), Color(0xFFC0432F), Color(0xFFE0A526), Color(0xFF9A6A3A))
 
-private fun DrawScope.blatt(r: Float, nr: Int) {
-    val farbe = laubFarben[nr % laubFarben.size]
+internal fun DrawScope.blatt(r: Float, farbe: Color) {
     val form = Path().apply {
         moveTo(0f, -r)
         quadraticTo(r * 0.85f, -r * 0.15f, 0f, r * 0.7f)

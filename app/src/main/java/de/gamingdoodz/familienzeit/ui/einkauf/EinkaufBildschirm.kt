@@ -1,6 +1,10 @@
 package de.gamingdoodz.familienzeit.ui.einkauf
 
+import de.gamingdoodz.familienzeit.ui.versteck.Versteck
+import de.gamingdoodz.familienzeit.ui.versteck.Spass
+import de.gamingdoodz.familienzeit.ui.theme.AbhakKreis
 import androidx.compose.foundation.lazy.LazyListScope
+import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
 import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.listen.hinspringen
@@ -170,7 +174,12 @@ fun EinkaufBildschirm(
         },
         onAbhaken = { a, an ->
             haptik.schalter(an)
-            versuchen { kalender.einkaufAbhaken(a.id, an) }
+            // Der ganze Einkauf ist geschafft: kurz feiern (nicht schon bei ein, zwei Sachen)
+            val alles = an && kalender.einkauf.size >= FEIERN_AB && kalender.einkauf.all { it.erledigt || it.id == a.id }
+            versuchen {
+                kalender.einkaufAbhaken(a.id, an)
+                if (alles) Versteck.zeigen(Spass.KONFETTI)
+            }
         },
         onAendern = { a -> versuchen { kalender.einkaufAendern(a) } },
         onLoeschen = { a ->
@@ -191,6 +200,8 @@ fun EinkaufBildschirm(
         },
     )
 }
+
+private const val FEIERN_AB = 4
 
 private fun namen(l: List<String>): String = when (l.size) {
     1 -> "„${l[0]}“"
@@ -232,6 +243,7 @@ fun EinkaufInhalt(
     plusInLeiste("Etwas eintragen", aktiv = darfSchreiben) { runCatching { fokus.requestFocus() } }
 
     Scaffold(
+        containerColor = seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             Column(Modifier.statusBarsPadding()) {
@@ -548,8 +560,6 @@ private fun Zeile(
     val schema = MaterialTheme.colorScheme
     val form = MaterialTheme.shapes.large
     val von = remember(a.von, personen) { a.von?.let { v -> personen.firstOrNull { it.nutzer == v } } }
-    val kreis by animateColorAsState(if (a.erledigt) schema.primary else Color.Transparent, Bewegung.weich(), label = "Haken")
-    val groesse by animateFloatAsState(if (a.erledigt) 1f else 0.4f, Bewegung.weich(), label = "Haken")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -573,17 +583,7 @@ private fun Zeile(
                 }
                 .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
         ) {
-            Box(
-                Modifier
-                    .size(30.dp)
-                    .background(kreis, CircleShape)
-                    .border(2.dp, if (a.erledigt) schema.primary else schema.outline, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (a.erledigt) {
-                    Icon(Symbole.Haken, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(20.dp).scale(groesse))
-                }
-            }
+            AbhakKreis(a.erledigt, 30.dp)
             Spacer(Modifier.width(14.dp))
             Text(
                 a.titel,

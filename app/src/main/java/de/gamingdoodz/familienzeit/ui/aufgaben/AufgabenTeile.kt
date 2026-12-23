@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
+import de.gamingdoodz.familienzeit.ui.theme.AbhakKreis
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.SternZahl
 import de.gamingdoodz.familienzeit.daten.AufgabenArt
@@ -133,8 +134,6 @@ fun AufgabeZeile(
     val form = if (gross) RoundedCornerShape(28.dp) else MaterialTheme.shapes.large
     val person = p.person?.let { id -> personen.firstOrNull { it.id == id } }
     val erledigt = p.istErledigt
-    val kreis by animateColorAsState(if (erledigt) schema.primary else Color.Transparent, Bewegung.weich(), label = "Haken")
-    val groesse by animateFloatAsState(if (erledigt) 1f else 0.4f, Bewegung.weich(), label = "Haken")
     val dunkel = istDunkel()
     // Zart in der Personenfarbe, wie die Termine im Kalender
     val grund = person?.let { PersonFarben.getOrNull(it.farbe)?.let { f -> if (dunkel) f.dunkel else f.hell } }
@@ -172,15 +171,7 @@ fun AufgabeZeile(
                 .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
         ) {
             val k = if (gross) 40.dp else 30.dp
-            Box(
-                Modifier
-                    .size(k)
-                    .background(kreis, CircleShape)
-                    .border(2.dp, if (erledigt) schema.primary else schema.outline, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (erledigt) Icon(Symbole.Haken, contentDescription = null, tint = schema.onPrimary, modifier = Modifier.size(k * 0.66f).scale(groesse))
-            }
+            AbhakKreis(erledigt, k)
             Spacer(Modifier.width(12.dp))
             Bildsymbol(Aufgaben.bild(p.aufgabe), groesse = if (gross) 36.dp else 28.dp, farbe = if (erledigt) schema.onSurfaceVariant else grund ?: schema.primary)
             Spacer(Modifier.width(10.dp))

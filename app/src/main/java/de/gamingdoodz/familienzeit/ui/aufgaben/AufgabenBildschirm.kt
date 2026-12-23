@@ -1,6 +1,9 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
+import de.gamingdoodz.familienzeit.ui.versteck.Versteck
+import de.gamingdoodz.familienzeit.ui.versteck.Spass
 import androidx.compose.foundation.lazy.LazyListScope
+import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
 import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.listen.hinspringen
@@ -125,8 +128,12 @@ fun AufgabenBildschirm(
         onGezeigt = onGezeigt,
         onAbhaken = { p, an ->
             if (an) haptik.fertig() else haptik.schalter(false)
+            // Die letzte für heute: kurz feiern
+            val dran = liste.ueberfaellig + liste.heute
+            val alles = an && dran.size >= 2 && dran.any { it.schluessel == p.schluessel } && dran.all { it.istErledigt || it.schluessel == p.schluessel }
             versuchen {
                 kalender.aufgabeAbhaken(p, an)
+                if (alles) Versteck.zeigen(Spass.KONFETTI)
                 if (an && p.aufgabe.sterne > 0) {
                     val namen = Aufgaben.hakenFuerAlle(p, kalender.eigenePerson()).mapNotNull { id -> personen.firstOrNull { it.id == id }?.name }
                     val wer = de.gamingdoodz.familienzeit.daten.namenListe(namen).ifBlank { null }
@@ -183,6 +190,7 @@ fun AufgabenInhalt(
     val plusInDerLeiste = plusInLeiste("Neue Aufgabe", aktiv = darfSchreiben, onClick = neu)
 
     Scaffold(
+        containerColor = seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             Column(Modifier.statusBarsPadding()) {

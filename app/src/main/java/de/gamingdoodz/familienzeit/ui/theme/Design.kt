@@ -15,11 +15,16 @@ enum class TerminStil { SANFT, VOLL, LINIE, KRAEFTIG }
  * Wählbare Designs der App. Sie unterscheiden sich in Farben, Schrift, Ecken, Schatten und darin,
  * wie kräftig Termine in der Personenfarbe erscheinen. Der Name wird gespeichert, also nie umbenennen.
  */
-enum class Design(val titel: String, val text: String) {
+enum class Design(val titel: String, val text: String, val jahreszeit: Jahreszeit? = null) {
     SONNIG("Sonnig", "Fröhlich und warm"),
     RUHIG("Ruhig", "Sanftes Grün, wie bisher"),
     BUNT("Bunt", "Kräftig, für Kinder"),
     KLAR("Klar", "Schlicht und elegant"),
+    FRUEHLING("Frühling", "Blüten und frisches Grün", Jahreszeit.FRUEHLING),
+    SOMMER("Sommer", "Sonne und Meer", Jahreszeit.SOMMER),
+    HERBST("Herbst", "Bunte Blätter", Jahreszeit.HERBST),
+    WINTER("Winter", "Eis und Schnee", Jahreszeit.WINTER),
+    WEIHNACHTEN("Weihnachten", "Lichter und Tannengrün", Jahreszeit.WEIHNACHTEN),
     ;
 
     val werte: DesignWerte get() = when (this) {
@@ -27,6 +32,11 @@ enum class Design(val titel: String, val text: String) {
         RUHIG -> DesignWerte.RUHIG
         BUNT -> DesignWerte.BUNT
         KLAR -> DesignWerte.KLAR
+        FRUEHLING -> JahreszeitWerte.FRUEHLING
+        SOMMER -> JahreszeitWerte.SOMMER
+        HERBST -> JahreszeitWerte.HERBST
+        WINTER -> JahreszeitWerte.WINTER
+        WEIHNACHTEN -> JahreszeitWerte.WEIHNACHTEN
     }
 
     companion object {

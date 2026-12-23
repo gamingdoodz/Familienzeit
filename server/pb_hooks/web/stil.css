@@ -375,6 +375,62 @@ h2.abschnitt { font-size: 1.05em; font-weight: 800; color: var(--leise); margin:
   --prim: #FF9B85; --aufprim: #5A1405; --primc: #7E2A18; --aufprimc: #FFDAD2; --akzent: #FFB95C; --akzentc: #6A3C00;
   --flaeche: #352922; --flaeche2: #40322A; --familie: #F2C46B; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
 }
+/* Jahreszeiten, Farben wie in der App (ui/theme/Jahreszeiten.kt) */
+:root[data-design="fruehling"] {
+  --hg: #F2F8E7; --karte: #FFFFFF; --text: #1D2416; --leise: #4A5540; --blass: #75836A; --linie: #D3E0C0;
+  --prim: #A62A62; --aufprim: #FFFFFF; --primc: #FFD9E5; --aufprimc: #3E0020; --akzent: #3D6A12; --akzentc: #CDEFA0;
+  --flaeche: #E4F0D3; --flaeche2: #DDEBC8; --familie: #4F7A1E;
+  --schatten: 0 1px 2px rgba(58, 90, 28, .07), 0 6px 24px rgba(58, 90, 28, .10); --rund: 26px;
+}
+:root.dunkel[data-design="fruehling"] {
+  --hg: #141A10; --karte: #20281A; --text: #E9F0E0; --leise: #BFCBB2; --blass: #8A977E; --linie: #3A4531;
+  --prim: #FFA9C8; --aufprim: #5C1135; --primc: #7D2A4E; --aufprimc: #FFD9E5; --akzent: #B2D886; --akzentc: #2F4F0F;
+  --flaeche: #2B3522; --flaeche2: #35422B; --familie: #B2D886; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
+:root[data-design="sommer"] {
+  --hg: #E9F6FC; --karte: #FFFFFF; --text: #14222A; --leise: #42545E; --blass: #6D808B; --linie: #C6DDE8;
+  --prim: #00608A; --aufprim: #FFFFFF; --primc: #CBE9FA; --aufprimc: #001E2E; --akzent: #944700; --akzentc: #FFDCC2;
+  --flaeche: #D7ECF6; --flaeche2: #CCE7F3; --familie: #B26A00;
+  --schatten: 0 1px 2px rgba(15, 74, 102, .07), 0 6px 24px rgba(15, 74, 102, .10); --rund: 26px;
+}
+:root.dunkel[data-design="sommer"] {
+  --hg: #0D1920; --karte: #17262E; --text: #E3EFF5; --leise: #B5C6D0; --blass: #80939E; --linie: #31434D;
+  --prim: #85D0F5; --aufprim: #00344D; --primc: #004D70; --aufprimc: #CBE9FA; --akzent: #FFB77E; --akzentc: #6C3600;
+  --flaeche: #21323B; --flaeche2: #2A3E48; --familie: #EAC94A; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
+:root[data-design="herbst"] {
+  --hg: #F9EBD6; --karte: #FFFFFF; --text: #2A1D10; --leise: #594733; --blass: #86735C; --linie: #E3CEB0;
+  --prim: #8F450A; --aufprim: #FFFFFF; --primc: #FFDBC2; --aufprimc: #311300; --akzent: #6D5200; --akzentc: #F9DF9B;
+  --flaeche: #F1DDBF; --flaeche2: #EDD5B1; --familie: #7A7014;
+  --schatten: 0 1px 2px rgba(110, 67, 18, .07), 0 6px 24px rgba(110, 67, 18, .10); --rund: 26px;
+}
+:root.dunkel[data-design="herbst"] {
+  --hg: #1B140C; --karte: #291F14; --text: #F4E9DB; --leise: #D0BFA9; --blass: #9A8873; --linie: #463829;
+  --prim: #FFB688; --aufprim: #4F2200; --primc: #703200; --aufprimc: #FFDBC2; --akzent: #E3C36C; --akzentc: #554100;
+  --flaeche: #35291C; --flaeche2: #423424; --familie: #D3C772; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
+:root[data-design="winter"] {
+  --hg: #EDF3FB; --karte: #FFFFFF; --text: #171E2A; --leise: #465062; --blass: #717C90; --linie: #CEDAEA;
+  --prim: #27509B; --aufprim: #FFFFFF; --primc: #D9E4FF; --aufprimc: #001A44; --akzent: #66489A; --akzentc: #ECDCFF;
+  --flaeche: #DEE8F5; --flaeche2: #D5E1F2; --familie: #4A6FA8;
+  --schatten: 0 1px 2px rgba(31, 58, 104, .07), 0 6px 24px rgba(31, 58, 104, .10); --rund: 26px;
+}
+:root.dunkel[data-design="winter"] {
+  --hg: #0F1521; --karte: #1A2231; --text: #E6ECF7; --leise: #B8C2D3; --blass: #838D9F; --linie: #333D4F;
+  --prim: #AFC7FF; --aufprim: #0B2F6B; --primc: #2A4781; --aufprimc: #D9E4FF; --akzent: #D3BBFF; --akzentc: #4F3480;
+  --flaeche: #242E40; --flaeche2: #2F3A4E; --familie: #AFC7FF; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
+:root[data-design="weihnachten"] {
+  --hg: #FAF3E8; --karte: #FFFFFF; --text: #251B17; --leise: #55473F; --blass: #82736A; --linie: #E5D7C4;
+  --prim: #A51C2A; --aufprim: #FFFFFF; --primc: #FFDAD8; --aufprimc: #410006; --akzent: #1E6539; --akzentc: #F9E2A6;
+  --flaeche: #F2E7D5; --flaeche2: #EDE0CA; --familie: #2F7A4B;
+  --schatten: 0 1px 2px rgba(90, 50, 20, .07), 0 6px 24px rgba(90, 50, 20, .10); --rund: 26px;
+}
+:root.dunkel[data-design="weihnachten"] {
+  --hg: #101A14; --karte: #1B2820; --text: #EFEBE2; --leise: #C5C4B6; --blass: #8F9384; --linie: #35443A;
+  --prim: #FFB3AF; --aufprim: #5F0912; --primc: #82202A; --aufprimc: #FFDAD8; --akzent: #EFC867; --akzentc: #5A4400;
+  --flaeche: #25342B; --flaeche2: #304035; --familie: #A6D3B2; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
 :root[data-design="bunt"] {
   --hg: #FFF6E9; --karte: #FFFFFF; --text: #2B2340; --leise: #5E5470; --blass: #7D7290; --linie: #E3D5C2;
   --prim: #6C3CE0; --aufprim: #FFFFFF; --primc: #E6DCFF; --aufprimc: #22005D; --akzent: #B04A00; --akzentc: #FFDBC6;
@@ -400,13 +456,13 @@ h2.abschnitt { font-size: 1.05em; font-weight: 800; color: var(--leise); margin:
 :root[data-design="bunt"] body { font-family: Fredoka, Nunito, system-ui, sans-serif }
 :root[data-design="klar"] body { font-family: Inter, system-ui, sans-serif }
 
-/* Termine je Design: Sonnig kräftige Fläche, Bunt voll gefüllt, Klar nur Streifen */
-:root[data-design="sonnig"] .pille { border-left-width: 0; background: color-mix(in srgb, var(--f) 26%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
-:root[data-design="sonnig"] .pille:hover, :root[data-design="sonnig"] .pille.ganz { background: color-mix(in srgb, var(--f) 34%, var(--karte)) }
-:root[data-design="sonnig"] .pille .zeit, :root[data-design="sonnig"] .pille .wo { color: inherit }
-:root.dunkel[data-design="sonnig"] .pille { background: color-mix(in srgb, var(--f) 32%, var(--karte)); color: var(--text) }
-:root[data-design="sonnig"] .mbalken { border-left-width: 0; background: color-mix(in srgb, var(--f) 28%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
-:root.dunkel[data-design="sonnig"] .mbalken { background: color-mix(in srgb, var(--f) 34%, var(--karte)); color: var(--text) }
+/* Termine je Design: Sonnig und Jahreszeiten kräftige Fläche, Bunt voll gefüllt, Klar nur Streifen */
+:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille { border-left-width: 0; background: color-mix(in srgb, var(--f) 26%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
+:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille:hover, :root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille.ganz { background: color-mix(in srgb, var(--f) 34%, var(--karte)) }
+:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille .zeit, :root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille .wo { color: inherit }
+:root.dunkel:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille { background: color-mix(in srgb, var(--f) 32%, var(--karte)); color: var(--text) }
+:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .mbalken { border-left-width: 0; background: color-mix(in srgb, var(--f) 28%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
+:root.dunkel:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .mbalken { background: color-mix(in srgb, var(--f) 34%, var(--karte)); color: var(--text) }
 
 :root[data-design="bunt"] .pille, :root[data-design="bunt"] .mbalken { border-left-width: 0; background: color-mix(in srgb, var(--f) 82%, #000); color: #FFFFFF; border-radius: 16px }
 :root[data-design="bunt"] .mbalken { border-radius: 8px }
