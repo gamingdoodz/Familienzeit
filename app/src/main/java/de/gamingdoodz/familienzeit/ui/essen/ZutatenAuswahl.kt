@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.essen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -87,7 +88,7 @@ fun ZutatenAuswahl(
         },
         confirmButton = {
             TextButton(onClick = { onFertig(liste.toList()) }) {
-                Text(
+                KnopfText(
                     when (anzahl) {
                         0 -> "Fertig"
                         1 -> "1 auf die Liste"
@@ -97,7 +98,7 @@ fun ZutatenAuswahl(
                 )
             }
         },
-        dismissButton = { TextButton(onClick = onAbbrechen) { Text("Abbrechen", maxLines = 1) } },
+        dismissButton = { TextButton(onClick = onAbbrechen) { KnopfText("Abbrechen", maxLines = 1) } },
     )
 }
 

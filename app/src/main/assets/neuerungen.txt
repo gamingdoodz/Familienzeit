@@ -4,6 +4,9 @@
 # Der Workflow „Play“ macht daraus die Versionshinweise (neueste Punkte, höchstens 500 Zeichen).
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
+== 23.12.2026
+Ordentliche Knöpfe | Knöpfe bleiben auch mit großer Schrift einzeilig, nichts verschiebt sich mehr.
+
 == 22.12.2026
 Mehrere Handys | Wer FamilienZeit auf zwei oder mehr Handys nutzt, steht trotzdem nur einmal im Kalender.
 Meine Geräte | Unter Einstellungen → Konto: deine Handys ansehen und ein verlorenes Handy abmelden. Danach gibt es gleich einen neuen Wiederherstellungscode.

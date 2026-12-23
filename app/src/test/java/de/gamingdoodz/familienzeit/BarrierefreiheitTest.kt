@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
+import de.gamingdoodz.familienzeit.ui.theme.trenntWort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.After
@@ -62,6 +63,7 @@ import org.robolectric.shadows.ShadowLooper
  *  - Schalter und Kästchen sagen, wofür sie sind,
  *  - Tippflächen sind mindestens 48 x 48 dp groß,
  *  - mit 200 % Systemschrift wird kein Text abgeschnitten (gekürzt mit „…“ ist erlaubt),
+ *  - mit Schrift wie auf Kevs Handy (130 %) bleibt jeder Knopf einzeilig, und kein Wort wird mittendrin getrennt,
  *  - jede Seite hat eine Überschrift, zu der TalkBack springen kann.
  * Die großen Schriften laufen in allen vier Designs (andere Schriftarten, andere Breiten).
  */
@@ -80,6 +82,14 @@ class BarrierefreiheitTest {
     @Test fun grosseSchriftRuhig() = rundgang(Design.RUHIG, 2f)
     @Test fun grosseSchriftBunt() = rundgang(Design.BUNT, 2f)
     @Test fun grosseSchriftKlar() = rundgang(Design.KLAR, 2f)
+
+    // Knöpfe bleiben einzeilig: umgebrochener Text macht einen Knopf höher als seine Nachbarn und verschiebt die Seite
+    @Test fun knoepfeEinzeilig() = rundgang(Design.STANDARD, KNOPF_SCHRIFT)
+    @Test fun knoepfeEinzeiligBunt() = rundgang(Design.BUNT, KNOPF_SCHRIFT)
+    @Test fun knoepfeEinzeiligZweitesGeraet() = zweitesGeraet(KNOPF_SCHRIFT)
+    @Test fun knoepfeEinzeiligMeineGeraete() = meineGeraete(KNOPF_SCHRIFT)
+    @Test fun knoepfeEinzeiligZutaten() = zutaten(KNOPF_SCHRIFT)
+    @Test fun knoepfeEinzeiligServerSicht() = serverSicht(KNOPF_SCHRIFT)
 
     // Eine Person, zwei Geräte: Begrüßung, Konto holen, Warnung bei gleichem Namen, QR-Code zum Verbinden
     @Test fun zweitesGeraet() = zweitesGeraet(1f)
@@ -279,6 +289,9 @@ class BarrierefreiheitTest {
         schritt("Suche") { cd("Suchen").tippen(); warten(); pruefe(); zurueck() }
         // Familie (Karte in den Einstellungen) und was darunter liegt
         schritt("Familie") { cd("Einstellungen").tippen(); warten(); text("Familie").tippen(); warten(); pruefeMitScrollen() }
+        schritt("Neue Person") {
+            text("Person ohne Handy hinzufügen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck()
+        }
         schritt("Wichtige Infos") { text("Wichtige Infos").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         // „Jemanden einladen“ gibt es nur mit eigener Familie (hier: Beispielfamilie)
         if (compose.onAllNodes(hasText("Jemanden einladen")).fetchSemanticsNodes().isNotEmpty()) {
@@ -373,10 +386,18 @@ class BarrierefreiheitTest {
                 }
             }
         }
+        if (schrift == KNOPF_SCHRIFT) {
+            einzeln.forEach { k ->
+                k.layouts().filter { it.trenntWort() }.forEach { fehler += "$seite: Wort getrennt in „${it.layoutInput.text.text.take(40)}“" }
+            }
+            // Ein Knopf mit genau einem Text (keine Listenzeile mit Titel und Erklärung)
+            einzeln.filter { it.config.contains(SemanticsActions.OnClick) && !it.config.contains(SemanticsActions.SetText) }.forEach { k ->
+                val texte = k.alleDarin().flatMap { it.layouts() }
+                if (texte.size == 1 && texte[0].lineCount > 1) fehler += "$seite: Knopf zweizeilig „${texte[0].layoutInput.text.text.take(60)}“"
+            }
+        }
         if (schrift > 1f) einzeln.forEach { k ->
-            val ergebnisse = mutableListOf<TextLayoutResult>()
-            k.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(ergebnisse)
-            ergebnisse.forEach { r ->
+            k.layouts().forEach { r ->
                 val gekuerzt = (0 until r.lineCount).any { r.isLineEllipsized(it) }
                 val mp = r.multiParagraph
                 // Einzeilig und breiter als der Platz (ohne „…“), oder höher als der Platz: abgeschnitten
@@ -392,6 +413,12 @@ class BarrierefreiheitTest {
             }
         }
     }
+
+    private fun SemanticsNode.layouts(): List<TextLayoutResult> = mutableListOf<TextLayoutResult>().also {
+        config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(it)
+    }
+
+    private fun SemanticsNode.alleDarin(): List<SemanticsNode> = listOf(this) + children.flatMap { it.alleDarin() }
 
     private fun sichtbar(k: SemanticsNode, wurzel: Rect): Boolean {
         val b = k.boundsInRoot
@@ -454,3 +481,6 @@ class BarrierefreiheitTest {
         ShadowLooper.idleMainLooper()
     }
 }
+
+/** Kevs Handy: Schrift eher groß. */
+private const val KNOPF_SCHRIFT = 1.3f

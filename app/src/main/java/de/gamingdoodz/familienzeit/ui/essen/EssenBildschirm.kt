@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.essen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -217,7 +218,7 @@ fun EssenInhalt(
                     ) {
                         Icon(Symbole.Einkauf, contentDescription = null, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text(
+                        KnopfText(
                             if (montag == Aufgaben.wochenbeginn(heute)) "Zutaten der Woche einkaufen" else "Zutaten dieser Woche einkaufen",
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
@@ -468,7 +469,7 @@ private fun GerichtBearbeiten(
                         FilterChip(
                             selected = tag == t,
                             onClick = { tag = t },
-                            label = { Text(WOCHENTAG[t.dayOfWeek.value - 1].lowercase().replaceFirstChar { it.uppercase() }) },
+                            label = { KnopfText(WOCHENTAG[t.dayOfWeek.value - 1].lowercase().replaceFirstChar { it.uppercase() }) },
                             shape = CircleShape,
                             modifier = Modifier.semantics { contentDescription = WOCHENTAG_LANG[t.dayOfWeek.value - 1] },
                         )
@@ -476,7 +477,7 @@ private fun GerichtBearbeiten(
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Mahlzeit.entries.forEach { m ->
-                        FilterChip(selected = mahlzeit == m, onClick = { mahlzeit = m }, label = { Text(m.text, maxLines = 1) }, leadingIcon = { Bildsymbol(m.bild, groesse = 18.dp) }, shape = CircleShape)
+                        FilterChip(selected = mahlzeit == m, onClick = { mahlzeit = m }, label = { KnopfText(m.text, maxLines = 1) }, leadingIcon = { Bildsymbol(m.bild, groesse = 18.dp) }, shape = CircleShape)
                     }
                 }
                 OutlinedTextField(
@@ -505,7 +506,7 @@ private fun GerichtBearbeiten(
                                     val z = l.zutaten.ifBlank { Rezepte.zutaten(l.titel) }
                                     if (z.isNotBlank()) { zutaten = z; vorgeschlagen = z }
                                 },
-                                label = { Text(l.titel, maxLines = 1) },
+                                label = { KnopfText(l.titel, maxLines = 1) },
                                 icon = { Bildsymbol(Essen.bild(Gericht("", tag, mahlzeit, l.titel)), groesse = 18.dp) },
                                 shape = CircleShape,
                             )
@@ -515,7 +516,7 @@ private fun GerichtBearbeiten(
                 if (titel.isBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Ideen für euch", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f).semantics { heading() })
-                        TextButton(onClick = { runde++ }) { Text("Andere", maxLines = 1) }
+                        TextButton(onClick = { runde++ }) { KnopfText("Andere", maxLines = 1) }
                     }
                     if (ideen.isEmpty()) {
                         Text("Keine Idee passt zu euren Vorlieben.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -524,7 +525,7 @@ private fun GerichtBearbeiten(
                         ideen.forEach { r ->
                             SuggestionChip(
                                 onClick = { titel = r.name.take(120); zutaten = r.zutaten.take(1000); vorgeschlagen = zutaten },
-                                label = { Text(r.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                                label = { KnopfText(r.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                 icon = { Bildsymbol(Essen.bild(Gericht("", tag, mahlzeit, r.name)), groesse = 18.dp) },
                                 shape = CircleShape,
                             )
@@ -533,7 +534,7 @@ private fun GerichtBearbeiten(
                     TextButton(onClick = { vorliebenOffen = true }) {
                         Icon(Symbole.Einstellungen, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(if (vorlieben.leer) "Vorlieben angeben" else "Vorlieben: " + vorliebenKurz(vorlieben), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        KnopfText(if (vorlieben.leer) "Vorlieben angeben" else "Vorlieben: " + vorliebenKurz(vorlieben), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 OutlinedTextField(
@@ -562,16 +563,16 @@ private fun GerichtBearbeiten(
             TextButton(
                 onClick = { onSpeichern(gericht.copy(titel = titel.trim(), zutaten = zutaten.trim(), mahlzeit = mahlzeit, tag = tag)) },
                 enabled = titel.isNotBlank(),
-            ) { Text("Speichern") }
+            ) { KnopfText("Speichern") }
         },
         dismissButton = {
             Row {
                 if (onLoeschen != null) {
                     TextButton(onClick = onLoeschen, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                        Text("Löschen")
+                        KnopfText("Löschen")
                     }
                 }
-                TextButton(onClick = onAbbrechen) { Text("Abbrechen") }
+                TextButton(onClick = onAbbrechen) { KnopfText("Abbrechen") }
             }
         },
     )
@@ -599,9 +600,9 @@ fun VorliebenDialog(start: Vorlieben, onFertig: (Vorlieben) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text("Danach richten sich die Ideen.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = v.vegetarisch, onClick = { haptik.tippen(); v = v.copy(vegetarisch = !v.vegetarisch) }, label = { Text("Vegetarisch", maxLines = 1) }, shape = CircleShape)
-                    FilterChip(selected = v.schnell, onClick = { haptik.tippen(); v = v.copy(schnell = !v.schnell) }, label = { Text("Schnell", maxLines = 1) }, shape = CircleShape)
-                    FilterChip(selected = v.kinder, onClick = { haptik.tippen(); v = v.copy(kinder = !v.kinder) }, label = { Text("Kinder mögen's", maxLines = 1) }, shape = CircleShape)
+                    FilterChip(selected = v.vegetarisch, onClick = { haptik.tippen(); v = v.copy(vegetarisch = !v.vegetarisch) }, label = { KnopfText("Vegetarisch", maxLines = 1) }, shape = CircleShape)
+                    FilterChip(selected = v.schnell, onClick = { haptik.tippen(); v = v.copy(schnell = !v.schnell) }, label = { KnopfText("Schnell", maxLines = 1) }, shape = CircleShape)
+                    FilterChip(selected = v.kinder, onClick = { haptik.tippen(); v = v.copy(kinder = !v.kinder) }, label = { KnopfText("Kinder mögen's", maxLines = 1) }, shape = CircleShape)
                 }
                 Text("Mag bei uns keiner", style = MaterialTheme.typography.labelLarge, modifier = Modifier.semantics { heading() })
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -610,13 +611,13 @@ fun VorliebenDialog(start: Vorlieben, onFertig: (Vorlieben) -> Unit) {
                         FilterChip(
                             selected = an,
                             onClick = { haptik.tippen(); v = v.copy(magNicht = if (an) v.magNicht - name else v.magNicht + name) },
-                            label = { Text(name, maxLines = 1) },
+                            label = { KnopfText(name, maxLines = 1) },
                             shape = CircleShape,
                         )
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onFertig(v) }) { Text("Fertig") } },
+        confirmButton = { TextButton(onClick = { onFertig(v) }) { KnopfText("Fertig") } },
     )
 }

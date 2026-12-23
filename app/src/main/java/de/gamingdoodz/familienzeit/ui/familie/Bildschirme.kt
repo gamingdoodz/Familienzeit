@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -112,7 +113,7 @@ fun BildschirmeKarte(konto: Konto, modifier: Modifier = Modifier) {
                     }
                     if (konto.darfBildschirme) {
                         TextButton(onClick = { haptik.tippen(); trennen = b }) {
-                            Text("Trennen", color = MaterialTheme.colorScheme.error)
+                            KnopfText("Trennen", color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -123,7 +124,7 @@ fun BildschirmeKarte(konto: Konto, modifier: Modifier = Modifier) {
                     onClick = { haptik.tippen(); konto.offeneKopplung = "" },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
-                    Text("Bildschirm verbinden")
+                    KnopfText("Bildschirm verbinden")
                 }
             }
         }
@@ -221,7 +222,7 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
                         ) {
                             Icon(Symbole.Scannen, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.size(8.dp))
-                            Text("QR-Code scannen")
+                            KnopfText("QR-Code scannen")
                         }
                         OutlinedTextField(
                             value = eingabe,
@@ -266,10 +267,10 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
                         }
                     }
                 },
-            ) { Text(if (fertig) "Fertig" else if (info == null) "Weiter" else "Verbinden") }
+            ) { KnopfText(if (fertig) "Fertig" else if (info == null) "Weiter" else "Verbinden") }
         },
         dismissButton = if (fertig) null else {
-            { TextButton(onClick = onFertig, enabled = !aktion.laeuft) { Text("Abbrechen") } }
+            { TextButton(onClick = onFertig, enabled = !aktion.laeuft) { KnopfText("Abbrechen") } }
         },
     )
 }

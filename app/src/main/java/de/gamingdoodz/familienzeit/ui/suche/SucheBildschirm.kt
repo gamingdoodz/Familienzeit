@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.suche
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
@@ -296,7 +297,7 @@ private fun PersonenFilter(daten: Kalenderdaten, gewaehlt: Set<String>, onGewaeh
             FilterChip(
                 selected = an,
                 onClick = { onGewaehlt(if (an) gewaehlt - p.id else gewaehlt + p.id) },
-                label = { Text(p.name, style = MaterialTheme.typography.labelLarge) },
+                label = { KnopfText(p.name, style = MaterialTheme.typography.labelLarge) },
                 leadingIcon = { PersonBild(p, groesse = 26.dp) },
                 shape = CircleShape,
                 colors = FilterChipDefaults.filterChipColors(
@@ -322,13 +323,13 @@ private fun Anfang(verlauf: List<String>, onVerlauf: (String) -> Unit, onVerlauf
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                TextButton(onClick = onVerlaufLeeren, modifier = Modifier.heightIn(min = 48.dp)) { Text("Leeren") }
+                TextButton(onClick = onVerlaufLeeren, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Leeren") }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 verlauf.forEach { s ->
                     AssistChip(
                         onClick = { onVerlauf(s) },
-                        label = { Text(s) },
+                        label = { KnopfText(s) },
                         leadingIcon = { Icon(Symbole.Uhr, null, Modifier.size(AssistChipDefaults.IconSize)) },
                         shape = CircleShape,
                         modifier = Modifier.heightIn(min = 48.dp),
@@ -357,7 +358,7 @@ private fun NichtsGefunden(frage: Suchfrage, daten: Kalenderdaten, onPersonenWeg
             text = if (namen.isNotEmpty()) "Gesucht nur bei ${namen.joinToString(", ")}." else "Vielleicht anders geschrieben? Ein Teil des Wortes reicht auch.",
         )
         if (namen.isNotEmpty()) {
-            TextButton(onClick = onPersonenWeg, modifier = Modifier.heightIn(min = 48.dp)) { Text("Bei allen suchen") }
+            TextButton(onClick = onPersonenWeg, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Bei allen suchen") }
         }
         Spacer(Modifier.weight(1.4f))
     }

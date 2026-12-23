@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -176,7 +177,7 @@ fun TerminDetailsInhalt(
                 ) {
                     Icon(Symbole.Geschenk, contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text("Gruß senden", style = MaterialTheme.typography.titleMedium)
+                    KnopfText("Gruß senden", style = MaterialTheme.typography.titleMedium)
                 }
             } else {
                 // Weitergeben per WhatsApp, Teilen oder als Kalendereintrag
@@ -193,7 +194,7 @@ fun TerminDetailsInhalt(
                 OutlinedButton(
                     onClick = { de.gamingdoodz.familienzeit.ui.familie.Wechsel.starten(familien, fremd, termin.id) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                ) { Text("Zu $name wechseln") }
+                ) { KnopfText("Zu $name wechseln") }
             }
             if (onBearbeiten != null && termin.geburtstagVon == null) {
                 AnimatedContent(targetState = serieFragen, label = "Bearbeiten") { fragen ->
@@ -206,7 +207,7 @@ fun TerminDetailsInhalt(
                         ) {
                             Icon(Symbole.Stift, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(10.dp))
-                            Text("Bearbeiten", style = MaterialTheme.typography.titleMedium)
+                            KnopfText("Bearbeiten", style = MaterialTheme.typography.titleMedium)
                         }
                     } else {
                         // Serie: nur dieses Mal oder ab hier alle
@@ -215,11 +216,11 @@ fun TerminDetailsInhalt(
                             OutlinedButton(
                                 onClick = { onBearbeiten(Auftrag(termin.id, termin.beginn, nurDieses = true)) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                            ) { Text("Nur diesen Termin") }
+                            ) { KnopfText("Nur diesen Termin") }
                             FilledTonalButton(
                                 onClick = { onBearbeiten(Auftrag(termin.id, termin.beginn, nurDieses = false)) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                            ) { Text(if (termin.beginn.isAfter(serienStart)) "Diesen und alle folgenden" else "Alle Termine") }
+                            ) { KnopfText(if (termin.beginn.isAfter(serienStart)) "Diesen und alle folgenden" else "Alle Termine") }
                         }
                     }
                 }

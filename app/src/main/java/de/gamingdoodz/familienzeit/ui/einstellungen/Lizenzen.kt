@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
@@ -100,6 +101,6 @@ internal fun LizenzenSeite(gruppe: @Composable (@Composable ColumnScope.() -> Un
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             )
         },
-        confirmButton = { TextButton(onClick = { offen = null }) { Text("Schließen") } },
+        confirmButton = { TextButton(onClick = { offen = null }) { KnopfText("Schließen") } },
     )
 }

@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.SternZahl
 import de.gamingdoodz.familienzeit.daten.AufgabenArt
 import de.gamingdoodz.familienzeit.daten.namenListe
@@ -353,7 +354,7 @@ fun AufgabeBearbeiten(
                         VORSCHLAEGE.forEach { v ->
                             SuggestionChip(
                                 onClick = { titel = v },
-                                label = { Text(v, maxLines = 1) },
+                                label = { KnopfText(v, maxLines = 1) },
                                 icon = { Bildsymbol(Aufgaben.bild(Aufgabe("", v)), groesse = 18.dp) },
                                 shape = CircleShape,
                             )
@@ -367,7 +368,7 @@ fun AufgabeBearbeiten(
                             FilterChip(
                                 selected = p.id in wer,
                                 onClick = { wer = if (p.id in wer) wer - p.id else wer + p.id },
-                                label = { Text(p.name, maxLines = 1) },
+                                label = { KnopfText(p.name, maxLines = 1) },
                                 leadingIcon = { PersonBild(p, groesse = 24.dp) },
                                 shape = CircleShape,
                             )
@@ -390,7 +391,7 @@ fun AufgabeBearbeiten(
                                 takt = t
                                 if (t == AufgabenTakt.EINMAL && art == AufgabenArt.ABWECHSELND) art = AufgabenArt.JEDER
                             },
-                            label = { Text(t.text, maxLines = 1) },
+                            label = { KnopfText(t.text, maxLines = 1) },
                             shape = CircleShape,
                         )
                     }
@@ -404,7 +405,7 @@ fun AufgabeBearbeiten(
                                 selected = art == x,
                                 onClick = { art = x },
                                 enabled = geht,
-                                label = { Text(x.text, maxLines = 1) },
+                                label = { KnopfText(x.text, maxLines = 1) },
                                 leadingIcon = {
                                     Icon(
                                         when (x) {
@@ -439,14 +440,14 @@ fun AufgabeBearbeiten(
                         Text("Bis wann", style = MaterialTheme.typography.labelLarge)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             val morgen = heute.plusDays(1)
-                            FilterChip(selected = tag == null, onClick = { tag = null }, label = { Text("Irgendwann") }, shape = CircleShape)
-                            FilterChip(selected = tag == heute, onClick = { tag = heute }, label = { Text("Heute") }, shape = CircleShape)
-                            FilterChip(selected = tag == morgen, onClick = { tag = morgen }, label = { Text("Morgen") }, shape = CircleShape)
+                            FilterChip(selected = tag == null, onClick = { tag = null }, label = { KnopfText("Irgendwann") }, shape = CircleShape)
+                            FilterChip(selected = tag == heute, onClick = { tag = heute }, label = { KnopfText("Heute") }, shape = CircleShape)
+                            FilterChip(selected = tag == morgen, onClick = { tag = morgen }, label = { KnopfText("Morgen") }, shape = CircleShape)
                             val anders = tag != null && tag != heute && tag != morgen
                             FilterChip(
                                 selected = anders,
                                 onClick = { tagWaehlen = true },
-                                label = { Text(if (anders) Aufgaben.wann(tag, heute) else "Tag wählen …", maxLines = 1) },
+                                label = { KnopfText(if (anders) Aufgaben.wann(tag, heute) else "Tag wählen …", maxLines = 1) },
                                 shape = CircleShape,
                             )
                         }
@@ -458,7 +459,7 @@ fun AufgabeBearbeiten(
                                 FilterChip(
                                     selected = wochentag == d,
                                     onClick = { wochentag = d },
-                                    label = { Text(WOCHENTAG_KURZ[d.value - 1]) },
+                                    label = { KnopfText(WOCHENTAG_KURZ[d.value - 1]) },
                                     shape = CircleShape,
                                     modifier = Modifier.semantics { contentDescription = WOCHENTAG_LANG[d.value - 1] },
                                 )
@@ -473,7 +474,7 @@ fun AufgabeBearbeiten(
                         FilterChip(
                             selected = sterne == n,
                             onClick = { sterne = n },
-                            label = { if (n == 0) Text("Keine", maxLines = 1) else Sterne(n, 18.dp) },
+                            label = { if (n == 0) KnopfText("Keine", maxLines = 1) else Sterne(n, 18.dp) },
                             shape = CircleShape,
                             modifier = Modifier.semantics { contentDescription = if (n == 0) "Keine Sterne" else if (n == 1) "1 Stern" else "$n Sterne" },
                         )
@@ -482,16 +483,16 @@ fun AufgabeBearbeiten(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSpeichern(fertig()) }, enabled = titel.isNotBlank()) { Text("Speichern") }
+            TextButton(onClick = { onSpeichern(fertig()) }, enabled = titel.isNotBlank()) { KnopfText("Speichern") }
         },
         dismissButton = {
             Row {
                 if (onLoeschen != null) {
                     TextButton(onClick = onLoeschen, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                        Text("Löschen")
+                        KnopfText("Löschen")
                     }
                 }
-                TextButton(onClick = onAbbrechen) { Text("Abbrechen") }
+                TextButton(onClick = onAbbrechen) { KnopfText("Abbrechen") }
             }
         },
     )
@@ -506,9 +507,9 @@ fun AufgabeBearbeiten(
                 TextButton(onClick = {
                     zustand.selectedDateMillis?.let { tag = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
                     tagWaehlen = false
-                }) { Text("OK") }
+                }) { KnopfText("OK") }
             },
-            dismissButton = { TextButton(onClick = { tagWaehlen = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { tagWaehlen = false }) { KnopfText("Abbrechen") } },
         ) { DatePicker(state = zustand) }
     }
 }

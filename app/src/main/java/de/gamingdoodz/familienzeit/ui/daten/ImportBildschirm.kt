@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.daten
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
@@ -336,7 +337,7 @@ internal fun ImportInhalt(
         ) { s ->
             when {
                 !darfSchreiben -> Mitte(Symbole.Warnung, "Nur ansehen", "Kinder können keine Termine übernehmen. Frag einen Erwachsenen aus deiner Familie.") {
-                    Button(onClick = onFertig, modifier = Modifier.heightIn(min = 52.dp)) { Text("Zurück") }
+                    Button(onClick = onFertig, modifier = Modifier.heightIn(min = 52.dp)) { KnopfText("Zurück") }
                 }
                 s == ImportSchritt.ERLAUBNIS -> Mitte(
                     Symbole.Heute,
@@ -345,7 +346,7 @@ internal fun ImportInhalt(
                         "Dort wird nichts verändert.",
                 ) {
                     Button(onClick = onErlauben, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                        Text("Kalender auswählen", style = MaterialTheme.typography.titleMedium)
+                        KnopfText("Kalender auswählen", style = MaterialTheme.typography.titleMedium)
                     }
                     if (fehler.isNotEmpty()) {
                         Text(
@@ -355,7 +356,7 @@ internal fun ImportInhalt(
                             textAlign = TextAlign.Center,
                         )
                         OutlinedButton(onClick = onEinstellungen, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                            Text("Einstellungen öffnen")
+                            KnopfText("Einstellungen öffnen")
                         }
                     }
                 }
@@ -372,7 +373,7 @@ internal fun ImportInhalt(
                 )
                 s == ImportSchritt.FERTIG -> Fertig(anzahl, ohneFamilie, laeuft, onRueckgaengig, onFertig)
                 else -> Mitte(Symbole.Warnung, "Das hat nicht geklappt", fehler.ifBlank { "Bitte versuch es noch einmal." }) {
-                    Button(onClick = onFertig, modifier = Modifier.heightIn(min = 52.dp)) { Text("Zurück") }
+                    Button(onClick = onFertig, modifier = Modifier.heightIn(min = 52.dp)) { KnopfText("Zurück") }
                 }
             }
         }
@@ -458,7 +459,7 @@ private fun KalenderWahl(
                 enabled = gewaehlt.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
-                Text(if (gewaehlt.isEmpty()) "Kalender auswählen" else "Weiter mit $anzahl Terminen", style = MaterialTheme.typography.titleMedium)
+                KnopfText(if (gewaehlt.isEmpty()) "Kalender auswählen" else "Weiter mit $anzahl Terminen", style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -665,7 +666,7 @@ private fun Vorschau(
                 if (laeuft) {
                     CircularProgressIndicator(Modifier.size(22.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.5.dp)
                 } else {
-                    Text(
+                    KnopfText(
                         when {
                             ergebnis == null -> "Einen Moment …"
                             zahl == 0 -> "Nichts Neues dabei"
@@ -798,10 +799,10 @@ private fun Fertig(anzahl: Int, ohneFamilie: Boolean, laeuft: Boolean, onRueckga
         symbolGroesse = groesse.value,
     ) {
         Button(onClick = onFertig, enabled = !laeuft, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text("Fertig", style = MaterialTheme.typography.titleMedium)
+            KnopfText("Fertig", style = MaterialTheme.typography.titleMedium)
         }
         TextButton(onClick = onRueckgaengig, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) {
-            if (laeuft) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Rückgängig machen")
+            if (laeuft) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else KnopfText("Rückgängig machen")
         }
     }
 }

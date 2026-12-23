@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -103,7 +104,7 @@ fun KalenderEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composabl
             FilterChip(
                 selected = gewaehlt,
                 onClick = { haptik.tippen(); einstellungen.setzeStartAnsicht(a.name) },
-                label = { Text(a.titel, maxLines = 1) },
+                label = { KnopfText(a.titel, maxLines = 1) },
                 leadingIcon = { Icon(a.symbol, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 shape = CircleShape,
                 colors = FilterChipDefaults.filterChipColors(
@@ -206,7 +207,7 @@ private fun Auswahl(titel: String, werte: List<Int>, text: (Int) -> String, aktu
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onSchliessen) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = onSchliessen) { KnopfText("Abbrechen") } },
     )
 }
 

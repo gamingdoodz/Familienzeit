@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.navigation
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -292,7 +293,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             onDismissRequest = { weitereFehler = null },
             title = { Text("Gerade nicht möglich") },
             text = { Text(text) },
-            confirmButton = { TextButton(onClick = { weitereFehler = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { weitereFehler = null }) { KnopfText("OK") } },
         )
     }
     // Führung „Das kann die App“: Stelle in der Liste und, von dort geöffnet, die Unterseite der Einstellungen
@@ -644,8 +645,8 @@ private fun ZusaetzlichBeitreten(familie: String, moeglich: Boolean, onJa: () ->
             )
         },
         confirmButton = {
-            if (moeglich) TextButton(onClick = onJa) { Text("Beitreten") } else TextButton(onClick = onNein) { Text("Verstanden") }
+            if (moeglich) TextButton(onClick = onJa) { KnopfText("Beitreten") } else TextButton(onClick = onNein) { KnopfText("Verstanden") }
         },
-        dismissButton = { if (moeglich) TextButton(onClick = onNein) { Text("Abbrechen") } },
+        dismissButton = { if (moeglich) TextButton(onClick = onNein) { KnopfText("Abbrechen") } },
     )
 }

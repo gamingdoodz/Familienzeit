@@ -161,6 +161,9 @@ open class HandyBilder {
         compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
         compose.onAllNodes(hasText("Familie") and hasClickAction()).onFirst().tippen(); warten()
         foto("h_9_familie")
+        compose.onAllNodes(hasText("Person ohne Handy hinzufügen") and hasClickAction()).onFirst().apply { performScrollTo() }.tippen(); warten()
+        compose.onNode(hasText("Buchstabe") and hasClickAction()).performScrollTo(); warten()
+        foto("h_23_neue_person")
     }
 
     @Test fun einkauf() {

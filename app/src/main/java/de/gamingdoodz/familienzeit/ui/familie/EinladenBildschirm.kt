@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.ui.semantics.heading
 import android.content.ActivityNotFoundException
 import androidx.compose.foundation.layout.aspectRatio
@@ -217,7 +218,7 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
                             if (einladungen == null) laden.starte { einladungen = konto.einladungenLaden() }
                         },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
-                    ) { Text("Noch mal versuchen") }
+                    ) { KnopfText("Noch mal versuchen") }
                 }
 
                 Spacer(Modifier.height(18.dp))
@@ -229,7 +230,7 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
                 ) {
                     Icon(KontoSymbole.Teilen, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.size(10.dp))
-                    Text("Einladung senden", style = MaterialTheme.typography.titleSmall)
+                    KnopfText("Einladung senden", style = MaterialTheme.typography.titleSmall)
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -242,7 +243,7 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
                         ) {
                             Icon(KontoSymbole.WhatsApp, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.size(8.dp))
-                            Text("WhatsApp")
+                            KnopfText("WhatsApp")
                         }
                     }
                     FilledTonalButton(
@@ -257,7 +258,7 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
                     ) {
                         Icon(KontoSymbole.Link, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.size(8.dp))
-                        Text("Link kopieren")
+                        KnopfText("Link kopieren")
                     }
                 }
                 AnimatedVisibility(bereit) {
@@ -267,7 +268,7 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
                     ) {
                         Icon(KontoSymbole.Neu, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(8.dp))
-                        Text("Neuen Code erstellen")
+                        KnopfText("Neuen Code erstellen")
                     }
                 }
 
@@ -510,7 +511,7 @@ internal fun QrGross(einladung: Einladung, rolle: Rolle, onZu: () -> Unit) {
                 Spacer(Modifier.height(20.dp))
                 Text(einladung.lesbar, style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
                 Spacer(Modifier.height(16.dp))
-                TextButton(onClick = onZu) { Text("Fertig", color = Color(0xFF0B5F66), style = MaterialTheme.typography.titleSmall) }
+                TextButton(onClick = onZu) { KnopfText("Fertig", color = Color(0xFF0B5F66), style = MaterialTheme.typography.titleSmall) }
             }
         }
     }
@@ -713,8 +714,8 @@ private fun Feier(name: String, familie: String, onNochJemand: () -> Unit, onFer
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(24.dp))
-                Button(onClick = onFertig, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Fertig") }
-                TextButton(onClick = onNochJemand, modifier = Modifier.padding(top = 4.dp)) { Text("Noch jemanden einladen") }
+                Button(onClick = onFertig, modifier = Modifier.fillMaxWidth().height(56.dp)) { KnopfText("Fertig") }
+                TextButton(onClick = onNochJemand, modifier = Modifier.padding(top = 4.dp)) { KnopfText("Noch jemanden einladen") }
             }
         }
     }

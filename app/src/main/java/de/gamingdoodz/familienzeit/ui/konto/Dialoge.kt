@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.konto
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -42,11 +43,11 @@ fun Bestaetigen(
                 enabled = !aktion.laeuft,
                 colors = if (gefaehrlich) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else ButtonDefaults.textButtonColors(),
             ) {
-                if (aktion.laeuft) KleinerLader(MaterialTheme.colorScheme.error) else Text(knopf)
+                if (aktion.laeuft) KleinerLader(MaterialTheme.colorScheme.error) else KnopfText(knopf)
             }
         },
         dismissButton = {
-            TextButton(onClick = onAbbrechen, enabled = !aktion.laeuft) { Text("Abbrechen") }
+            TextButton(onClick = onAbbrechen, enabled = !aktion.laeuft) { KnopfText("Abbrechen") }
         },
     )
 }
@@ -72,11 +73,11 @@ fun NameAendern(
         },
         confirmButton = {
             TextButton(onClick = { onSpeichern(name) }, enabled = name.isNotBlank() && !aktion.laeuft) {
-                if (aktion.laeuft) KleinerLader(MaterialTheme.colorScheme.primary) else Text("Speichern")
+                if (aktion.laeuft) KleinerLader(MaterialTheme.colorScheme.primary) else KnopfText("Speichern")
             }
         },
         dismissButton = {
-            TextButton(onClick = onAbbrechen, enabled = !aktion.laeuft) { Text("Abbrechen") }
+            TextButton(onClick = onAbbrechen, enabled = !aktion.laeuft) { KnopfText("Abbrechen") }
         },
     )
 }
