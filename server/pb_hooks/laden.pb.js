@@ -44,12 +44,8 @@ routerAdd("GET", "/api/familienzeit/lieferung", (e) => {
   return e.json(200, { dateien: l.stand(e.app), server: l.serverStand() })
 })
 
-routerAdd("POST", "/api/familienzeit/lieferung/{datei}/{teil}", (e) => {
+routerAdd("POST", "/api/familienzeit/lieferung/{datei}", (e) => {
   const l = require(`${__hooks}/laden.js`)
   if (!l.darf(e)) throw new ForbiddenError("Kein Zugriff.")
-  const name = e.request.pathValue("datei")
-  const teil = e.request.pathValue("teil")
-  if (teil === "fertig") l.fertig(e, name, e.requestInfo().body)
-  else l.teil(e, name, teil)
-  return e.json(200, { ok: true })
+  return e.json(200, l.holen(e, e.request.pathValue("datei"), e.requestInfo().body))
 })

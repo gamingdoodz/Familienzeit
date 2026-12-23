@@ -49,12 +49,13 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `GET /laden/{datei}` Downloads: `FamilienZeit.apk` (fester Link für Handys ohne Google Play), Sprachpaket, Texterkennung
 - `GET /api/familienzeit/version` → `{build}` der APK
 - `GET /daten/{datei}` freie Daten unter ODbL und CC BY-SA (`ferien.json`, `abfall-orte.json`, `rezepte.json`, `LIZENZ.md`)
-- `GET/POST /api/familienzeit/lieferung…` Annahme neuer Fassungen, nur mit Header `X-Abruf` (Workflow „Lieferung“)
+- `GET /api/familienzeit/lieferung`, `POST /api/familienzeit/lieferung/{datei}` `{url, sha256, build, unterschrift}` Annahme neuer Fassungen, nur mit Header `X-Abruf` (Workflow „Lieferung“)
 
 ## Neue Fassungen (Lieferung)
-Der Server holt nichts bei GitHub, das Repository darf öffentlich oder privat sein.
+Der Server hat keinen Zugang zu GitHub, das Repository darf öffentlich oder privat sein.
 1. Workflow „Lieferung“ (nach Änderungen am Server, nach jedem Build auf main, einmal täglich) fragt, was der Server hat,
-   und schickt mit `werkzeuge/liefern.py` nur, was fehlt: Server-Code, APK (Release `test`), Sprachpaket, Texterkennung.
+   und nennt ihm mit `werkzeuge/liefern.py` für alles, was fehlt (Server-Code, APK, Sprachpaket, Texterkennung), eine Adresse bei GitHub,
+   die nur wenige Minuten und nur für diese eine Datei gilt. Der Server lädt sie im Hintergrund und prüft die Prüfsumme.
 2. APK und Pakete liegen danach sofort unter `/laden/` (Ordner `/opt/familienzeit/laden`).
 3. Der Server-Code ist mit `SICHERUNG_SCHLUESSEL` unterschrieben. `aktualisieren.sh` prüft das mit `aussensicherung/empfaenger.pem`,
    nimmt nur neuere Fassungen und legt sie nach `/opt/familienzeit/repo` (vorherige: `repo.alt`, laufender Stand: `repo/LIEFERUNG`).
