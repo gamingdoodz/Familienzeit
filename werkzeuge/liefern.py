@@ -18,27 +18,32 @@ def anfrage(weg, daten=None, typ="application/octet-stream"):
     for versuch in range(6):
         r = urllib.request.Request(BASIS + weg, data=daten, headers={"X-Abruf": os.environ["ABRUF"].strip(), "Content-Type": typ})
         try:
-            with urllib.request.urlopen(r, timeout=180) as x:
+            with urllib.request.urlopen(r, timeout=60) as x:
                 return json.loads(x.read())
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504) or versuch == 5:
                 raise
-        except (urllib.error.URLError, OSError):
+            grund = f"HTTP {e.code} {e.read(200)}"
+        except (urllib.error.URLError, OSError) as e:
             if versuch == 5:
                 raise
+            grund = str(e)
+        print(f"  {weg}: {grund}, neuer Versuch", flush=True)
         time.sleep(10 * (versuch + 1))
 
 
 def schicken(name, pfad, **angaben):
-    summe, teile = hashlib.sha256(), 0
+    summe, teile, beginn = hashlib.sha256(), 0, time.time()
     with open(pfad, "rb") as f:
         while stueck := f.read(TEIL):
             summe.update(stueck)
             anfrage(f"/api/familienzeit/lieferung/{name}/{teile}", stueck)
             teile += 1
+            if teile % 5 == 1:
+                print(f"  {name}: Stück {teile} nach {time.time() - beginn:.0f} s", flush=True)
     angaben.update(sha256=summe.hexdigest(), teile=teile)
     anfrage(f"/api/familienzeit/lieferung/{name}/fertig", json.dumps(angaben).encode(), "application/json")
-    print(f"Geliefert: {name}, {os.path.getsize(pfad) / 1e6:.1f} MB")
+    print(f"Geliefert: {name}, {os.path.getsize(pfad) / 1e6:.1f} MB in {time.time() - beginn:.0f} s", flush=True)
 
 
 def git(*a):
@@ -105,6 +110,7 @@ if __name__ == "__main__":
         print("::warning::Der Server kennt die Lieferung noch nicht, er holt sich diese Fassung erst selbst.")
         sys.exit(0)
     with tempfile.TemporaryDirectory() as o:
-        server_code(stand["server"], o)
+        if os.environ.get("GITHUB_REF", "refs/heads/main") == "refs/heads/main":  # von anderen Zweigen nie Server-Code
+            server_code(stand["server"], o)
         pakete(stand["dateien"], o)
         apk(stand["dateien"], o)
