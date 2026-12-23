@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.content.Context
 import android.content.Intent
@@ -404,7 +405,7 @@ private fun SpiegelTeil(
                         color = schema.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = onKalenderAnlegen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Anlegen") }
+                    TextButton(onClick = onKalenderAnlegen, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Anlegen") }
                 }
             }
             if (a.an && personenListe.isNotEmpty()) {
@@ -565,7 +566,7 @@ private fun AboTeil(
         ) {
             Icon(KontoSymbole.Link, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Abo-Link für $name erstellen", textAlign = TextAlign.Center)
+            KnopfText("Abo-Link für $name erstellen", textAlign = TextAlign.Center)
         }
         else -> Surface(shape = MaterialTheme.shapes.large, color = schema.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -583,21 +584,21 @@ private fun AboTeil(
                     OutlinedButton(onClick = { weitergeben = { onKopieren(link.url) } }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                         Icon(KontoSymbole.Kopieren, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Kopieren", maxLines = 1)
+                        KnopfText("Kopieren", maxLines = 1)
                     }
                     Button(onClick = { weitergeben = { onTeilen(link.url) } }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                         Icon(KontoSymbole.Teilen, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Teilen", maxLines = 1)
+                        KnopfText("Teilen", maxLines = 1)
                     }
                 }
                 OutlinedButton(onClick = { onBeiGoogle(link.url) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text("Im Google Kalender (Web) abonnieren", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    KnopfText("Im Google Kalender (Web) abonnieren", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                    TextButton(onClick = { neuFragen = true }, enabled = !laeuft, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Neuer Link", maxLines = 1) }
+                    TextButton(onClick = { neuFragen = true }, enabled = !laeuft, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { KnopfText("Neuer Link", maxLines = 1) }
                     TextButton(onClick = { onAbo(wer, "aus") }, enabled = !laeuft, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        Text("Abschalten", color = schema.error, maxLines = 1)
+                        KnopfText("Abschalten", color = schema.error, maxLines = 1)
                     }
                 }
             }
@@ -632,9 +633,9 @@ private fun AboTeil(
                 TextButton(onClick = {
                     einschaltenFragen = false
                     onAbo(wer, "holen")
-                }) { Text("Einschalten") }
+                }) { KnopfText("Einschalten") }
             },
-            dismissButton = { TextButton(onClick = { einschaltenFragen = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { einschaltenFragen = false }) { KnopfText("Abbrechen") } },
         )
     }
     weitergeben?.let { aktion ->
@@ -647,9 +648,9 @@ private fun AboTeil(
                 TextButton(onClick = {
                     weitergeben = null
                     aktion()
-                }) { Text("Verstanden") }
+                }) { KnopfText("Verstanden") }
             },
-            dismissButton = { TextButton(onClick = { weitergeben = null }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { weitergeben = null }) { KnopfText("Abbrechen") } },
         )
     }
     if (neuFragen) {
@@ -662,9 +663,9 @@ private fun AboTeil(
                 TextButton(onClick = {
                     neuFragen = false
                     onAbo(wer, "neu")
-                }) { Text("Neuer Link") }
+                }) { KnopfText("Neuer Link") }
             },
-            dismissButton = { TextButton(onClick = { neuFragen = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { neuFragen = false }) { KnopfText("Abbrechen") } },
         )
     }
 }
@@ -771,7 +772,7 @@ private fun Hinweis(text: String, knopf: String? = null, onKnopf: () -> Unit = {
         Column(Modifier.padding(16.dp)) {
             Text(text, style = MaterialTheme.typography.bodyMedium)
             if (knopf != null) {
-                TextButton(onClick = onKnopf, modifier = Modifier.heightIn(min = 48.dp)) { Text(knopf) }
+                TextButton(onClick = onKnopf, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText(knopf) }
             }
         }
     }

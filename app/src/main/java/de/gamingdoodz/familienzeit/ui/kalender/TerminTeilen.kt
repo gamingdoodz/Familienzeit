@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -88,7 +88,7 @@ fun TerminTeilenKnoepfe(termin: Termin, daten: Kalenderdaten) {
                 ) {
                     Icon(KontoSymbole.WhatsApp, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("WhatsApp", maxLines = 1)
+                    KnopfText("WhatsApp", maxLines = 1)
                 }
             }
             OutlinedButton(
@@ -97,7 +97,7 @@ fun TerminTeilenKnoepfe(termin: Termin, daten: Kalenderdaten) {
             ) {
                 Icon(KontoSymbole.Teilen, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Teilen", maxLines = 1)
+                KnopfText("Teilen", maxLines = 1)
             }
         }
         if (termin.geburtstagVon == null) {
@@ -113,7 +113,7 @@ fun TerminTeilenKnoepfe(termin: Termin, daten: Kalenderdaten) {
                 },
                 modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp),
             ) {
-                Text("Als Kalendereintrag senden", style = MaterialTheme.typography.labelLarge)
+                KnopfText("Als Kalendereintrag senden", style = MaterialTheme.typography.labelLarge)
             }
         }
     }

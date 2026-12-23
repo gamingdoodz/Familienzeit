@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.konto
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.niedrig
 import androidx.compose.foundation.layout.width
 import androidx.activity.compose.BackHandler
@@ -271,19 +272,19 @@ private fun ColumnScope.Start(
     ) {
         Icon(Symbole.QrCode, contentDescription = null, modifier = Modifier.size(22.dp))
         Spacer(Modifier.size(10.dp))
-        Text("Ich habe eine Einladung", style = MaterialTheme.typography.titleSmall)
+        KnopfText("Ich habe eine Einladung", style = MaterialTheme.typography.titleSmall)
     }
     Spacer(Modifier.height(20.dp))
     if (!weitere) {
         TextButton(onClick = onWiederherstellen) {
             Icon(Symbole.Handy, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.size(8.dp))
-            Text("Ich nutze FamilienZeit schon")
+            KnopfText("Ich nutze FamilienZeit schon")
         }
     }
     if (ersterStart && !weitere) {
         TextButton(onClick = onUmsehen) {
-            Text("Erst mal umsehen", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            KnopfText("Erst mal umsehen", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     Spacer(Modifier.height(12.dp))
@@ -382,7 +383,7 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
         FilledTonalButton(onClick = scannen, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth().heightIn(min = 60.dp)) {
             Icon(KontoSymbole.Scannen, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(10.dp))
-            Text("QR-Code scannen", style = MaterialTheme.typography.titleSmall)
+            KnopfText("QR-Code scannen", style = MaterialTheme.typography.titleSmall)
         }
     }
     CodeKaestchen(code, { code = it; aktion.fehler = null }, onFertig = los, modifier = Modifier.fillMaxWidth())
@@ -390,7 +391,7 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
         TextButton(onClick = { einfuegen(context)?.let { code = EinladungsCode.aus(it) } }, modifier = Modifier.padding(top = 8.dp)) {
             Icon(KontoSymbole.Einfuegen, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.size(8.dp))
-            Text("Code oder Link einfügen")
+            KnopfText("Code oder Link einfügen")
         }
     }
     AnimatedVisibility(
@@ -495,7 +496,7 @@ private fun ColumnScope.Wiederherstellen(konto: Konto, ersetzen: Boolean, onErfo
         FilledTonalButton(onClick = scannen, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth().heightIn(min = 60.dp)) {
             Icon(KontoSymbole.Scannen, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(10.dp))
-            Text("QR-Code scannen", style = MaterialTheme.typography.titleSmall)
+            KnopfText("QR-Code scannen", style = MaterialTheme.typography.titleSmall)
         }
     }
     OutlinedTextField(
@@ -559,7 +560,7 @@ private fun ColumnScope.Doppelt(konto: Konto, onIchBins: () -> Unit, onJemandAnd
     GrosserKnopf("Ja, das bin ich", onClick = onIchBins)
     Spacer(Modifier.height(8.dp))
     TextButton(onClick = onJemandAnderes, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Text("Nein, das ist jemand anderes", style = MaterialTheme.typography.titleSmall)
+        KnopfText("Nein, das ist jemand anderes", style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -665,7 +666,7 @@ fun CodeKarte(code: String, onKopieren: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (k) KontoSymbole.Haken else KontoSymbole.Kopieren, null, Modifier.size(18.dp))
                         Spacer(Modifier.size(8.dp))
-                        Text(if (k) "Kopiert" else "Kopieren")
+                        KnopfText(if (k) "Kopiert" else "Kopieren")
                     }
                 }
             }
@@ -736,7 +737,7 @@ fun GrosserKnopf(text: String, aktiv: Boolean = true, laeuft: Boolean = false, o
         modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
     ) {
         AnimatedContent(laeuft, label = "laeuft") { l ->
-            if (l) KleinerLader(MaterialTheme.colorScheme.onSurface) else Text(text, style = MaterialTheme.typography.titleSmall)
+            if (l) KleinerLader(MaterialTheme.colorScheme.onSurface) else KnopfText(text, style = MaterialTheme.typography.titleSmall)
         }
     }
 }

@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.vorlagen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
@@ -139,7 +140,7 @@ fun VorlagenInhalt(
                     FilledTonalButton(onClick = { onBearbeiten("") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Neue Vorlage", style = MaterialTheme.typography.titleMedium)
+                        KnopfText("Neue Vorlage", style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -266,7 +267,7 @@ private fun VorschlagKarte(v: Vorlage, daten: Kalenderdaten, onUebernehmen: () -
                 onClick = { uebernommen = true; onUebernehmen() },
                 enabled = !uebernommen,
                 modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "${v.titel} als Vorlage übernehmen" },
-            ) { Text("Übernehmen") }
+            ) { KnopfText("Übernehmen") }
         }
     }
 }
@@ -323,7 +324,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
                     ) {
                         Icon(Symbole.Haken, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Speichern", style = MaterialTheme.typography.titleSmall)
+                        KnopfText("Speichern", style = MaterialTheme.typography.titleSmall)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -423,7 +424,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
                                 FilterChip(
                                     selected = v.dauerMin == min,
                                     onClick = { v = v.copy(dauerMin = min) },
-                                    label = { Text(name) },
+                                    label = { KnopfText(name) },
                                     shape = MaterialTheme.shapes.extraLarge,
                                 )
                             }
@@ -432,9 +433,9 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
                 }
                 Text("Wiederholen", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FilterChip(selected = v.wiederholung == null, onClick = { v = v.copy(wiederholung = null) }, label = { Text("Nie") }, shape = MaterialTheme.shapes.extraLarge)
+                    FilterChip(selected = v.wiederholung == null, onClick = { v = v.copy(wiederholung = null) }, label = { KnopfText("Nie") }, shape = MaterialTheme.shapes.extraLarge)
                     Wiederholung.entries.forEach { w ->
-                        FilterChip(selected = v.wiederholung == w, onClick = { v = v.copy(wiederholung = w) }, label = { Text(w.titel) }, shape = MaterialTheme.shapes.extraLarge)
+                        FilterChip(selected = v.wiederholung == w, onClick = { v = v.copy(wiederholung = w) }, label = { KnopfText(w.titel) }, shape = MaterialTheme.shapes.extraLarge)
                     }
                 }
             }
@@ -474,7 +475,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
                 TextButton(onClick = { frage = "loeschen" }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
                     Icon(Symbole.Loeschen, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Vorlage löschen", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
+                    KnopfText("Vorlage löschen", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
                 }
             }
         }
@@ -488,8 +489,8 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
             onDismissRequest = { frage = null },
             title = { Text(if (neu) "Vorlage verwerfen?" else "Änderungen verwerfen?") },
             text = { Text("Was du eingegeben hast, geht verloren.") },
-            confirmButton = { TextButton(onClick = { frage = null; onZurueck() }) { Text("Verwerfen") } },
-            dismissButton = { TextButton(onClick = { frage = null }) { Text("Weiter bearbeiten") } },
+            confirmButton = { TextButton(onClick = { frage = null; onZurueck() }) { KnopfText("Verwerfen") } },
+            dismissButton = { TextButton(onClick = { frage = null }) { KnopfText("Weiter bearbeiten") } },
         )
         "loeschen" -> AlertDialog(
             onDismissRequest = { frage = null },
@@ -507,9 +508,9 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
                             fehler = e.message ?: "Löschen hat nicht geklappt."
                         }
                     }
-                }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
+                }) { KnopfText("Löschen", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { frage = null }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { frage = null }) { KnopfText("Abbrechen") } },
         )
     }
     fehler?.let {
@@ -517,7 +518,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
             onDismissRequest = { fehler = null },
             title = { Text("Das hat nicht geklappt") },
             text = { Text(it) },
-            confirmButton = { TextButton(onClick = { fehler = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { fehler = null }) { KnopfText("OK") } },
         )
     }
 }

@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
@@ -131,7 +132,7 @@ fun ServerSichtBildschirm(stand: Tresor.Stand?, stufe: Int = 1, onZurueck: () ->
                     }
                 },
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).heightIn(min = 48.dp),
-            ) { Text("Alles genau in der Datenschutzerklärung") }
+            ) { KnopfText("Alles genau in der Datenschutzerklärung") }
             Spacer(Modifier.height(24.dp))
         }
     }

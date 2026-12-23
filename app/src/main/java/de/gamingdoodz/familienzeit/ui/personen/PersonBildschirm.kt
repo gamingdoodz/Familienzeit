@@ -1,6 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.personen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.ui.semantics.heading
+import de.gamingdoodz.familienzeit.ui.theme.Umschalter
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
@@ -58,10 +60,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -249,7 +248,7 @@ fun PersonBildschirm(
                             onClick = ::sichern,
                             enabled = kannSpeichern,
                             modifier = Modifier.padding(end = 8.dp),
-                        ) { Text("Fertig") }
+                        ) { KnopfText("Fertig") }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -379,16 +378,7 @@ fun PersonBildschirm(
                 Karte {
                     Text("Bild", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(12.dp))
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        BildArt.entries.forEachIndexed { i, a ->
-                            SegmentedButton(
-                                selected = art == a,
-                                onClick = { art = a },
-                                enabled = darf,
-                                shape = SegmentedButtonDefaults.itemShape(i, BildArt.entries.size),
-                            ) { Text(a.titel) }
-                        }
-                    }
+                    Umschalter(BildArt.entries, art, titel = { it.titel }, onWahl = { art = it }, enabled = darf)
                     Spacer(Modifier.height(16.dp))
                     AnimatedContent(
                         art,
@@ -424,7 +414,7 @@ fun PersonBildschirm(
                                         onClick = { neuesFoto = null; fotoWeg = true },
                                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                                         modifier = Modifier.fillMaxWidth(),
-                                    ) { Text("Foto entfernen") }
+                                    ) { KnopfText("Foto entfernen") }
                                 }
                                 Text(
                                     "Das Foto sieht nur deine Familie.",
@@ -522,7 +512,7 @@ fun PersonBildschirm(
                     ) {
                         Icon(PersonenSymbole.Zusammenlegen, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Mit anderer Person zusammenlegen")
+                        KnopfText("Mit anderer Person zusammenlegen")
                     }
                 }
 
@@ -534,7 +524,7 @@ fun PersonBildschirm(
                     ) {
                         Icon(KontoSymbole.Loeschen, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Person löschen")
+                        KnopfText("Person löschen")
                     }
                 }
                 Spacer(Modifier.height(32.dp))
@@ -582,9 +572,9 @@ fun PersonBildschirm(
                         datumWaehlen = false
                     },
                     enabled = zustand.selectedDateMillis != null,
-                ) { Text("Übernehmen") }
+                ) { KnopfText("Übernehmen") }
             },
-            dismissButton = { TextButton(onClick = { datumWaehlen = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { datumWaehlen = false }) { KnopfText("Abbrechen") } },
         ) {
             DatePicker(zustand, title = { Text("Geburtstag", Modifier.padding(start = 24.dp, top = 16.dp)) })
         }
@@ -636,7 +626,7 @@ fun PersonBildschirm(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { zusammenWaehlen = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { zusammenWaehlen = false }) { KnopfText("Abbrechen") } },
         )
     }
 
@@ -666,10 +656,10 @@ fun PersonBildschirm(
             title = { Text("Änderungen verwerfen?") },
             text = { Text("Was du hier geändert hast, wird nicht gespeichert.") },
             confirmButton = {
-                TextButton(onClick = { verwerfen = false; onZurueck() }) { Text("Verwerfen") }
+                TextButton(onClick = { verwerfen = false; onZurueck() }) { KnopfText("Verwerfen") }
             },
             dismissButton = {
-                TextButton(onClick = { verwerfen = false; sichern() }, enabled = kannSpeichern) { Text("Speichern") }
+                TextButton(onClick = { verwerfen = false; sichern() }, enabled = kannSpeichern) { KnopfText("Speichern") }
             },
         )
     }
@@ -781,8 +771,6 @@ private fun SymbolAuswahl(gewaehlt: String, farbe: Color, aktiv: Boolean, onWahl
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(gruppe, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     maxItemsInEachRow = 8,
                 ) {
                     symbole.forEach { s ->
@@ -795,12 +783,15 @@ private fun SymbolAuswahl(gewaehlt: String, farbe: Color, aktiv: Boolean, onWahl
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .background(hinten)
                                 .then(if (an) Modifier.border(2.dp, farbe, CircleShape) else Modifier)
                                 .clickable(enabled = aktiv) { onWahl(s) }
-                                .semantics { selected = an },
+                                .semantics {
+                                    contentDescription = SymbolNamen[s] ?: "Symbol"
+                                    selected = an
+                                },
                         ) { Bildsymbol(s, groesse = 26.dp, farbe = if (an) farbe else MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }

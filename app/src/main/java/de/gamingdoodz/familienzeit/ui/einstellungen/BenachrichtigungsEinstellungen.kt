@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.Manifest
 import android.content.Context
@@ -145,7 +146,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
-                    Button(onClick = erlaubnis.anfragen) { Text("Erlauben") }
+                    Button(onClick = erlaubnis.anfragen) { KnopfText("Erlauben") }
                 }
             }
         }
@@ -272,9 +273,9 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
                         else -> einstellungen.setzeMorgenZeit(neu)
                     }
                     uhrzeitWaehlen = null
-                }) { Text("Fertig") }
+                }) { KnopfText("Fertig") }
             },
-            dismissButton = { TextButton(onClick = { uhrzeitWaehlen = null }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { uhrzeitWaehlen = null }) { KnopfText("Abbrechen") } },
         )
     }
 }

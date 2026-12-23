@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -167,6 +168,6 @@ internal fun BundeslandWaehlen(aktuell: Bundesland?, konto: Konto, einstellungen
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onSchliessen) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = onSchliessen) { KnopfText("Abbrechen") } },
     )
 }

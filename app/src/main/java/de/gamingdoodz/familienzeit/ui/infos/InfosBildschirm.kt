@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.infos
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import android.content.Intent
@@ -182,7 +183,7 @@ fun InfosInhalt(
                     ) {
                         Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Neue Info", style = MaterialTheme.typography.titleMedium)
+                        KnopfText("Neue Info", style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
@@ -290,7 +291,7 @@ private fun InfoKarte(i: Info, darfSchreiben: Boolean, onAnrufen: (String) -> Un
             ) {
                 Icon(Symbole.Telefon, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(i.telefon.trim(), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                KnopfText(i.telefon.trim(), style = MaterialTheme.typography.titleMedium, maxLines = 1)
             }
         }
         if (i.notiz.isNotBlank()) {
@@ -322,7 +323,7 @@ private fun NotrufZeile(n: Notruf, onAnrufen: (String) -> Unit) {
         TextButton(
             onClick = { onAnrufen(n.nummer) },
             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "${n.titel}, ${n.nummer.toList().joinToString(" ")} anrufen" },
-        ) { Text(n.nummer, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = schema.error) }
+        ) { KnopfText(n.nummer, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = schema.error) }
     }
 }
 
@@ -353,7 +354,7 @@ private fun Leer(darfSchreiben: Boolean, onVorschlag: (String) -> Unit) {
                 Infos.VORSCHLAEGE.forEach { v ->
                     SuggestionChip(
                         onClick = { onVorschlag(v) },
-                        label = { Text(v, maxLines = 1) },
+                        label = { KnopfText(v, maxLines = 1) },
                         icon = { Bildsymbol(Infos.bild(Info("", v)), groesse = 18.dp) },
                         shape = CircleShape,
                         // Volle 48 dp Tippfläche, auch wenn die Vorschläge bei großer Schrift mehrzeilig stehen
@@ -415,16 +416,16 @@ private fun InfoBearbeiten(info: Info, onSpeichern: (Info) -> Unit, onLoeschen: 
             TextButton(
                 onClick = { onSpeichern(info.copy(titel = titel.trim(), telefon = telefon.trim(), notiz = notiz.trim(), oben = oben)) },
                 enabled = titel.isNotBlank(),
-            ) { Text("Speichern") }
+            ) { KnopfText("Speichern") }
         },
         dismissButton = {
             Row {
                 if (onLoeschen != null) {
                     TextButton(onClick = onLoeschen, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                        Text("Löschen")
+                        KnopfText("Löschen")
                     }
                 }
-                TextButton(onClick = onAbbrechen) { Text("Abbrechen") }
+                TextButton(onClick = onAbbrechen) { KnopfText("Abbrechen") }
             }
         },
     )

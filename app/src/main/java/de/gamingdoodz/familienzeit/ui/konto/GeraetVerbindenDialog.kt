@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.konto
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -118,7 +119,7 @@ fun GeraetVerbindenInhalt(code: String, onZu: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = onZu, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Fertig", color = Dunkelgruen, style = MaterialTheme.typography.titleSmall)
+                KnopfText("Fertig", color = Dunkelgruen, style = MaterialTheme.typography.titleSmall)
             }
         }
     }

@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
@@ -156,7 +157,7 @@ fun TerminBearbeitenBildschirm(
                         modifier = Modifier.padding(end = 12.dp),
                     ) {
 
-                        Text("Speichern", style = MaterialTheme.typography.titleSmall)
+                        KnopfText("Speichern", style = MaterialTheme.typography.titleSmall)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -243,7 +244,7 @@ fun TerminBearbeitenBildschirm(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                         trailingIcon = {
                             AnimatedVisibility(visible = !entwurf.ort.isNullOrBlank(), enter = fadeIn(), exit = fadeOut()) {
-                                TextButton(onClick = { karteOeffnen(context, entwurf.ort.orEmpty().trim()) }) { Text("Karte") }
+                                TextButton(onClick = { karteOeffnen(context, entwurf.ort.orEmpty().trim()) }) { KnopfText("Karte") }
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -286,7 +287,7 @@ fun TerminBearbeitenBildschirm(
                     ) {
                         Icon(Symbole.Loeschen, contentDescription = null, tint = schema.error, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(
+                        KnopfText(
                             when {
                                 lage.serie && auftrag.nurDieses -> "Nur diesen Termin löschen"
                                 lage.serie && auftrag.tag.isAfter(lage.original!!.beginn) -> "Diesen und alle folgenden löschen"
@@ -306,8 +307,8 @@ fun TerminBearbeitenBildschirm(
             onDismissRequest = { fragen = null },
             title = { Text(if (lage.neu) "Termin verwerfen?" else "Änderungen verwerfen?") },
             text = { Text("Was du eingegeben hast, geht verloren.") },
-            confirmButton = { TextButton(onClick = { fragen = null; onFertig(null) }) { Text("Verwerfen") } },
-            dismissButton = { TextButton(onClick = { fragen = null }) { Text("Weiter bearbeiten") } },
+            confirmButton = { TextButton(onClick = { fragen = null; onFertig(null) }) { KnopfText("Verwerfen") } },
+            dismissButton = { TextButton(onClick = { fragen = null }) { KnopfText("Weiter bearbeiten") } },
         )
         Frage.LOESCHEN -> AlertDialog(
             onDismissRequest = { fragen = null },
@@ -326,9 +327,9 @@ fun TerminBearbeitenBildschirm(
                             fehler = e.message ?: "Löschen hat nicht geklappt."
                         }
                     }
-                }) { Text("Löschen", color = MaterialTheme.colorScheme.error) }
+                }) { KnopfText("Löschen", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { fragen = null }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { fragen = null }) { KnopfText("Abbrechen") } },
         )
         null -> {}
     }
@@ -351,7 +352,7 @@ fun TerminBearbeitenBildschirm(
             onDismissRequest = { fehler = null },
             title = { Text("Das hat nicht geklappt") },
             text = { Text(it) },
-            confirmButton = { TextButton(onClick = { fehler = null }) { Text("OK") } },
+            confirmButton = { TextButton(onClick = { fehler = null }) { KnopfText("OK") } },
         )
     }
 }

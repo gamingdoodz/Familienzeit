@@ -44,6 +44,7 @@ import de.gamingdoodz.familienzeit.ui.konto.KontoSymbole
 import de.gamingdoodz.familienzeit.ui.konto.kopieren
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -174,7 +175,7 @@ internal fun KontoSeite(
                     CodeKarte(code, onKopieren = { kopieren(context, code, geheim = true) })
                 }
             },
-            confirmButton = { TextButton(onClick = { neuerCode = null }) { Text("Aufgeschrieben") } },
+            confirmButton = { TextButton(onClick = { neuerCode = null }) { KnopfText("Aufgeschrieben") } },
         )
     }
     if (verloren) {
@@ -192,7 +193,7 @@ internal fun KontoSeite(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             },
-            confirmButton = { TextButton(onClick = { verloren = false }) { Text("Verstanden") } },
+            confirmButton = { TextButton(onClick = { verloren = false }) { KnopfText("Verstanden") } },
         )
     }
 }
@@ -248,7 +249,7 @@ internal fun KontoInhalt(
                 leadingContent = { Kachel(Symbole.Handy) },
                 trailingContent = {
                     TextButton(onClick = { onAbmelden(g) }, modifier = Modifier.semantics { contentDescription = "${g.name} abmelden" }) {
-                        Text("Abmelden", maxLines = 1, softWrap = false)
+                        KnopfText("Abmelden", maxLines = 1, softWrap = false)
                     }
                 },
             )
@@ -257,7 +258,7 @@ internal fun KontoInhalt(
         if (fehler != null) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Text("Weitere Geräte sind gerade nicht zu sehen. $fehler", color = grau, style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = onNochmal) { Text("Nochmal versuchen") }
+                TextButton(onClick = onNochmal) { KnopfText("Nochmal versuchen") }
             }
         }
         KontoZeile(

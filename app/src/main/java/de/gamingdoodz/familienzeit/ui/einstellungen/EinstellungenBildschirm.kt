@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import de.gamingdoodz.familienzeit.ui.familie.SERVER_SICHT_TITEL
+import de.gamingdoodz.familienzeit.ui.theme.Umschalter
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.activity.compose.BackHandler
@@ -52,9 +54,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -503,26 +502,13 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
     }
     Gruppe {
         Ueberschrift("Hell oder dunkel")
-        SingleChoiceSegmentedButtonRow(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            val alle = Darstellung.entries
-            alle.forEachIndexed { index, wert ->
-                SegmentedButton(
-                    selected = einstellungen.darstellung == wert,
-                    onClick = { einstellungen.setzeDarstellung(wert) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = alle.size),
-                    // „Wie Handy“ ist länger als „Hell“ und „Dunkel“ und bekommt mehr Platz
-                    modifier = Modifier.weight(if (index == 0) 1.4f else 1f),
-                    // Ohne Haken: sonst bricht „Wie Handy“ auf schmalen Handys um. Die Füllung zeigt die Wahl.
-                    icon = {},
-                ) {
-                    Text(wert.titel, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
+        Umschalter(
+            Darstellung.entries,
+            einstellungen.darstellung,
+            titel = { it.titel },
+            onWahl = einstellungen::setzeDarstellung,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
     }
     Gruppe {
         Ueberschrift("Gut lesbar")
@@ -602,7 +588,7 @@ private fun KontoDialoge(konto: Konto, dialog: String?, onSchliessen: () -> Unit
         CODE -> konto.code?.let { code ->
             AlertDialog(
                 onDismissRequest = onSchliessen,
-                confirmButton = { TextButton(onClick = onSchliessen) { Text("Fertig") } },
+                confirmButton = { TextButton(onClick = onSchliessen) { KnopfText("Fertig") } },
                 text = { CodeKarte(code, onKopieren = { kopieren(context, code, geheim = true) }) },
             )
         }

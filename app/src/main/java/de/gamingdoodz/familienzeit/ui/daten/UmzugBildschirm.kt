@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.daten
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbole
 import android.content.ClipboardManager
@@ -307,7 +308,7 @@ internal fun UmzugInhalt(
         if (!darfSchreiben) {
             Box(Modifier.padding(innen).fillMaxSize()) {
                 Mitte(Symbole.Warnung, "Nur ansehen", "Kinder können nichts übernehmen. Frag einen Erwachsenen aus deiner Familie.") {
-                    Button(onClick = onFertig, modifier = Modifier.heightIn(min = 52.dp)) { Text("Zurück") }
+                    Button(onClick = onFertig, modifier = Modifier.heightIn(min = 52.dp)) { KnopfText("Zurück") }
                 }
             }
             return@Scaffold
@@ -476,7 +477,7 @@ private fun Was(app: Umzug.App, auswahl: Set<Umzug.Teil>, onAuswahl: (Set<Umzug.
         }
         Unterleiste {
             Button(onClick = { haptik.tippen(); onLos() }, enabled = auswahl.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text(if (auswahl.isEmpty()) "Etwas anhaken" else "Los geht's", style = MaterialTheme.typography.titleMedium)
+                KnopfText(if (auswahl.isEmpty()) "Etwas anhaken" else "Los geht's", style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -541,7 +542,7 @@ private fun Teil(
                         FilterChip(
                             selected = teil == z,
                             onClick = { haptik.tippen(); s.teile = listOf(z) },
-                            label = { Text(z.titel, style = MaterialTheme.typography.titleSmall) },
+                            label = { KnopfText(z.titel, style = MaterialTheme.typography.titleSmall) },
                             leadingIcon = { Bildsymbol(z.zeichen, groesse = 20.dp) },
                             shape = MaterialTheme.shapes.extraLarge,
                             modifier = Modifier.heightIn(min = 48.dp),
@@ -567,7 +568,7 @@ private fun Teil(
                         OutlinedButton(
                             onClick = { onEinfuegen()?.let { s.text = it } },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                        ) { Text("Aus der Zwischenablage einfügen") }
+                        ) { KnopfText("Aus der Zwischenablage einfügen") }
                     }
                     if (ergebnis != null && s.text.isNotBlank()) {
                         Vorschau(ergebnis, eintraege) { e -> haptik.tippen(); weg = weg + e }
@@ -597,10 +598,10 @@ private fun Teil(
                         OutlinedButton(
                             onClick = { onEinfuegen()?.let { t -> s.link = KalenderLink.finden(t) ?: KalenderLink.finden(t, jeder = true) ?: t.trim() } },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                        ) { Text("Aus der Zwischenablage einfügen") }
+                        ) { KnopfText("Aus der Zwischenablage einfügen") }
                     }
                     if (anleitung.weg == Umzug.Weg.DATEI) {
-                        TextButton(onClick = onTermineDatei, modifier = Modifier.heightIn(min = 48.dp)) { Text("Ich habe eine Datei (.ics)") }
+                        TextButton(onClick = onTermineDatei, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Ich habe eine Datei (.ics)") }
                     }
                     Hinweis("Die Termine kommen einmal herüber. Später noch einmal holen ist kein Problem: Doppelte lässt FamilienZeit weg.")
                 }
@@ -619,7 +620,7 @@ private fun Teil(
                         if (laeuft) {
                             CircularProgressIndicator(Modifier.size(22.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.5.dp)
                         } else {
-                            Text(
+                            KnopfText(
                                 when (eintraege.size) {
                                     0 -> "Erst einfügen"
                                     1 -> "1 übernehmen"
@@ -630,19 +631,19 @@ private fun Teil(
                         }
                     }
                     anleitung.weg == Umzug.Weg.HANDY -> Button(onClick = onTermineHandy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                        Text("Kalender auswählen", style = MaterialTheme.typography.titleMedium)
+                        KnopfText("Kalender auswählen", style = MaterialTheme.typography.titleMedium)
                     }
                     anleitung.weg == Umzug.Weg.KEINER -> Button(onClick = { s.weiter() }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                        Text("Verstanden, weiter", style = MaterialTheme.typography.titleMedium)
+                        KnopfText("Verstanden, weiter", style = MaterialTheme.typography.titleMedium)
                     }
                     else -> Button(
                         onClick = { url?.let(onTermineLink) },
                         enabled = url != null,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    ) { Text("Termine holen", style = MaterialTheme.typography.titleMedium) }
+                    ) { KnopfText("Termine holen", style = MaterialTheme.typography.titleMedium) }
                 }
                 if (anleitung.weg != Umzug.Weg.KEINER) {
-                    TextButton(onClick = { s.weiter() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Überspringen") }
+                    TextButton(onClick = { s.weiter() }, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Überspringen") }
                 }
             }
         }
@@ -732,12 +733,12 @@ private fun Ende(laeuft: Boolean, onRueckgaengig: () -> Unit, onFertig: () -> Un
         symbolGroesse = groesse.value,
     ) {
         Button(onClick = onFertig, enabled = !laeuft, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text("Fertig", style = MaterialTheme.typography.titleMedium)
+            KnopfText("Fertig", style = MaterialTheme.typography.titleMedium)
         }
-        TextButton(onClick = { s.neu() }, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) { Text("Noch aus einer anderen App") }
+        TextButton(onClick = { s.neu() }, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Noch aus einer anderen App") }
         if (s.einkaufIds.isNotEmpty() || s.aufgabenIds.isNotEmpty()) {
             TextButton(onClick = onRueckgaengig, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Listen rückgängig machen", textAlign = TextAlign.Center)
+                KnopfText("Listen rückgängig machen", textAlign = TextAlign.Center)
             }
         }
     }

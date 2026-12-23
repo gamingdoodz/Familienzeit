@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
@@ -438,7 +439,7 @@ fun Blaettern(
             ) {
                 Icon(Symbole.Weiter, null, Modifier.size(20.dp).graphicsLayer { rotationZ = 180f })
                 Spacer(Modifier.width(4.dp))
-                Text(z, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                KnopfText(z, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             AnimatedVisibility(
                 visible = onHeute != null,
@@ -468,7 +469,7 @@ fun Blaettern(
                     contentDescription = weiter; role = Role.Button; onClick { onBlaettern(1); true }
                 },
             ) {
-                Text(w, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                KnopfText(w, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(4.dp))
                 Icon(Symbole.Weiter, null, Modifier.size(20.dp))
             }
@@ -656,7 +657,7 @@ fun MonatsSeite(
                             modifier = Modifier.weight(1f).semantics { heading() },
                         )
                         TextButton(onClick = { onTag(tag) }) {
-                            Text("Tag öffnen", maxLines = 1, softWrap = false)
+                            KnopfText("Tag öffnen", maxLines = 1, softWrap = false)
                             Icon(Symbole.Weiter, null, Modifier.size(20.dp))
                         }
                     }
