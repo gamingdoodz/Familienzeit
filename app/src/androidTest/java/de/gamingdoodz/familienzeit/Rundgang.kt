@@ -136,7 +136,7 @@ class Rundgang {
         // ---------- Einstellungen und Papierkorb ----------
         tippe(knopf("Papierkorb"))
         tippe(symbol("Zurück"))
-        warte(hasText("Für dich"))
+        warte(hasText("Dieses Handy"))
         tippe(symbol("Zurück"))
         assertNotNull(compose.onAllNodesWithContentDescription("Neuer Termin").fetchSemanticsNodes().firstOrNull())
 
