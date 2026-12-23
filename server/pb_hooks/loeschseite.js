@@ -40,7 +40,7 @@ button.knopf:disabled{opacity:.55;cursor:default}
 <ol><li>FamilienZeit öffnen</li><li><b>Einstellungen</b> antippen</li><li><b>Konto und Daten löschen</b> wählen und bestätigen</li></ol>
 
 <h2>Hier im Browser</h2>
-<p class="text">Du brauchst deinen Wiederherstellungscode (24 Zeichen). Er steht in der App unter <b>Einstellungen → Wiederherstellungscode</b>.</p>
+<p class="text">Du brauchst deinen Wiederherstellungscode (24 Zeichen). Er steht in der App unter <b>Einstellungen → Konto und Geräte → Code ansehen</b>.</p>
 <noscript><p class="meldung fehler">Bitte JavaScript einschalten, um hier zu löschen.</p></noscript>
 <form id="form" autocomplete="off">
   <label for="code">Wiederherstellungscode</label>

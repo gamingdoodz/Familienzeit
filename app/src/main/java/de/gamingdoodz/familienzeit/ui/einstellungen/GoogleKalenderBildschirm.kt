@@ -318,8 +318,7 @@ private fun Kopf() {
                 }
                 Spacer(Modifier.size(10.dp))
                 Text(
-                    "Eure Termine auch im normalen Kalender des Handys. Im Google Kalender kennen sie auch Assistant, Gemini, " +
-                        "Nest, Google TV, Android Auto und Alexa.",
+                    "Im normalen Kalender des Handys, bei Google und Alexa, auf dem iPhone oder am Computer.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = schema.onPrimaryContainer,
                 )
@@ -353,7 +352,7 @@ private fun SpiegelTeil(
             append(" in „${a.kalenderName ?: "Kalender"}“")
             a.zuletzt?.let { append(" · ${wann(it)}") }
         }
-        else -> "Automatisch und ohne Anmeldung, in den Google Kalender oder einen eigenen Kalender auf diesem Handy."
+        else -> "In den Google Kalender oder einen eigenen Kalender auf diesem Handy."
     }
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -538,8 +537,7 @@ private fun AboTeil(
     var einschaltenFragen by remember { mutableStateOf(false) }
     var weitergeben by remember { mutableStateOf<(() -> Unit)?>(null) }
     Text(
-        "Für Jolla/Sailfish, iPhone, Outlook, Thunderbird und andere: Sie abonnieren den Link und holen Änderungen selbst, " +
-            "meist alle paar Stunden. Für Google ist die Spiegelung oben schneller.",
+        "Für iPhone, Outlook, Jolla und andere. Der andere Kalender holt sich Änderungen selbst, meist alle paar Stunden.",
         style = MaterialTheme.typography.bodyMedium,
         color = schema.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 4.dp),

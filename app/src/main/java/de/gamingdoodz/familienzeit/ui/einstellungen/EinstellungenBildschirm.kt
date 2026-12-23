@@ -26,8 +26,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.semantics.Role
-import de.gamingdoodz.familienzeit.einstellungen.Funktion
-import de.gamingdoodz.familienzeit.ui.kalender.Ansicht
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -74,7 +72,6 @@ import de.gamingdoodz.familienzeit.einstellungen.Darstellung
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.konto.Bestaetigen
-import de.gamingdoodz.familienzeit.ui.konto.Bild
 import de.gamingdoodz.familienzeit.ui.konto.CodeKarte
 import de.gamingdoodz.familienzeit.ui.konto.GeraetVerbindenDialog
 import de.gamingdoodz.familienzeit.ui.konto.KONTO_HOLEN
@@ -94,8 +91,7 @@ internal enum class Seite(val titel: String) {
     BENACHRICHTIGUNGEN("Erinnerungen"),
     FUNKTIONEN("Funktionen"),
     KINDER("Kinder und Wand"),
-    KONTO("Konto"),
-    GERAETE("Meine Geräte"),
+    KONTO("Konto und Geräte"),
     UEBER("Über die App"),
     NEUERUNGEN("Neuerungen"),
     LIZENZEN("Lizenzen und Quellen"),
@@ -121,23 +117,26 @@ private data class KachelEintrag(val ziel: Ziel, val symbol: ImageVector, val ti
 
 private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
     listOf(
-        "Familie" to listOf(
+        "Du und deine Familie" to listOf(
             KachelEintrag(Ziel.FAMILIE, Symbole.Familie, "Familie"),
-            KachelEintrag(Ziel.KINDER, Symbole.Kinder, "Kinder und Wand"),
-            KachelEintrag(Ziel.FUNKTIONEN, Symbole.Listen, "Funktionen"),
-            KachelEintrag(Ziel.MUELL, Symbole.Muell, "Müllkalender"),
+            KachelEintrag(Ziel.KONTO, Symbole.Person, Seite.KONTO.titel),
         ),
-        "Für dich" to listOf(
-            KachelEintrag(Ziel.AUSSEHEN, Symbole.Sonne, "Aussehen"),
-            KachelEintrag(Ziel.BENACHRICHTIGUNGEN, Symbole.Glocke, "Erinnerungen"),
+        // Gilt nur auf diesem Handy
+        "Dieses Handy" to listOf(
             KachelEintrag(Ziel.KALENDER, Symbole.Kalender, "Kalender"),
-            KachelEintrag(Ziel.KONTO, Symbole.Person, "Konto"),
+            KachelEintrag(Ziel.BENACHRICHTIGUNGEN, Symbole.Glocke, "Erinnerungen"),
+            KachelEintrag(Ziel.AUSSEHEN, Symbole.Sonne, "Aussehen"),
+            KachelEintrag(Ziel.FUNKTIONEN, Symbole.Listen, "Funktionen"),
         ),
-        "Daten" to listOf(
+        "Termine" to listOf(
+            KachelEintrag(Ziel.MUELL, Symbole.Muell, "Müllkalender"),
             KachelEintrag(Ziel.VORLAGEN, Symbole.Vorlage, "Vorlagen"),
-            KachelEintrag(Ziel.DATEN, Symbole.Wiederholen, "Sichern und Umziehen"),
             KachelEintrag(Ziel.GOOGLE, Symbole.Heute, "Andere Kalender"),
             KachelEintrag(Ziel.PAPIERKORB, Symbole.Loeschen, "Papierkorb"),
+        ),
+        "Mehr" to listOf(
+            KachelEintrag(Ziel.KINDER, Symbole.Kinder, "Kinder und Wand"),
+            KachelEintrag(Ziel.DATEN, Symbole.Wiederholen, "Sichern und Umziehen"),
             KachelEintrag(Ziel.UEBER, Symbole.Herz, "Über die App"),
         ),
     )
@@ -161,8 +160,8 @@ private val SUCHE = listOf(
     Treffer("Nur meine Termine", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN),
     Treffer("Wenn jemand etwas ändert", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "hinweis neu geändert gelöscht"),
     Treffer("Geburtstage", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "gruß karte"),
-    Treffer("Abends: was morgen ansteht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "abend morgen müll"),
-    Treffer("Morgenübersicht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "morgens tag"),
+    Treffer("Abends: was morgen ansteht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "müll aufgaben"),
+    Treffer("Morgens: was heute ansteht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "morgenübersicht tag"),
     Treffer("Ruhezeit", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "nacht still leise lautlos"),
     Treffer("Beim Öffnen zeigen", "Kalender", Ziel.KALENDER, "startansicht woche tag monat planer agenda"),
     Treffer("Woche beginnt am", "Kalender", Ziel.KALENDER, "montag sonntag"),
@@ -170,25 +169,25 @@ private val SUCHE = listOf(
     Treffer("Countdown", "Kalender", Ziel.KALENDER, "urlaub tage zählen"),
     Treffer("Bundesland", "Kalender", Ziel.KALENDER, "land region"),
     Treffer("Feiertage und Schulferien", "Kalender", Ziel.KALENDER, "ferien schule"),
-    Treffer("Name", "Konto", Ziel.KONTO, "dein name"),
-    Treffer("Wiederherstellungscode", "Konto", Ziel.KONTO, "neues handy code passwort"),
-    Treffer("Weiteres Gerät verbinden", "Konto", Ziel.KONTO, "tablet zweites handy gerät qr zwei geräte"),
-    Treffer(KONTO_HOLEN, "Konto", Ziel.KONTO, "umzug neues handy wechsel tablet zweites gerät"),
-    Treffer("Meine Geräte", "Konto", Ziel.KONTO, "handy verloren kaputt gestohlen abmelden geräte liste neuer code"),
-    Treffer("Dieses Handy trennen", "Konto", Ziel.KONTO, "abmelden handy weitergeben verschenken kind"),
-    Treffer("Konto und Daten löschen", "Konto", Ziel.KONTO, "abmelden entfernen"),
+    Treffer("Dein Name", "Konto und Geräte", Ziel.KONTO, "umbenennen heißen"),
+    Treffer("Wiederherstellungscode", "Konto und Geräte", Ziel.KONTO, "neues handy code passwort"),
+    Treffer("Weiteres Gerät verbinden", "Konto und Geräte", Ziel.KONTO, "tablet zweites handy gerät qr zwei geräte"),
+    Treffer(KONTO_HOLEN, "Konto und Geräte", Ziel.KONTO, "umzug neues handy wechsel tablet zweites gerät"),
+    Treffer("Meine Geräte", "Konto und Geräte", Ziel.KONTO, "handy verloren kaputt gestohlen abmelden liste neuer code"),
+    Treffer("Dieses Handy abmelden", "Konto und Geräte", Ziel.KONTO, "trennen ausloggen weitergeben verschenken kind"),
+    Treffer("Konto und Daten löschen", "Konto und Geräte", Ziel.KONTO, "abmelden entfernen"),
     Treffer("Einkauf, Aufgaben, Essen, Infos", "Funktionen", Ziel.FUNKTIONEN, "ausschalten einschalten einkaufsliste essensplan wichtige"),
     Treffer("Kinderansicht", "Kinder und Wand", Ziel.KINDER, "kinder schlafen"),
     Treffer("Wandmodus", "Kinder und Wand", Ziel.KINDER, "tablet wand fernseher bildschirm"),
     Treffer("Kinderschutz und PIN", "Kinder und Wand", Ziel.KINDER, "pin sperre kind"),
-    Treffer("Müllkalender", "Familie", Ziel.MUELL, "müll tonne abfall abholung"),
-    Treffer("Vorlagen", "Familie", Ziel.VORLAGEN, "häufige termine schnell"),
+    Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
+    Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
     Treffer("Import und Export", "Sichern und Umziehen", Ziel.DATEN, "ics datei familywall cozi timetree"),
     Treffer("Sicherung", "Sichern und Umziehen", Ziel.DATEN, "backup zurückholen wiederherstellen"),
     Treffer("Google Kalender", "Andere Kalender", Ziel.GOOGLE, "spiegeln assistant gemini nest auto alexa"),
     Treffer("Im Kalender des Handys", "Andere Kalender", Ziel.GOOGLE, "handy kalender normal samsung eigener ohne google spiegeln"),
     Treffer("Abo-Link", "Andere Kalender", Ziel.GOOGLE, "outlook apple iphone thunderbird ics link jolla sailfish abonnieren"),
-    Treffer("Papierkorb", "Daten", Ziel.PAPIERKORB, "gelöscht zurückholen"),
+    Treffer("Papierkorb", "Termine", Ziel.PAPIERKORB, "gelöscht zurückholen"),
     Treffer("Neuerungen", "Über die App", Ziel.UEBER, "neu was ist neu version update aktualisierung versionshinweise änderungen"),
     Treffer("Fehlerbericht", "Über die App", Ziel.UEBER, "fehler absturz"),
     Treffer("Lizenzen und Quellen", "Über die App", Ziel.UEBER, "open source lizenz quellen schriften symbole"),
@@ -244,7 +243,6 @@ internal fun EinstellungenBildschirm(
     val hoch: () -> Unit = {
         when {
             seite == Seite.LIZENZEN || seite == Seite.IMPRESSUM || seite == Seite.NEUERUNGEN -> seite = Seite.UEBER
-            seite == Seite.GERAETE -> seite = Seite.KONTO
             startSeite != null && seite == startSeite -> onZurueck()
             else -> seite = null
         }
@@ -276,15 +274,14 @@ internal fun EinstellungenBildschirm(
                 Spacer(Modifier.height(4.dp))
                 when (s) {
                     null -> Startseite(einstellungen, konto, papierkorb, frage, { frage = it }, oeffnen)
-                    Seite.AUSSEHEN -> Gruppe { AussehenEinstellungen(einstellungen) }
+                    Seite.AUSSEHEN -> AussehenEinstellungen(einstellungen)
                     Seite.KALENDER -> {
                         Gruppe { KalenderEinstellungen(einstellungen) { Ueberschrift(it) } }
                         Gruppe { FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) } }
                         Gruppe { CountdownEinstellungen(einstellungen) { Ueberschrift(it) } }
                     }
                     Seite.BENACHRICHTIGUNGEN -> {
-                        Gruppe { BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) } }
-                        Gruppe { ErinnerungVorschlagEinstellungen(einstellungen) { Ueberschrift(it) } }
+                        BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) }
                     }
                     Seite.FUNKTIONEN -> Gruppe { FunktionsEinstellungen(einstellungen) { Ueberschrift(it) } }
                     Seite.KINDER -> {
@@ -292,12 +289,17 @@ internal fun EinstellungenBildschirm(
                         Gruppe { WandEinstellungen(einstellungen, onWand) { Ueberschrift(it) } }
                         Gruppe { KinderschutzEinstellungen(konto) { Ueberschrift(it) } }
                     }
-                    Seite.KONTO -> Gruppe { KontoEinstellungen(konto, onWillkommen, { seite = Seite.GERAETE }) { dialog = it } }
-                    Seite.GERAETE -> {
-                        // Meine Geräte gehören zum Hauptkonto (die weiteren Familien auf einem Handy hängen daran)
-                        val haupt = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien.haupt
-                        MeineGeraeteSeite(haupt, { onWillkommen(Schritt.WIEDERHERSTELLEN) }, { Gruppe(it) }) { Ueberschrift(it) }
-                    }
+                    Seite.KONTO -> KontoSeite(
+                        konto = konto,
+                        onName = { dialog = NAME },
+                        onCode = { dialog = CODE },
+                        onVerbinden = { dialog = GERAET },
+                        onHolen = { onWillkommen(Schritt.WIEDERHERSTELLEN) },
+                        onDiesesAbmelden = { dialog = TRENNEN },
+                        onLoeschen = { dialog = LOESCHEN },
+                        gruppe = { Gruppe(it) },
+                        ueberschrift = { Ueberschrift(it) },
+                    )
                     Seite.UEBER -> Gruppe {
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -334,7 +336,7 @@ internal fun EinstellungenBildschirm(
 }
 
 /**
- * Startseite: Suchfeld, dann drei Gruppen mit je vier großen Kacheln (Symbol und kurzer Name, kein Erklärtext).
+ * Startseite: Suchfeld, dann Gruppen mit großen Kacheln (Symbol und kurzer Name, kein Erklärtext).
  * Beim Tippen ins Suchfeld stehen statt der Kacheln die passenden Einstellungen da.
  */
 @Composable
@@ -485,100 +487,40 @@ private fun Eintrag(symbol: ImageVector, titel: String, text: String, onClick: (
 
 @Composable
 private fun AussehenEinstellungen(einstellungen: Einstellungen) {
-    Ueberschrift("Design")
-    DesignWahl(einstellungen)
-    Ueberschrift("Hell oder dunkel")
-    Umschalter(
-        Darstellung.entries,
-        einstellungen.darstellung,
-        titel = { it.titel },
-        onWahl = einstellungen::setzeDarstellung,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
-    SchriftEinstellung(einstellungen)
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Mehr Kontrast") },
-        supportingContent = { Text("Leichter zu lesen") },
-        trailingContent = { Switch(checked = einstellungen.mehrKontrast, onCheckedChange = null) },
-        modifier = Modifier.schalterZeile(einstellungen.mehrKontrast, einstellungen::setzeMehrKontrast),
-    )
-    if (hintergrundFarbenMoeglich) {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text("Farben vom Hintergrundbild") },
-            supportingContent = { Text("Farben deines Handys") },
-            trailingContent = { Switch(checked = einstellungen.hintergrundFarben, onCheckedChange = null) },
-            modifier = Modifier.schalterZeile(einstellungen.hintergrundFarben, einstellungen::setzeHintergrundFarben),
+    Gruppe {
+        Ueberschrift("Design")
+        DesignWahl(einstellungen)
+        if (hintergrundFarbenMoeglich) {
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                headlineContent = { Text("Farben vom Hintergrundbild") },
+                supportingContent = { Text("Farben deines Handys") },
+                trailingContent = { Switch(checked = einstellungen.hintergrundFarben, onCheckedChange = null) },
+                modifier = Modifier.schalterZeile(einstellungen.hintergrundFarben, einstellungen::setzeHintergrundFarben),
+            )
+        }
+    }
+    Gruppe {
+        Ueberschrift("Hell oder dunkel")
+        Umschalter(
+            Darstellung.entries,
+            einstellungen.darstellung,
+            titel = { it.titel },
+            onWahl = einstellungen::setzeDarstellung,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
     }
-}
-
-@Composable
-private fun KontoEinstellungen(konto: Konto, onWillkommen: (Schritt) -> Unit, onGeraete: () -> Unit, onDialog: (String) -> Unit) {
-    Ueberschrift("Dein Konto")
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Dein Name") },
-        supportingContent = { Text(konto.name.ifBlank { "Noch kein Name" }) },
-        leadingContent = { Bild(konto.name.ifBlank { "?" }, konto.nutzerId ?: "ich", 40.dp) },
-        trailingContent = { Icon(KontoSymbole.Bearbeiten, contentDescription = null) },
-        modifier = Modifier.clickable { onDialog(NAME) },
-    )
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Wiederherstellungscode") },
-        supportingContent = {
-            Text(
-                when {
-                    konto.code != null -> "Für ein neues Handy oder ein weiteres Gerät."
-                    konto.codeVeraltet -> "Wurde auf einem anderen Handy erneuert. Tippen, um den neuen einzugeben."
-                    else -> "Wird angelegt, sobald Internet da ist."
-                },
-            )
-        },
-        leadingContent = { Kachel(KontoSymbole.Schluessel) },
-        modifier = Modifier.clickable(enabled = konto.code != null || konto.codeVeraltet) {
-            if (konto.code != null) onDialog(CODE) else onWillkommen(Schritt.WIEDERHERSTELLEN)
-        },
-    )
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Weiteres Gerät verbinden") },
-        supportingContent = {
-            Text(if (konto.code != null) "Tablet oder zweites Handy: Du bleibst eine Person." else "Geht, sobald Internet da ist.")
-        },
-        leadingContent = { Kachel(KontoSymbole.QrCode) },
-        modifier = Modifier.clickable(enabled = konto.code != null) { onDialog(GERAET) },
-    )
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Meine Geräte") },
-        supportingContent = { Text("Deine Handys ansehen, ein verlorenes abmelden, neuer Code.") },
-        leadingContent = { Kachel(Symbole.Handy) },
-        modifier = Modifier.clickable(onClick = onGeraete),
-    )
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text(KONTO_HOLEN) },
-        supportingContent = { Text("Dieses Gerät übernimmt dein Konto von dort.") },
-        leadingContent = { Kachel(KontoSymbole.Wolke) },
-        modifier = Modifier.clickable { onWillkommen(Schritt.WIEDERHERSTELLEN) },
-    )
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Dieses Handy trennen") },
-        supportingContent = { Text("Nur hier abmelden, z. B. zum Weitergeben. Deine anderen Handys bleiben.") },
-        leadingContent = { Kachel(KontoSymbole.Verlassen) },
-        modifier = Modifier.clickable { onDialog(TRENNEN) },
-    )
-    ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Konto und Daten löschen", color = MaterialTheme.colorScheme.error) },
-        supportingContent = { Text("Löscht dein Konto auf allen Handys und alles von dir auf dem Server.") },
-        leadingContent = { Kachel(KontoSymbole.Loeschen, warnung = true) },
-        modifier = Modifier.clickable { onDialog(LOESCHEN) },
-    )
+    Gruppe {
+        Ueberschrift("Gut lesbar")
+        SchriftEinstellung(einstellungen)
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text("Mehr Kontrast") },
+            supportingContent = { Text("Leichter zu lesen") },
+            trailingContent = { Switch(checked = einstellungen.mehrKontrast, onCheckedChange = null) },
+            modifier = Modifier.schalterZeile(einstellungen.mehrKontrast, einstellungen::setzeMehrKontrast),
+        )
+    }
 }
 
 @Composable
@@ -654,12 +596,12 @@ private fun KontoDialoge(konto: Konto, dialog: String?, onSchliessen: () -> Unit
         TRENNEN -> {
             val a = rememberAktion()
             Bestaetigen(
-                titel = "Dieses Handy trennen?",
+                titel = "Dieses Handy abmelden?",
                 text = "FamilienZeit vergisst auf diesem Handy dein Konto, deine Familie und alle Termine. " +
                     "Auf dem Server bleibt alles: Du bleibst in der Familie, deine anderen Handys merken nichts. " +
                     "Danach fängt das Handy neu an, z. B. mit einem eigenen Konto für ein Kind.\n\n" +
                     "Ist das dein einziges Handy? Dann schreib dir vorher den Wiederherstellungscode auf.",
-                knopf = "Trennen",
+                knopf = "Abmelden",
                 aktion = a,
                 symbol = KontoSymbole.Verlassen,
                 onJa = {

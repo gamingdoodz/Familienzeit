@@ -5,13 +5,15 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 23.12.2026
+Konto und Geräte | Deine Handys stehen jetzt gleich auf der Seite, mit Abmelden daneben. Alles andere ist kürzer erklärt.
+Einstellungen aufgeräumt | Neu geordnet in Familie, Dieses Handy, Termine und Mehr. Weniger Text, Zusammengehöriges steht zusammen.
 Suche findet alles | Neben Terminen jetzt auch Aufgaben, Gerichte mit Zutaten und Einkäufe. Antippen springt direkt hin.
 Ordentliche Knöpfe | Knöpfe bleiben auch mit großer Schrift einzeilig, nichts verschiebt sich mehr.
 Suche und Einstellungen | Stehen jetzt auch bei Einkauf, Aufgaben und Essen oben rechts, immer an derselben Stelle.
 
 == 22.12.2026
 Mehrere Handys | Wer FamilienZeit auf zwei oder mehr Handys nutzt, steht trotzdem nur einmal im Kalender.
-Meine Geräte | Unter Einstellungen → Konto: deine Handys ansehen und ein verlorenes Handy abmelden. Danach gibt es gleich einen neuen Wiederherstellungscode.
+Meine Geräte | Unter Einstellungen → Konto und Geräte: deine Handys ansehen und ein verlorenes Handy abmelden. Danach gibt es gleich einen neuen Wiederherstellungscode.
 Was sieht der Server? | Einfach erklärt, was verschlüsselt ist und was nicht: Einstellungen → Familie.
 Noch privater | Der Server sieht jetzt auch nicht mehr, wer zu Terminen und Aufgaben gehört und wann etwas fällig ist. Startet von selbst, etwa zwei Tage nachdem alle die neue App haben.
 Stabiler | Die App konnte in seltenen Fällen einfrieren. Das ist behoben.
@@ -30,7 +32,7 @@ Ganz ohne Google-Dienste | Termine vom Foto liest jetzt eine freie Texterkennung
 Essensideen | Beim Eintragen eines Gerichts sechs Vorschläge passend zu euren Vorlieben, aus über 680 Rezepten.
 Was fehlt noch? | Zum Gericht stehen die Zutaten gleich da. Nur was fehlt, kommt auf die Einkaufsliste.
 Kalenderwoche | Überall steht jetzt die Kalenderwoche, zum Beispiel KW 51.
-Mehrere Geräte | Handy und Tablet mit einem Konto: Einstellungen → Konto → Weiteres Gerät verbinden.
+Mehrere Geräte | Handy und Tablet mit einem Konto: Einstellungen → Konto und Geräte → Weiteres Gerät verbinden.
 Querformat | Die ganze App passt jetzt auch quer auf das Handy.
 Müllkalender | Findet jetzt auch Ortsteile und zeigt keine doppelten Tonnen-Termine mehr.
 

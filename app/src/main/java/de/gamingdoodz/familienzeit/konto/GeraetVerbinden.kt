@@ -4,7 +4,7 @@ package de.gamingdoodz.familienzeit.konto
  * Eine Person, mehrere Geräte (z. B. Handy und Tablet): Das zweite Gerät meldet sich mit demselben
  * Wiederherstellungscode an. Dann ist es dasselbe Konto, beide bleiben angemeldet, niemand steht doppelt in der Familie.
  *
- * Bequem per QR-Code: „Einstellungen → Konto → Weiteres Gerät verbinden“ zeigt den Code als QR-Code,
+ * Bequem per QR-Code: „Einstellungen → Konto und Geräte → Weiteres Gerät verbinden“ zeigt den Code als QR-Code,
  * das neue Gerät scannt ihn unter „Ich nutze FamilienZeit schon“. Absichtlich kein Link (https://…):
  * eine normale Kamera-App würde ihn sonst im Browser öffnen und den Code an eine Webseite schicken.
  */

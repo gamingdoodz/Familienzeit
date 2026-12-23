@@ -143,9 +143,9 @@ open class HandyBilder {
         foto("h_17_ruhezeit")
         compose.onNodeWithContentDescription("Zurück").tippen(); warten()
         compose.onAllNodes(hasText("Kinder und Wand") and hasClickAction()).onFirst().tippen(); warten()
-        compose.onAllNodes(hasText("Kinderschutz") and hasClickAction()).onFirst().apply { performScrollTo() }; warten()
+        compose.onAllNodes(hasText("Mit PIN schützen") and hasClickAction()).onFirst().apply { performScrollTo() }; warten()
         foto("h_18_kinderschutz")
-        compose.onAllNodes(hasText("Kinderschutz") and hasClickAction()).onFirst().tippen(); warten()
+        compose.onAllNodes(hasText("Mit PIN schützen") and hasClickAction()).onFirst().tippen(); warten()
         foto("h_19_pin")
     }
 

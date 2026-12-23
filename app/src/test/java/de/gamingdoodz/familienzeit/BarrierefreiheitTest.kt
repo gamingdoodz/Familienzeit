@@ -115,7 +115,7 @@ class BarrierefreiheitTest {
     @Test fun zweitesGeraet() = zweitesGeraet(1f)
     @Test fun zweitesGeraetGrosseSchrift() = zweitesGeraet(2f)
 
-    // Meine Geräte: Handys der Person, eins abmelden, neuer Wiederherstellungscode
+    // Konto und Geräte: Handys der Person, eins abmelden, neuer Wiederherstellungscode
     @Test fun meineGeraete() = meineGeraete(1f)
     @Test fun meineGeraeteGrosseSchrift() = meineGeraete(2f)
 
@@ -217,25 +217,24 @@ class BarrierefreiheitTest {
                     androidx.compose.ui.Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()),
                 ) {
                     androidx.compose.material3.Text(
-                        "Meine Geräte",
+                        "Konto und Geräte",
                         style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
                         modifier = androidx.compose.ui.Modifier.semantics { heading() },
                     )
-                    de.gamingdoodz.familienzeit.ui.einstellungen.MeineGeraeteInhalt(
-                        geraete = geraete,
-                        fehler = null,
-                        codeVeraltet = veraltet.value,
+                    de.gamingdoodz.familienzeit.ui.einstellungen.KontoInhalt(
+                        name = "Lena", bildSchluessel = "ich", geraete = geraete, laedt = false,
+                        fehler = if (veraltet.value) "Keine Verbindung." else null,
+                        code = if (veraltet.value) de.gamingdoodz.familienzeit.ui.einstellungen.CodeLage.VERALTET else de.gamingdoodz.familienzeit.ui.einstellungen.CodeLage.DA,
                         codeFehler = null,
-                        onAbmelden = {},
-                        onNeuerCode = {},
-                        onCodeEingeben = {},
+                        onName = {}, onAbmelden = {}, onNochmal = {}, onVerbinden = {}, onHolen = {}, onVerloren = {},
+                        onCode = {}, onNeuerCode = {}, onLoeschen = {},
                         gruppe = { inhalt -> androidx.compose.foundation.layout.Column(content = inhalt) },
                         ueberschrift = { t -> androidx.compose.material3.Text(t, modifier = androidx.compose.ui.Modifier.semantics { heading() }) },
                     )
                 }
             }
         }
-        listOf("Meine Geräte", "Code anderswo erneuert").forEachIndexed { i, name ->
+        listOf("Konto und Geräte", "Code anderswo erneuert").forEachIndexed { i, name ->
             schritt(name) {
                 compose.runOnUiThread { veraltet.value = i == 1 }
                 warten()
@@ -319,7 +318,7 @@ class BarrierefreiheitTest {
         // Einstellungen mit allen Unterseiten
         schritt("Einstellungen") { cd("Einstellungen").tippen(); warten(); pruefeMitScrollen() }
         schritt("Das kann die App") { text("Das kann die App").tippen(); warten(); pruefeMitScrollen(); zurueck() }
-        listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto", "Über die App").forEach { s ->
+        listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto und Geräte", "Über die App").forEach { s ->
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }
         schritt("Lizenzen und Quellen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Lizenzen und Quellen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }

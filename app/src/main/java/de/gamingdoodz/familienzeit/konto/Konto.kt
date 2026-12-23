@@ -30,7 +30,7 @@ internal const val CODE_ANDERSWO = "Dein Wiederherstellungscode wurde auf einem 
 
 data class Mitglied(val id: String, val name: String, val rolle: Rolle?)
 
-/** Ein Handy mit diesem Konto (Einstellungen → Meine Geräte). [id] ist einer seiner Einträge beim Server. */
+/** Ein Handy mit diesem Konto (Einstellungen → Konto und Geräte). [id] ist einer seiner Einträge beim Server. */
 data class Geraet(val id: String, val name: String, val zuletzt: String, val diesesHandy: Boolean)
 
 /** Verbundener Bildschirm (Web-Oberfläche, Wandbildschirm): eigenes Konto der Familie, Kind = nur ansehen. */
@@ -56,7 +56,7 @@ class Konto(
      * (res/xml/sicherung*.xml): ein neues Handy aus der Sicherung bekommt einen eigenen Zugang, das alte behält seinen.
      */
     private val geraete: android.content.SharedPreferences = context.getSharedPreferences(GERAETE_DATEI, Context.MODE_PRIVATE)
-    private val geraetName: String = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
+    internal val geraetName: String = listOf(android.os.Build.MANUFACTURER, android.os.Build.MODEL)
         .mapNotNull { it?.trim()?.ifBlank { null } }
         .let { teile -> if (teile.size == 2 && teile[1].startsWith(teile[0], ignoreCase = true)) listOf(teile[1]) else teile }
         .joinToString(" ") { it.replaceFirstChar(Char::uppercaseChar) }
