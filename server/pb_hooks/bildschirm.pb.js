@@ -154,6 +154,8 @@ routerAdd("GET", "/k/{code}", (e) => {
 })
 
 // ---------- Web-Oberfläche: https://…/web/ (Dateien aus pb_hooks/web) ----------
+// Nur die nackte Adresse eingetippt: gleich zur Web-Oberfläche
+routerAdd("GET", "/{$}", (e) => e.redirect(302, "/web/"))
 routerAdd("GET", "/web", (e) => e.redirect(302, "/web/"))
 routerAdd("GET", "/web/{pfad...}", (e) => {
   const TYPEN = {
