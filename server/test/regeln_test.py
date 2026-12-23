@@ -504,4 +504,56 @@ s,d=req("POST","/api/collections/users/auth-with-password",{"identity":f"{w2[:8]
 s,_=req("POST","/api/familienzeit/geraet/anmelden",{"id":g1["id"],"geheim":G1}); check("Handy 1 bleibt angemeldet", s==200)
 s,_=req("PATCH",f"/api/collections/users/records/{rid}",{"code_stand":0},R1); check("code_stand nicht selbst setzen", s!=200)
 
+
+# ---------- Schutz vor Überlastung (schutz.js, Migration 1700000020) ----------
+# X-Forwarded-For setzt sonst Caddy: so zählt die Bremse wie bei Anfragen aus dem Internet, jede Adresse für sich.
+def von(ip, m, p, body=None, tok=None, daten=None):
+    r=urllib.request.Request(B+p, method=m, data=daten if daten is not None else json.dumps(body).encode() if body is not None else None, headers={"Content-Type":"application/json","X-Forwarded-For":ip, **({"Authorization":tok} if tok else {})})
+    try:
+        with urllib.request.urlopen(r) as x: return x.status, json.loads(x.read() or b"{}")
+    except urllib.error.URLError as e:
+        if not isinstance(e, urllib.error.HTTPError): return 413, {} # Server legt bei zu Großem gleich auf
+        roh_=e.read()
+        try: return e.code, json.loads(roh_)
+        except ValueError: return e.code, {}
+def konto(ip, name):
+    p="geheim12345"; s,d=von(ip,"POST","/api/collections/users/records",{"email":f"{name}@schutz.de","password":p,"passwordConfirm":p,"name":name})
+    if s!=200: return s,None,None
+    s,d=von(ip,"POST","/api/collections/users/auth-with-password",{"identity":f"{name}@schutz.de","password":p}); return s,d.get("token"),d.get("record",{}).get("id")
+for w in ("/_/","/api/settings","/api/logs","/api/backups","/api/crons","/api/realtime","/api/collections","/api/collections/_superusers/records","/api/collections/users/auth-methods"):
+    s,_=von("10.1.0.1","GET",w); check("von außen zu: "+w, s==404)
+for w in ("_superusers/auth-with-password","users/request-password-reset","users/request-verification","users/request-otp","users/auth-with-oauth2"):
+    s,_=von("10.1.0.1","POST","/api/collections/"+w,{"email":"a@x.de","identity":"a@x.de","password":"x"}); check("von außen zu: "+w, s==404)
+for w in ("/api/health","/api/familienzeit/lage"):
+    s,d=von("10.1.0.1","GET",w); check("von außen offen: "+w, s==200)
+check("Lage meldet Platz", d.get("platz") in ("ok","knapp","voll"))
+s,_=von("10.1.0.2","POST","/api/familienzeit/konto-loeschen",daten=b'{"x":"'+b"y"*100_000+b'"}'); check("Große Anfrage ohne Konto abgelehnt", s==413)
+# Massenhaft Konten von einem Anschluss: Schluss nach 30 in 10 Minuten (in Schüben wegen der kurzen Bremse), andere merken nichts
+erg=[]
+for i in range(36):
+    if i==18: time.sleep(5.1)
+    erg.append(von("10.1.0.3","POST","/api/collections/users/records",{"email":f"flut{i}@schutz.de","password":"geheim12345","passwordConfirm":"geheim12345"})[0])
+check("Konten-Flut gebremst", erg.count(200)==30 and erg[-1]==429)
+s,G,gid=konto("10.1.0.4","g"); check("anderer Anschluss bekommt sein Konto", s==200)
+# Große Familie im selben WLAN: 12 Handys gleichen gleichzeitig 10-mal ab, nichts wird gebremst
+s,fg=von("10.1.0.4","POST","/api/collections/families/records",{"name":"Groß","owner":gid},G)
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(12) as ex: st=list(ex.map(lambda i: von("10.1.0.4","GET","/api/familienzeit/abgleich?v=3",None,G)[0], range(120)))
+check("12 Handys im selben WLAN", set(st)=={200})
+# Datenflut in eine Familie: irgendwann ist sie voll (507, die App behält die Änderung), Kleines und Löschen geht weiter
+gross={"family":fg["id"],"title":"x","note":"n"*6000,"location":"o"*2000,"geheim":"g"*30000,"geheim2":"h"*10000}
+st=[]; letzte=None
+for i in range(24):
+    s,b=von(f"10.1.1.{i}","POST","/api/batch",{"requests":[{"method":"POST","url":"/api/collections/events/records","body":gross}]*50},G); st.append(s)
+    if s==200: letzte=b[0]["body"]["id"]
+s,_=von("10.1.2.1","POST","/api/collections/events/records",{"family":fg["id"],"title":"noch einer"},G); check("Volle Familie nimmt nichts mehr", s==507 and 200 in st and st[-1]!=200)
+s,_=von("10.1.2.1","PATCH",f"/api/collections/events/records/{letzte}",{"title":"klein"},G); check("Volle Familie: Ändern geht", s==200)
+s,_=von("10.1.2.1","DELETE",f"/api/collections/events/records/{letzte}",None,G); check("Volle Familie: Löschen geht", s==204)
+s,_=von("10.1.2.1","POST","/api/batch",daten=b"{"+b" "*9_000_000+b"}",tok=G); check("Riesige Anfrage abgelehnt", s==413)
+with ThreadPoolExecutor(12) as ex: st=list(ex.map(lambda i: von(f"10.1.3.{i}","POST","/api/batch",{"requests":[{"method":"POST","url":"/api/collections/events/records","body":gross}]*50},G)[0], range(12)))
+check("Viele große Anfragen zugleich gebremst", 503 in st)
+s,_=von("10.1.2.2","POST","/api/batch",{"requests":[{"method":"POST","url":"/api/collections/events/records","body":gross}]*50},G); check("danach geht es weiter", s!=503)
+s,H,hid=konto("10.1.0.5","h"); s,fh=von("10.1.0.5","POST","/api/collections/families/records",{"name":"Nachbarn","owner":hid},H)
+s,_=von("10.1.0.5","POST","/api/collections/events/records",{"family":fh["id"],"title":"Turnen"},H); check("Andere Familien unberührt", s==200)
+
 print("ALLES OK" if ok else "FEHLER"); sys.exit(0 if ok else 1)
