@@ -52,7 +52,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -203,6 +202,7 @@ fun DatenInhalt(
     onAusDatei: () -> Unit,
     leiste: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    var alleStaende by remember { mutableStateOf(false) }
     Scaffold(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
@@ -221,7 +221,6 @@ fun DatenInhalt(
                 .padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Kopf()
             if (darfSchreiben) {
                 ImportKnopf(onImportieren)
             }
@@ -229,12 +228,16 @@ fun DatenInhalt(
             Eintrag(
                 KontoSymbole.Teilen,
                 "Als Kalenderdatei exportieren",
-                "Ganze Familie oder einzelne Personen, für jeden anderen Kalender",
+                "Für jeden anderen Kalender",
                 onExport,
             )
             Ueberschrift("Sicherung")
             SicherungsKarte(staende.firstOrNull())
-            staende.take(Sicherung.BEHALTEN).forEach { s -> StandZeile(s, darfSchreiben) { onZurueckholen(s) } }
+            // Erst nur die neuesten: zehn Zeilen drängen sonst die Knöpfe darunter weg
+            staende.take(if (alleStaende) Sicherung.BEHALTEN else WENIGE).forEach { s -> StandZeile(s, darfSchreiben) { onZurueckholen(s) } }
+            if (!alleStaende && staende.size > WENIGE) {
+                TextButton(onClick = { alleStaende = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Ältere zeigen") }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(onClick = onJetztSichern, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Jetzt sichern", textAlign = TextAlign.Center) }
                 OutlinedButton(onClick = onAlsDatei, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Als Datei", textAlign = TextAlign.Center) }
@@ -248,28 +251,7 @@ fun DatenInhalt(
     }
 }
 
-@Composable
-private fun Kopf() {
-    val schema = MaterialTheme.colorScheme
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = schema.primaryContainer, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Box(Modifier.background(Brush.linearGradient(listOf(schema.primaryContainer, schema.tertiaryContainer.copy(alpha = 0.75f))))) {
-            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(56.dp).background(schema.surface.copy(alpha = 0.65f), CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Symbole.Wiederholen, contentDescription = null, tint = schema.primary, modifier = Modifier.size(30.dp))
-                }
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text("Wechseln ganz einfach", style = MaterialTheme.typography.titleLarge, color = schema.onPrimaryContainer)
-                    Text(
-                        "Hol deine Termine aus jedem Kalender und nimm sie jederzeit wieder mit.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = schema.onPrimaryContainer,
-                    )
-                }
-            }
-        }
-    }
-}
+private const val WENIGE = 3
 
 /** Der eine Knopf zum Importieren: führt Schritt für Schritt durch den Umzug aus einer anderen App. */
 @Composable
@@ -335,7 +317,7 @@ private fun SicherungsKarte(letzte: Sicherung.Stand?) {
                 Text("Automatisch jeden Tag", style = MaterialTheme.typography.titleMedium)
                 Text(
                     (letzte?.let { "Zuletzt ${wann(it.erstellt)}. " } ?: "") +
-                        "Das Handy hebt die letzten ${Sicherung.BEHALTEN} Stände auf. Zusätzlich sichert der Server jede Nacht alles.",
+                        "Du musst nichts tun. Hier holst du einen früheren Stand zurück.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

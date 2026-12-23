@@ -179,10 +179,6 @@ fun FamilieBildschirm(
                         }
                     }
                     onInfos?.let { item(key = "infos") { InfosKarte(it) } }
-                    item(key = "tresor") {
-                        @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
-                        VerschluesselungKarte(konto.familieId?.let { kalender.tresor.stand(it) }, onServerSicht)
-                    }
                     item { Abschnitt("Personen im Kalender") }
                     // Jemand steht doppelt da (z. B. ohne Handy angelegt und beim Beitreten neu entstanden)
                     if (konto.darfSchreiben) {
@@ -221,6 +217,11 @@ fun FamilieBildschirm(
                         )
                     }
                     item(key = "bildschirme") { BildschirmeKarte(konto, Modifier.padding(top = 16.dp)) }
+                    // Erst die Menschen, dann die Technik
+                    item(key = "tresor") {
+                        @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
+                        VerschluesselungKarte(konto.familieId?.let { kalender.tresor.stand(it) }, onServerSicht)
+                    }
                     // Mehrere Familien auf einem Handy (z. B. die eigene und die von Freunden)
                     if (familien.mehrere) {
                         item { Abschnitt("Deine Familien") }
@@ -757,8 +758,8 @@ private fun DoppeltMitgliedKarte(name: String, modifier: Modifier = Modifier) {
             Column(Modifier.weight(1f)) {
                 Text("$name ist zweimal Mitglied", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Wohl mit zwei Handys angemeldet. Auf dem einen Handy: Einstellungen → Konto → Weiteres Gerät verbinden. " +
-                        "Auf dem anderen: Einstellungen → Konto → Konto von einem anderen Gerät holen und den QR-Code scannen. " +
+                    "Wohl mit zwei Handys angemeldet. Auf dem einen Handy: Einstellungen → Konto und Geräte → Weiteres Gerät verbinden. " +
+                        "Auf dem anderen: Einstellungen → Konto und Geräte → Konto von einem anderen Gerät holen und den QR-Code scannen. " +
                         "Danach ist $name auf beiden Handys dieselbe Person.",
                     style = MaterialTheme.typography.bodyMedium,
                 )

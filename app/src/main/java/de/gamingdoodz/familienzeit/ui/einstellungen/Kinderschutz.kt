@@ -51,11 +51,11 @@ fun KinderschutzEinstellungen(konto: Konto, ueberschrift: @Composable (String) -
     ueberschrift("Kinderschutz")
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Kinderschutz") },
+        headlineContent = { Text("Mit PIN schützen") },
         supportingContent = {
             Text(
                 if (konto.kinderschutz) "An: Einstellungen nur mit PIN"
-                else "Nur ansehen und abhaken",
+                else "Kinder können nur ansehen und abhaken",
             )
         },
         leadingContent = { Kachel(Symbole.Schloss) },
