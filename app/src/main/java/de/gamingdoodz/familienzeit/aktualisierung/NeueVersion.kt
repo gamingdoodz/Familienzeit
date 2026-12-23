@@ -11,13 +11,13 @@ import java.net.URL
 
 /**
  * Hinweis „Neue Version verfügbar“ nur für Handys, auf denen die App als APK von Hand installiert wurde
- * (nicht aus Google Play, dort aktualisiert Play selbst). Fragt höchstens einmal am Tag bei GitHub nach,
+ * (nicht aus Google Play, dort aktualisiert Play selbst). Fragt höchstens einmal am Tag beim eigenen Server nach,
  * welcher Build gerade als APK bereitliegt, und erinnert höchstens alle 3 Tage.
  */
 object NeueVersion {
     /** Fester Link: zeigt immer auf die neueste signierte APK von main. */
-    const val LINK = "https://github.com/gamingdoodz/familienzeit/releases/download/test/FamilienZeit.apk"
-    private const val ABFRAGE = "https://api.github.com/repos/gamingdoodz/familienzeit/releases/tags/test"
+    val LINK = "https://${BuildConfig.WEB_HOST}/laden/FamilienZeit.apk"
+    private val ABFRAGE = "https://${BuildConfig.WEB_HOST}/api/familienzeit/version"
     private const val TAG_MS = 24L * 60 * 60 * 1000
     private const val ERINNERN_MS = 3 * TAG_MS
 
@@ -60,17 +60,17 @@ object NeueVersion {
         val verbindung = (URL(ABFRAGE).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 10_000
-            setRequestProperty("Accept", "application/vnd.github+json")
         }
         try {
             if (verbindung.responseCode != 200) return null
             val text = verbindung.inputStream.bufferedReader().use { it.readText() }
-            return buildNummer(JSONObject(text).optString("name"))
+            return buildNummer(text)
         } finally {
             verbindung.disconnect()
         }
     }
 
-    /** „Testversion (Build 297)“ → 297 */
-    fun buildNummer(titel: String): Int? = Regex("""Build (\d+)""").find(titel)?.groupValues?.get(1)?.toIntOrNull()
+    /** {"build":297} → 297, null solange der Server keine APK hat */
+    fun buildNummer(antwort: String): Int? =
+        runCatching { JSONObject(antwort).optInt("build") }.getOrNull()?.takeIf { it > 0 }
 }
