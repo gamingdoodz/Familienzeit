@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.listen
 
+import de.gamingdoodz.familienzeit.ui.theme.seitlich
+import de.gamingdoodz.familienzeit.ui.theme.huepfen
 import de.gamingdoodz.familienzeit.ui.theme.DoppelBreite
 import de.gamingdoodz.familienzeit.ui.theme.LeseBreite
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
@@ -76,6 +78,9 @@ import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import de.gamingdoodz.familienzeit.ui.versteck.Tippzaehler
+import de.gamingdoodz.familienzeit.ui.jahreszeit.Hintergrund
+import de.gamingdoodz.familienzeit.ui.jahreszeit.JahreszeitSchicht
+import de.gamingdoodz.familienzeit.ui.jahreszeit.LocalMitHintergrund
 
 /** Die Listen der Familie, unten in der Hauptleiste neben dem Kalender. */
 enum class Liste(val titel: String, val bild: String, val funktion: Funktion) {
@@ -110,6 +115,8 @@ fun Hauptrahmen(
     werkzeuge: Werkzeuge? = null,
     /** Im Kalender fünfmal schnell auf „Kalender“ getippt. */
     onVersteck: () -> Unit = {},
+    /** Jahreszeit hinter den Karten: Bild und leise Bewegung. */
+    hintergrund: Hintergrund? = null,
     inhalt: @Composable (Liste?) -> Unit,
 ) {
     val haptik = rememberHaptik()
@@ -127,10 +134,15 @@ fun Hauptrahmen(
     // Plus fest in der Leiste: der sichtbare Bereich trägt ein, was er tut (ohne Leiste zeigt jeder Bereich seinen eigenen)
     val platz = remember { PlusPlatz() }
     val anzeige: @Composable (Modifier) -> Unit = { m ->
-        Box(m) { CompositionLocalProvider(LocalPlusPlatz provides (if (listen.isNotEmpty()) platz else null), LocalWerkzeuge provides werkzeuge) {
+        Box(m) { CompositionLocalProvider(
+            LocalPlusPlatz provides (if (listen.isNotEmpty()) platz else null),
+            LocalWerkzeuge provides werkzeuge,
+            LocalMitHintergrund provides (hintergrund != null),
+        ) {
+            hintergrund?.let { JahreszeitSchicht(it, neu = bereich) }
             AnimatedContent(
                 targetState = bereich,
-                transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
+                transitionSpec = { seitlich { it?.ordinal ?: -1 } },
                 label = "Bereich",
                 modifier = Modifier.fillMaxSize(),
             ) { b ->
@@ -241,7 +253,7 @@ private fun Reiter(gewaehlt: Boolean, titel: String, beschreibung: String, onCli
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(width = 44.dp, height = 32.dp).background(markierung, CircleShape),
+            modifier = Modifier.huepfen(gewaehlt).size(width = 44.dp, height = 32.dp).background(markierung, CircleShape),
         ) {
             CompositionLocalProvider(LocalContentColor provides if (gewaehlt) schema.primary else schema.onSurfaceVariant) { bild() }
         }
@@ -323,7 +335,7 @@ private fun SeitenReiter(gewaehlt: Boolean, titel: String, beschreibung: String,
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(width = 52.dp, height = 32.dp).background(markierung, CircleShape),
+            modifier = Modifier.huepfen(gewaehlt).size(width = 52.dp, height = 32.dp).background(markierung, CircleShape),
         ) {
             CompositionLocalProvider(LocalContentColor provides if (gewaehlt) schema.primary else schema.onSurfaceVariant) { bild() }
         }

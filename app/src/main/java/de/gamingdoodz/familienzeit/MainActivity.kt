@@ -97,6 +97,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         (application as FamilienZeit).kalender.vordergrund()
+        (application as FamilienZeit).einstellungen.jahreszeitPruefen()
+        (application as FamilienZeit).tempo.pruefen()
         (application as FamilienZeit).benachrichtigungen.gesehen()
         // Weitere Familien: in der gemeinsamen Ansicht wie die eigene abgleichen, sonst höchstens alle 30 Minuten
         // still auffrischen (für Erinnerungen)

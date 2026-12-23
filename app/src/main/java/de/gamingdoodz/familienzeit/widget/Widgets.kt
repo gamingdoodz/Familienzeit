@@ -98,6 +98,8 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
                 WidgetWecker.abbrechen(context)
                 return
             }
+            // Design kann mit der Jahreszeit wechseln, auch ohne dass die App geöffnet wird
+            (context.applicationContext as? FamilienZeit)?.einstellungen?.jahreszeitPruefen()
             belegt.forEach { it.widget().updateAll(context) }
             WidgetWecker.planen(context)
         }

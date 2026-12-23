@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.essen
 
 import androidx.compose.foundation.lazy.LazyListScope
+import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
 import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.listen.hinspringen
@@ -215,6 +216,7 @@ fun EssenInhalt(
     }
 
     Scaffold(
+        containerColor = seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = { Kopf(montag, heute, onWoche, onZurueck) },
     ) { innen ->

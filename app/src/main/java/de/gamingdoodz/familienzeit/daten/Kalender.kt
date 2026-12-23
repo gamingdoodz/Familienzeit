@@ -149,6 +149,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     suspend fun terminSpeichern(t: Termin): Termin = schreiben {
         val neu = if (t.id.isBlank()) t.copy(id = neueId()) else t
         speichern(Abgleich.TERMINE, neu.id, Umwandlung.felder(neu))
+        Frisch.merken(neu.id)
         neu
     }
 
