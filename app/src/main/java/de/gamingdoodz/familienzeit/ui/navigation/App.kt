@@ -95,6 +95,8 @@ import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.suche.SucheBildschirm
 import de.gamingdoodz.familienzeit.ui.suche.Suchfrage
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.versteck.Versteck
+import de.gamingdoodz.familienzeit.ui.versteck.VersteckSchicht
 import de.gamingdoodz.familienzeit.ui.theme.LeseBreite
 import de.gamingdoodz.familienzeit.ui.theme.MittigBegrenzt
 
@@ -112,6 +114,7 @@ fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto, kalender: Kalend
         StartOderKalender(einstellungen, konto, kalender)
         // Wechsel zu einer anderen Familie: kurzer ruhiger Übergang, dann Neustart
         WechselSchleier(familien)
+        VersteckSchicht()
     }
 }
 
@@ -396,6 +399,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     werkzeuge = werkzeuge,
                     listen = listen,
                     onBereich = { bereich = it },
+                    onVersteck = {
+                        val heute = LocalDate.now()
+                        Versteck.zeigen(Versteck.zumTag(heute, kalender.daten.personen.any { it.geburtstagIm(heute.year) == heute }))
+                    },
                     zahl = { l ->
                         when (l) {
                             Liste.EINKAUF -> kalender.einkauf.count { !it.erledigt }

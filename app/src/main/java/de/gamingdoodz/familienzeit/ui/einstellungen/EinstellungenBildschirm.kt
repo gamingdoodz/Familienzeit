@@ -1,6 +1,11 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
 import de.gamingdoodz.familienzeit.ui.theme.KartenSpalten
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
+import de.gamingdoodz.familienzeit.ui.versteck.Spass
+import de.gamingdoodz.familienzeit.ui.versteck.Versteck
+import de.gamingdoodz.familienzeit.ui.versteck.geheimTipp
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -312,7 +317,7 @@ internal fun EinstellungenBildschirm(
                                         "Version ${de.gamingdoodz.familienzeit.BuildConfig.VERSION_NAME} · Build ${de.gamingdoodz.familienzeit.BuildConfig.VERSION_CODE}",
                                 )
                             },
-                            leadingContent = { Kachel(Symbole.Herz) },
+                            leadingContent = { HerzKachel() },
                             modifier = Modifier.padding(top = 6.dp),
                         )
                         Eintrag(Symbole.Stern, "Neuerungen", "Was zuletzt dazukam") { seite = Seite.NEUERUNGEN }
@@ -566,6 +571,34 @@ internal fun Kachel(symbol: ImageVector, warnung: Boolean = false) {
     ) {
         Icon(symbol, contentDescription = null, tint = if (warnung) schema.error else schema.primary, modifier = Modifier.size(22.dp))
     }
+}
+
+/** Herz auf „Über die App“: klopft beim Antippen, und bei sieben schnellen Tipps steigen Herzen auf. */
+@Composable
+private fun HerzKachel() {
+    val haptik = de.gamingdoodz.familienzeit.ui.theme.rememberHaptik()
+    val klopfen = remember { androidx.compose.animation.core.Animatable(1f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Box(
+        Modifier
+            .geheimTipp(
+                anzahl = 7,
+                onTipp = {
+                    haptik.tippen()
+                    scope.launch {
+                        klopfen.snapTo(1.18f)
+                        klopfen.animateTo(1f, Bewegung.weich())
+                    }
+                },
+            ) {
+                haptik.fertig()
+                Versteck.zeigen(Spass.HERZEN)
+            }
+            .graphicsLayer {
+                scaleX = klopfen.value
+                scaleY = klopfen.value
+            },
+    ) { Kachel(Symbole.Herz) }
 }
 
 private const val NAME = "name"

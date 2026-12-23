@@ -6,8 +6,10 @@
 
 == 23.12.2026
 Aufgeklappte Handys und Tablets | Auf Foldables steht die Woche jetzt als Doppelseite da. Einkauf, Aufgaben, Essen, Familie, Einstellungen und neue Termine haben zwei Spalten.
+Kleine Überraschungen | In der App ist jetzt ein bisschen was versteckt. Wer findet alles?
 Geburtstage ändern | Eine Änderung gilt jetzt für alle Jahre ab dem Geburtsjahr, nicht erst ab dem nächsten Mal.
 Neuerungen nach jedem Update | Kommen mehrere Updates an einem Tag, zeigt die Karte jetzt trotzdem jedes Mal, was dazukam.
+Alles vom eigenen Server | Sprachpaket, Texterkennung und die App ohne Google Play kommen jetzt direkt von unserem Server statt von GitHub.
 Eigene Web-Adresse | Links zu FamilienZeit haben jetzt eine eigene Adresse. Für PC und Wand steht sie unter Familie. Alte Links gehen weiter.
 Konto und Geräte | Deine Handys stehen jetzt gleich auf der Seite, mit Abmelden daneben. Alles andere ist kürzer erklärt.
 Einstellungen aufgeräumt | Neu geordnet in Familie, Dieses Handy, Termine und Mehr. Weniger Text, Zusammengehöriges steht zusammen.

@@ -74,7 +74,11 @@ jobs:
         run: grep -iE "error|warn" /tmp/pb.log | tail -40 || true
 
       - name: Release APK und AAB bauen (signiert, wenn Schlüssel da)
-        run: ./gradlew --no-daemon assembleRelease bundleRelease
+        run: |
+          ./gradlew --no-daemon bundleRelease
+          # APK zum direkten Verschicken: klein, nur für Handys (siehe app/build.gradle.kts)
+          ./gradlew --no-daemon -PkleineApk assembleRelease
+          ls -l app/build/outputs/apk/release/ app/build/outputs/bundle/release/
 
       - name: Dateien sammeln
         run: |
