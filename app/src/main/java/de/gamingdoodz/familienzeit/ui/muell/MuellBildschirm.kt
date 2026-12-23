@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.muell
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -430,7 +431,7 @@ fun MuellBildschirm(
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Button(onClick = { weiter() }, enabled = nummerEingabe.isNotBlank() && !laedt, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                                        Text("Weiter")
+                                        KnopfText("Weiter")
                                     }
                                 } else {
                                     Schritt(st.name, "Die Straße ist in Bezirke geteilt. Welche Hausnummer habt ihr?")
@@ -506,9 +507,9 @@ fun MuellBildschirm(
                         schritt = Schritt.ORT
                         melden("Müllkalender entfernt")
                     }
-                }) { Text("Entfernen", color = MaterialTheme.colorScheme.error) }
+                }) { KnopfText("Entfernen", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { entfernenFragen = false }) { Text("Abbrechen") } },
+            dismissButton = { TextButton(onClick = { entfernenFragen = false }) { KnopfText("Abbrechen") } },
         )
     }
 }
@@ -655,7 +656,7 @@ private fun Kreis(symbol: androidx.compose.ui.graphics.vector.ImageVector) {
 private fun Nummern(nummern: List<Wahl>, onWahl: (Wahl) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         nummern.forEach { h ->
-            OutlinedButton(onClick = { onWahl(h) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(h.name.ifBlank { "ohne" }) }
+            OutlinedButton(onClick = { onWahl(h) }, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText(h.name.ifBlank { "ohne" }) }
         }
     }
 }
@@ -698,11 +699,11 @@ private fun LinkSchritt(
         OutlinedButton(onClick = onEinfuegen, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
             Icon(Symbole.Einfuegen, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Einfügen", maxLines = 1)
+            KnopfText("Einfügen", maxLines = 1)
         }
         Button(onClick = onHolen, enabled = link.isNotBlank() && !laedt, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
             if (laedt) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-            else Text("Termine holen", maxLines = 1)
+            else KnopfText("Termine holen", maxLines = 1)
         }
     }
 }
@@ -762,7 +763,7 @@ internal fun Auswahl(
     }
     if (weitere.isNotEmpty() && haupt.isNotEmpty()) {
         TextButton(onClick = { alle = !alle }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(if (alle) "Weniger zeigen" else "Weitere anzeigen (${weitere.size}): " + weitere.take(3).joinToString(", ") { it.first } + if (weitere.size > 3) " …" else "")
+            KnopfText(if (alle) "Weniger zeigen" else "Weitere anzeigen (${weitere.size}): " + weitere.take(3).joinToString(", ") { it.first } + if (weitere.size > 3) " …" else "")
         }
     }
     Text("Erinnerung", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() })
@@ -781,13 +782,13 @@ internal fun Auswahl(
         Switch(checked = vorabend != null, onCheckedChange = null)
     }
     if (vorabend != null) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(start = 4.dp)) {
             listOf(17, 18, 19, 20).forEach { h ->
                 FilterChip(
                     selected = vorabend == h * 60,
                     onClick = { haptik.tippen(); onVorabend(h * 60) },
-                    label = { Text("$h Uhr") },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    label = { KnopfText("$h Uhr", Modifier.fillMaxWidth()) },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 )
             }
         }
@@ -798,7 +799,7 @@ internal fun Auswahl(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 8.dp),
     ) {
         if (laedt) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-        else Text(if (anzahl == 1) "1 Abholung eintragen" else "$anzahl Abholungen eintragen", fontWeight = FontWeight.Bold)
+        else KnopfText(if (anzahl == 1) "1 Abholung eintragen" else "$anzahl Abholungen eintragen", fontWeight = FontWeight.Bold)
     }
     Text(
         "Gilt für die ganze Familie. Dieses Handy holt neue Termine von selbst, auch fürs nächste Jahr. Die Termine kommen direkt vom Abfallbetrieb, Angaben ohne Gewähr.",
@@ -895,6 +896,6 @@ internal fun Uebersicht(
         Zeile("Hier neu einrichten", "Dann hält dieses Handy den Müllkalender aktuell", vorne = { Kreis(Symbole.Ort) }, onClick = onNeu)
     }
     TextButton(onClick = onEntfernen, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text("Müllkalender entfernen", color = schema.error)
+        KnopfText("Müllkalender entfernen", color = schema.error)
     }
 }

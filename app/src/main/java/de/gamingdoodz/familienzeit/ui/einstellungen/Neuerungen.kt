@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -135,8 +136,8 @@ fun NeuerungenHinweis(einstellungen: Einstellungen, onFuehrung: (() -> Unit)? = 
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = { haptik.tippen(); einstellungen.setzeNeuerungenGesehen(neueste) }) { Text("Gelesen") }
-                Button(onClick = { haptik.tippen(); offen = true }) { Text("Ansehen") }
+                TextButton(onClick = { haptik.tippen(); einstellungen.setzeNeuerungenGesehen(neueste) }) { KnopfText("Gelesen") }
+                Button(onClick = { haptik.tippen(); offen = true }) { KnopfText("Ansehen") }
             }
         }
     }
@@ -166,8 +167,8 @@ fun NeuerungenHinweis(einstellungen: Einstellungen, onFuehrung: (() -> Unit)? = 
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (onFuehrung != null) TextButton(onClick = { haptik.tippen(); fertig(); onFuehrung() }) { Text(FUEHRUNG_TITEL) }
-                    Button(onClick = { haptik.tippen(); fertig() }) { Text("Fertig") }
+                    if (onFuehrung != null) TextButton(onClick = { haptik.tippen(); fertig(); onFuehrung() }) { KnopfText(FUEHRUNG_TITEL) }
+                    Button(onClick = { haptik.tippen(); fertig() }) { KnopfText("Fertig") }
                 }
                 Spacer(Modifier.height(16.dp))
             }

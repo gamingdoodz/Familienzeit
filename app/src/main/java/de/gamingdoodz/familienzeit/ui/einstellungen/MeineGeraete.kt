@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -133,7 +134,7 @@ internal fun MeineGeraeteSeite(
                     CodeKarte(code, onKopieren = { kopieren(context, code, geheim = true) })
                 }
             },
-            confirmButton = { TextButton(onClick = { neuerCode = null }) { Text("Aufgeschrieben") } },
+            confirmButton = { TextButton(onClick = { neuerCode = null }) { KnopfText("Aufgeschrieben") } },
         )
     }
 }
@@ -167,7 +168,7 @@ internal fun MeineGeraeteInhalt(
                     trailingContent = if (g.diesesHandy) null else {
                         {
                             TextButton(onClick = { onAbmelden(g) }) {
-                                Text("Abmelden", color = MaterialTheme.colorScheme.error)
+                                KnopfText("Abmelden", color = MaterialTheme.colorScheme.error)
                             }
                         }
                     },

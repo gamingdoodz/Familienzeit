@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.vorlagen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
@@ -310,7 +311,7 @@ fun AlsVorlageDialog(entwurf: Termin, onWeg: () -> Unit, onSpeichern: (symbol: S
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSpeichern(symbol, mitUhrzeit) }) { Text("Speichern") } },
-        dismissButton = { TextButton(onClick = onWeg) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = { onSpeichern(symbol, mitUhrzeit) }) { KnopfText("Speichern") } },
+        dismissButton = { TextButton(onClick = onWeg) { KnopfText("Abbrechen") } },
     )
 }

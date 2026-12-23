@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.scanner
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -178,7 +179,7 @@ private fun Anleitung(onSchliessen: () -> Unit, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(6.dp))
         TextButton(onClick = onSchliessen, modifier = Modifier.height(48.dp)) {
-            Text("Code lieber eintippen", color = Color.White, style = MaterialTheme.typography.titleMedium)
+            KnopfText("Code lieber eintippen", color = Color.White, style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -212,10 +213,10 @@ private fun KameraErlauben(gesperrt: Boolean, onErlauben: () -> Unit, onSchliess
         )
         Spacer(Modifier.height(8.dp))
         Button(onClick = onErlauben, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text(if (gesperrt) "Einstellungen öffnen" else "Kamera erlauben")
+            KnopfText(if (gesperrt) "Einstellungen öffnen" else "Kamera erlauben")
         }
         TextButton(onClick = onSchliessen, modifier = Modifier.height(48.dp)) {
-            Text("Code lieber eintippen", color = Color.White)
+            KnopfText("Code lieber eintippen", color = Color.White)
         }
     }
 }

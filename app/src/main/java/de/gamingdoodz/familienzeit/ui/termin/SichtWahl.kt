@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -121,7 +122,7 @@ private fun SichtChip(text: String, symbol: ImageVector, an: Boolean, onClick: (
     FilterChip(
         selected = an,
         onClick = onClick,
-        label = { Text(text, style = MaterialTheme.typography.titleSmall) },
+        label = { KnopfText(text, style = MaterialTheme.typography.titleSmall) },
         leadingIcon = { Icon(symbol, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
         shape = MaterialTheme.shapes.extraLarge,
         modifier = Modifier.heightIn(min = 48.dp),

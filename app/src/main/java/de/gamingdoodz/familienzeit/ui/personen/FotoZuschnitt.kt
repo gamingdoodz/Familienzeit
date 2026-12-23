@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.personen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -218,7 +219,7 @@ fun FotoZuschnitt(bild: Bitmap, onFertig: (ByteArray) -> Unit, onAbbrechen: () -
                             onClick = onAbbrechen,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                             modifier = Modifier.weight(1f).height(56.dp),
-                        ) { Text("Abbrechen") }
+                        ) { KnopfText("Abbrechen") }
                         Button(
                             onClick = {
                                 if (arbeitet) return@Button
@@ -241,7 +242,7 @@ fun FotoZuschnitt(bild: Bitmap, onFertig: (ByteArray) -> Unit, onAbbrechen: () -
                                 }
                             },
                             modifier = Modifier.weight(1f).height(56.dp),
-                        ) { Text("Übernehmen") }
+                        ) { KnopfText("Übernehmen") }
                     }
                 }
             }

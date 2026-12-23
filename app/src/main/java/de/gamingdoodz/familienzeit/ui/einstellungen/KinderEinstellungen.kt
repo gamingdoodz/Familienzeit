@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
@@ -63,7 +64,7 @@ fun WandEinstellungen(einstellungen: Einstellungen, onWand: () -> Unit, uebersch
     ) {
         Icon(Symbole.Wand, contentDescription = null, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(10.dp))
-        Text("Wandmodus öffnen")
+        KnopfText("Wandmodus öffnen")
     }
     Schalter(
         "Mit Wandmodus starten",

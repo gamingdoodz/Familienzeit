@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,7 +67,8 @@ fun SchriftEinstellung(einstellungen: Einstellungen) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.size(8.dp))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        // Alle vier gleich hoch, auch wenn das große „A“ mehr Platz braucht
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(IntrinsicSize.Max)) {
             val alle = Schriftgroesse.entries
             alle.forEachIndexed { i, s ->
                 SegmentedButton(
@@ -71,7 +76,7 @@ fun SchriftEinstellung(einstellungen: Einstellungen) {
                     onClick = { haptik.tippen(); einstellungen.setzeSchrift(s) },
                     shape = SegmentedButtonDefaults.itemShape(index = i, count = alle.size),
                     icon = {},
-                    modifier = Modifier.heightIn(min = 52.dp).semantics { contentDescription = "Schrift ${s.titel}" },
+                    modifier = Modifier.fillMaxHeight().heightIn(min = 52.dp).semantics { contentDescription = "Schrift ${s.titel}" },
                 ) {
                     // Feste Größe, damit die vier „A“ immer gleich zueinander stehen
                     Text("A", fontSize = (14 + i * 4).sp, maxLines = 1)
@@ -103,7 +108,7 @@ fun KalenderEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composabl
             FilterChip(
                 selected = gewaehlt,
                 onClick = { haptik.tippen(); einstellungen.setzeStartAnsicht(a.name) },
-                label = { Text(a.titel, maxLines = 1) },
+                label = { KnopfText(a.titel, maxLines = 1) },
                 leadingIcon = { Icon(a.symbol, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 shape = CircleShape,
                 colors = FilterChipDefaults.filterChipColors(
@@ -206,7 +211,7 @@ private fun Auswahl(titel: String, werte: List<Int>, text: (Int) -> String, aktu
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onSchliessen) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = onSchliessen) { KnopfText("Abbrechen") } },
     )
 }
 

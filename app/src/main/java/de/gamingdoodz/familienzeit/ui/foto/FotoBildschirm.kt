@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.foto
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
 import android.net.Uri
@@ -362,7 +363,7 @@ fun FotoInhalt(
         ) { s ->
             when (s) {
                 null -> Mitte(Symbole.Warnung, "Nur ansehen", "Kinder können keine Termine eintragen. Frag einen Erwachsenen aus deiner Familie.") {
-                    Button(onClick = onZurueck, modifier = Modifier.heightIn(min = 52.dp)) { Text("Zurück") }
+                    Button(onClick = onZurueck, modifier = Modifier.heightIn(min = 52.dp)) { KnopfText("Zurück") }
                 }
                 FotoSchritt.WAHL -> Wahl(onKamera, onGalerie)
                 FotoSchritt.LESEN -> Lesen(z.bild)
@@ -380,16 +381,16 @@ fun FotoInhalt(
                     Button(onClick = onKamera, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                         Icon(Symbole.Kamera, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Neues Foto", style = MaterialTheme.typography.titleMedium)
+                        KnopfText("Neues Foto", style = MaterialTheme.typography.titleMedium)
                     }
-                    OutlinedButton(onClick = onSelbst, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Selbst eintragen") }
+                    OutlinedButton(onClick = onSelbst, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { KnopfText("Selbst eintragen") }
                     if (z.text.isNotBlank()) {
-                        TextButton(onClick = { textZeigen = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Gelesenen Text zeigen") }
+                        TextButton(onClick = { textZeigen = true }, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Gelesenen Text zeigen") }
                     }
                 }
                 FotoSchritt.FERTIG -> Fertig(z.eingetragen, z.laeuft, onRueckgaengig, onZurueck)
                 FotoSchritt.FEHLER -> Mitte(Symbole.Warnung, "Das hat nicht geklappt", z.fehler.ifBlank { "Bitte versuch es noch einmal." }) {
-                    Button(onClick = { z.schritt = FotoSchritt.WAHL }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Noch einmal") }
+                    Button(onClick = { z.schritt = FotoSchritt.WAHL }, modifier = Modifier.heightIn(min = 52.dp)) { KnopfText("Noch einmal") }
                 }
             }
         }
@@ -405,7 +406,7 @@ fun FotoInhalt(
                     modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 )
             },
-            confirmButton = { TextButton(onClick = { textZeigen = false }) { Text("Schließen") } },
+            confirmButton = { TextButton(onClick = { textZeigen = false }) { KnopfText("Schließen") } },
         )
     }
     val b = z.bild
@@ -420,7 +421,7 @@ fun FotoInhalt(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(MaterialTheme.shapes.medium),
                 )
             },
-            confirmButton = { TextButton(onClick = { bildZeigen = false }) { Text("Schließen") } },
+            confirmButton = { TextButton(onClick = { bildZeigen = false }) { KnopfText("Schließen") } },
         )
     }
 }
@@ -490,12 +491,12 @@ private fun Wahl(onKamera: () -> Unit, onGalerie: () -> Unit) {
                 Button(onClick = { haptik.tippen(); onKamera() }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Icon(Symbole.Kamera, contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text("Foto machen", style = MaterialTheme.typography.titleMedium)
+                    KnopfText("Foto machen", style = MaterialTheme.typography.titleMedium)
                 }
                 OutlinedButton(onClick = { haptik.tippen(); onGalerie() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                     Icon(Symbole.Galerie, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text("Bild aus der Galerie", style = MaterialTheme.typography.titleMedium)
+                    KnopfText("Bild aus der Galerie", style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
@@ -539,19 +540,19 @@ private fun PaketLaden(paket: PaketAnzeige, onLaden: () -> Unit, onAbbrechen: ()
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                TextButton(onClick = onAbbrechen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Abbrechen") }
+                TextButton(onClick = onAbbrechen, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Abbrechen") }
             }
             else -> {
                 paket.fehler?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = schema.error, textAlign = TextAlign.Center) }
                 Button(onClick = onLaden, modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth().heightIn(min = 56.dp)) {
                     Icon(Symbole.Wolke, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(
+                    KnopfText(
                         if (paket.zustand == PaketZustand.FEHLER) "Noch mal versuchen" else "Jetzt laden",
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                TextButton(onClick = onAbbrechen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Später") }
+                TextButton(onClick = onAbbrechen, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Später") }
             }
         }
     }
@@ -707,7 +708,7 @@ private fun Vorschau(z: FotoZustand, onFamilie: (Int) -> Unit, onEintragen: () -
                     if (gesamt > 2) {
                         val alle = z.vorschlaege.all { it.an }
                         TextButton(onClick = { z.vorschlaege = z.vorschlaege.map { it.copy(an = !alle) } }, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(if (alle) "Keine" else "Alle anhaken")
+                            KnopfText(if (alle) "Keine" else "Alle anhaken")
                         }
                     }
                 }
@@ -723,7 +724,7 @@ private fun Vorschau(z: FotoZustand, onFamilie: (Int) -> Unit, onEintragen: () -
             }
             item(key = "text") {
                 TextButton(onClick = onText, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Gelesenen Text zeigen")
+                    KnopfText("Gelesenen Text zeigen")
                 }
             }
         }
@@ -736,7 +737,7 @@ private fun Vorschau(z: FotoZustand, onFamilie: (Int) -> Unit, onEintragen: () -
                 if (z.laeuft) {
                     CircularProgressIndicator(Modifier.size(22.dp), color = schema.onPrimary, strokeWidth = 2.5.dp)
                 } else {
-                    Text(
+                    KnopfText(
                         when (z.anzahl) {
                             0 -> "Nichts angehakt"
                             1 -> "1 Termin eintragen"
@@ -895,11 +896,11 @@ private fun BearbeitenBlatt(v: FotoVorschlag, personen: List<Person>, onAendern:
                 OutlinedButton(
                     onClick = { onAendern(v.copy(an = !v.an)); schliessen() },
                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                ) { Text(if (v.an) "Nicht eintragen" else "Doch eintragen", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                ) { KnopfText(if (v.an) "Nicht eintragen" else "Doch eintragen", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 Button(
                     onClick = { onAendern(v.copy(an = true)); schliessen() },
                     modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                ) { Text("Fertig") }
+                ) { KnopfText("Fertig") }
             }
         }
     }
@@ -918,10 +919,10 @@ private fun Fertig(anzahl: Int, laeuft: Boolean, onRueckgaengig: () -> Unit, onF
         symbolGroesse = groesse.value,
     ) {
         Button(onClick = onFertig, enabled = !laeuft, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text("Fertig", style = MaterialTheme.typography.titleMedium)
+            KnopfText("Fertig", style = MaterialTheme.typography.titleMedium)
         }
         TextButton(onClick = onRueckgaengig, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) {
-            if (laeuft) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text("Rückgängig machen")
+            if (laeuft) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else KnopfText("Rückgängig machen")
         }
     }
 }

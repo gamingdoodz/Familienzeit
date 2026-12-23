@@ -164,6 +164,19 @@ open class HandyBilder {
         foto("h_9_familie")
     }
 
+    @Test fun neuePerson() {
+        val konto = Konto(compose.activity).apply { willkommenFertig() }
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm(kalender, konto, "", onZurueck = {})
+            }
+        }
+        warten(1500)
+        compose.onNode(hasText("Buchstabe") and hasClickAction()).performScrollTo(); warten()
+        foto("h_24_neue_person")
+    }
+
     /** Mit Kinderansicht: der engste Fall für die Kopfzeile der Listen. */
     private val werkzeuge = Werkzeuge(onSuche = {}, onEinstellungen = {}, onKinder = {})
 

@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.papierkorb
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -216,7 +217,7 @@ fun PapierkorbInhalt(
                             onClick = onLeeren,
                             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                             modifier = Modifier.padding(end = 4.dp),
-                        ) { Text("Leeren") }
+                        ) { KnopfText("Leeren") }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -401,7 +402,7 @@ private fun GeloeschterTermin(
                         FilledTonalButton(onClick = onZurueckholen, contentPadding = PaddingValues(start = 14.dp, end = 18.dp)) {
                             Icon(Symbole.Zurueckholen, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Zurückholen")
+                            KnopfText("Zurückholen")
                         }
                     }
                 }

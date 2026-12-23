@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.width
@@ -249,7 +250,7 @@ fun FamilieBildschirm(
                                 modifier = Modifier.size(20.dp),
                             )
                             Spacer(Modifier.size(8.dp))
-                            Text(if (konto.istErsteller) "Familie löschen" else "Familie verlassen")
+                            KnopfText(if (konto.istErsteller) "Familie löschen" else "Familie verlassen")
                         }
                     }
                 }
@@ -607,7 +608,7 @@ private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit, ansi
         ) {
             Icon(Symbole.QrCode, contentDescription = null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.size(10.dp))
-            Text("Ich habe eine Einladung", style = MaterialTheme.typography.titleSmall)
+            KnopfText("Ich habe eine Einladung", style = MaterialTheme.typography.titleSmall)
         }
         Spacer(Modifier.height(24.dp))
         ansichten()
@@ -659,7 +660,7 @@ internal fun MitgliedBlatt(konto: Konto, mitglied: Mitglied, onSchliessen: () ->
             ) {
                 Icon(KontoSymbole.Verlassen, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.size(8.dp))
-                Text("Aus der Familie entfernen")
+                KnopfText("Aus der Familie entfernen")
             }
         }
     }

@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.SternFarbe
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.animation.AnimatedContent
@@ -229,7 +230,7 @@ fun AufgabenInhalt(
                 abschnitt("bald", "📅", "Die nächsten Tage", liste.bald)
                 abschnitt("irgendwann", "💭", "Irgendwann", liste.irgendwann)
                 abschnitt("erledigt", "🎉", "Erledigt", liste.erledigt) {
-                    if (darfSchreiben) TextButton(onClick = onAufraeumen) { Text("Aufräumen") }
+                    if (darfSchreiben) TextButton(onClick = onAufraeumen) { KnopfText("Aufräumen") }
                 }
             }
         }
