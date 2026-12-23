@@ -466,26 +466,27 @@ def liefern(weg="", body=None, k=os.environ.get("ABRUF_TEST")):
     except urllib.error.HTTPError as e: return e.code, {}
 WO="https://release-assets.githubusercontent.com/gibtsnicht"
 s,_=liefern(k=None); check("Lieferung ohne Schlüssel verboten", s==403)
-s,_=liefern("/FamilienZeit.apk",{"url":WO,"sha256":"0"*64},k="falsch"); check("Liefern mit falschem Schlüssel verboten", s==403)
+s,_=liefern("/FamilienZeit.apk",{"url":WO,"groesse":300000,"sha256":"0"*64},k="falsch"); check("Liefern mit falschem Schlüssel verboten", s==403)
 s,_=roh("/laden/server.tar.gz"); check("Server-Code nicht abrufbar", s==404)
 s,_=roh("/laden/stand.json"); check("Nur bekannte Dateien abrufbar", s==404)
 s,h=roh("/daten/ferien.json"); check("Freie Daten abrufbar", s==200 and h.startswith("{"))
 if os.environ.get("ABRUF_TEST"):
-    s,_=liefern("/gibtsnicht.zip",{"url":WO,"sha256":"0"*64}); check("Unbekannte Datei abgelehnt", s==400)
+    s,_=liefern("/gibtsnicht.zip",{"url":WO,"groesse":300000,"sha256":"0"*64}); check("Unbekannte Datei abgelehnt", s==400)
     for u in ("https://example.org/x","http://release-assets.githubusercontent.com/x","file:///etc/passwd","https://release-assets.githubusercontent.com.example.org/x"):
-        s,_=liefern("/FamilienZeit.apk",{"url":u,"sha256":"0"*64}); check("Fremde Quelle abgelehnt: "+u, s==400)
+        s,_=liefern("/FamilienZeit.apk",{"url":u,"groesse":300000,"sha256":"0"*64}); check("Fremde Quelle abgelehnt: "+u, s==400)
     def geliefert(summe):
         # Im Test liegt die Datei schon im Eingang, als hätte der Server sie gerade geladen
         ein=os.path.join(os.environ["PB_DATEN"],"..","eingang"); os.makedirs(ein,exist_ok=True)
         open(f"{ein}/FamilienZeit.apk.{summe}","wb").write(ganz)
-        return liefern("/FamilienZeit.apk",{"url":WO,"sha256":summe,"build":7})
+        return liefern("/FamilienZeit.apk",{"url":WO,"groesse":300000,"sha256":summe,"build":7})
+    s,_=liefern("/FamilienZeit.apk",{"url":WO,"sha256":"0"*64,"groesse":10**10}); check("Zu große Datei abgelehnt", s==400)
     ganz=os.urandom(300_000)
     s,d=geliefert(_h.sha256(ganz).hexdigest()); check("APK geliefert", s==200 and d.get("fertig") is True)
     with urllib.request.urlopen(B+"/laden/FamilienZeit.apk") as x: check("APK abrufbar", x.read()==ganz)
     s,d=req("GET","/api/familienzeit/version"); check("Version der APK", d.get("build")==7)
-    s,d=liefern("/FamilienZeit.apk",{"url":WO,"sha256":"1"*64,"build":8}); check("Laden beginnt", s==200 and d.get("fertig") is False)
+    s,d=liefern("/FamilienZeit.apk",{"url":WO,"groesse":300000,"sha256":"1"*64,"build":8}); check("Laden beginnt", s==200 and d.get("fertig") is False)
     for _ in range(30):
-        time.sleep(1); s,d=liefern("/FamilienZeit.apk",{"url":WO,"sha256":"1"*64,"build":8})
+        time.sleep(1); s,d=liefern("/FamilienZeit.apk",{"url":WO,"groesse":300000,"sha256":"1"*64,"build":8})
         if d.get("fehler"): break
     check("Fehler beim Laden wird gemeldet", bool(d.get("fehler")))
     s,d=req("GET","/api/familienzeit/version"); check("Alte APK bleibt bei Fehler", d.get("build")==7)

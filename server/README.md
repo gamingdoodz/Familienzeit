@@ -49,7 +49,7 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `GET /laden/{datei}` Downloads: `FamilienZeit.apk` (fester Link für Handys ohne Google Play), Sprachpaket, Texterkennung
 - `GET /api/familienzeit/version` → `{build}` der APK
 - `GET /daten/{datei}` freie Daten unter ODbL und CC BY-SA (`ferien.json`, `abfall-orte.json`, `rezepte.json`, `LIZENZ.md`)
-- `GET /api/familienzeit/lieferung`, `POST /api/familienzeit/lieferung/{datei}` `{url, sha256, build, unterschrift}` Annahme neuer Fassungen, nur mit Header `X-Abruf` (Workflow „Lieferung“)
+- `GET /api/familienzeit/lieferung`, `POST /api/familienzeit/lieferung/{datei}` `{url, sha256, groesse, build, unterschrift}` Annahme neuer Fassungen, nur mit Header `X-Abruf` (Workflow „Lieferung“)
 
 ## Neue Fassungen (Lieferung)
 Der Server hat keinen Zugang zu GitHub, das Repository darf öffentlich oder privat sein.
