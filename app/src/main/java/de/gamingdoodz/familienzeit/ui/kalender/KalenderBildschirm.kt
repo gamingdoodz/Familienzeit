@@ -330,6 +330,8 @@ fun KalenderBildschirm(
                     .fillMaxWidth()
                     .padding(start = if (quer && blaetternNach != null) 4.dp else 20.dp, end = 12.dp, top = if (familie != null || quer) 4.dp else 12.dp, bottom = if (quer) 4.dp else 8.dp),
             ) {
+                // Alles außer der Pille teilt sich den Rest: so bleibt sie in jeder Ansicht ganz rechts an derselben Stelle
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 if (quer) blaetternNach?.let { BlaetternPfeil(pfeilZurueck, -1, it) }
                 Column(
                     Modifier
@@ -385,10 +387,11 @@ fun KalenderBildschirm(
                 // Foldable: Blättern mit in der Kopfzeile, spart eine Zeile (Platz für die ganze Woche)
                 if (offen) blaetternNach?.let { b ->
                     Blaettern(
-                        pfeilZurueck, pfeilWeiter, b, Modifier.width(330.dp),
+                        pfeilZurueck, pfeilWeiter, b, Modifier.width(360.dp),
                         kurzZurueck = pfeilZurueck.substringBefore(' '), kurzWeiter = pfeilWeiter.substringBefore(' '),
                         immerKurz = true, onHeute = zurueckZuHeute.takeIf { !zeigtHeute },
                     )
+                }
                 }
                 Spacer(Modifier.width(8.dp))
                 WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onKinder.takeIf { kinderKnopf }))

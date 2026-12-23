@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -150,7 +151,9 @@ fun Modifier.huepfen(gewaehlt: Boolean): Modifier {
 @Composable
 fun Modifier.frischGespeichert(id: String): Modifier {
     val frisch = remember(id) { Frisch.ist(id) }
-    if (!frisch) return this
+    // Animationen aus: gleich in voller Größe, sonst stünde er kurz klein da
+    val still = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor == 0f
+    if (!frisch || still) return this
     val groesse = remember { Animatable(0.72f) }
     LaunchedEffect(Unit) {
         // Erst wenn der Kalender nach dem Speichern wieder ganz da ist

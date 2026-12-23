@@ -312,7 +312,7 @@ fun TerminKarte(
                     }
                     Text(
                         termin.titel,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, hyphens = Hyphens.Auto),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )

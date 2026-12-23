@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -89,7 +90,8 @@ fun JahreszeitSchicht(hintergrund: Hintergrund, neu: Any?, modifier: Modifier = 
     val oben = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
     hintergrund.bild?.let { j ->
         val farben = remember(schema) { Zart(schema) }
-        Canvas(modifier.fillMaxSize()) { landschaft(j, farben, oben) }
+        // Eigene Ebene: wird nur einmal gezeichnet, nicht bei jedem Bild der Bewegung davor (Akku)
+        Canvas(modifier.fillMaxSize().graphicsLayer()) { landschaft(j, farben, oben) }
     }
     var zeit by remember { mutableFloatStateOf(0f) }
     var kraft by remember { mutableFloatStateOf(0f) }
@@ -119,7 +121,7 @@ fun JahreszeitSchicht(hintergrund: Hintergrund, neu: Any?, modifier: Modifier = 
     if (treiben != null || hintergrund.bild == Jahreszeit.WEIHNACHTEN) {
         val farben = remember(schema) { Zart(schema, beiwerk = 3.5f) }
         val teile = remember { treibgut() }
-        Canvas(modifier.fillMaxSize()) {
+        Canvas(modifier.fillMaxSize().graphicsLayer()) {
             if (hintergrund.bild == Jahreszeit.WEIHNACHTEN) lichterkette(farben, oben, zeit, kraft)
             if (treiben != null && kraft > 0f) treibenZeichnen(treiben, teile, zeit, kraft, farben)
         }

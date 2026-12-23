@@ -196,7 +196,7 @@ fun AufgabenInhalt(
             Column(Modifier.statusBarsPadding()) {
                 ListenKopf(
                     when (val offen = liste.offenHeute) {
-                        0 -> "Heute alles erledigt"
+                        0 -> if (liste.leer) "Noch nichts drauf" else "Heute alles erledigt"
                         1 -> "1 Sache ist heute dran"
                         else -> "$offen Sachen sind heute dran"
                     },
