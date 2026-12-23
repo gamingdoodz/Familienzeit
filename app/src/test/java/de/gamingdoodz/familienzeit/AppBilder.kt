@@ -510,6 +510,9 @@ class AppBilder {
                 SucheInhalt(
                     bsp, frage, onFrage = { frage = it }, verlauf = listOf("Turnen", "Kita", "Zahnarzt"),
                     onVerlaufLeeren = {}, onZurueck = {}, onSuchen = {}, onTreffer = {}, heute = heute, tastaturZeigen = false, imHintergrund = false,
+                    listen = de.gamingdoodz.familienzeit.daten.Listendaten(
+                        beispielAufgaben().second, beispielAufgaben().third, beispielEssen(), beispielEinkauf().second,
+                    ),
                 )
             }
         }
@@ -523,6 +526,10 @@ class AppBilder {
         frage = Suchfrage("turn", setOf("lena"))
         warten(1500)
         foto("16_suche_person_${modus(dunkel)}")
+        frage = Suchfrage("milch")
+        warten(1500)
+        foto("16_suche_listen_${modus(dunkel)}")
+        if (!dunkel) pruefeBedienbar("Suche Listen")
         frage = Suchfrage("xylophon")
         warten(1500)
         foto("16_suche_nichts_${modus(dunkel)}")
