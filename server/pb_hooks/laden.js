@@ -1,7 +1,9 @@
-// Lieferung: der Workflow „Lieferung“ bringt neuen Server-Code, die APK und die ladbaren Pakete hierher.
-// So muss niemand etwas bei GitHub abholen, das Repository darf öffentlich oder privat sein.
+// Lieferung: der Workflow „Lieferung“ sorgt dafür, dass neuer Server-Code, die APK und die ladbaren Pakete hierher kommen.
+// Der Server braucht keinen Zugang zu GitHub, das Repository darf öffentlich oder privat sein.
 // (wird mit require geladen, ist selbst kein Hook)
 const MB = 1024 * 1024
+// Nur von dort (Dateien der Releases, die Adresse gilt wenige Minuten und nur für eine Datei)
+const QUELLE = /^https:\/\/(release-assets|objects)\.githubusercontent\.com\/\S+$/
 const GITHUB = "https://github.com/gamingdoodz/familienzeit/releases/download/"
 
 // ersatz: solange die Datei noch nicht geliefert wurde, dorthin weiterleiten (geht nur bei öffentlichem Repository)
@@ -12,7 +14,6 @@ const DATEIEN = {
   // Server-Code: nie abrufbar. aktualisieren.sh prüft die Unterschrift und spielt ihn ein.
   "server.tar.gz": { max: 40 * MB, intern: true },
 }
-const TEIL = 4 * MB
 const MINUTEN = 45
 
 const basis = (app) => `${app.dataDir()}/..`
@@ -28,7 +29,6 @@ function stand(app) {
 
 module.exports = {
   DATEIEN,
-  TEIL,
   da,
   stand,
   basis,
@@ -59,39 +59,51 @@ module.exports = {
     } catch (_) { return { commit: "", zeit: 0 } }
   },
 
-  teil(e, name, nr) {
+  // Der Workflow nennt eine kurz gültige Adresse bei GitHub, der Server lädt die Datei im Hintergrund selbst.
+  // Der Workflow fragt mit demselben Aufruf nach, bis „fertig“ kommt. Erst mit richtiger Prüfsumme zählt die Datei.
+  holen(e, name, info) {
     const d = DATEIEN[name]
-    if (!d || !/^\d{1,3}$/.test(nr) || Number(nr) * TEIL >= d.max) throw new BadRequestError("Unbekannte Datei.")
-    if (e.request.contentLength > TEIL) throw new ApiError(413, "Das Stück ist zu groß.")
-    if (require(`${__hooks}/schutz.js`).platz(e.app) !== "ok" && !d.intern) throw new ApiError(507, "Zu wenig Platz auf dem Server.")
-    $os.mkdirAll(eingang(e.app), 0o750)
-    $os.writeFile(`${eingang(e.app)}/${name}.teil${Number(nr)}`, toBytes(e.request.body, TEIL), 0o640)
+    const summe = String(info.sha256 || "")
+    const url = String(info.url || "")
+    if (!d || !/^[0-9a-f]{64}$/.test(summe) || !QUELLE.test(url)) throw new BadRequestError("Unvollständige Angaben.")
+    const ein = eingang(e.app)
+    const datei = `${ein}/${name}.${summe}`
+    if (da(datei)) {
+      this.ablegen(e, name, summe, info)
+      return { fertig: true }
+    }
+    if (da(`${datei}.fehler`)) {
+      const fehler = toString($os.readFile(`${datei}.fehler`)).slice(0, 300)
+      $os.remove(`${datei}.fehler`)
+      return { fertig: false, fehler }
+    }
+    const laeuft = da(`${datei}.laeuft`)
+    if (laeuft && Date.now() / 1000 - laeuft.modTime().unix() < 120) return { fertig: false, bytes: laeuft.size() }
+    if (!d.intern && require(`${__hooks}/schutz.js`).platz(e.app) !== "ok") throw new ApiError(507, "Zu wenig Platz auf dem Server.")
+    $os.mkdirAll(ein, 0o750)
+    // $1 = Zieldatei, $2 = Adresse, $3 = Prüfsumme, $4 = Größe höchstens, $5 = Name. Läuft weiter, wenn die Anfrage zu Ende ist.
+    const skript = `cd "$(dirname "$1")" && find . -name "$5.*" ! -name "*.unterschrift" -mmin +60 -delete
+: > "$1.laeuft"
+( if curl -fsSL --proto =https --connect-timeout 20 -m 1500 --speed-limit 500 --speed-time 60 --max-filesize "$4" -o "$1.laeuft" "$2" 2> "$1.grund" \\
+     && [ "$(sha256sum < "$1.laeuft" | cut -c1-64)" = "$3" ]
+  then mv "$1.laeuft" "$1"
+  else echo "Laden fehlgeschlagen: $(cut -c1-200 "$1.grund")" > "$1.fehler"; rm -f "$1.laeuft"
+  fi; rm -f "$1.grund" ) > /dev/null 2>&1 < /dev/null &`
+    $os.cmd("sh", "-c", skript, "sh", datei, url, summe, String(d.max), name).run()
+    return { fertig: false, bytes: 0 }
   },
 
-  // Stücke zusammensetzen, Prüfsumme vergleichen, erst dann an die richtige Stelle legen
-  fertig(e, name, info) {
-    const d = DATEIEN[name]
-    const teile = Number(info.teile)
-    if (!d || !(teile > 0) || teile * TEIL >= d.max + TEIL || !/^[0-9a-f]{64}$/.test(info.sha256 || "")) throw new BadRequestError("Unvollständige Angaben.")
-    const ein = eingang(e.app)
-    const neu = `${ein}/${name}.neu`
-    // $1 = Datei ohne Endung, $2 = Zahl der Stücke; Stücke gleich löschen, das spart Platz
-    const skript = 'set -e; : > "$1.neu"; i=0; while [ $i -lt $2 ]; do cat "$1.teil$i" >> "$1.neu"; rm -f "$1.teil$i"; i=$((i+1)); done; rm -f "$1".teil*; sha256sum "$1.neu"'
-    let summe = ""
-    try { summe = toString($os.cmd("sh", "-c", skript, "sh", `${ein}/${name}`, String(teile)).output()).slice(0, 64) } catch (_) {}
-    if (summe !== info.sha256) {
-      try { $os.remove(neu) } catch (_) {}
-      throw new BadRequestError("Die Datei kam unvollständig an.")
-    }
-    if (d.intern) {
-      $os.writeFile(`${ein}/${name}.unterschrift`, String(info.unterschrift || ""), 0o640)
-      $os.rename(neu, `${ein}/${name}`)
+  ablegen(e, name, summe, info) {
+    const quelle = `${eingang(e.app)}/${name}.${summe}`
+    if (DATEIEN[name].intern) {
+      $os.writeFile(`${eingang(e.app)}/${name}.unterschrift`, String(info.unterschrift || ""), 0o640)
+      $os.rename(quelle, `${eingang(e.app)}/${name}`)
       return
     }
     const alle = stand(e.app)
-    alle[name] = { sha256: summe, groesse: da(neu).size(), build: Number(info.build || 0) }
+    alle[name] = { sha256: summe, groesse: da(quelle).size(), build: Number(info.build || 0) }
     $os.mkdirAll(ordner(e.app), 0o750)
-    $os.rename(neu, `${ordner(e.app)}/${name}`)
+    $os.rename(quelle, `${ordner(e.app)}/${name}`)
     $os.writeFile(`${ordner(e.app)}/stand.json.neu`, JSON.stringify(alle), 0o640)
     $os.rename(`${ordner(e.app)}/stand.json.neu`, `${ordner(e.app)}/stand.json`)
   },

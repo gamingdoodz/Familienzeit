@@ -93,8 +93,6 @@ module.exports = {
     if (r.header.get("X-Forwarded-For") && !pfadErlaubt(r.url.path)) throw new NotFoundError("Nicht gefunden.")
     const laenge = r.contentLength
     if (laenge === 0) return false
-    // Neue Fassungen vom Workflow „Lieferung“ (mit Schlüssel) prüft laden.js selbst
-    if (r.url.path.indexOf("/api/familienzeit/lieferung/") === 0 && require(`${__hooks}/laden.js`).darf(e)) return false
     if (laenge < 0) throw new ApiError(411, "Größe der Anfrage fehlt.")
     if (laenge > (r.url.path === "/api/familienzeit/abo" ? GRENZEN.ABO : GRENZEN.KONTO)) throw new ApiError(413, "Das ist zu groß.")
     // Mit abgelaufener Anmeldung antwortet PocketBase selbst (die App meldet sich dann neu an)
