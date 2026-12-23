@@ -1,5 +1,10 @@
 package de.gamingdoodz.familienzeit.ui.navigation
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import de.gamingdoodz.familienzeit.daten.FundArt
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.activity.compose.BackHandler
@@ -94,7 +99,14 @@ import de.gamingdoodz.familienzeit.ui.theme.MittigBegrenzt
 @Composable
 fun FamilienZeitApp(einstellungen: Einstellungen, konto: Konto, kalender: Kalender) {
     val familien = (LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
-    Box(Modifier.fillMaxSize()) {
+    // Seitliche Systemleisten (Handy quer: Navigationstasten rechts, Kamera-Aussparung) gelten für jeden Bildschirm:
+    // hier einmal Abstand halten, dann rutscht nirgends ein Knopf darunter.
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+    ) {
         StartOderKalender(einstellungen, konto, kalender)
         // Wechsel zu einer anderen Familie: kurzer ruhiger Übergang, dann Neustart
         WechselSchleier(familien)

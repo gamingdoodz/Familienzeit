@@ -127,7 +127,15 @@ fun Hauptrahmen(
     if (fenster().gross && listen.isNotEmpty()) {
         Row(Modifier.fillMaxSize()) {
             SeitenLeiste(bereich, listen, zahl, platz.aktion, wechseln)
-            anzeige(Modifier.weight(1f).fillMaxHeight())
+            // Handy quer mit Navigationstasten rechts: nichts darunter legen (galt vorher nur für den Kalender).
+            // Der Abstand wird hier für alle Bereiche verbraucht, darum rechnet ihn keiner doppelt.
+            anzeige(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End)),
+            )
         }
         return
     }
