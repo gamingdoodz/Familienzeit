@@ -328,6 +328,7 @@ open class HandyBilder {
             Thread.sleep(100); warten(100)
         }
         warten(1500)
+        leistenSetzen()
     }
 
     protected fun SemanticsNodeInteraction.tippen() {
