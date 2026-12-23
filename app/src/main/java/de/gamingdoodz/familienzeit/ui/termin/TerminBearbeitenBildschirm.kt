@@ -101,7 +101,9 @@ fun TerminBearbeitenBildschirm(
     var alsVorlage by remember { mutableStateOf(false) }
     val kannSpeichern = entwurf.titel.isNotBlank() && !speichert
     val ausser = setOfNotNull(lage.original?.id)
-    val ueberschneidungen = remember(entwurf, daten) { Ueberschneidungen.finden(entwurf, daten, ausser) }
+    val ueberschneidungen = remember(entwurf, daten) { Ueberschneidungen.finden(Entwurf.naechstesMal(entwurf, LocalDate.now()), daten, ausser) }
+    // Geburtstag: die ganze Reihe ab dem Geburtsjahr
+    val alleJahre = lage.alleJahre && !auftrag.nurDieses
 
     val abbrechen = { if (geaendert) fragen = Frage.VERWERFEN else onFertig(null) }
     BackHandler(onBack = abbrechen)
@@ -139,6 +141,7 @@ fun TerminBearbeitenBildschirm(
                         text = when {
                             lage.neu -> "Neuer Termin"
                             lage.serie && auftrag.nurDieses -> "Nur diesen Termin ändern"
+                            alleJahre -> "Geburtstag bearbeiten"
                             lage.serie -> "Termin und folgende ändern"
                             else -> "Termin bearbeiten"
                         },
@@ -220,6 +223,13 @@ fun TerminBearbeitenBildschirm(
 
                 Abschnitt(Symbole.Uhr, "Wann?") {
                     WannTeil(entwurf, ohneWiederholung = lage.serie && auftrag.nurDieses) { entwurf = it }
+                    if (alleJahre && entwurf.wiederholung != null) {
+                        Text(
+                            "Gilt für alle Jahre ab ${entwurf.beginn.year}.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = schema.onSurfaceVariant,
+                        )
+                    }
                 }
 
                 AnimatedVisibility(
@@ -291,6 +301,7 @@ fun TerminBearbeitenBildschirm(
                             when {
                                 lage.serie && auftrag.nurDieses -> "Nur diesen Termin löschen"
                                 lage.serie && auftrag.tag.isAfter(lage.original!!.beginn) -> "Diesen und alle folgenden löschen"
+                                alleJahre -> "Geburtstag löschen"
                                 else -> "Termin löschen"
                             },
                             color = schema.error,
