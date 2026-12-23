@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # wartet auf den Build, bei privatem Repository braucht das eine eigene Erlaubnis
 
 concurrency:
   group: play
