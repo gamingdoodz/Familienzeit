@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.einkauf
 
+import de.gamingdoodz.familienzeit.ui.listen.hinspringen
+import de.gamingdoodz.familienzeit.ui.listen.gesucht
+import androidx.compose.foundation.lazy.rememberLazyListState
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.animation.AnimatedVisibility
@@ -110,6 +113,9 @@ fun EinkaufBildschirm(
     darfAbhaken: Boolean = darfSchreiben,
     /** Zutaten aus dem Essensplan vorschlagen (aus, wenn der Essensplan ausgeschaltet ist). */
     essen: Boolean = true,
+    /** Aus der Suche: diesen Eintrag zeigen (id), danach [onGezeigt]. */
+    zeige: String? = null,
+    onGezeigt: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val leiste = remember { SnackbarHostState() }
@@ -145,6 +151,8 @@ fun EinkaufBildschirm(
         darfAbhaken = darfAbhaken,
         leiste = leiste,
         onZurueck = onZurueck,
+        zeige = zeige,
+        onGezeigt = onGezeigt,
         onEintragen = { text ->
             versuchen {
                 val e = kalender.einkaufEintragen(text)
@@ -207,6 +215,9 @@ fun EinkaufInhalt(
     vorschlaege: Einkaufsvorschlaege? = null,
     /** Ergänzen beim Tippen. */
     ergaenzen: (String) -> List<Vorschlag> = { Gewohnheiten.ergaenzen(Gedaechtnis.LEER, liste, it) },
+    /** Aus der Suche: diesen Eintrag zeigen (id), danach [onGezeigt]. */
+    zeige: String? = null,
+    onGezeigt: () -> Unit = {},
 ) {
     val gruppen = remember(liste) { Einkauf.nachAbteilung(liste) }
     val erledigt = remember(liste) { Einkauf.erledigte(liste) }
@@ -236,7 +247,19 @@ fun EinkaufInhalt(
         },
     ) { innen ->
         Box(Modifier.padding(innen).imePadding().fillMaxSize()) {
+            val rollen = rememberLazyListState()
+            val hell = hinspringen(rollen, zeige, onGezeigt) { id ->
+                // Gleiche Reihenfolge wie unten in der Liste
+                buildList {
+                    if (darfSchreiben && !ideen.leer) add("vorschlaege")
+                    if (offen == 0 && liste.isNotEmpty()) add("geschafft")
+                    gruppen.forEach { (abteilung, sachen) -> add("a_${abteilung.schluessel}"); sachen.forEach { add(it.id) } }
+                    add("erledigt")
+                    erledigt.forEach { add(it.id) }
+                }.indexOf(id)
+            }
             LazyColumn(
+                state = rollen,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
@@ -255,7 +278,7 @@ fun EinkaufInhalt(
                 gruppen.forEach { (abteilung, sachen) ->
                     item(key = "a_${abteilung.schluessel}") { AbteilungKopf(abteilung, sachen.size, Modifier.animateItem()) }
                     items(sachen, key = { it.id }) { a ->
-                        Zeile(a, personen, darfSchreiben, darfAbhaken, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem())
+                        Zeile(a, personen, darfSchreiben, darfAbhaken, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem().gesucht(a.id == hell, MaterialTheme.shapes.large))
                     }
                 }
                 if (erledigt.isNotEmpty()) {
@@ -278,7 +301,7 @@ fun EinkaufInhalt(
                         }
                     }
                     items(erledigt, key = { it.id }) { a ->
-                        Zeile(a, personen, darfSchreiben, darfAbhaken, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem())
+                        Zeile(a, personen, darfSchreiben, darfAbhaken, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem().gesucht(a.id == hell, MaterialTheme.shapes.large))
                     }
                 }
             }

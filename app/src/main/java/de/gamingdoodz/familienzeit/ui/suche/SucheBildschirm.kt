@@ -1,5 +1,10 @@
 package de.gamingdoodz.familienzeit.ui.suche
 
+import de.gamingdoodz.familienzeit.daten.namenListe
+import de.gamingdoodz.familienzeit.daten.FundArt
+import de.gamingdoodz.familienzeit.daten.Listendaten
+import de.gamingdoodz.familienzeit.daten.Listensuche
+import de.gamingdoodz.familienzeit.daten.ListenTreffer
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import android.content.Context
@@ -121,7 +126,7 @@ data class Suchfrage(val text: String = "", val personen: Set<String> = emptySet
     val leer: Boolean get() = text.isBlank() && personen.isEmpty()
 }
 
-/** Suche nach Terminen: tippen, sofort Treffer (auch offline). */
+/** Suche nach Terminen, Aufgaben, Gerichten und Einkäufen: tippen, sofort Treffer (auch offline). */
 @Composable
 fun SucheBildschirm(
     kalender: Kalender,
@@ -130,6 +135,12 @@ fun SucheBildschirm(
     onFrage: (Suchfrage) -> Unit,
     onZurueck: () -> Unit,
     onBearbeiten: (Auftrag) -> Unit,
+    /** Eingeschaltete Listen, die mit durchsucht werden. */
+    arten: Set<FundArt> = emptySet(),
+    /** Bereich, aus dem die Suche geöffnet wurde: seine Treffer stehen oben. */
+    zuerst: FundArt? = null,
+    /** Treffer in einer Liste angetippt: dorthin springen. */
+    onListe: (ListenTreffer) -> Unit = {},
 ) {
     val context = LocalContext.current
     val verlauf = remember { Suchverlauf(context) }
@@ -137,6 +148,12 @@ fun SucheBildschirm(
     val daten = kalender.daten
     SucheInhalt(
         daten = daten,
+        listen = Listendaten(kalender.aufgaben, kalender.haken, kalender.essen, kalender.einkauf, arten),
+        zuerst = zuerst,
+        onListe = { t ->
+            verlauf.merken(frage.text)
+            onListe(t)
+        },
         frage = frage,
         onFrage = onFrage,
         verlauf = verlauf.liste,
@@ -181,6 +198,9 @@ fun SucheInhalt(
     tastaturZeigen: Boolean = true,
     /** Für die Bilder: sofort rechnen statt im Hintergrund. */
     imHintergrund: Boolean = true,
+    listen: Listendaten = Listendaten(arten = emptySet()),
+    zuerst: FundArt? = null,
+    onListe: (ListenTreffer) -> Unit = {},
 ) {
     val fokus = remember { FocusRequester() }
     val tastatur = LocalSoftwareKeyboardController.current
@@ -188,17 +208,21 @@ fun SucheInhalt(
     if (tastaturZeigen) LaunchedEffect(Unit) { runCatching { fokus.requestFocus() } }
 
     // Rechnen im Hintergrund, kurz nach dem letzten Tippen, damit das Tippen immer flüssig bleibt.
-    val ergebnis by produceState<Suchergebnis?>(null, daten, frage, heute) {
+    val ergebnis by produceState<Funde?>(null, daten, listen, frage, heute) {
+        fun suchen() = Funde(
+            Suche.suchen(daten, frage.text, frage.personen, heute),
+            Listensuche.suchen(listen, daten.personen, frage.text, frage.personen, heute),
+        )
         if (frage.leer) {
             value = null
             return@produceState
         }
         if (!imHintergrund) {
-            value = Suche.suchen(daten, frage.text, frage.personen, heute)
+            value = suchen()
             return@produceState
         }
         if (value != null) delay(120)
-        value = withContext(Dispatchers.Default) { Suche.suchen(daten, frage.text, frage.personen, heute) }
+        value = withContext(Dispatchers.Default) { suchen() }
     }
 
     Scaffold(
@@ -234,9 +258,9 @@ fun SucheInhalt(
             label = "Suche",
         ) { z ->
             when (z) {
-                0 -> Anfang(verlauf, onVerlauf = { onFrage(frage.copy(text = it)) }, onVerlaufLeeren = onVerlaufLeeren)
+                0 -> Anfang(verlauf, listen.arten, onVerlauf = { onFrage(frage.copy(text = it)) }, onVerlaufLeeren = onVerlaufLeeren)
                 1 -> NichtsGefunden(frage, daten, onPersonenWeg = { onFrage(frage.copy(personen = emptySet())) })
-                2 -> ergebnis?.let { Ergebnisse(it, daten, heute, onTreffer) }
+                2 -> ergebnis?.let { Ergebnisse(it, daten, heute, zuerst, onTreffer, onListe) }
                 else -> Box(Modifier.fillMaxSize())
             }
         }
@@ -254,7 +278,7 @@ private fun Suchfeld(text: String, onText: (String) -> Unit, onZurueck: () -> Un
             value = text,
             onValueChange = onText,
             singleLine = true,
-            placeholder = { Text("Termine suchen", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = { Text("Suchen", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(Symbole.Lupe, contentDescription = null) },
             trailingIcon = {
                 AnimatedVisibility(
@@ -280,7 +304,7 @@ private fun Suchfeld(text: String, onText: (String) -> Unit, onZurueck: () -> Un
             modifier = modifier
                 .weight(1f)
                 .heightIn(min = 56.dp)
-                .semantics { contentDescription = "Termine suchen" },
+                .semantics { contentDescription = "Suchfeld" },
         )
     }
 }
@@ -313,7 +337,7 @@ private fun PersonenFilter(daten: Kalenderdaten, gewaehlt: Set<String>, onGewaeh
 /** Noch nichts eingegeben: was man finden kann und die letzten Suchen. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Anfang(verlauf: List<String>, onVerlauf: (String) -> Unit, onVerlaufLeeren: () -> Unit) {
+private fun Anfang(verlauf: List<String>, arten: Set<FundArt>, onVerlauf: (String) -> Unit, onVerlaufLeeren: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         if (verlauf.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
@@ -341,7 +365,16 @@ private fun Anfang(verlauf: List<String>, onVerlauf: (String) -> Unit, onVerlauf
         Hinweis(
             bild = "🔎",
             titel = "Was suchst du?",
-            text = "Titel, Ort, Notiz oder Name – auch ohne Internet.\nZum Beispiel „Turnen“, „Kita“ oder „Oma“.",
+            text = if (arten.isEmpty()) {
+                "Titel, Ort, Notiz oder Name – auch ohne Internet.\nZum Beispiel „Turnen“, „Kita“ oder „Oma“."
+            } else {
+                val was = listOf("Termine") + listOfNotNull(
+                    "Aufgaben".takeIf { FundArt.AUFGABE in arten },
+                    "Gerichte".takeIf { FundArt.GERICHT in arten },
+                    "Einkäufe".takeIf { FundArt.EINKAUF in arten },
+                )
+                "${namenListe(was)} – auch ohne Internet.\nZum Beispiel „Turnen“, „Lasagne“ oder „Oma“."
+            },
         )
         Spacer(Modifier.weight(1.4f))
     }
@@ -354,7 +387,7 @@ private fun NichtsGefunden(frage: Suchfrage, daten: Kalenderdaten, onPersonenWeg
         val namen = frage.personen.mapNotNull { daten.person(it)?.name }
         Hinweis(
             bild = "🤷",
-            titel = if (frage.text.isNotBlank()) "Nichts gefunden zu „${frage.text.trim()}“" else "Keine Termine gefunden",
+            titel = if (frage.text.isNotBlank()) "Nichts gefunden zu „${frage.text.trim()}“" else "Nichts gefunden",
             text = if (namen.isNotEmpty()) "Gesucht nur bei ${namen.joinToString(", ")}." else "Vielleicht anders geschrieben? Ein Teil des Wortes reicht auch.",
         )
         if (namen.isNotEmpty()) {
@@ -379,7 +412,14 @@ private fun Hinweis(bild: String, titel: String, text: String) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Ergebnisse(ergebnis: Suchergebnis, daten: Kalenderdaten, heute: LocalDate, onTreffer: (Termin) -> Unit) {
+private fun Ergebnisse(
+    ergebnis: Funde,
+    daten: Kalenderdaten,
+    heute: LocalDate,
+    zuerst: FundArt?,
+    onTreffer: (Termin) -> Unit,
+    onListe: (ListenTreffer) -> Unit,
+) {
     val liste = rememberLazyListState()
     // Neue Suche: wieder oben anfangen
     LaunchedEffect(ergebnis) { liste.scrollToItem(0) }
@@ -391,14 +431,91 @@ private fun Ergebnisse(ergebnis: Suchergebnis, daten: Kalenderdaten, heute: Loca
     ) {
         item(key = "anzahl") {
             Text(
-                if (ergebnis.anzahl == 1) "1 Termin gefunden" else "${ergebnis.anzahl} Termine gefunden",
+                "${ergebnis.anzahl} gefunden",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        abschnitt("Kommend", ergebnis.kommend, daten, heute, onTreffer)
-        abschnitt("Vorbei", ergebnis.vorbei, daten, heute, onTreffer)
+        // Der Bereich, aus dem man kommt, steht oben; frühere Termine (oft viele) ganz unten
+        val gruppen = ergebnis.listen.groupBy { it.art }
+        zuerst?.let { listenAbschnitt(it, gruppen[it].orEmpty(), daten, onListe) }
+        abschnitt("Termine", ergebnis.termine.kommend, daten, heute, onTreffer)
+        FundArt.entries.filter { it != zuerst }.forEach { listenAbschnitt(it, gruppen[it].orEmpty(), daten, onListe) }
+        abschnitt("Frühere Termine", ergebnis.termine.vorbei, daten, heute, onTreffer)
+    }
+}
+
+/** Alles, was die Suche gefunden hat. */
+private data class Funde(val termine: Suchergebnis, val listen: List<ListenTreffer>) {
+    val anzahl: Int get() = termine.anzahl + listen.size
+    val leer: Boolean get() = anzahl == 0
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.listenAbschnitt(
+    art: FundArt,
+    treffer: List<ListenTreffer>,
+    daten: Kalenderdaten,
+    onListe: (ListenTreffer) -> Unit,
+) {
+    if (treffer.isEmpty()) return
+    item(key = "kopf-${art.name}") { AbschnittTitel(art.titel, Modifier.animateItem()) }
+    items(treffer, key = { "${art.name}-${it.id}" }) { t ->
+        ListenKarte(t, daten, onClick = { onListe(t) }, modifier = Modifier.animateItem())
+    }
+}
+
+@Composable
+private fun AbschnittTitel(titel: String, modifier: Modifier = Modifier) {
+    Text(
+        titel,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier.padding(start = 4.dp, top = 12.dp).semantics { heading() },
+    )
+}
+
+/** Aufgabe, Gericht oder Einkauf: Bild, Titel, kleine Zeile, Personen. Tippen springt in die Liste. */
+@Composable
+private fun ListenKarte(t: ListenTreffer, daten: Kalenderdaten, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val schema = MaterialTheme.colorScheme
+    val personen = t.personen.mapNotNull { daten.person(it) }
+    val beschreibung = buildList {
+        add(t.titel.text)
+        if (t.zusatz.isNotBlank()) add(t.zusatz)
+        if (personen.isNotEmpty()) add("für ${namenListe(personen.map { it.name })}")
+        t.ausschnitt?.let { add("Zutaten: ${it.text}") }
+    }.joinToString(", ")
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = schema.surfaceContainerLow,
+        modifier = modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {
+                contentDescription = beschreibung
+                role = Role.Button
+                onClick(label = "In der Liste zeigen") { onClick(); true }
+            }
+            .graphicsLayer { alpha = if (t.vorbei) VORBEI_ALPHA else 1f },
+        onClick = onClick,
+    ) {
+        Row(Modifier.heightIn(min = 64.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
+                Bildsymbol(t.bild, groesse = 28.dp, farbe = schema.tertiary)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (t.zusatz.isNotBlank()) {
+                    Text(t.zusatz, style = MaterialTheme.typography.labelLarge, color = schema.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text(hervorheben(t.titel), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                t.ausschnitt?.let { Zusatz(Symbole.Einkauf, null, it) }
+            }
+            if (personen.isNotEmpty()) {
+                Spacer(Modifier.width(8.dp))
+                PersonenStapel(personen, groesse = 32.dp, max = 2)
+            }
+        }
     }
 }
 
@@ -411,12 +528,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.abschnitt(
 ) {
     if (treffer.isEmpty()) return
     item(key = "kopf-$titel") {
-        Text(
-            titel,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 4.dp, top = 12.dp).semantics { heading() }.animateItem(),
-        )
+        AbschnittTitel(titel, Modifier.animateItem())
     }
     items(treffer, key = { "$titel-${it.termin.id}-${it.tag}" }) { t ->
         TrefferKarte(t, daten, heute, onClick = { onTreffer(t.termin) }, modifier = Modifier.animateItem())

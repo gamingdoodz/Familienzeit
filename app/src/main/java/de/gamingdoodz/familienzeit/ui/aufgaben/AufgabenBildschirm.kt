@@ -1,5 +1,9 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
+import de.gamingdoodz.familienzeit.ui.listen.hinspringen
+import de.gamingdoodz.familienzeit.ui.listen.gesucht
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.SternFarbe
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
@@ -65,12 +69,21 @@ import java.time.LocalDate
 
 /** Aufgaben und Ämtchen der Familie: anlegen (Erwachsene), abhaken (alle, auch Kinder), Sterne der Woche. */
 @Composable
-fun AufgabenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -> Unit)?) {
+fun AufgabenBildschirm(
+    kalender: Kalender,
+    darfSchreiben: Boolean,
+    onZurueck: (() -> Unit)?,
+    /** Aus der Suche: diesen Eintrag zeigen (id), danach [onGezeigt]. */
+    zeige: String? = null,
+    onGezeigt: () -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
     val leiste = remember { SnackbarHostState() }
     val haptik = rememberHaptik()
     val heute = remember { LocalDate.now() }
     var nur by rememberSaveable { mutableStateOf<String?>(null) }
+    // Der gesuchte Eintrag könnte durch die Personenwahl ausgeblendet sein: erst alle zeigen
+    LaunchedEffect(zeige) { if (zeige != null) nur = null }
     val personen = kalender.daten.personen
     val ids = remember(personen) { personen.map { it.id }.toSet() }
     val liste = remember(kalender.aufgaben, kalender.haken, nur, ids) {
@@ -105,6 +118,8 @@ fun AufgabenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: ((
         onNur = { nur = it },
         leiste = leiste,
         onZurueck = onZurueck,
+        zeige = zeige.takeIf { nur == null },
+        onGezeigt = onGezeigt,
         onAbhaken = { p, an ->
             if (an) haptik.fertig() else haptik.schalter(false)
             versuchen {
@@ -155,6 +170,9 @@ fun AufgabenInhalt(
     onLoeschen: (Aufgabe) -> Unit,
     onAufraeumen: () -> Unit,
     leiste: SnackbarHostState = remember { SnackbarHostState() },
+    /** Aus der Suche: diesen Eintrag zeigen (id), danach [onGezeigt]. */
+    zeige: String? = null,
+    onGezeigt: () -> Unit = {},
 ) {
     var bearbeiten by remember { mutableStateOf<Aufgabe?>(null) }
     val haptik = rememberHaptik()
@@ -202,7 +220,17 @@ fun AufgabenInhalt(
                 return@AnimatedContent
             }
             val zeigePerson = nur == null && personen.size > 1
+            val rollen = rememberLazyListState()
+            val hell = hinspringen(rollen, zeige, onGezeigt) { id ->
+                // Gleiche Reihenfolge wie unten in der Liste; leere Abschnitte haben keine Überschrift
+                buildList {
+                    if (liste.heute.isNotEmpty() && liste.heute.all { it.istErledigt } && liste.ueberfaellig.isEmpty()) add("geschafft")
+                    listOf(liste.ueberfaellig, liste.heute, liste.bald, liste.irgendwann, liste.erledigt).filter { it.isNotEmpty() }
+                        .forEach { zeilen -> add("kopf"); zeilen.forEach { add(it.aufgabe.id) } }
+                }.indexOf(id)
+            }
             LazyColumn(
+                state = rollen,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
@@ -218,7 +246,7 @@ fun AufgabenInhalt(
                             zeigePerson = zeigePerson,
                             onAbhaken = { onAbhaken(p, it) },
                             onBearbeiten = if (darfSchreiben) ({ bearbeiten = p.aufgabe }) else null,
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier.animateItem().gesucht(p.aufgabe.id == hell, MaterialTheme.shapes.large),
                         )
                     }
                 }

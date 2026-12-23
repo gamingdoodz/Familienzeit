@@ -5,6 +5,7 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 23.12.2026
+Suche findet alles | Neben Terminen jetzt auch Aufgaben, Gerichte mit Zutaten und Einkäufe. Antippen springt direkt hin.
 Ordentliche Knöpfe | Knöpfe bleiben auch mit großer Schrift einzeilig, nichts verschiebt sich mehr.
 Suche und Einstellungen | Stehen jetzt auch bei Einkauf, Aufgaben und Essen oben rechts, immer an derselben Stelle.
 
