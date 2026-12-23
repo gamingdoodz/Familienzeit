@@ -368,10 +368,19 @@ open class HandyBilder {
                 .setInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars(), androidx.core.graphics.Insets.of(0, o, 0, 0))
                 .setInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars(), androidx.core.graphics.Insets.of(0, 0, r, 0))
                 .build()
-            for (i in 0 until inhalt.childCount) {
-                val kind = inhalt.getChildAt(i)
-                if (kind !== leistenFlaeche) androidx.core.view.ViewCompat.dispatchApplyWindowInsets(kind, insets)
+            // Robolectric schickt bei jedem Neuaufbau eigene (leere) Leisten: die hier ersetzt immer die echten
+            val weiter = { v: android.view.ViewGroup ->
+                for (i in 0 until v.childCount) {
+                    val kind = v.getChildAt(i)
+                    if (kind !== leistenFlaeche) androidx.core.view.ViewCompat.dispatchApplyWindowInsets(kind, insets)
+                }
             }
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(inhalt) { v, _ ->
+                weiter(v as android.view.ViewGroup)
+                androidx.core.view.WindowInsetsCompat.CONSUMED
+            }
+            weiter(inhalt)
+            inhalt.requestApplyInsets()
             if (leistenFlaeche == null) {
                 val farbe = android.graphics.Paint().apply { color = 0xD9D8D4CE.toInt() }
                 val flaeche = object : android.view.View(a) {

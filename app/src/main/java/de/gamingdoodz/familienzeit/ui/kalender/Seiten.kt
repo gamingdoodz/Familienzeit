@@ -596,7 +596,7 @@ fun MonatsSeite(
                             modifier = Modifier
                                 .width(KW_BREITE)
                                 .fillMaxHeight()
-                                .padding(top = if (zeile != null && zeile < 44.dp) 6.dp else if (quer) 8.dp else 12.dp)
+                                .padding(top = if (quer) 8.dp else 12.dp)
                                 .clearAndSetSemantics {},
                         ) {
                             Text(
@@ -616,7 +616,7 @@ fun MonatsSeite(
                                 gewaehlt = tag == gewaehlterTag,
                                 daten = daten,
                                 kompakt = quer,
-                                kreis = if (zeile != null && zeile < 44.dp) 26 else 30,
+                                kreis = 30,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
                                     // Zweites Tippen öffnet den Tag.
@@ -697,10 +697,10 @@ fun MonatsSeite(
     // Handy quer: der Monat links, die Termine des gewählten Tages rechts daneben (untereinander wäre kein Platz)
     if (quer) {
         Row(Modifier.fillMaxSize()) {
-            // Zeilen so hoch, dass alle Wochen ohne Scrollen ins Bild passen (Zeichen bleiben lesbar: mind. 40 dp)
+            // Zeilen so hoch, dass alle Wochen ohne Scrollen ins Bild passen (Datum bleibt ganz lesbar: mind. 44 dp)
             BoxWithConstraints(Modifier.weight(1.8f).fillMaxHeight()) {
                 val kopfDp = with(dichte) { kopfHoehe.toDp() }.coerceAtLeast(24.dp)
-                val zeile = ((maxHeight - kopfDp - 12.dp) / wochen).coerceIn(40.dp, 56.dp)
+                val zeile = ((maxHeight - kopfDp - 12.dp) / wochen).coerceIn(44.dp, 56.dp)
                 LazyColumn(
                     contentPadding = PaddingValues(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 8.dp),
                     modifier = Modifier.fillMaxSize(),
@@ -796,7 +796,7 @@ private fun MonatsZelle(
                 onClick(label = if (gewaehlt) "Tag öffnen" else "Auswählen") { onClick(); true }
             }
             .clickable(onClick = onClick)
-            .padding(top = if (kreis < 30) 1.dp else 4.dp),
+            .padding(top = if (kompakt) 2.dp else 4.dp),
     ) {
         DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = !imMonat, groesse = kreis, feiertag = besonderes?.feiertag != null)
         Spacer(Modifier.height(if (kompakt) 1.dp else 2.dp))
