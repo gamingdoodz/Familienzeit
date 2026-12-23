@@ -110,6 +110,14 @@ object Entwurf {
         }
     }
 
+    /** Jährlicher Termin, der früher begonnen hat (z. B. im Geburtsjahr): das nächste Mal ab [heute]. Sonst unverändert. */
+    fun naechstesMal(t: Termin, heute: LocalDate): Termin {
+        if (t.wiederholung != Wiederholung.JAEHRLICH || !t.ende.isBefore(heute)) return t
+        val jahre = (heute.year - t.beginn.year).toLong()
+        val tag = t.beginn.plusYears(jahre).let { if (it.isBefore(heute)) t.beginn.plusYears(jahre + 1) else it }
+        return t.copy(beginn = tag, ende = tag.plusDays(ChronoUnit.DAYS.between(t.beginn, t.ende)))
+    }
+
     /** Fertig zum Speichern: Leerzeichen weg, leere Felder als null, Bringt/Holt nur aus der Familie. */
     fun aufraeumen(t: Termin, personen: Set<String>): Termin = t.copy(
         titel = t.titel.trim(),

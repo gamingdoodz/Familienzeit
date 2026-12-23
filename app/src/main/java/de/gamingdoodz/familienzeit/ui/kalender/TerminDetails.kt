@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.daten.Geburtstage
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Countdown
 import de.gamingdoodz.familienzeit.daten.Vorfreude
@@ -97,6 +98,8 @@ fun TerminDetailsInhalt(
     val onBearbeiten = if (fremd != null) null else onBearbeiten
     // Neuer Termin in der Spalte: Frage nach der Serie zurücksetzen
     var serieFragen by remember(termin.id, termin.beginn) { mutableStateOf(false) }
+    // Geburtstag: Änderungen gelten für alle Jahre ab dem Geburtsjahr, nicht erst ab dem angetippten
+    val alleJahre = daten.termin(termin.id)?.let(Geburtstage::alleJahre) == true
     val serienStart = daten.termin(termin.id)?.beginn ?: termin.beginn
     val personen = daten.personenVon(termin)
     val farben = farbenVon(termin, personen)
@@ -201,7 +204,11 @@ fun TerminDetailsInhalt(
                     if (!fragen) {
                         FilledTonalButton(
                             onClick = {
-                                if (termin.wiederholung == null) onBearbeiten(Auftrag(termin.id, termin.beginn)) else serieFragen = true
+                                when {
+                                    termin.wiederholung == null -> onBearbeiten(Auftrag(termin.id, termin.beginn))
+                                    alleJahre && termin.ganztaegig -> onBearbeiten(Auftrag(termin.id, serienStart))
+                                    else -> serieFragen = true
+                                }
                             },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                         ) {
@@ -216,11 +223,19 @@ fun TerminDetailsInhalt(
                             OutlinedButton(
                                 onClick = { onBearbeiten(Auftrag(termin.id, termin.beginn, nurDieses = true)) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                            ) { KnopfText("Nur diesen Termin") }
+                            ) { KnopfText(if (alleJahre) "Nur dieses Jahr" else "Nur diesen Termin") }
                             FilledTonalButton(
-                                onClick = { onBearbeiten(Auftrag(termin.id, termin.beginn, nurDieses = false)) },
+                                onClick = { onBearbeiten(Auftrag(termin.id, if (alleJahre) serienStart else termin.beginn, nurDieses = false)) },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                            ) { KnopfText(if (termin.beginn.isAfter(serienStart)) "Diesen und alle folgenden" else "Alle Termine") }
+                            ) {
+                                KnopfText(
+                                    when {
+                                        alleJahre -> "Alle Jahre"
+                                        termin.beginn.isAfter(serienStart) -> "Diesen und alle folgenden"
+                                        else -> "Alle Termine"
+                                    },
+                                )
+                            }
                         }
                     }
                 }
