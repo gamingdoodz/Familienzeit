@@ -878,7 +878,7 @@ fun MonatsSeite(
     if (quer) {
         Row(Modifier.fillMaxSize()) {
             // Zeilen so hoch, dass alle Wochen ohne Scrollen ins Bild passen (Datum bleibt ganz lesbar: mind. 44 dp)
-            BoxWithConstraints(Modifier.weight(1.8f).fillMaxHeight()) {
+            BoxWithConstraints(Modifier.weight(1.5f).fillMaxHeight()) {
                 val kopfDp = with(dichte) { kopfHoehe.toDp() }.coerceAtLeast(24.dp)
                 val zeile = ((maxHeight - kopfDp - 12.dp) / wochen).coerceIn(44.dp, 56.dp)
                 LazyColumn(

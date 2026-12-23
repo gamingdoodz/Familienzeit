@@ -210,7 +210,10 @@ private fun normal(s: String) = s.lowercase().replace("ä", "a").replace("ö", "
 private fun suchen(frage: String): List<Treffer> {
     val woerter = normal(frage).split(Regex("\\s+")).filter { it.isNotBlank() }
     if (woerter.isEmpty()) return emptyList()
-    return SUCHE.filter { t -> val text = normal(t.titel + " " + t.wo + " " + t.woerter); woerter.all { it in text } }
+    fun text(t: Treffer) = normal(t.titel + " " + t.wo + " " + t.woerter)
+    // Ganze Wortanfänge zuerst: „nacht“ meint die Ruhezeit, nicht „Weihnachten“
+    return SUCHE.filter { t -> woerter.all { it in text(t) } }
+        .sortedByDescending { t -> woerter.all { " $it" in " " + text(t) } }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -237,6 +240,8 @@ internal fun EinstellungenBildschirm(
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var seite by rememberSaveable { mutableStateOf(startSeite) }
     var frage by rememberSaveable { mutableStateOf("") }
+    // Zurück von einer Unterseite: die Startseite steht noch da, wo man sie verlassen hat
+    val startRollen = rememberScrollState()
     val oeffnen: (Ziel) -> Unit = { z ->
         when (z) {
             Ziel.VORLAGEN -> onVorlagen()
@@ -280,7 +285,7 @@ internal fun EinstellungenBildschirm(
             label = "Seite",
             modifier = Modifier.padding(innen),
         ) { s ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxSize().verticalScroll(if (s == null) startRollen else rememberScrollState())) {
                 Spacer(Modifier.height(4.dp))
                 if (s == null) Startseite(einstellungen, konto, papierkorb, frage, { frage = it }, oeffnen)
                 // Foldable und Tablet quer: Karten in zwei Spalten

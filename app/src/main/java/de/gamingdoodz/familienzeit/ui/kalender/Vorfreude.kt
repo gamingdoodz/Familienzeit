@@ -92,7 +92,7 @@ fun VorfreudeLeiste(liste: List<Vorfreude>, daten: Kalenderdaten, onTermin: (Ter
                     v,
                     daten,
                     onClick = { onTermin(v.termin) },
-                    modifier = Modifier.erscheinen(index).widthIn(max = 230.dp),
+                    modifier = Modifier.erscheinen(index).widthIn(max = 290.dp),
                 )
             }
         }

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onRoot
@@ -200,6 +201,32 @@ open class HandyBilder {
                 compose.onAllNodes(hasText(titel)).onFirst().fetchSemanticsNode()
             }
         }
+    }
+
+    /** In jeder Ansicht des Kalenders bleiben Suche und Einstellungen genau an derselben Stelle. */
+    @Test fun symboleObenInJederAnsicht() {
+        starten()
+        fun stelle() = compose.onNodeWithContentDescription("Einstellungen").fetchSemanticsNode().boundsInRoot
+        val soll = stelle()
+        listOf("Tag", "Monat", "Planer", "Agenda", "Woche").forEach { ansicht ->
+            compose.onNode(hasText(ansicht) and isSelectable()).tippen(); warten(1500)
+            org.junit.Assert.assertEquals("$ansicht: Einstellungen rechts", soll.right, stelle().right, 1f)
+        }
+    }
+
+    /** Zurück aus der Kinderansicht: wieder auf „Kinder und Wand“. Neu geöffnet beginnen die Einstellungen vorn. */
+    @Test fun einstellungenMerkenUnterseite() {
+        starten()
+        fun zurueck() { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; warten(1500) }
+        fun da(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten(1500)
+        compose.onNodeWithText("Kinder und Wand").performScrollTo().tippen(); warten(1500)
+        compose.onNodeWithText("Kinderansicht öffnen").performScrollTo().tippen(); warten(1500)
+        zurueck()
+        org.junit.Assert.assertTrue("nicht auf Kinder und Wand", da("Wandmodus öffnen"))
+        zurueck(); zurueck()
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten(1500)
+        org.junit.Assert.assertFalse("Einstellungen beginnen nicht vorn", da("Wandmodus öffnen"))
     }
 
     /** Aus der Suche in die Liste: der Bereich geht auf, scrollt zum Eintrag und umrandet ihn. */

@@ -322,6 +322,13 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Führung „Das kann die App“: Stelle in der Liste und, von dort geöffnet, die Unterseite der Einstellungen
     val fuehrungScroll = rememberScrollState()
     var einstellungsSeite by rememberSaveable { mutableStateOf<Seite?>(null) }
+    // Einstellungen merken Unterseite und Stelle, solange man von dort aus woanders hingeht (Kinderansicht, Papierkorb …)
+    LaunchedEffect(navigator.aktuell) {
+        if (navigator.aktuell == Ziel.KALENDER) {
+            einstellungsSeite = null
+            (Seite.entries + null).forEach { bereiche.removeState(einstellungsPlatz(it)) }
+        }
+    }
     val fuehrungZu = { p: Punkt ->
         when (p) {
             Punkt.EINLADEN -> navigator.geheZu(Ziel.EINLADEN)
@@ -545,7 +552,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             }
             Ziel.PERSON -> PersonBildschirm(kalender, konto, personId, onZurueck = navigator::zurueck)
             Ziel.EINLADEN -> EinladenBildschirm(konto, onZurueck = navigator::zurueck)
-            Ziel.EINSTELLUNGEN -> EinstellungenBildschirm(
+            Ziel.EINSTELLUNGEN -> bereiche.SaveableStateProvider(remember { einstellungsPlatz(einstellungsSeite) }) { EinstellungenBildschirm(
                 einstellungen,
                 konto,
                 onZurueck = {
@@ -568,7 +575,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     navigator.geheZu(Ziel.FUEHRUNG)
                 },
                 startSeite = einstellungsSeite,
-            )
+            ) }
             Ziel.FUEHRUNG -> FuehrungBildschirm(
                 einstellungen,
                 konto,
@@ -707,6 +714,9 @@ private fun ZusaetzlichBeitreten(familie: String, moeglich: Boolean, onJa: () ->
         dismissButton = { if (moeglich) TextButton(onClick = onNein) { KnopfText("Abbrechen") } },
     )
 }
+
+/** Unter diesem Namen merkt sich die App die Einstellungen; von der Führung aus geöffnete Unterseiten für sich. */
+private fun einstellungsPlatz(start: Seite?) = "einstellungen-${start?.name.orEmpty()}"
 
 /** Was die Suche in dieser Liste findet (Infos noch nicht). */
 private fun fundArt(liste: Liste): FundArt? = when (liste) {
