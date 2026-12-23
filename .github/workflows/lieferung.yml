@@ -40,7 +40,7 @@ jobs:
         env:
           ABRUF: ${{ secrets.SICHERUNG_ABRUF }}
           SCHLUESSEL: ${{ secrets.SICHERUNG_SCHLUESSEL }}
-        run: python3 werkzeuge/liefern.py https://familienzeit-app.duckdns.org
+        run: python3 werkzeuge/probe.py
 
       # Private Repositories haben nur 500 MB für Artefakte. Die Sicherungen (30 Tage) brauchen den Platz.
       - name: Platz für die Sicherung schaffen
