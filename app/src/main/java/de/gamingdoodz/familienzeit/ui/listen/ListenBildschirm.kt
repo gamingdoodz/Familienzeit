@@ -102,6 +102,8 @@ fun Hauptrahmen(
     onBereich: (Liste?) -> Unit,
     zahl: (Liste) -> Int,
     listen: List<Liste> = Liste.LEISTE,
+    /** Suche und Einstellungen oben rechts in den Listen (der Kalender hat dieselben in seiner Kopfzeile). */
+    werkzeuge: Werkzeuge? = null,
     inhalt: @Composable (Liste?) -> Unit,
 ) {
     val haptik = rememberHaptik()
@@ -109,7 +111,7 @@ fun Hauptrahmen(
     // Plus fest in der Leiste: der sichtbare Bereich trägt ein, was er tut (ohne Leiste zeigt jeder Bereich seinen eigenen)
     val platz = remember { PlusPlatz() }
     val anzeige: @Composable (Modifier) -> Unit = { m ->
-        Box(m) { CompositionLocalProvider(LocalPlusPlatz provides (if (listen.isNotEmpty()) platz else null)) {
+        Box(m) { CompositionLocalProvider(LocalPlusPlatz provides (if (listen.isNotEmpty()) platz else null), LocalWerkzeuge provides werkzeuge) {
             AnimatedContent(
                 targetState = bereich,
                 transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },

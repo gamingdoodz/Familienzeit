@@ -63,6 +63,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
 import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -218,8 +219,17 @@ fun EinkaufInhalt(
     Scaffold(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
-            Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-                Kopf(offen, erledigt.size, onZurueck)
+            Column(Modifier.statusBarsPadding()) {
+                ListenKopf(
+                    when {
+                        offen == 0 && erledigt.isEmpty() -> "Noch nichts drauf"
+                        offen == 0 -> "Alles im Wagen"
+                        offen == 1 -> "1 Sache fehlt"
+                        else -> "$offen Sachen fehlen"
+                    },
+                    "Einkaufsliste",
+                    onZurueck,
+                )
                 if (darfSchreiben) Eingabe(onEintragen, ergaenzen, fokus)
             }
         },
@@ -281,34 +291,6 @@ fun EinkaufInhalt(
             onLoeschen = { onLoeschen(a); bearbeiten = null },
             onAbbrechen = { bearbeiten = null },
         )
-    }
-}
-
-@Composable
-private fun Kopf(offen: Int, erledigt: Int, onZurueck: (() -> Unit)?) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 16.dp, bottom = 8.dp)) {
-        // Ohne Zurück-Pfeil, wenn die Liste ein Bereich der unteren Leiste ist
-        if (onZurueck != null) {
-            IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
-            Spacer(Modifier.width(4.dp))
-        } else {
-            Spacer(Modifier.width(16.dp))
-        }
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-            Text(
-                when {
-                    offen == 0 && erledigt == 0 -> "Noch nichts drauf"
-                    offen == 0 -> "Alles im Wagen"
-                    offen == 1 -> "1 Sache fehlt"
-                    else -> "$offen Sachen fehlen"
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text("Einkaufsliste", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
     }
 }
 
