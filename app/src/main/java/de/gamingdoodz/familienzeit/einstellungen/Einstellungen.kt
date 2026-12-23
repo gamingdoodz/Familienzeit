@@ -221,12 +221,17 @@ class Einstellungen(context: Context) {
 
     fun setzeBundeslandHinweisWeg() { bundeslandHinweisWeg = true; speicher.edit().putBoolean(BUNDESLAND_HINWEIS_WEG, true).apply() }
 
-    /** Datum (ISO) der zuletzt gesehenen Neuerungen, null = noch nie. */
+    /** Alt (bis Dez. 2026): Datum (ISO) der zuletzt gesehenen Neuerungen. Nur noch gelesen, solange [neuerungenGesehenePunkte] fehlt. */
     var neuerungenGesehen by mutableStateOf(speicher.getString(NEUERUNGEN_GESEHEN, null))
         private set
 
-    fun setzeNeuerungenGesehen(datum: java.time.LocalDate) {
-        neuerungenGesehen = datum.toString(); speicher.edit().putString(NEUERUNGEN_GESEHEN, datum.toString()).apply()
+    /** Schlüssel (Neuerungen.schluessel) aller schon gesehenen Punkte, null = noch nie gemerkt. */
+    var neuerungenGesehenePunkte by mutableStateOf(speicher.getStringSet(NEUERUNGEN_PUNKTE, null)?.toSet())
+        private set
+
+    fun setzeNeuerungenGesehen(schluessel: Set<String>, neueste: java.time.LocalDate) {
+        neuerungenGesehenePunkte = schluessel; neuerungenGesehen = neueste.toString()
+        speicher.edit().putStringSet(NEUERUNGEN_PUNKTE, schluessel).putString(NEUERUNGEN_GESEHEN, neueste.toString()).apply()
     }
 
     /** Die Seite „Das kann die App“ steht noch aus (gerade gegründet oder beigetreten), bis man zum Kalender geht. */
@@ -339,6 +344,7 @@ class Einstellungen(context: Context) {
         const val BUNDESLAND = "bundesland"
         const val BUNDESLAND_HINWEIS_WEG = "bundesland_hinweis_weg"
         const val NEUERUNGEN_GESEHEN = "neuerungen_gesehen"
+        const val NEUERUNGEN_PUNKTE = "neuerungen_punkte"
         const val FEIERTAGE = "feiertage"
         const val FERIEN = "ferien"
         const val FAMILIEN_ZUSAMMEN = "familien_zusammen"
