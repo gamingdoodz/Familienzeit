@@ -502,26 +502,29 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
             )
         }
     }
-    Gruppe {
-        Ueberschrift("Hell oder dunkel")
-        Umschalter(
-            Darstellung.entries,
-            einstellungen.darstellung,
-            titel = { it.titel },
-            onWahl = einstellungen::setzeDarstellung,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-    }
-    Gruppe {
-        Ueberschrift("Gut lesbar")
-        SchriftEinstellung(einstellungen)
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text("Mehr Kontrast") },
-            supportingContent = { Text("Leichter zu lesen") },
-            trailingContent = { Switch(checked = einstellungen.mehrKontrast, onCheckedChange = null) },
-            modifier = Modifier.schalterZeile(einstellungen.mehrKontrast, einstellungen::setzeMehrKontrast),
-        )
+    // Zusammen in einer Spalte: auf dem Foldable steht so links das Design und rechts der Rest
+    Column {
+        Gruppe {
+            Ueberschrift("Hell oder dunkel")
+            Umschalter(
+                Darstellung.entries,
+                einstellungen.darstellung,
+                titel = { it.titel },
+                onWahl = einstellungen::setzeDarstellung,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+        Gruppe {
+            Ueberschrift("Gut lesbar")
+            SchriftEinstellung(einstellungen)
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                headlineContent = { Text("Mehr Kontrast") },
+                supportingContent = { Text("Leichter zu lesen") },
+                trailingContent = { Switch(checked = einstellungen.mehrKontrast, onCheckedChange = null) },
+                modifier = Modifier.schalterZeile(einstellungen.mehrKontrast, einstellungen::setzeMehrKontrast),
+            )
+        }
     }
 }
 
