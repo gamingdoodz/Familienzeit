@@ -5,7 +5,9 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -68,9 +70,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -94,6 +100,8 @@ import de.gamingdoodz.familienzeit.ui.konto.Bestaetigen
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.versteck.geheimTipp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -429,7 +437,7 @@ private fun FristRing(verbraucht: Float, bald: Boolean, modifier: Modifier = Mod
     }
 }
 
-/** Leerer Papierkorb: ruhiges Bild statt leerer Fläche. */
+/** Leerer Papierkorb: ruhiges Bild statt leerer Fläche. Dreimal angetippt fliegt eine Papierkugel hinein. */
 @Composable
 private fun Leer() {
     val zeit = rememberInfiniteTransition(label = "schweben")
@@ -440,6 +448,26 @@ private fun Leer() {
         label = "welle",
     )
     val schema = MaterialTheme.colorScheme
+    val haptik = rememberHaptik()
+    val scope = rememberCoroutineScope()
+    val wurf = remember { Animatable(0f) }
+    val huepfer = remember { Animatable(1f) }
+    var treffer by remember { mutableStateOf(false) }
+    val werfen = Modifier.geheimTipp(3) {
+        if (wurf.isRunning) return@geheimTipp
+        scope.launch {
+            treffer = false
+            wurf.snapTo(0f)
+            wurf.animateTo(1f, tween(1100, easing = LinearEasing))
+            wurf.snapTo(0f)
+            haptik.fertig()
+            treffer = true
+            huepfer.snapTo(1.16f)
+            huepfer.animateTo(1f, Bewegung.weich(500))
+            delay(1800)
+            treffer = false
+        }
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -456,8 +484,13 @@ private fun Leer() {
             Box(
                 Modifier
                     .offset(y = ((welle - 0.5f) * 8f).dp)
+                    .graphicsLayer {
+                        scaleX = huepfer.value
+                        scaleY = huepfer.value
+                    }
                     .size(104.dp)
-                    .background(schema.primaryContainer, CircleShape),
+                    .background(schema.primaryContainer, CircleShape)
+                    .then(werfen),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Symbole.Loeschen, contentDescription = null, tint = schema.onPrimaryContainer, modifier = Modifier.size(48.dp))
@@ -473,10 +506,11 @@ private fun Leer() {
                         .background(schema.tertiary, CircleShape),
                 )
             }
+            Canvas(Modifier.fillMaxSize()) { if (wurf.value > 0f) papierkugel(wurf.value, schema.onSurfaceVariant, schema.surfaceContainerLowest) }
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            "Der Papierkorb ist leer",
+            if (treffer) "Treffer!" else "Der Papierkorb ist leer",
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
@@ -502,4 +536,29 @@ fun wannText(t: Termin, heute: LocalDate): String {
         else -> uhrzeit.format(t.von)
     }
     return if (t.wiederholung != null) "${t.wiederholung.titel} ab $tag · $zeit" else "$tag · $zeit"
+}
+
+/** Zerknülltes Papier im Bogen von rechts unten in den Papierkorb ([zeit] 0..1). */
+private fun DrawScope.papierkugel(zeit: Float, strich: Color, papier: Color) {
+    val x = size.width * (1.15f - 0.65f * zeit)
+    // Wurfbogen: Start unten rechts, höchster Punkt über dem Korb, Ende in der Mitte
+    val y = size.height * (0.95f - 0.45f * zeit) - size.height * 1.9f * zeit * (1f - zeit)
+    val r = 13.dp.toPx() * (1f - 0.35f * zeit)
+    val ecken = listOf(1f, 0.82f, 1.02f, 0.86f, 0.98f, 0.8f, 1.04f, 0.88f)
+    fun ecke(i: Int, weit: Float = 1f): Offset {
+        val w = i * 2.0 * Math.PI / ecken.size
+        return Offset(x + r * ecken[i] * weit * kotlin.math.cos(w).toFloat(), y + r * ecken[i] * weit * kotlin.math.sin(w).toFloat())
+    }
+    rotate(zeit * 540f, Offset(x, y)) {
+        val form = Path().apply {
+            ecken.indices.forEach { i -> ecke(i).let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } }
+            close()
+        }
+        drawPath(form, papier)
+        drawPath(form, strich, style = Stroke(1.6.dp.toPx(), join = StrokeJoin.Round))
+        // Knicke
+        listOf(0 to 3, 2 to 6, 5 to 7).forEach { (a, b) ->
+            drawLine(strich.copy(alpha = 0.6f), ecke(a, 0.75f), ecke(b, 0.35f), 1.2.dp.toPx(), StrokeCap.Round)
+        }
+    }
 }

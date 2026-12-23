@@ -112,6 +112,7 @@ import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.termin.Auftrag
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.versteck.Versteck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -155,7 +156,11 @@ fun SucheBildschirm(
             onListe(t)
         },
         frage = frage,
-        onFrage = onFrage,
+        onFrage = { neu ->
+            // Manche Wörter können mehr als suchen (nur beim Eintippen, nicht beim Zurückkommen)
+            if (neu.text.trim() != frage.text.trim()) Versteck.zumWort(neu.text)?.let(Versteck::zeigen)
+            onFrage(neu)
+        },
         verlauf = verlauf.liste,
         onVerlaufLeeren = { verlauf.leeren() },
         onZurueck = onZurueck,
