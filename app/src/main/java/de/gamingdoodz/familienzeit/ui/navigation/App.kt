@@ -63,6 +63,7 @@ import de.gamingdoodz.familienzeit.ui.gruss.GrussAuftrag
 import de.gamingdoodz.familienzeit.ui.gruss.GrussBildschirm
 import de.gamingdoodz.familienzeit.ui.gruss.Grusskarte
 import de.gamingdoodz.familienzeit.ui.listen.Liste
+import de.gamingdoodz.familienzeit.ui.listen.Werkzeuge
 import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import java.time.LocalDate
@@ -360,8 +361,20 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 val ids = kalender.daten.personen.map { it.id }.toSet()
                 val listen = Liste.an(einstellungen.funktionen)
                 val aktiv = bereich?.takeIf { it in listen }
+                // Oben rechts in jedem Hauptbereich gleich: Suche und Einstellungen
+                val werkzeuge = Werkzeuge(
+                    onSuche = {
+                        suchText = ""
+                        suchPersonen = ""
+                        navigator.geheZu(Ziel.SUCHE)
+                    },
+                    onEinstellungen = oeffneEinstellungen,
+                    // Handy mit Kinderschutz: oben bleibt die Kinderansicht (Einstellungen brauchen dort die PIN)
+                    onKinder = { navigator.geheZu(Ziel.KINDER) }.takeIf { konto.kinderschutz },
+                )
                 Hauptrahmen(
                     bereich = aktiv,
+                    werkzeuge = werkzeuge,
                     listen = listen,
                     onBereich = { bereich = it },
                     zahl = { l ->
@@ -383,16 +396,11 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 onBearbeiten = oeffneTermin,
                                 onMeldung = { meldung = it },
                                 onFamilie = { geschuetzt(Ziel.FAMILIE) },
-                                onEinstellungen = oeffneEinstellungen,
+                                onEinstellungen = werkzeuge.onEinstellungen,
                                 startAnsicht = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht } ?: Ansicht.WOCHE,
-                                onSuche = {
-                                    suchText = ""
-                                    suchPersonen = ""
-                                    navigator.geheZu(Ziel.SUCHE)
-                                },
-                                onKinder = { navigator.geheZu(Ziel.KINDER) },
-                                // Handy mit Kinderschutz: oben bleibt die Kinderansicht (Einstellungen brauchen dort die PIN)
-                                kinderKnopf = konto.kinderschutz,
+                                onSuche = werkzeuge.onSuche,
+                                onKinder = werkzeuge.onKinder ?: {},
+                                kinderKnopf = werkzeuge.onKinder != null,
                                 countdown = einstellungen.countdownZeigen,
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,
                                 familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },

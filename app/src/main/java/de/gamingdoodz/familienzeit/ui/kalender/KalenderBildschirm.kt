@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.FloatingActionButtonDefaults
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
-import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -60,7 +59,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -69,6 +67,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
+import de.gamingdoodz.familienzeit.ui.listen.WerkzeugPille
+import de.gamingdoodz.familienzeit.ui.listen.Werkzeuge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -348,29 +348,7 @@ fun KalenderBildschirm(
                     Ansichtswahl(ansicht, Modifier.weight(1.8f)) { ansicht = it }
                 }
                 Spacer(Modifier.width(8.dp))
-                // Werkzeuge gesammelt in einer runden Leiste
-                val pille = CircleShape
-                Row(
-                    Modifier
-                        .weicherSchatten(pille, 4.dp)
-                        .background(kartenFarbe(), pille)
-                        .padding(horizontal = 2.dp),
-                ) {
-                    val farbe = MaterialTheme.colorScheme.onSurfaceVariant
-                    IconButton(onClick = onSuche) {
-                        Icon(Symbole.Lupe, contentDescription = "Suchen", tint = farbe)
-                    }
-                    // Oben nur Suche und Einstellungen (Familie, Infos, Kinder und Wand sind Karten in den Einstellungen).
-                    // Mit Kinderschutz bleibt die Kinderansicht hier, denn die Einstellungen brauchen dann die PIN.
-                    if (kinderKnopf) {
-                        IconButton(onClick = onKinder) {
-                            Icon(Symbole.Kinder, contentDescription = "Kinderansicht", tint = farbe)
-                        }
-                    }
-                    IconButton(onClick = onEinstellungen) {
-                        Icon(Symbole.Einstellungen, contentDescription = "Einstellungen", tint = farbe)
-                    }
-                }
+                WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onKinder.takeIf { kinderKnopf }))
             }
             }
         },
