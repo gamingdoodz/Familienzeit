@@ -1,7 +1,8 @@
 name: Lieferung
 
 # Bringt neuen Server-Code, die APK und die ladbaren Pakete (Sprache, Texterkennung) auf den FamilienZeit-Server.
-# Der Server muss dadurch nichts bei GitHub holen: das Repository kann öffentlich oder privat sein.
+# Der Server braucht keinen Zugang zu GitHub: er bekommt für jede Datei eine kurz gültige Adresse zum Laden.
+# Das Repository kann öffentlich oder privat sein.
 # Geliefert wird nur, was dort noch fehlt. Der Server-Code ist mit SICHERUNG_SCHLUESSEL unterschrieben,
 # der Server spielt nur Fassungen mit gültiger Unterschrift ein (server/aktualisieren.sh).
 on:
@@ -17,7 +18,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # Release „lieferung“ als Zwischenablage für den Server-Code
   actions: write  # alte Artefakte löschen, nur bei privatem Repository
 
 concurrency:
@@ -27,13 +28,13 @@ jobs:
   liefern:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
 
       - name: Liefern
         env:
