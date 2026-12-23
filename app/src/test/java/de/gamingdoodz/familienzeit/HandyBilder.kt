@@ -202,6 +202,36 @@ open class HandyBilder {
         }
     }
 
+    /** Aus der Suche in die Liste: der Bereich geht auf, scrollt zum Eintrag und umrandet ihn. */
+    @Test fun sucheSpringtInDieListe() {
+        val konto = Konto(compose.activity)
+        konto.willkommenFertig()
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        kalender.beispielHinweis = false
+        val einstellungen = Einstellungen(compose.activity)
+        compose.setContent { FamilienZeitTheme(dunkel = false) { FamilienZeitApp(einstellungen, konto, kalender) } }
+        for (i in 0 until 50) {
+            if (kalender.geladen && kalender.daten.termine.isNotEmpty()) break
+            Thread.sleep(100); warten(100)
+        }
+        // Erst nach dem Laden setzen, sonst überschreibt es die Beispiele
+        fun setzen(name: String, wert: Any) =
+            Kalender::class.java.getDeclaredMethod("set$name", List::class.java).apply { isAccessible = true }.invoke(kalender, wert)
+        setzen("Einkauf", beispielEinkauf().second)
+        setzen("Aufgaben", beispielAufgaben().second)
+        setzen("Essen", beispielEssen())
+        warten(1500)
+        listOf("windeln" to "Windeln", "werkstatt" to "Fahrrad zur Werkstatt", "chili" to "Chili con Carne").forEach { (frage, titel) ->
+            compose.onNodeWithContentDescription("Suchen").tippen(); warten()
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput(frage); warten(1500)
+            foto("h_24_suche_$frage")
+            compose.onAllNodes(hasContentDescription(titel, substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
+            foto("h_24_ziel_$frage")
+            val knoten = compose.onAllNodes(hasContentDescription(titel, substring = true)).fetchSemanticsNodes()
+            org.junit.Assert.assertTrue("$titel ist nicht zu sehen", knoten.any { it.boundsInRoot.height > 0f && it.boundsInRoot.width > 0f })
+        }
+    }
+
     @Test fun einkauf() {
         val (personen, liste) = beispielEinkauf()
         compose.setContent {

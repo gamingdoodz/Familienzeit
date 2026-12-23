@@ -7,6 +7,7 @@
 == 23.12.2026
 Konto und Geräte | Deine Handys stehen jetzt gleich auf der Seite, mit Abmelden daneben. Alles andere ist kürzer erklärt.
 Einstellungen aufgeräumt | Neu geordnet in Familie, Dieses Handy, Termine und Mehr. Weniger Text, Zusammengehöriges steht zusammen.
+Suche findet alles | Neben Terminen jetzt auch Aufgaben, Gerichte mit Zutaten und Einkäufe. Antippen springt direkt hin.
 Ordentliche Knöpfe | Knöpfe bleiben auch mit großer Schrift einzeilig, nichts verschiebt sich mehr.
 Suche und Einstellungen | Stehen jetzt auch bei Einkauf, Aufgaben und Essen oben rechts, immer an derselben Stelle.
 

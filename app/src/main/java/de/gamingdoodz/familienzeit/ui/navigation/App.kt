@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.navigation
 
+import de.gamingdoodz.familienzeit.daten.FundArt
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -159,6 +160,9 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Bereich der unteren Leiste: null = Kalender, sonst eine Liste
     var bereich by rememberSaveable { mutableStateOf<Liste?>(null) }
     val bereiche = rememberSaveableStateHolder()
+    // Aus der Suche angetippter Eintrag (id): der Bereich springt hin und zeigt ihn kurz umrandet
+    var zeige by remember { mutableStateOf<String?>(null) }
+    val gezeigt = { zeige = null }
     // Einkaufs- oder Aufgaben-Widget: gleich diesen Bereich zeigen
     LaunchedEffect(kalender.oeffneListe) {
         val name = kalender.oeffneListe ?: return@LaunchedEffect
@@ -423,11 +427,16 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                             Liste.EINKAUF -> EinkaufBildschirm(
                                 kalender, konto.darfSchreiben, onZurueck = null, darfAbhaken = konto.darfAbhaken,
                                 essen = einstellungen.an(Funktion.ESSEN),
+                                zeige = zeige.takeIf { aktiv == Liste.EINKAUF }, onGezeigt = gezeigt,
                             )
-                            Liste.AUFGABEN -> AufgabenBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
+                            Liste.AUFGABEN -> AufgabenBildschirm(
+                                kalender, konto.darfSchreiben, onZurueck = null,
+                                zeige = zeige.takeIf { aktiv == Liste.AUFGABEN }, onGezeigt = gezeigt,
+                            )
                             Liste.ESSEN -> EssenBildschirm(
                                 kalender, konto.darfSchreiben, onZurueck = null,
                                 einkauf = einstellungen.an(Funktion.EINKAUF), onZurEinkaufsliste = { bereich = Liste.EINKAUF },
+                                zeige = zeige.takeIf { aktiv == Liste.ESSEN }, onGezeigt = gezeigt,
                             )
                             Liste.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
                         }
@@ -436,6 +445,13 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             }
             Ziel.SUCHE -> SucheBildschirm(
                 kalender,
+                arten = Liste.an(einstellungen.funktionen).mapNotNull { fundArt(it) }.toSet(),
+                zuerst = bereich?.let { fundArt(it) },
+                onListe = { t ->
+                    bereich = Liste.entries.first { fundArt(it) == t.art }
+                    zeige = t.id
+                    while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
+                },
                 darfSchreiben = konto.darfSchreiben,
                 frage = Suchfrage(suchText, suchPersonen.split(',').filter { it.isNotBlank() }.toSet()),
                 onFrage = { f ->
@@ -657,4 +673,12 @@ private fun ZusaetzlichBeitreten(familie: String, moeglich: Boolean, onJa: () ->
         },
         dismissButton = { if (moeglich) TextButton(onClick = onNein) { KnopfText("Abbrechen") } },
     )
+}
+
+/** Was die Suche in dieser Liste findet (Infos noch nicht). */
+private fun fundArt(liste: Liste): FundArt? = when (liste) {
+    Liste.EINKAUF -> FundArt.EINKAUF
+    Liste.AUFGABEN -> FundArt.AUFGABE
+    Liste.ESSEN -> FundArt.GERICHT
+    Liste.INFOS -> null
 }
