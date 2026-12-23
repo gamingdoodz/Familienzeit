@@ -5,7 +5,7 @@
 #  - eigener Benutzer "familienzeit" ohne sudo und ohne docker
 #  - PocketBase nur lokal auf 127.0.0.1:8300, nach außen über Caddy mit HTTPS
 #  - Speicherdeckel 300 MB, niedrige CPU-Priorität, wird bei Speichermangel vor allen anderen beendet
-#  - holt sich Updates selbst alle 10 Minuten aus dem öffentlichen Repo (kein SSH-Schlüssel nötig)
+#  - spielt alle 10 Minuten ein, was der Workflow „Lieferung“ gebracht hat (kein Zugang zu GitHub nötig)
 #  - meldet sich bei der Serverabsprache an
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Bitte mit sudo starten."; exit 1; }
@@ -43,10 +43,17 @@ if [ "$(sudo -u "$U" "$D/pocketbase" --version 2>/dev/null | awk '{print $3}')" 
 fi
 
 echo "== Code aus dem Repo"
-if [ ! -d "$D/repo/.git" ]; then
-  sudo -u "$U" git clone -q --depth 1 "$REPO_URL" "$D/repo"
+SELBST=$(cd "$(dirname "$0")/.." && pwd)
+if [ -d "$D/repo/server" ]; then
+  echo "Code ist da, neue Fassungen bringt der Workflow „Lieferung“."
+elif [ -f "$SELBST/server/pb_hooks/lib.js" ]; then
+  # Neuer Server: Code aus dem Ordner nehmen, in dem dieses Skript liegt (geht auch bei privatem Repository)
+  mkdir "$D/repo" && cp -r "$SELBST/server" "$D/repo/"
+  mkdir -p "$D/repo/app/src/main/resources" && cp "$SELBST/app/src/main/resources/rezepte.json" "$D/repo/app/src/main/resources/"
+  echo "einrichtung 0" > "$D/repo/LIEFERUNG"
+  chown -R "$U:$U" "$D/repo"
 else
-  sudo -u "$U" git -C "$D/repo" fetch -q --depth 1 origin main && sudo -u "$U" git -C "$D/repo" reset -q --hard origin/main
+  sudo -u "$U" git clone -q --depth 1 "$REPO_URL" "$D/repo"
 fi
 install -m 755 "$D/repo/server/aktualisieren.sh" /usr/local/bin/familienzeit-update
 
@@ -89,7 +96,7 @@ EOF
 
 cat > /etc/systemd/system/familienzeit-update.service <<EOF
 [Unit]
-Description=FamilienZeit Update aus GitHub (nur nach Serverabsprache)
+Description=FamilienZeit Update (nur nach Serverabsprache)
 
 [Service]
 Type=oneshot

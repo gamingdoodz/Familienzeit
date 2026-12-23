@@ -1,7 +1,7 @@
 name: Server
 
 # Prüft PocketBase-Datenmodell und Zugriffsregeln mit einem frischen PocketBase (kein Zugang zum echten Server nötig).
-# Der echte Server holt sich neue Fassungen selbst (Timer alle 10 Minuten, nur nach Serverabsprache).
+# Neue Fassungen bringt der Workflow „Lieferung“ zum echten Server.
 # Einmal am Tag und von Hand: prüfen, ob der echte Server von außen erreichbar ist.
 on:
   push:
@@ -63,6 +63,12 @@ jobs:
               code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "https://$h$p") || true
               echo "$p HTTP $code"; [ "$code" = 200 ] || gut=0
             done
+            # Downloads müssen vom Server selbst kommen, nicht über eine Weiterleitung zu GitHub
+            for p in FamilienZeit.apk vosk-model-small-de-0.15.zip texterkennung-de.zip; do
+              code=$(curl -s -m 20 -I -o /dev/null -w '%{http_code} %header{content-length}' "https://$h/laden/$p") || true
+              echo "/laden/$p HTTP $code Bytes"; [ "${code%% *}" = 200 ] || gut=0
+            done
+            curl -s -m 20 "https://$h/api/familienzeit/version"; echo
             # Verwaltung muss von außen zu sein
             for p in /_/ /api/settings; do
               code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "https://$h$p") || true

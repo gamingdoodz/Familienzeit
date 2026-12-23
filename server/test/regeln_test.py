@@ -457,6 +457,27 @@ s,_,_=abruf(None); check("Sicherung ohne Schlüssel verboten", s==403)
 s,_,_=abruf("falsch"); check("Sicherung mit falschem Schlüssel verboten", s==403)
 if os.environ.get("ABRUF_TEST"):
     s,b,st=abruf(os.environ["ABRUF_TEST"]); check("Sicherung abholen", s==200 and b==b"verschluesselt\n" and st.isdigit())
+# ---------- Lieferung und Downloads (laden.pb.js) ----------
+import hashlib as _h
+def liefern(weg, daten=None, k=os.environ.get("ABRUF_TEST")):
+    r=urllib.request.Request(B+"/api/familienzeit/lieferung"+weg, data=daten, headers={"X-Forwarded-For":"10.9.0.1","Content-Type":"application/json" if weg.endswith("fertig") else "application/octet-stream", **({"X-Abruf":k} if k else {})})
+    try:
+        with urllib.request.urlopen(r) as x: return x.status, json.loads(x.read() or b"{}")
+    except urllib.error.HTTPError as e: return e.code, {}
+s,_=liefern("",k=None); check("Lieferung ohne Schlüssel verboten", s==403)
+s,_=liefern("/FamilienZeit.apk/0",b"x",k="falsch"); check("Liefern mit falschem Schlüssel verboten", s==403)
+s,_=roh("/laden/server.tar.gz"); check("Server-Code nicht abrufbar", s==404)
+s,_=roh("/laden/stand.json"); check("Nur bekannte Dateien abrufbar", s==404)
+s,h=roh("/daten/ferien.json"); check("Freie Daten abrufbar", s==200 and h.startswith("{"))
+if os.environ.get("ABRUF_TEST"):
+    teile=[os.urandom(4*1024*1024),os.urandom(1000)]; ganz=b"".join(teile)
+    for i,t in enumerate(teile): s,_=liefern(f"/FamilienZeit.apk/{i}",t); check(f"Stück {i} geliefert", s==200)
+    s,_=liefern("/FamilienZeit.apk/fertig",json.dumps({"sha256":"0"*64,"teile":2,"build":7}).encode()); check("Falsche Prüfsumme abgelehnt", s==400)
+    for i,t in enumerate(teile): liefern(f"/FamilienZeit.apk/{i}",t)
+    s,_=liefern("/FamilienZeit.apk/fertig",json.dumps({"sha256":_h.sha256(ganz).hexdigest(),"teile":2,"build":7}).encode()); check("APK geliefert", s==200)
+    with urllib.request.urlopen(B+"/laden/FamilienZeit.apk") as x: check("APK abrufbar", x.read()==ganz)
+    s,d=req("GET","/api/familienzeit/version"); check("Version der APK", d.get("build")==7)
+    s,_=liefern("/gibtsnicht.zip/0",b"x"); check("Unbekannte Datei abgelehnt", s==400)
 # ---------- Meine Geräte: eigener Zugang pro Handy, abmelden, Code erneuern ----------
 import hmac, hashlib, secrets
 Z="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

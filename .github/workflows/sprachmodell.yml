@@ -1,7 +1,7 @@
 name: Sprachmodell
 
 # Legt das deutsche Offline-Sprachmodell (Vosk „vosk-model-small-de-0.15“, Apache 2.0, alphacephei.com/vosk/models)
-# als Release „sprachmodell-de“ in dieses Repo. Die App lädt es nur auf Wunsch von dort, wenn das Handy keine
+# als Release „sprachmodell-de“ in dieses Repo. Der Workflow „Lieferung“ bringt es auf den Server, die App lädt es nur auf Wunsch von dort, wenn das Handy keine
 # eigene Spracherkennung hat (z. B. ohne Google-Dienste). Die Prüfsumme steht fest in der App (Sprachmodell.kt).
 on:
   workflow_dispatch:
@@ -40,8 +40,8 @@ jobs:
           gh release create sprachmodell-de "$DATEI" "$DATEI.sha256" -R "$GITHUB_REPOSITORY" --target main \
             --title "Sprachmodell Deutsch (offline)" \
             --notes "Deutsches Offline-Sprachmodell für „Termin per Sprache“ auf Handys ohne eigene Spracherkennung. Quelle: Vosk (alphacephei.com/vosk/models), Lizenz Apache 2.0. Die App lädt es nur auf Wunsch."
-      - name: Öffentlich abrufbar?
+      - name: Abrufbar?
         run: |
           sleep 5
-          curl -fsSL -o probe.zip "https://github.com/gamingdoodz/Familienzeit/releases/download/sprachmodell-de/$DATEI"
+          gh release download sprachmodell-de -R "$GITHUB_REPOSITORY" -p "$DATEI" -O probe.zip
           echo "b7e53c90b1f0a38456f4cd62b366ecd58803cd97cd42b06438e2c131713d5e43  probe.zip" | sha256sum -c -

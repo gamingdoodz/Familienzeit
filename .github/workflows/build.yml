@@ -67,6 +67,7 @@ jobs:
         with:
           name: Testbericht-${{ github.run_number }}
           path: app/build/reports/tests/
+          retention-days: 3
 
       - name: Server-Protokoll
         if: failure()
@@ -85,10 +86,13 @@ jobs:
           fi
           ls -l ausgabe
 
+      # Bei privatem Repository ist der Platz für Artefakte knapp; APK und AAB liegen ohnehin in den Releases
       - uses: actions/upload-artifact@v5
+        if: ${{ !github.event.repository.private }}
         with:
           name: FamilienZeit-${{ github.run_number }}
           path: ausgabe/
+          retention-days: 3
 
       - name: Zum Testen auf dem Handy bereitstellen
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

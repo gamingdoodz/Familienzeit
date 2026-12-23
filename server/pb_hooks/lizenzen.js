@@ -60,7 +60,7 @@ ${zeile("Orte und Ortsteile für den Müllkalender", "© <a href=\"https://www.o
 ${zeile("Rezeptvorschläge im Essensplan", "<a href=\"https://de.wikibooks.org/wiki/Kochbuch\" rel=\"noopener\">Wikibooks-Kochbuch</a> · Wikibooks-Mitwirkende, nur Name und Zutaten, vereinfacht", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/deed.de")}
 ${zeile("Abfallbetriebe", "Waste Collection Schedule · Steffen Zimmermann", "MIT", "https://github.com/mampfes/hacs_waste_collection_schedule/blob/master/LICENSE")}
 </ul>
-<p>Die daraus erzeugten Verzeichnisse stehen ebenfalls unter der ODbL 1.0 (die Rezeptliste unter CC BY-SA 4.0) und liegen öffentlich im <a href="https://github.com/gamingdoodz/Familienzeit/tree/main/server/daten" rel="noopener">Quellcode</a>. Feiertage berechnet die App selbst. Abholtermine für den Müllkalender holt das Handy direkt beim Abfallbetrieb der Gemeinde.</p>
+<p>Die daraus erzeugten Verzeichnisse stehen ebenfalls unter der ODbL 1.0 (die Rezeptliste unter CC BY-SA 4.0) und sind hier frei abrufbar: <a href="/daten/ferien.json">Schulferien</a>, <a href="/daten/abfall-orte.json">Orte für den Müllkalender</a>, <a href="/daten/rezepte.json">Rezeptliste</a>. Feiertage berechnet die App selbst. Abholtermine für den Müllkalender holt das Handy direkt beim Abfallbetrieb der Gemeinde.</p>
 </div>
 <footer>FamilienZeit · <a href="/datenschutz">Datenschutz</a> · <a href="/impressum">Impressum</a></footer>
 </main></body></html>`
