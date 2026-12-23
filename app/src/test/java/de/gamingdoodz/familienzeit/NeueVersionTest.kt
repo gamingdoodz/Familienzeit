@@ -7,8 +7,9 @@ import org.junit.Test
 
 class NeueVersionTest {
     @Test
-    fun buildNummerAusTitel() {
-        assertEquals(297, NeueVersion.buildNummer("Testversion (Build 297)"))
-        assertNull(NeueVersion.buildNummer("Testversion"))
+    fun buildNummerVomServer() {
+        assertEquals(297, NeueVersion.buildNummer("""{"build":297}"""))
+        assertNull(NeueVersion.buildNummer("""{"build":0}"""))
+        assertNull(NeueVersion.buildNummer("<html>"))
     }
 }

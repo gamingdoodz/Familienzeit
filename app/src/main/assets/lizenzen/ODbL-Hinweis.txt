@@ -10,5 +10,6 @@ Orte und Ortsteile für den Müllkalender: © OpenStreetMap-Mitwirkende
 
 Die daraus erzeugten Verzeichnisse (server/daten/ferien.json und
 server/daten/abfall-orte.json) stehen ebenfalls unter der ODbL 1.0 und sind
-öffentlich im Quellcode-Verzeichnis abrufbar:
-https://github.com/gamingdoodz/Familienzeit/tree/main/server/daten
+öffentlich abrufbar:
+https://familienzeit-app.duckdns.org/daten/ferien.json
+https://familienzeit-app.duckdns.org/daten/abfall-orte.json

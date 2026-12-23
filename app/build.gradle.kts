@@ -12,6 +12,9 @@ val hasSigning = keystoreFile?.exists() == true
 val webHost = "familienzeit-app.duckdns.org"
 // Server der App. Für Tests auf dem Emulator kann ein eigener (lokaler) Server angegeben werden: -PserverAdresse=http://10.0.2.2:8399
 val serverAdresse = (findProperty("serverAdresse") as String?)?.ifBlank { null } ?: "https://$webHost"
+// APK zum direkten Verschicken (-PkleineApk): nur Bibliotheken für Handys, nicht für Intel-Geräte, und zusammengepackt.
+// Das macht sie rund 40 statt 144 MB groß. Google Play liefert ohnehin nur, was das Gerät braucht.
+val kleineApk = hasProperty("kleineApk")
 // Test-Server für die Unit-Tests (Abgleich gegen ein frisches PocketBase), leer = diese Tests überspringen
 val testServer = System.getenv("FZ_TEST_SERVER").orEmpty()
 
@@ -29,7 +32,7 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Ältere 32-Bit-Intel-Geräte gibt es praktisch nicht mehr; spart Platz (Spracherkennung bringt eigene Bibliotheken mit)
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        ndk { abiFilters += if (kleineApk) listOf("arm64-v8a", "armeabi-v7a") else listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         buildConfigField("String", "SERVER", "\"$serverAdresse\"")
         buildConfigField("String", "WEB_HOST", "\"$webHost\"")
         manifestPlaceholders["webHost"] = webHost
@@ -60,6 +63,8 @@ android {
             if (hasSigning) signingConfig = signingConfigs.getByName("upload")
         }
     }
+
+    packaging { jniLibs { useLegacyPackaging = kleineApk } }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
