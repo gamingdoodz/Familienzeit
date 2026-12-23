@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.rememberScrollState
@@ -248,7 +249,7 @@ internal fun KontoInhalt(
                 supportingContent = { Text(if (g.diesesHandy) "Dieses Handy" else "Zuletzt ${zuletztText(g.zuletzt)}") },
                 leadingContent = { Kachel(Symbole.Handy) },
                 trailingContent = {
-                    TextButton(onClick = { onAbmelden(g) }, modifier = Modifier.semantics { contentDescription = "${g.name} abmelden" }) {
+                    TextButton(onClick = { onAbmelden(g) }, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "${g.name} abmelden" }) {
                         KnopfText("Abmelden", maxLines = 1, softWrap = false)
                     }
                 },
@@ -258,7 +259,7 @@ internal fun KontoInhalt(
         if (fehler != null) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Text("Weitere Geräte sind gerade nicht zu sehen. $fehler", color = grau, style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = onNochmal) { KnopfText("Nochmal versuchen") }
+                TextButton(onClick = onNochmal, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Nochmal versuchen") }
             }
         }
         KontoZeile(
