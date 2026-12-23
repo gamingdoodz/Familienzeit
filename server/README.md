@@ -44,13 +44,20 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `GET /api/familienzeit/ferien?stand=` Schulferien aller Bundesländer (`daten/ferien.json`, ohne Konto), 204 wenn die App den Stand schon hat
 - `GET /api/familienzeit/abo` eigene Abo-Links, `POST /api/familienzeit/abo` `{person, aktion: holen|neu|aus}` (person leer = ganze Familie)
 - `GET /abo/{token}.ics` ICS-Feed für andere Kalender-Apps, ohne Konto, nur solange das Konto in der Familie ist (ETag/304, `pb_hooks/ics.js`)
-- `GET /api/familienzeit/lage` → `{level: frei|sparsam|pause}`: bei sparsam/pause gleicht die App seltener ab
+- `GET /api/familienzeit/lage` → `{level: frei|sparsam|pause, platz: ok|knapp|voll}`: bei sparsam/pause gleicht die App seltener ab
 
 ## Regeln
 Nur eigene Familie sichtbar, Kinder nur lesen, Einladungen nur vom Ersteller (8 Zeichen, einmal, 48 h).
 Konto löschen löscht beim Ersteller die ganze Familie. Papierkorb nach 30 Tagen endgültig (03:17 UTC).
 Speicherdeckel 300 MB, niedrige Priorität.
 Verwalter-Zugang liegt nur auf dem Server in `/opt/familienzeit/verwalter.txt`.
+
+## Schutz vor Überlastung
+- Bremsen pro Internet-Anschluss (Anfragen pro Zeit): Migration `1700000020_schutz.js`. Neue eigene Endpunkte ohne Konto dort bedenken.
+- Größen und Mengen: `pb_hooks/schutz.js` (Größe einer Anfrage, Menge pro Tag und Anschluss, Text pro Familie, freier Platz auf der Platte).
+- Von außen erreichbar ist nur, was in `schutz.js` unter `OFFEN` steht; `/api/familienzeit/…` und normale Sammlungen gehen von selbst. Verwaltung nur auf dem Server selbst.
+- Neue Sammlungen mit Familiendaten: in `schutz.js` (`FAMILIENDATEN`) und in `schutz.pb.js` eintragen.
+- Zu voll = 507, zu viel auf einmal = 429 oder 503: die App behält die Änderung und versucht es später wieder.
 
 ## Sicherung
 1. PocketBase sichert täglich um 03:47 UTC nach `pb_data/backups` (7 Stück).

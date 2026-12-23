@@ -61,7 +61,7 @@ a{color:var(--prim)}
 <p>Was davon verschlüsselt ist, steht oben unter „Ende-zu-Ende-Verschlüsselung“. Zweck ist allein die Funktion des Kalenders (Art. 6 Abs. 1 lit. b DSGVO). Nur Mitglieder deiner Familie können diese Daten sehen. Kinder können sie nur ansehen, nicht ändern.</p>
 
 <h2>Wo der Server steht</h2>
-<p>Der Server ist ein eigener Server bei Oracle Cloud im Rechenzentrum <b>Frankfurt am Main</b>. Oracle stellt nur die Technik bereit und verarbeitet die Daten in unserem Auftrag. Alle Verbindungen sind verschlüsselt (HTTPS). Der Server speichert <b>keine Zugriffsprotokolle mit IP-Adressen</b>, nur technische Fehlermeldungen für höchstens 3 Tage.</p>
+<p>Der Server ist ein eigener Server bei Oracle Cloud im Rechenzentrum <b>Frankfurt am Main</b>. Oracle stellt nur die Technik bereit und verarbeitet die Daten in unserem Auftrag. Alle Verbindungen sind verschlüsselt (HTTPS). Der Server speichert <b>keine Zugriffsprotokolle mit IP-Adressen</b>, nur technische Fehlermeldungen. Zum Schutz vor Überlastung zählt er die Anfragen pro IP-Adresse, nur im Arbeitsspeicher und höchstens bis zum nächsten Tag.</p>
 
 <h2>Auf deinem Handy</h2>
 <p>Die App speichert eine Kopie eures Kalenders auf dem Handy, damit sie auch offline funktioniert. Deine Zugangsdaten und der Familienschlüssel bleiben auf dem Handy. Hast du die Android-Sicherung eingeschaltet, sind sie darin enthalten, damit du nach einem Handywechsel weitermachen kannst (dafür gelten die Bedingungen deines Sicherungsanbieters, meist Google).</p>

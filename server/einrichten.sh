@@ -70,6 +70,8 @@ CPUWeight=20
 CPUQuota=60%
 MemoryHigh=200M
 MemoryMax=300M
+# räumt den eigenen Speicher früh genug auf, statt am Deckel beendet zu werden
+Environment=GOMEMLIMIT=170MiB
 OOMScoreAdjust=800
 IOWeight=20
 # abgeschottet: darf nur in den eigenen Ordner schreiben

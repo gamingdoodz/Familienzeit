@@ -226,7 +226,7 @@ routerAdd("POST", "/api/familienzeit/verlassen", (e) => {
 routerAdd("GET", "/api/familienzeit/lage", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   e.response.header().set("Cache-Control", "max-age=60")
-  return e.json(200, { level: lib.lage(e.app) })
+  return e.json(200, { level: lib.lage(e.app), platz: require(`${__hooks}/schutz.js`).platz(e.app) })
 })
 
 // ---------- Nachts aufräumen (03:17 UTC, außerhalb des Broker-Fensters) ----------

@@ -20,7 +20,7 @@ routerAdd("POST", "/api/familienzeit/bildschirm/start", (e) => {
   if (!/^[A-Za-z0-9+/]{80,200}$/.test(pub)) throw new BadRequestError("Schlüssel ungültig.")
   const geraet = String(body.geraet || "").replace(/[<>"'&\u0000-\u001f]/g, "").slice(0, 60)
   b.aufraeumen(e.app)
-  if (e.app.countRecords("kopplungen") > 500) throw new ApiError(429, "Gerade zu viele. Bitte gleich noch mal.")
+  if (e.app.countRecords("kopplungen") > 5000) throw new ApiError(429, "Gerade zu viele. Bitte gleich noch mal.")
   const abhol = $security.randomString(40)
   const r = new Record(e.app.findCollectionByNameOrId("kopplungen"))
   r.set("code", $security.randomStringWithAlphabet(8, b.lib.CODE_ZEICHEN))
