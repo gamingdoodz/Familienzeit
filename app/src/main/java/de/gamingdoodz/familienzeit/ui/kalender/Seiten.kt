@@ -73,6 +73,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -573,7 +574,8 @@ fun MonatsSeite(
             }
             }
     }
-    val raster: @Composable () -> Unit = {
+    // [zeile]: feste Zeilenhöhe (Handy quer, damit der ganze Monat in die Höhe passt), sonst null
+    val raster: @Composable (Dp?) -> Unit = { zeile ->
             // Im engen Raster wächst die Schrift nur begrenzt mit, die Zeilen dürfen höher werden.
             BegrenzteSchrift { Column {
                 repeat(wochen) { woche ->
@@ -581,8 +583,7 @@ fun MonatsSeite(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .heightIn(min = if (quer) 40.dp else 56.dp)
-                            .height(IntrinsicSize.Min)
+                            .then(if (zeile != null) Modifier.height(zeile) else Modifier.heightIn(min = 56.dp).height(IntrinsicSize.Min))
                             .onPlaced {
                                 zeilen[woche] = it.positionInParent().y.toInt()
                                 if (zeileHatAuswahl) zeileOben = zeilen[woche]
@@ -595,7 +596,7 @@ fun MonatsSeite(
                             modifier = Modifier
                                 .width(KW_BREITE)
                                 .fillMaxHeight()
-                                .padding(top = if (quer) 8.dp else 12.dp)
+                                .padding(top = if (zeile != null && zeile < 44.dp) 6.dp else if (quer) 8.dp else 12.dp)
                                 .clearAndSetSemantics {},
                         ) {
                             Text(
@@ -615,6 +616,7 @@ fun MonatsSeite(
                                 gewaehlt = tag == gewaehlterTag,
                                 daten = daten,
                                 kompakt = quer,
+                                kreis = if (zeile != null && zeile < 44.dp) 26 else 30,
                                 modifier = Modifier.weight(1f),
                                 onClick = {
                                     // Zweites Tippen öffnet den Tag.
@@ -650,6 +652,20 @@ fun MonatsSeite(
                 ) {
                     // Große Schrift: Überschrift wächst nur begrenzt mit, sonst quetscht sie „Tag öffnen“ an den Rand
                     BegrenzteSchrift(1.2f) {
+                    if (quer) {
+                        // Schmale Spalte: Überschrift über die ganze Breite, „Tag öffnen“ darunter (sonst bricht sie mitten im Wort)
+                        Column(Modifier.padding(start = 4.dp)) {
+                            Text(
+                                tagName(tag, heute),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            TextButton(onClick = { onTag(tag) }, contentPadding = PaddingValues(start = 0.dp, end = 8.dp)) {
+                                KnopfText("Tag öffnen", maxLines = 1, softWrap = false)
+                                Icon(Symbole.Weiter, null, Modifier.size(20.dp))
+                            }
+                        }
+                    } else
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
                         Text(
                             tagName(tag, heute),
@@ -681,19 +697,25 @@ fun MonatsSeite(
     // Handy quer: der Monat links, die Termine des gewählten Tages rechts daneben (untereinander wäre kein Platz)
     if (quer) {
         Row(Modifier.fillMaxSize()) {
-            LazyColumn(
-                contentPadding = PaddingValues(start = 12.dp, end = 6.dp, top = 4.dp, bottom = PlatzFuerKnopf),
-                modifier = Modifier.weight(1.8f).fillMaxHeight(),
-            ) {
-                stickyHeader(key = "kopf") { kopf() }
-                item(key = "raster") { raster() }
-                item(key = "legende") { legende() }
+            // Zeilen so hoch, dass alle Wochen ohne Scrollen ins Bild passen (Zeichen bleiben lesbar: mind. 40 dp)
+            BoxWithConstraints(Modifier.weight(1.8f).fillMaxHeight()) {
+                val kopfDp = with(dichte) { kopfHoehe.toDp() }.coerceAtLeast(24.dp)
+                val zeile = ((maxHeight - kopfDp - 12.dp) / wochen).coerceIn(40.dp, 56.dp)
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 8.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    stickyHeader(key = "kopf") { kopf() }
+                    item(key = "raster") { raster(zeile) }
+                }
             }
+            // Rechts: Termine des gewählten Tages, darunter die Erklärung der Farben
             LazyColumn(
                 contentPadding = PaddingValues(start = 6.dp, end = 12.dp, top = 8.dp, bottom = PlatzFuerKnopf),
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             ) {
                 item(key = "auswahl") { auswahl() }
+                item(key = "legende") { legende() }
             }
         }
         return
@@ -706,7 +728,7 @@ fun MonatsSeite(
     ) {
         // Wochentage bleiben oben stehen, auch wenn das Raster ein Stück hochrutscht
         stickyHeader(key = "kopf") { kopf() }
-        item(key = "raster") { raster() }
+        item(key = "raster") { raster(null) }
         item(key = "legende") { legende() }
         item(key = "trenner") {
             HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -725,6 +747,7 @@ private fun MonatsZelle(
     daten: Kalenderdaten,
     modifier: Modifier,
     kompakt: Boolean = false,
+    kreis: Int = 30,
     onClick: () -> Unit,
 ) {
     val schema = MaterialTheme.colorScheme
@@ -773,9 +796,9 @@ private fun MonatsZelle(
                 onClick(label = if (gewaehlt) "Tag öffnen" else "Auswählen") { onClick(); true }
             }
             .clickable(onClick = onClick)
-            .padding(top = 4.dp),
+            .padding(top = if (kreis < 30) 1.dp else 4.dp),
     ) {
-        DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = !imMonat, groesse = 30, feiertag = besonderes?.feiertag != null)
+        DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = !imMonat, groesse = kreis, feiertag = besonderes?.feiertag != null)
         Spacer(Modifier.height(if (kompakt) 1.dp else 2.dp))
         // Termine klein mit Titel in Personenfarbe; Geburtstage mit Torte. Passt nicht alles: „+2“.
         // Handy quer (wenig Höhe): Punkte in Personenfarbe statt Titeln, damit der ganze Monat ins Bild passt.
@@ -784,7 +807,7 @@ private fun MonatsZelle(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().height(10.dp).graphicsLayer { alpha = if (imMonat) 1f else 0.45f },
+                modifier = Modifier.fillMaxWidth().height(8.dp).graphicsLayer { alpha = if (imMonat) 1f else 0.45f },
             ) {
                 termine.take(4).forEach { t ->
                     val farbe = farbenVon(t, daten.personenVon(t)).first()
@@ -792,7 +815,6 @@ private fun MonatsZelle(
                 }
                 if (termine.size > 4) Icon(Symbole.PlusRund, null, Modifier.size(8.dp), tint = schema.onSurfaceVariant)
             }
-            Spacer(Modifier.height(4.dp))
             return@Column
         }
         val zeigen = if (termine.size > 3) 2 else 3

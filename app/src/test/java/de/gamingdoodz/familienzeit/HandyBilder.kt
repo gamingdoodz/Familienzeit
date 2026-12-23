@@ -342,6 +342,47 @@ open class HandyBilder {
     }
 
     protected fun foto(name: String) {
+        leistenSetzen()
         captureScreenRoboImage("build/bilder/${datei(name)}.png")
+    }
+
+    /**
+     * Systemleisten wie auf dem echten Handy (oben Statusleiste, rechts die drei Navigationstasten), in dp.
+     * Robolectric zeichnet keine; so sieht man, ob etwas darunter rutscht (graue Flächen auf dem Bild).
+     */
+    protected open val leisten: Pair<Int, Int>? = null
+
+    private var leistenFlaeche: android.view.View? = null
+
+    private fun leistenSetzen() {
+        val (oben, rechts) = leisten ?: return
+        val a = compose.activity
+        compose.runOnUiThread {
+            val d = a.resources.displayMetrics.density
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(a.window, false)
+            val inhalt = a.findViewById<android.view.ViewGroup>(android.R.id.content)
+            val o = (oben * d).toInt()
+            val r = (rechts * d).toInt()
+            val insets = androidx.core.view.WindowInsetsCompat.Builder()
+                .setInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars(), androidx.core.graphics.Insets.of(0, o, 0, 0))
+                .setInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars(), androidx.core.graphics.Insets.of(0, 0, r, 0))
+                .build()
+            for (i in 0 until inhalt.childCount) {
+                val kind = inhalt.getChildAt(i)
+                if (kind !== leistenFlaeche) androidx.core.view.ViewCompat.dispatchApplyWindowInsets(kind, insets)
+            }
+            if (leistenFlaeche == null) {
+                val farbe = android.graphics.Paint().apply { color = 0xD9D8D4CE.toInt() }
+                val flaeche = object : android.view.View(a) {
+                    override fun onDraw(c: android.graphics.Canvas) {
+                        c.drawRect(0f, 0f, width.toFloat(), o.toFloat(), farbe)
+                        c.drawRect((width - r).toFloat(), 0f, width.toFloat(), height.toFloat(), farbe)
+                    }
+                }
+                a.addContentView(flaeche, android.view.ViewGroup.LayoutParams(-1, -1))
+                leistenFlaeche = flaeche
+            }
+        }
+        warten(500)
     }
 }
