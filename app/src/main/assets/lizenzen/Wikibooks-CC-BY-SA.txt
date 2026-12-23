@@ -8,4 +8,4 @@ https://creativecommons.org/licenses/by-sa/4.0/deed.de
 Änderungen: Aus den Rezepten wurden nur Name und Zutaten übernommen und für die Einkaufsliste vereinfacht.
 Die so entstandene Rezeptliste (app/src/main/resources/rezepte.json, erzeugt mit werkzeuge/rezepte.py)
 steht ebenfalls unter CC BY-SA 4.0 und ist öffentlich abrufbar:
-https://github.com/gamingdoodz/Familienzeit/blob/main/app/src/main/resources/rezepte.json
+https://familienzeit-app.duckdns.org/daten/rezepte.json

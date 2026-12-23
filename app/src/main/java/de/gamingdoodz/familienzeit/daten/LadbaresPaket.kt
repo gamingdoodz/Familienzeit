@@ -24,7 +24,7 @@ enum class PaketZustand { FEHLT, LAEDT, DA, FEHLER }
 
 /**
  * Ein Paket (Modell für die Erkennung auf dem Handy), das die App nur auf Wunsch einmal lädt:
- * aus einem öffentlichen Release dieses Projekts auf GitHub, geprüft mit fester SHA-256-Prüfsumme.
+ * vom eigenen Server (/laden/…), geprüft mit fester SHA-256-Prüfsumme.
  * Danach liegt es in der App und alles läuft ohne Internet. Hochgeladen wird nichts.
  *
  * @param ordnerName Ordner in filesDir
