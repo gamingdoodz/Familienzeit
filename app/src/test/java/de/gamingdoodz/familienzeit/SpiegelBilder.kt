@@ -82,7 +82,7 @@ class SpiegelBilder {
         if (!dunkel) pruefeBedienbar("Google Kalender aus")
 
         ansicht = ansicht.copy(an = true, kalenderId = 1, kalenderName = "Familie", anzahl = 142, zuletzt = Instant.now().minus(Duration.ofMinutes(3)))
-        abos = listOf(Abo.Link("", "https://familienzeit.valdrakor.duckdns.org/abo/k3x9q2m7v8w1z5n4b6c0d2f8g7h1j3l5.ics"))
+        abos = listOf(Abo.Link("", "https://familienzeit-app.duckdns.org/abo/k3x9q2m7v8w1z5n4b6c0d2f8g7h1j3l5.ics"))
         warten(1500)
         foto("18_google_an_$m")
         if (!dunkel) {

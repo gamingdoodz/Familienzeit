@@ -10,7 +10,7 @@ import org.junit.Test
 
 /** Eigener Scanner (ohne Google-Dienste): liest QR-Codes aus Kamerabildern (Y-Ebene) wie CameraX sie liefert. */
 class QrLeserTest {
-    private val einladung = "https://familienzeit.valdrakor.duckdns.org/e/K7PM3QXR"
+    private val einladung = "https://familienzeit-app.duckdns.org/e/K7PM3QXR"
 
     /** Graues „Kamerabild“ mit dem Code irgendwo drin, Zeilen mit Rand (rowStride > Breite). */
     private fun bild(text: String, breite: Int, hoehe: Int, zeilenAbstand: Int, groesse: Int, x: Int, y: Int, hell: Boolean = false): ByteArray {
@@ -31,8 +31,8 @@ class QrLeserTest {
     }
 
     @Test fun liestKleinesBild() {
-        val daten = bild("https://familienzeit.valdrakor.duckdns.org/k/ABCD2345#f1", 640, 480, 640, 260, 100, 120)
-        assertEquals("https://familienzeit.valdrakor.duckdns.org/k/ABCD2345#f1", QrLeser.lies(daten, 640, 480))
+        val daten = bild("https://familienzeit-app.duckdns.org/k/ABCD2345#f1", 640, 480, 640, 260, 100, 120)
+        assertEquals("https://familienzeit-app.duckdns.org/k/ABCD2345#f1", QrLeser.lies(daten, 640, 480))
     }
 
     @Test fun liestHellenCodeAufDunklemGrund() {

@@ -42,7 +42,7 @@ def pruef(r, was):
     return r.json() if r.content else {}
 
 
-IMPRESSUM = "https://familienzeit.valdrakor.duckdns.org/impressum"
+IMPRESSUM = "https://familienzeit-app.duckdns.org/impressum"
 
 
 def text(name):

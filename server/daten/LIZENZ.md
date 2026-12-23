@@ -12,4 +12,4 @@ Beide Dateien sind abgeleitete Datenbanken und stehen als Ganzes unter der ODbL 
 https://opendatacommons.org/licenses/odbl/1-0/
 
 Die App zeigt die Namensnennungen unter Einstellungen → Über die App → Lizenzen und Quellen,
-im Web unter https://familienzeit.valdrakor.duckdns.org/lizenzen.
+im Web unter https://familienzeit-app.duckdns.org/lizenzen.
