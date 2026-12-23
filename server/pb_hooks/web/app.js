@@ -102,10 +102,17 @@
 
   // ---------- Grundgerüst ----------
   // Designs wie in der App (Einstellungen > Design und Aussehen)
-  const DESIGNS = [["sonnig", "Sonnig – fröhlich und warm"], ["ruhig", "Ruhig – sanftes Grün"], ["bunt", "Bunt – kräftig, für Kinder"], ["klar", "Klar – schlicht und elegant"]]
+  const DESIGNS = [["sonnig", "Sonnig – fröhlich und warm"], ["ruhig", "Ruhig – sanftes Grün"], ["bunt", "Bunt – kräftig, für Kinder"], ["klar", "Klar – schlicht und elegant"],
+    ["jahreszeit", "Wechselt mit der Jahreszeit"], ["fruehling", "Frühling"], ["sommer", "Sommer"], ["herbst", "Herbst"], ["winter", "Winter"], ["weihnachten", "Weihnachten"]]
+  // Wie in der App (Jahreszeit.am): ganze Monate, Weihnachten vom 1. Dezember bis zum 6. Januar
+  function jahreszeit(tag = new Date()) {
+    const m = tag.getMonth() + 1
+    if (m === 12 || (m === 1 && tag.getDate() <= 6)) return "weihnachten"
+    return m <= 2 ? "winter" : m <= 5 ? "fruehling" : m <= 8 ? "sommer" : "herbst"
+  }
   function darstellung() {
     const d = E.darstellung === "dunkel" || (E.darstellung === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)
-    const design = DESIGNS.some(([k]) => k === E.design) ? E.design : "sonnig"
+    const design = E.design === "jahreszeit" ? jahreszeit() : DESIGNS.some(([k]) => k === E.design) ? E.design : "sonnig"
     document.documentElement.classList.toggle("dunkel", d)
     document.documentElement.dataset.design = design
     document.documentElement.style.setProperty("--schrift", E.schrift)
@@ -981,7 +988,7 @@
   setInterval(erinnerungenPruefen, 30000)
   // Mitternacht: neu zeichnen, damit „Heute“ stimmt
   let letzterTag = T.heute()
-  setInterval(() => { if (T.heute() !== letzterTag) { letzterTag = T.heute(); U.tag = letzterTag; zeichnen() } }, 60000)
+  setInterval(() => { if (T.heute() !== letzterTag) { letzterTag = T.heute(); U.tag = letzterTag; darstellung(); zeichnen() } }, 60000)
 
   starten()
 })()

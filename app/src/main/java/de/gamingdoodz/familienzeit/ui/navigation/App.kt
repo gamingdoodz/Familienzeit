@@ -95,6 +95,7 @@ import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.suche.SucheBildschirm
 import de.gamingdoodz.familienzeit.ui.suche.Suchfrage
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.jahreszeit.Hintergrund
 import de.gamingdoodz.familienzeit.ui.versteck.Versteck
 import de.gamingdoodz.familienzeit.ui.versteck.VersteckSchicht
 import de.gamingdoodz.familienzeit.ui.theme.LeseBreite
@@ -402,6 +403,11 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     onVersteck = {
                         val heute = LocalDate.now()
                         Versteck.zeigen(Versteck.zumTag(heute, kalender.daten.personen.any { it.geburtstagIm(heute.year) == heute }))
+                    },
+                    // Bild nur zum passenden Design; die Bewegung geht mit jedem Design und folgt sonst dem Kalender
+                    hintergrund = einstellungen.design.jahreszeit.let { bild ->
+                        val bewegung = if (einstellungen.bewegterHintergrund) bild ?: einstellungen.jahreszeit else null
+                        if (bild != null || bewegung != null) Hintergrund(bild, bewegung) else null
                     },
                     zahl = { l ->
                         when (l) {

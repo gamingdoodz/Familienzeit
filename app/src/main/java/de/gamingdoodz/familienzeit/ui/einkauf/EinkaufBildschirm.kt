@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.einkauf
 
 import androidx.compose.foundation.lazy.LazyListScope
+import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
 import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.listen.hinspringen
@@ -232,6 +233,7 @@ fun EinkaufInhalt(
     plusInLeiste("Etwas eintragen", aktiv = darfSchreiben) { runCatching { fokus.requestFocus() } }
 
     Scaffold(
+        containerColor = seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             Column(Modifier.statusBarsPadding()) {

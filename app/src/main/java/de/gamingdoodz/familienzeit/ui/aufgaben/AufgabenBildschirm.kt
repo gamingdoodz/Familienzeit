@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
 import androidx.compose.foundation.lazy.LazyListScope
+import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
 import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.listen.hinspringen
@@ -183,6 +184,7 @@ fun AufgabenInhalt(
     val plusInDerLeiste = plusInLeiste("Neue Aufgabe", aktiv = darfSchreiben, onClick = neu)
 
     Scaffold(
+        containerColor = seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             Column(Modifier.statusBarsPadding()) {

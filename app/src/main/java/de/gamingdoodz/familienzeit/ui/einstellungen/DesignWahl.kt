@@ -44,7 +44,7 @@ import de.gamingdoodz.familienzeit.ui.theme.terminFarben
 
 /** Auswahl des Designs: je eine kleine Vorschau in den echten Farben, Schriften und Formen. Zwei nebeneinander. */
 @Composable
-fun DesignWahl(einstellungen: Einstellungen) {
+fun DesignWahl(einstellungen: Einstellungen, designs: List<Design>) {
     val haptik = rememberHaptik()
     val dunkel = istDunkel()
     val auswahl = MaterialTheme.colorScheme.primary
@@ -52,7 +52,7 @@ fun DesignWahl(einstellungen: Einstellungen) {
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Design.entries.chunked(2).forEach { reihe ->
+        designs.chunked(2).forEach { reihe ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 reihe.forEach { d ->
                     DesignKachel(

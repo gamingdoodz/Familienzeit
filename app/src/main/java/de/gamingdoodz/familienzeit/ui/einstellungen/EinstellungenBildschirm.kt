@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import de.gamingdoodz.familienzeit.ui.familie.SERVER_SICHT_TITEL
 import de.gamingdoodz.familienzeit.ui.theme.Umschalter
+import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.activity.compose.BackHandler
@@ -158,6 +159,8 @@ private val SUCHE = listOf(
     Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
     Treffer(SERVER_SICHT_TITEL, "Familie", Ziel.FAMILIE, "verschlüsselung verschlüsselt datensicherheit sicherheit datenschutz privat"),
     Treffer("Design", "Aussehen", Ziel.AUSSEHEN, "farben sonnig ruhig bunt klar thema"),
+    Treffer("Mit der Jahreszeit wechseln", "Aussehen", Ziel.AUSSEHEN, "frühling sommer herbst winter weihnachten advent design thema"),
+    Treffer("Bewegter Hintergrund", "Aussehen", Ziel.AUSSEHEN, "animation schnee blüten blätter jahreszeit"),
     Treffer("Hell oder dunkel", "Aussehen", Ziel.AUSSEHEN, "dunkelmodus nacht schwarz"),
     Treffer("Schriftgröße", "Aussehen", Ziel.AUSSEHEN, "schrift größer kleiner lesen text"),
     Treffer("Mehr Kontrast", "Aussehen", Ziel.AUSSEHEN, "lesbar sehen"),
@@ -496,7 +499,7 @@ private fun Eintrag(symbol: ImageVector, titel: String, text: String, onClick: (
 private fun AussehenEinstellungen(einstellungen: Einstellungen) {
     Gruppe {
         Ueberschrift("Design")
-        DesignWahl(einstellungen)
+        DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit == null })
         if (hintergrundFarbenMoeglich) {
             ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -509,6 +512,24 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
     }
     // Zusammen in einer Spalte: auf dem Foldable steht so links das Design und rechts der Rest
     Column {
+        Gruppe {
+            Ueberschrift("Zur Jahreszeit")
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                headlineContent = { Text("Mit der Jahreszeit wechseln") },
+                supportingContent = { Text("Gerade ${einstellungen.jahreszeit.titel}") },
+                trailingContent = { Switch(checked = einstellungen.mitJahreszeit, onCheckedChange = null) },
+                modifier = Modifier.schalterZeile(einstellungen.mitJahreszeit, einstellungen::setzeMitJahreszeit),
+            )
+            DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit != null })
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                headlineContent = { Text("Bewegter Hintergrund") },
+                supportingContent = { Text("Blüten, Blätter oder Schnee, mit jedem Design") },
+                trailingContent = { Switch(checked = einstellungen.bewegterHintergrund, onCheckedChange = null) },
+                modifier = Modifier.schalterZeile(einstellungen.bewegterHintergrund, einstellungen::setzeBewegterHintergrund),
+            )
+        }
         Gruppe {
             Ueberschrift("Hell oder dunkel")
             Umschalter(

@@ -8,7 +8,9 @@ import de.gamingdoodz.familienzeit.daten.Bundesland
 import de.gamingdoodz.familienzeit.daten.Entwurf
 import de.gamingdoodz.familienzeit.daten.Woche
 import de.gamingdoodz.familienzeit.ui.theme.Design
+import de.gamingdoodz.familienzeit.ui.theme.Jahreszeit
 import java.time.DayOfWeek
+import java.time.LocalDate
 
 enum class Darstellung(val titel: String) {
     SYSTEM("Wie Handy"),
@@ -54,13 +56,49 @@ class Einstellungen(context: Context) {
         speicher.edit().putBoolean(MEHR_KONTRAST, wert).apply()
     }
 
-    /** Design der App (Farben, Schrift, Formen). */
-    var design by mutableStateOf(Design.aus(speicher.getString(DESIGN, null)))
+    /** Selbst gewähltes Design; gilt, solange [mitJahreszeit] aus ist. */
+    private var eigenesDesign by mutableStateOf(Design.aus(speicher.getString(DESIGN, null)))
+
+    /** Das Design wechselt von selbst mit der Jahreszeit. */
+    var mitJahreszeit by mutableStateOf(speicher.getBoolean(MIT_JAHRESZEIT, false))
         private set
 
+    /** Welche Jahreszeit gerade ist. Neu geprüft, wenn die App nach vorn kommt ([jahreszeitPruefen]). */
+    var jahreszeit by mutableStateOf(Jahreszeit.am(LocalDate.now()))
+        private set
+
+    fun jahreszeitPruefen(heute: LocalDate = LocalDate.now()) { jahreszeit = Jahreszeit.am(heute) }
+
+    /** Design der App (Farben, Schrift, Formen), das gerade gilt. */
+    val design: Design get() = if (mitJahreszeit) jahreszeit.design else eigenesDesign
+
+    /** Von Hand gewählt: ab jetzt wieder fest, nicht mehr mit der Jahreszeit. */
     fun setzeDesign(wert: Design) {
-        design = wert
-        speicher.edit().putString(DESIGN, wert.name).apply()
+        eigenesDesign = wert
+        mitJahreszeit = false
+        speicher.edit().putString(DESIGN, wert.name).putBoolean(MIT_JAHRESZEIT, false).apply()
+    }
+
+    /** Aus: wieder das Design, das vorher gewählt war. */
+    fun setzeMitJahreszeit(wert: Boolean) {
+        jahreszeitPruefen()
+        mitJahreszeit = wert
+        speicher.edit().putBoolean(MIT_JAHRESZEIT, wert).apply()
+    }
+
+    private var hintergrundBewegung by mutableStateOf(
+        if (speicher.contains(HINTERGRUND_BEWEGUNG)) speicher.getBoolean(HINTERGRUND_BEWEGUNG, false) else null,
+    )
+
+    /**
+     * Schnee, Blüten oder Blätter ziehen leise hinter den Karten vorbei. Geht mit jedem Design. Ohne eigene Wahl
+     * nur bei den Jahreszeiten-Designs an, damit sich für niemanden ungefragt etwas ändert.
+     */
+    val bewegterHintergrund: Boolean get() = hintergrundBewegung ?: (design.jahreszeit != null)
+
+    fun setzeBewegterHintergrund(wert: Boolean) {
+        hintergrundBewegung = wert
+        speicher.edit().putBoolean(HINTERGRUND_BEWEGUNG, wert).apply()
     }
 
     /** Schrift in der App größer oder kleiner als im Rest des Handys. */
@@ -331,6 +369,8 @@ class Einstellungen(context: Context) {
         const val HINTERGRUND_FARBEN = "hintergrund_farben"
         const val MEHR_KONTRAST = "mehr_kontrast"
         const val DESIGN = "design"
+        const val MIT_JAHRESZEIT = "design_jahreszeit"
+        const val HINTERGRUND_BEWEGUNG = "hintergrund_bewegung"
         const val ERINNERUNGEN = "erinnerungen"
         const val NUR_MEINE = "nur_meine"
         const val AENDERUNGEN = "aenderungen"

@@ -5,11 +5,13 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.BesondereTage
@@ -58,12 +60,46 @@ class DesignBilder {
     @Test fun buntDunkel() = rundgang(Design.BUNT, dunkel = true)
     @Test fun klarDunkel() = rundgang(Design.KLAR, dunkel = true)
 
+    // Jahreszeiten: Bild und Bewegung hinter den Karten, auch auf der fast leeren Einkaufsliste
+    @Test fun fruehling() = rundgang(Design.FRUEHLING)
+    @Test fun sommer() = rundgang(Design.SOMMER)
+    @Test fun herbst() = rundgang(Design.HERBST)
+    @Test fun winter() = rundgang(Design.WINTER)
+    @Test fun weihnachten() = rundgang(Design.WEIHNACHTEN)
+    @Test fun fruehlingDunkel() = rundgang(Design.FRUEHLING, dunkel = true)
+    @Test fun sommerDunkel() = rundgang(Design.SOMMER, dunkel = true)
+    @Test fun herbstDunkel() = rundgang(Design.HERBST, dunkel = true)
+    @Test fun winterDunkel() = rundgang(Design.WINTER, dunkel = true)
+    @Test fun weihnachtenDunkel() = rundgang(Design.WEIHNACHTEN, dunkel = true)
+
+    /** Bewegung mit einem Design ohne Jahreszeit: nur der Schnee, kein Bild. */
+    @Test fun sonnigMitBewegung() {
+        starten(Design.SONNIG, dunkel = false) { it.setzeBewegterHintergrund(true) }
+        foto("d_sonnig_bewegung")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w832dp-h384dp-land-450dpi")
+    fun querWeihnachten() {
+        starten(Design.WEIHNACHTEN, dunkel = false)
+        foto("d_weihnachten_quer")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w1280dp-h800dp-land-xhdpi")
+    fun tabletWinter() {
+        starten(Design.WINTER, dunkel = false)
+        foto("d_winter_tablet")
+    }
+
     @Test fun auswahl() {
         starten(Design.STANDARD, dunkel = false)
         compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
         foto("d_0_einstellungen")
         compose.onAllNodes(hasText("Aussehen") and hasClickAction()).onFirst().tippen(); warten()
         foto("d_0_auswahl")
+        compose.onAllNodes(hasText("Bewegter Hintergrund") and hasClickAction()).onFirst().performScrollTo(); warten()
+        foto("d_0_auswahl_jahreszeit")
     }
 
     @Test
@@ -77,6 +113,11 @@ class DesignBilder {
         starten(design, dunkel)
         val n = "d_${design.name.lowercase()}" + if (dunkel) "_dunkel" else ""
         foto("${n}_1_woche")
+        if (design.jahreszeit != null) {
+            compose.onAllNodes(hasContentDescription("Aufgaben", substring = true) and isSelectable()).onFirst().tippen(); warten(2000)
+            foto("${n}_5_aufgaben")
+            compose.onAllNodes(hasContentDescription("Kalender") and isSelectable()).onFirst().tippen(); warten()
+        }
         if (dunkel) return
         listOf("Monat" to "2_monat", "Planer" to "3_planer", "Tag" to "4_tag").forEach { (r, s) ->
             compose.onNode(hasText(r) and isSelectable()).tippen(); warten()
@@ -84,7 +125,7 @@ class DesignBilder {
         }
     }
 
-    private fun starten(design: Design, dunkel: Boolean) {
+    private fun starten(design: Design, dunkel: Boolean, dazu: (Einstellungen) -> Unit = {}) {
         val konto = Konto(compose.activity)
         konto.willkommenFertig()
         val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
@@ -94,6 +135,7 @@ class DesignBilder {
         Shadows.shadowOf(compose.activity.application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val einstellungen = Einstellungen(compose.activity)
         einstellungen.setzeDesign(design)
+        dazu(einstellungen)
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel, design = einstellungen.design, schrift = einstellungen.schrift.faktor) {
                 FamilienZeitApp(einstellungen, konto, kalender)

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.graphicsLayer
+import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
@@ -287,6 +288,7 @@ fun KalenderBildschirm(
     Row(Modifier.fillMaxSize()) {
     Scaffold(
         modifier = Modifier.weight(1f),
+        containerColor = seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             // Bildschirmleser: Titel ist Überschrift, wird beim Blättern angesagt,
@@ -315,7 +317,7 @@ fun KalenderBildschirm(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
+                    .background(seitenGrund())
                     .windowInsetsPadding(TopAppBarDefaults.windowInsets),
             ) {
             // Mehrere Familien auf dem Handy: oben die angezeigte, Tippen wechselt
