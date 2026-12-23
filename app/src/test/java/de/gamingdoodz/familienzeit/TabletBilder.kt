@@ -27,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -84,6 +85,33 @@ class TabletBilder {
         foto("t_11_foldable_woche")
         compose.onNode(hasText("Planer") and isSelectable()).tippen(); warten()
         foto("t_12_foldable_planer")
+    }
+
+    /** Fast quadratisches Foldable (Pixel Fold aufgeklappt): Kalender über die ganze Breite. */
+    @Config(qualifiers = "de-rDE-w851dp-h882dp-xhdpi")
+    @Test fun foldableBreit() {
+        starten()
+        foto("t_13_fold_woche")
+        compose.onAllNodes(hasContentDescription("Nächste Woche") and hasClickAction()).onFirst().tippen(); warten(1500)
+        foto("t_14_fold_naechste_woche")
+        listOf("Tag" to "t_15_fold_tag", "Monat" to "t_16_fold_monat", "Planer" to "t_17_fold_planer", "Agenda" to "t_18_fold_agenda").forEach { (r, n) ->
+            compose.onNode(hasText(r) and isSelectable()).tippen(); warten()
+            foto(n)
+        }
+        compose.onNode(hasText("Tag") and isSelectable()).tippen(); warten()
+        terminAntippen(rechts = true)
+        foto("t_19_fold_tag_termin")
+    }
+
+    @Config(qualifiers = "de-rDE-w851dp-h882dp-xhdpi")
+    @Test fun foldableBreitGrosseSchrift() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        try {
+            starten(dunkel = true)
+            foto("t_20_fold_woche_gross_dunkel")
+        } finally {
+            RuntimeEnvironment.setFontScale(1f)
+        }
     }
 
     /**

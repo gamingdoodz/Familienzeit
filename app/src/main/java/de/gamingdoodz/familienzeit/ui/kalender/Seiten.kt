@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -97,6 +100,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
 import de.gamingdoodz.familienzeit.ui.theme.lesbarUnter
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+import de.gamingdoodz.familienzeit.ui.theme.aufgeklappt
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import java.time.DayOfWeek
@@ -252,7 +256,12 @@ fun WochenSeite(
     daten: Kalenderdaten,
     onTag: (LocalDate) -> Unit,
     onTermin: (Termin) -> Unit,
+    onNaechste: () -> Unit = {},
 ) {
+    if (aufgeklappt()) {
+        WochenDoppelseite(montag, heute, jetzt, daten, onTag, onTermin, onNaechste)
+        return
+    }
     val tage = remember(montag) { (0L..6L).map { montag.plusDays(it) } }
     // In der aktuellen Woche so weit scrollen, dass heute sicher sichtbar ist (zwei Tage davor bleiben im Blick).
     val heuteNr = tage.indexOf(heute)
@@ -304,6 +313,134 @@ fun WochenSeite(
     }
 }
 
+/**
+ * Aufgeklapptes Foldable: die Woche wie ein Buchkalender, links die ersten vier Tage, rechts die letzten drei
+ * und darunter, was in der Woche danach kommt. Lange Titel dürfen zwei Zeilen haben.
+ */
+@Composable
+private fun WochenDoppelseite(
+    montag: LocalDate,
+    heute: LocalDate,
+    jetzt: LocalTime,
+    daten: Kalenderdaten,
+    onTag: (LocalDate) -> Unit,
+    onTermin: (Termin) -> Unit,
+    onNaechste: () -> Unit,
+) {
+    val rollen = rememberScrollState()
+    // Volle Woche, die nicht ins Bild passt: heute beim Öffnen ganz zeigen (Ober- und Unterkante der Karte)
+    var heuteLage by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val dichte = LocalDensity.current
+    LaunchedEffect(Unit) {
+        val (oben, unten) = snapshotFlow { heuteLage }.first { it != null }!!
+        withFrameNanos { }
+        val luft = with(dichte) { 16.dp.roundToPx() }
+        val weg = minOf(unten + luft - rollen.viewportSize, oben)
+        if (weg > 0) rollen.scrollTo(weg)
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rollen)
+            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = PlatzFuerKnopf),
+    ) {
+        listOf(0..3, 4..6).forEach { haelfte ->
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                haelfte.forEach { i ->
+                    val tag = montag.plusDays(i.toLong())
+                    TagKarte(
+                        tag, heute, jetzt, daten, onTag, onTermin,
+                        Modifier
+                            .then(
+                                if (tag == heute) Modifier.onPlaced {
+                                    val y = it.positionInParent().y.toInt()
+                                    heuteLage = y to y + it.size.height
+                                } else Modifier,
+                            )
+                            .erscheinen(i),
+                        zeilen = 2,
+                    )
+                }
+                if (haelfte.last == 6) DieWocheDanach(montag.plusWeeks(1), heute, jetzt, daten, onNaechste, onTermin, Modifier.erscheinen(7))
+            }
+        }
+    }
+}
+
+/** Vorschau auf die Woche ab [montag]: Feiertage und die ersten Termine. Tippen blättert dorthin. */
+@Composable
+private fun DieWocheDanach(
+    montag: LocalDate,
+    heute: LocalDate,
+    jetzt: LocalTime,
+    daten: Kalenderdaten,
+    onOeffnen: () -> Unit,
+    onTermin: (Termin) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val farben = MaterialTheme.colorScheme
+    val form = MaterialTheme.shapes.large
+    // Mehrtägige nur am ersten Tag der Woche oder an ihrem Beginn
+    val tage = remember(montag, daten) {
+        (0L..6L).map { i ->
+            val tag = montag.plusDays(i)
+            Triple(tag, daten.besondere.feiertagAm(tag), daten.am(tag).filter { it.beginn == tag || i == 0L })
+        }
+    }
+    val anzahl = tage.sumOf { it.third.size }
+    val titel = Zeitraum.wocheRelativ(montag, heute) ?: "Die Woche danach"
+    Surface(
+        onClick = onOeffnen,
+        shape = form,
+        color = farben.surfaceContainer,
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = "$titel, ${Zeitraum.kwText(montag)}, " + if (anzahl == 1) "1 Termin" else "$anzahl Termine" },
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp).clearAndSetSemantics {}) {
+                Text(titel, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(Zeitraum.kwText(montag), style = MaterialTheme.typography.labelMedium, color = farben.onSurfaceVariant, maxLines = 1, softWrap = false)
+                Icon(Symbole.Weiter, null, Modifier.size(20.dp), tint = farben.primary)
+            }
+            var frei = 4
+            tage.forEach { (tag, feiertag, termine) ->
+                val zeigen = termine.take(frei)
+                if (feiertag == null && zeigen.isEmpty()) return@forEach
+                frei -= zeigen.size
+                Row {
+                    BegrenzteSchrift {
+                        Text(
+                            "${wochentagKurz(tag)} ${tag.dayOfMonth}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (feiertag != null) farben.tertiary else farben.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.width(52.dp).padding(top = if (feiertag != null) 4.dp else 14.dp).clearAndSetSemantics {},
+                        )
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        feiertag?.let { BesondereSchilder(Besonderes(it, null)) }
+                        zeigen.forEach { t ->
+                            TerminZeile(t, tag, daten, vorbei = istVorbei(t, tag, heute, jetzt), zeilen = 2, onClick = { onTermin(t) })
+                        }
+                    }
+                }
+            }
+            val rest = anzahl - (4 - frei)
+            if (anzahl == 0 || rest > 0) {
+                Text(
+                    if (anzahl == 0) "Noch nichts geplant" else if (rest == 1) "und 1 weiterer Termin" else "und $rest weitere Termine",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = farben.onSurfaceVariant,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun TagKarte(
     tag: LocalDate,
@@ -313,6 +450,7 @@ private fun TagKarte(
     onTag: (LocalDate) -> Unit,
     onTermin: (Termin) -> Unit,
     modifier: Modifier = Modifier,
+    zeilen: Int = 1,
 ) {
     val farben = MaterialTheme.colorScheme
     val istHeute = tag == heute
@@ -402,7 +540,7 @@ private fun TagKarte(
                     )
                 } else {
                     termine.forEach { t ->
-                        TerminZeile(t, tag, daten, vorbei = istVorbei(t, tag, heute, jetzt), onClick = { onTermin(t) })
+                        TerminZeile(t, tag, daten, vorbei = istVorbei(t, tag, heute, jetzt), zeilen = zeilen, onClick = { onTermin(t) })
                     }
                 }
             }
@@ -460,6 +598,7 @@ fun Blaettern(
     modifier: Modifier = Modifier,
     kurzZurueck: String = zurueck,
     kurzWeiter: String = weiter,
+    immerKurz: Boolean = false,
     onHeute: (() -> Unit)? = null,
 ) {
     BegrenzteSchrift(1.3f) {
@@ -469,8 +608,8 @@ fun Blaettern(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Weggeblättert: „Heute“ in der Mitte, die Seiten kürzer, damit nichts abgeschnitten wird
-            val z = if (onHeute != null) kurzZurueck else zurueck
-            val w = if (onHeute != null) kurzWeiter else weiter
+            val z = if (immerKurz || onHeute != null) kurzZurueck else zurueck
+            val w = if (immerKurz || onHeute != null) kurzWeiter else weiter
             TextButton(
                 onClick = { onBlaettern(-1) },
                 modifier = Modifier.weight(1f, fill = false).heightIn(min = 48.dp).clearAndSetSemantics {
@@ -536,6 +675,8 @@ fun MonatsSeite(
 ) {
     val start = Zeitraum.montag(monat.atDay(1))
     val quer = niedrig() && fenster().gross
+    // Foldable aufgeklappt: höhere Zeilen, damit der Monat den Bildschirm füllt
+    val zeileMin = if (aufgeklappt()) 96.dp else 56.dp
     val wochen = ((monat.atEndOfMonth().toEpochDay() - start.toEpochDay()) / 7 + 1).toInt()
     var gewaehlt by rememberSaveable(monat) {
         mutableStateOf(if (YearMonth.from(heute) == monat) heute.toEpochDay() else monat.atDay(1).toEpochDay())
@@ -622,7 +763,7 @@ fun MonatsSeite(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .then(if (zeile != null) Modifier.height(zeile) else Modifier.heightIn(min = 56.dp).height(IntrinsicSize.Min))
+                            .then(if (zeile != null) Modifier.height(zeile) else Modifier.heightIn(min = zeileMin).height(IntrinsicSize.Min))
                             .onPlaced {
                                 zeilen[woche] = it.positionInParent().y.toInt()
                                 if (zeileHatAuswahl) zeileOben = zeilen[woche]
@@ -926,15 +1067,17 @@ fun ListenSeite(
     onTermin: (Termin) -> Unit,
     unten: Dp = PlatzFuerKnopf,
     grund: Color = MaterialTheme.colorScheme.surface,
+    /** Erster gezeigter Tag (Standard heute). */
+    ab: LocalDate = heute,
 ) {
     // Kommende Termine. Mehrtägige nur am ersten Tag (oder heute, wenn sie schon laufen).
     // Dazu Feiertage und der Beginn von Ferien (laufende Ferien heute).
-    val tage = remember(heute, daten) {
+    val tage = remember(heute, daten, ab) {
         (0L..180L).mapNotNull { i ->
-            val tag = heute.plusDays(i)
-            val zeigen = daten.am(tag).filter { it.beginn == tag || tag == heute }
+            val tag = ab.plusDays(i)
+            val zeigen = daten.am(tag).filter { it.beginn == tag || tag == ab }
             val feiertag = daten.besondere.feiertagAm(tag)
-            val ferien = daten.besondere.ferienAm(tag)?.takeIf { it.von == tag || tag == heute }
+            val ferien = daten.besondere.ferienAm(tag)?.takeIf { it.von == tag || tag == ab }
             if (zeigen.isEmpty() && feiertag == null && ferien == null) null
             else ListenTag(tag, zeigen, Besonderes(feiertag, ferien?.name).takeIf { it.schulfrei }, ferien?.bis)
         }
@@ -980,7 +1123,14 @@ fun ListenSeite(
                                 contentDescription = listOf(tagName(tag, heute), besondereText(besonderes), kwHier.orEmpty()).filter { it.isNotBlank() }.joinToString(", ")
                             },
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        // Passt „Weihnachtsferien“ nicht mehr neben den Tag, rutscht es in eine eigene Zeile statt abgeschnitten zu werden
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                         DatumsKreis(tag.dayOfMonth, istHeute = tag == heute, groesse = 36, feiertag = besonderes?.feiertag != null)
                         Spacer(Modifier.width(10.dp))
                         Text(
@@ -988,10 +1138,8 @@ fun ListenSeite(
                             style = MaterialTheme.typography.titleSmall,
                             color = if (tag == heute) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
-                        if (besonderes != null) {
-                            Spacer(Modifier.width(10.dp))
-                            BesondereSchilder(besonderes, Modifier.weight(1f, fill = false), ferienBis = ferienBis)
                         }
+                        if (besonderes != null) BesondereSchilder(besonderes, ferienBis = ferienBis)
                         }
                         if (kwHier != null) {
                             Spacer(Modifier.width(10.dp))

@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.personen
 
+import de.gamingdoodz.familienzeit.ui.theme.Zweispaltig
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.ui.semantics.heading
 import de.gamingdoodz.familienzeit.ui.theme.Umschalter
@@ -274,6 +275,7 @@ fun PersonBildschirm(
                     .navigationBarsPadding(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Zweispaltig(waagerecht = Alignment.CenterHorizontally, links = {
                 Spacer(Modifier.height(8.dp))
                 Box {
                     GrossesBild(name, art, symbol, foto, personFarbe, 136.dp)
@@ -374,6 +376,7 @@ fun PersonBildschirm(
                     }
                 }
 
+                }, rechts = {
                 // ---------- Bild ----------
                 Karte {
                     Text("Bild", style = MaterialTheme.typography.titleMedium)
@@ -527,6 +530,7 @@ fun PersonBildschirm(
                         KnopfText("Person löschen")
                     }
                 }
+                })
                 Spacer(Modifier.height(32.dp))
             }
         }

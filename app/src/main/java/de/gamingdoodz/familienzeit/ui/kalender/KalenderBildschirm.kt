@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import de.gamingdoodz.familienzeit.ui.theme.fenster
 import de.gamingdoodz.familienzeit.ui.theme.niedrig
+import de.gamingdoodz.familienzeit.ui.theme.aufgeklappt
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.platform.LocalDensity
@@ -256,7 +257,14 @@ fun KalenderBildschirm(
     // Tablet quer und große Bildschirme: rechts eine zweite Spalte (Termin-Details oder Agenda)
     // Handy quer: wenig Höhe. Dann keine zweite Spalte (beides würde zu eng) und Kopf mit Ansichten in einer Zeile.
     val quer = niedrig()
-    val zweiSpalten = fenster().zweiSpalten && !quer
+    // Aufgeklapptes Foldable: Kalender über die ganze Breite, zweite Spalte nur in „Tag“ (siehe aufgeklappt())
+    val offen = aufgeklappt()
+    val zweiSpalten = fenster().zweiSpalten && !quer && !offen
+    val waehlen: (Ansicht) -> Unit = {
+        // Offener Termin in der Spalte von „Tag“: beim Wechsel schließen, sonst ginge er in der Woche als Blatt auf
+        if (offen) offenerTermin = null
+        ansicht = it
+    }
     val bearbeiten: ((Auftrag) -> Unit)? = if (darfSchreiben && !daten.beispiel) {
         { a ->
             offenerTermin = null
@@ -368,7 +376,15 @@ fun KalenderBildschirm(
                 // Handy quer: Ansichten mit in der Kopfzeile, so bleibt mehr Höhe für den Kalender
                 if (quer) {
                     Spacer(Modifier.width(8.dp))
-                    Ansichtswahl(ansicht, Modifier.weight(if (zeigtHeute) 1.8f else 1.5f)) { ansicht = it }
+                    Ansichtswahl(ansicht, Modifier.weight(if (zeigtHeute) 1.8f else 1.5f), waehlen)
+                }
+                // Foldable: Blättern mit in der Kopfzeile, spart eine Zeile (Platz für die ganze Woche)
+                if (offen) blaetternNach?.let { b ->
+                    Blaettern(
+                        pfeilZurueck, pfeilWeiter, b, Modifier.width(330.dp),
+                        kurzZurueck = pfeilZurueck.substringBefore(' '), kurzWeiter = pfeilWeiter.substringBefore(' '),
+                        immerKurz = true, onHeute = zurueckZuHeute.takeIf { !zeigtHeute },
+                    )
                 }
                 Spacer(Modifier.width(8.dp))
                 WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onKinder.takeIf { kinderKnopf }))
@@ -388,7 +404,7 @@ fun KalenderBildschirm(
         Column(Modifier.padding(innen)) {
             AbgleichLeiste(kalender, onFamilie)
             // Ansicht wählen: sichtbare Schalter oben (unten sind die Bereiche Kalender, Einkauf, Aufgaben …)
-            if (!quer) Ansichtswahl(ansicht, Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 2.dp)) { ansicht = it }
+            if (!quer) Ansichtswahl(ansicht, Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = if (offen) 6.dp else 2.dp), waehlen)
             hinweis()
             // Countdowns (Urlaub, Geburtstage …) oben in Woche und Liste
             val vorfreude = remember(daten, heute, geburtstagCountdown) {
@@ -404,7 +420,7 @@ fun KalenderBildschirm(
             }
             // Blättern per Knopf (Wischen findet nicht jeder): fest über der Seite, nichts verdeckt die Knöpfe.
             // Weggeblättert: „Heute“ in der Mitte (früher schwebend links unten, da verdeckte er Termine).
-            if (!quer) blaetternNach?.let { b ->
+            if (!quer && !offen) blaetternNach?.let { b ->
                 when (ansicht) {
                     Ansicht.TAG -> Blaettern("Vortag", "Nächster Tag", b, onHeute = zurueckZuHeute.takeIf { !zeigtHeute })
                     Ansicht.MONAT -> Blaettern(
@@ -436,7 +452,8 @@ fun KalenderBildschirm(
                 label = "Ansicht",
             ) { aktuelleAnsicht ->
                 when (aktuelleAnsicht) {
-                    Ansicht.TAG -> HorizontalPager(state = tagSeiten, beyondViewportPageCount = 1) { seite ->
+                    Ansicht.TAG -> Row(Modifier.fillMaxSize()) {
+                    HorizontalPager(state = tagSeiten, beyondViewportPageCount = 1, modifier = Modifier.weight(1f)) { seite ->
                         TagSeite(
                             tag = heute.plusDays((seite - Zeitraum.START).toLong()),
                             heute = heute,
@@ -444,6 +461,24 @@ fun KalenderBildschirm(
                             daten = daten,
                             onTermin = zeigeTermin,
                         )
+                    }
+                    if (offen) {
+                        // Rechte Hälfte: was nach dem gezeigten Tag kommt, oder der angetippte Termin
+                        val gezeigt = heute.plusDays((tagSeiten.currentPage - Zeitraum.START).toLong())
+                        Seitenspalte(
+                            termin = offenerTermin,
+                            daten = daten,
+                            heute = heute,
+                            jetzt = jetzt,
+                            zeigtAlle = false,
+                            onTermin = zeigeTermin,
+                            onSchliessen = { offenerTermin = null },
+                            onBearbeiten = bearbeiten,
+                            modifier = Modifier.weight(1f),
+                            ab = maxOf(heute, gezeigt.plusDays(1)),
+                            mitRand = false,
+                        )
+                    }
                     }
                     Ansicht.WOCHE -> HorizontalPager(state = wochenSeiten, beyondViewportPageCount = 1) { seite ->
                         WochenSeite(
@@ -453,6 +488,7 @@ fun KalenderBildschirm(
                             daten = daten,
                             onTag = oeffneTag,
                             onTermin = zeigeTermin,
+                            onNaechste = { blaetternNach?.invoke(1) },
                         )
                     }
                     Ansicht.PLANER -> PlanerSeite(
@@ -495,7 +531,7 @@ fun KalenderBildschirm(
     }
 
     // Handy und kleines Tablet: Details als Blatt von unten
-    if (!zweiSpalten) offenerTermin?.let { termin ->
+    if (!zweiSpalten && !(offen && ansicht == Ansicht.TAG)) offenerTermin?.let { termin ->
         TerminDetails(termin, daten, onSchliessen = { offenerTermin = null }, onBearbeiten = bearbeiten)
     }
 

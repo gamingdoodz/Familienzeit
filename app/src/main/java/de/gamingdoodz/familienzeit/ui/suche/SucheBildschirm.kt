@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.suche
 
+import de.gamingdoodz.familienzeit.ui.theme.paarweise
+import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.daten.namenListe
 import de.gamingdoodz.familienzeit.daten.FundArt
 import de.gamingdoodz.familienzeit.daten.Listendaten
@@ -428,6 +430,7 @@ private fun Ergebnisse(
     val liste = rememberLazyListState()
     // Neue Suche: wieder oben anfangen
     LaunchedEffect(ergebnis) { liste.scrollToItem(0) }
+    val zwei = doppelt()
     LazyColumn(
         state = liste,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
@@ -444,10 +447,10 @@ private fun Ergebnisse(
         }
         // Der Bereich, aus dem man kommt, steht oben; frühere Termine (oft viele) ganz unten
         val gruppen = ergebnis.listen.groupBy { it.art }
-        zuerst?.let { listenAbschnitt(it, gruppen[it].orEmpty(), daten, onListe) }
-        abschnitt("Termine", ergebnis.termine.kommend, daten, heute, onTreffer)
-        FundArt.entries.filter { it != zuerst }.forEach { listenAbschnitt(it, gruppen[it].orEmpty(), daten, onListe) }
-        abschnitt("Frühere Termine", ergebnis.termine.vorbei, daten, heute, onTreffer)
+        zuerst?.let { listenAbschnitt(it, gruppen[it].orEmpty(), daten, zwei, onListe) }
+        abschnitt("Termine", ergebnis.termine.kommend, daten, heute, zwei, onTreffer)
+        FundArt.entries.filter { it != zuerst }.forEach { listenAbschnitt(it, gruppen[it].orEmpty(), daten, zwei, onListe) }
+        abschnitt("Frühere Termine", ergebnis.termine.vorbei, daten, heute, zwei, onTreffer)
     }
 }
 
@@ -461,12 +464,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.listenAbschnitt(
     art: FundArt,
     treffer: List<ListenTreffer>,
     daten: Kalenderdaten,
+    zwei: Boolean,
     onListe: (ListenTreffer) -> Unit,
 ) {
     if (treffer.isEmpty()) return
     item(key = "kopf-${art.name}") { AbschnittTitel(art.titel, Modifier.animateItem()) }
-    items(treffer, key = { "${art.name}-${it.id}" }) { t ->
-        ListenKarte(t, daten, onClick = { onListe(t) }, modifier = Modifier.animateItem())
+    paarweise(treffer, zwei, key = { "${art.name}-${it.id}" }) { t, m ->
+        ListenKarte(t, daten, onClick = { onListe(t) }, modifier = m)
     }
 }
 
@@ -529,14 +533,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.abschnitt(
     treffer: List<Treffer>,
     daten: Kalenderdaten,
     heute: LocalDate,
+    zwei: Boolean,
     onTreffer: (Termin) -> Unit,
 ) {
     if (treffer.isEmpty()) return
     item(key = "kopf-$titel") {
         AbschnittTitel(titel, Modifier.animateItem())
     }
-    items(treffer, key = { "$titel-${it.termin.id}-${it.tag}" }) { t ->
-        TrefferKarte(t, daten, heute, onClick = { onTreffer(t.termin) }, modifier = Modifier.animateItem())
+    paarweise(treffer, zwei, key = { "$titel-${it.termin.id}-${it.tag}" }) { t, m ->
+        TrefferKarte(t, daten, heute, onClick = { onTreffer(t.termin) }, modifier = m)
     }
 }
 

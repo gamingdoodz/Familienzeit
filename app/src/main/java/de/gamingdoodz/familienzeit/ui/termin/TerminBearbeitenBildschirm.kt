@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
+import de.gamingdoodz.familienzeit.ui.theme.Zweispaltig
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -213,6 +214,7 @@ fun TerminBearbeitenBildschirm(
                     )
                 }
 
+                Zweispaltig(abstand = 14.dp, links = {
                 Abschnitt(Symbole.Familie, "Für wen?") {
                     PersonenWahl(
                         personen = daten.personen,
@@ -240,6 +242,7 @@ fun TerminBearbeitenBildschirm(
                     UeberschneidungsKarte(ueberschneidungen)
                 }
 
+                }, rechts = {
                 if (daten.personen.isNotEmpty()) {
                     BringtHoltTeil(entwurf, daten.personen) { entwurf = it }
                 }
@@ -288,6 +291,7 @@ fun TerminBearbeitenBildschirm(
                 Abschnitt(Symbole.Sanduhr, "Countdown") {
                     CountdownWahl(entwurf, LocalDate.now()) { entwurf = entwurf.copy(countdown = it) }
                 }
+                })
 
                 if (!lage.neu) {
                     Spacer(Modifier.height(4.dp))

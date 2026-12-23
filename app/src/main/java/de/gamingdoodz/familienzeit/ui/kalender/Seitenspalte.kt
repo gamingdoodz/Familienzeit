@@ -62,6 +62,10 @@ fun Seitenspalte(
     onSchliessen: () -> Unit,
     onBearbeiten: ((Auftrag) -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Erster Tag der Liste. Später als heute heißt sie „Danach“ (neben der Tagesansicht, damit nichts doppelt steht). */
+    ab: LocalDate = heute,
+    /** Abstand zu den Systemleisten halten (nicht nötig, wenn die Spalte unter der Kopfzeile sitzt). */
+    mitRand: Boolean = true,
 ) {
     val schema = MaterialTheme.colorScheme
     val form = MaterialTheme.shapes.extraLarge
@@ -70,8 +74,11 @@ fun Seitenspalte(
         modifier
             .width(400.dp)
             .fillMaxHeight()
-            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom))
-            .padding(top = 12.dp, end = 16.dp, bottom = 16.dp)
+            .then(
+                if (mitRand) Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.End + WindowInsetsSides.Bottom))
+                else Modifier,
+            )
+            .padding(top = if (mitRand) 12.dp else 4.dp, end = 16.dp, bottom = 16.dp)
             .clip(form)
             .background(grund),
     ) {
@@ -126,8 +133,8 @@ fun Seitenspalte(
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    Kopf("Als Nächstes") {}
-                    ListenSeite(heute = heute, jetzt = jetzt, daten = daten, onTermin = onTermin, unten = 24.dp, grund = grund)
+                    Kopf(if (ab.isAfter(heute)) "Danach" else "Als Nächstes") {}
+                    ListenSeite(heute = heute, jetzt = jetzt, daten = daten, onTermin = onTermin, unten = 24.dp, grund = grund, ab = ab)
                 }
             }
         }

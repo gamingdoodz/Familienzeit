@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import androidx.compose.ui.text.style.Hyphens
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.daten.Muell
 import de.gamingdoodz.familienzeit.daten.Tonne
@@ -341,7 +342,7 @@ fun TerminKarte(
  * so sieht man auf einen Blick, wem was gehört.
  */
 @Composable
-fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Boolean, onClick: () -> Unit) {
+fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Boolean, zeilen: Int = 1, onClick: () -> Unit) {
     val personen = daten.personenVon(termin)
     val farben = farbenVon(termin, personen)
     val tonne = Muell.tonneVon(termin)
@@ -391,8 +392,8 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
         Text(
             termin.titel,
             color = tf.text,
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold, hyphens = if (zeilen > 1) Hyphens.Auto else Hyphens.None),
+            maxLines = zeilen,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
