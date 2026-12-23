@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import de.gamingdoodz.familienzeit.ui.theme.fenster
 import de.gamingdoodz.familienzeit.ui.theme.niedrig
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -263,6 +265,17 @@ fun KalenderBildschirm(
     } else {
         null
     }
+    // Blättern per Knopf (Wischen findet nicht jeder). Hochkant als eigene Zeile über der Seite, quer als Pfeile im Kopf.
+    val blaetternNach: ((Int) -> Unit)? = when {
+        seiten != null -> { r -> scope.launch { seiten.animateScrollToPage((seiten.currentPage + r).coerceIn(0, seiten.pageCount - 1)) } }
+        ansicht == Ansicht.PLANER -> { r -> scope.launch { planerListe.animateScrollToItem(planerIndex(planerVersatz + r).coerceAtLeast(0)) } }
+        else -> null
+    }
+    val (pfeilZurueck, pfeilWeiter) = when (ansicht) {
+        Ansicht.TAG -> "Vortag" to "Nächster Tag"
+        Ansicht.MONAT -> "Voriger Monat" to "Nächster Monat"
+        else -> "Vorige Woche" to "Nächste Woche"
+    }
     Row(Modifier.fillMaxSize()) {
     Scaffold(
         modifier = Modifier.weight(1f),
@@ -303,11 +316,12 @@ fun KalenderBildschirm(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 12.dp, top = if (familie != null || quer) 4.dp else 12.dp, bottom = if (quer) 4.dp else 8.dp),
+                    .padding(start = if (quer && blaetternNach != null) 4.dp else 20.dp, end = 12.dp, top = if (familie != null || quer) 4.dp else 12.dp, bottom = if (quer) 4.dp else 8.dp),
             ) {
+                if (quer) blaetternNach?.let { BlaetternPfeil(pfeilZurueck, -1, it) }
                 Column(
                     Modifier
-                        .weight(1f)
+                        .weight(1f, fill = !quer)
                         .clearAndSetSemantics {
                             heading()
                             contentDescription = if (oben.isBlank()) titel else "$titel, $oben"
@@ -325,22 +339,31 @@ fun KalenderBildschirm(
                             label = "Kopf",
                         ) { (o, t) ->
                             Column {
+                                val klein = MaterialTheme.typography.labelLarge
+                                val gross = if (quer) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium
+                                // Wird es eng (quer, große Schrift), werden die Texte kleiner statt abgeschnitten
                                 Text(
                                     o,
-                                    style = MaterialTheme.typography.labelLarge,
+                                    style = klein,
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = klein.fontSize),
                                 )
                                 Text(
                                     t,
-                                    style = if (quer) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
+                                    style = gross,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = gross.fontSize),
                                 )
                             }
                         }
                     }
+                }
+                if (quer) blaetternNach?.let { b ->
+                    BlaetternPfeil(pfeilWeiter, 1, b)
+                    if (!zeigtHeute) HeuteKnopf(zurueckZuHeute)
                 }
                 // Handy quer: Ansichten mit in der Kopfzeile, so bleibt mehr Höhe für den Kalender
                 if (quer) {
@@ -381,12 +404,7 @@ fun KalenderBildschirm(
             }
             // Blättern per Knopf (Wischen findet nicht jeder): fest über der Seite, nichts verdeckt die Knöpfe.
             // Weggeblättert: „Heute“ in der Mitte (früher schwebend links unten, da verdeckte er Termine).
-            val blaettern: ((Int) -> Unit)? = when {
-                seiten != null -> { r -> scope.launch { seiten.animateScrollToPage((seiten.currentPage + r).coerceIn(0, seiten.pageCount - 1)) } }
-                ansicht == Ansicht.PLANER -> { r -> scope.launch { planerListe.animateScrollToItem(planerIndex(planerVersatz + r).coerceAtLeast(0)) } }
-                else -> null
-            }
-            blaettern?.let { b ->
+            if (!quer) blaetternNach?.let { b ->
                 when (ansicht) {
                     Ansicht.TAG -> Blaettern("Vortag", "Nächster Tag", b, onHeute = zurueckZuHeute.takeIf { !zeigtHeute })
                     Ansicht.MONAT -> Blaettern(

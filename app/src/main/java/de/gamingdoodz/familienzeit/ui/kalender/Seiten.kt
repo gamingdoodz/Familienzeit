@@ -49,6 +49,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -405,6 +406,45 @@ private fun TagKarte(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Handy quer: Blättern als runder Pfeil in der Kopfzeile statt einer eigenen Zeile unter dem Kopf.
+ * Spart eine ganze Zeile Höhe; Bedienung und Namen für TalkBack wie bei [Blaettern].
+ */
+@Composable
+fun BlaetternPfeil(beschreibung: String, richtung: Int, onBlaettern: (Int) -> Unit) {
+    val haptik = rememberHaptik()
+    IconButton(
+        onClick = { haptik.tippen(); onBlaettern(richtung) },
+        modifier = Modifier.semantics { contentDescription = beschreibung },
+    ) {
+        Icon(
+            Symbole.Weiter,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = if (richtung < 0) 180f else 0f },
+        )
+    }
+}
+
+/** Handy quer: „Heute“ neben den Pfeilen in der Kopfzeile (nur wenn weggeblättert). */
+@Composable
+fun HeuteKnopf(onHeute: () -> Unit) {
+    val haptik = rememberHaptik()
+    Surface(
+        onClick = { haptik.tippen(); onHeute() },
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            BegrenzteSchrift(1.2f) { Text("Heute", style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false) }
         }
     }
 }
