@@ -70,11 +70,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.animation.core.LinearEasing
@@ -116,6 +119,9 @@ import de.gamingdoodz.familienzeit.ui.kalender.uhrzeit
 import de.gamingdoodz.familienzeit.ui.kalender.vorfreudeFarbe
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.versteck.Spass
+import de.gamingdoodz.familienzeit.ui.versteck.Versteck
+import de.gamingdoodz.familienzeit.ui.versteck.geheimTipp
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalTime
@@ -438,7 +444,10 @@ private fun HeuteKopf(heute: LocalDate, jetzt: LocalTime, daten: Kalenderdaten, 
     }
 }
 
-/** Sonne mit sanft kreisenden Strahlen am Tag, Mond mit Sternen in der Nacht. */
+/**
+ * Sonne mit sanft kreisenden Strahlen am Tag, Mond mit Sternen in der Nacht. Dreimal angetippt setzt die Sonne
+ * kurz eine Sonnenbrille auf, beim Mond ziehen Sternschnuppen vorbei.
+ */
 @Composable
 private fun Himmel(nacht: Boolean, modifier: Modifier = Modifier) {
     val drehen = rememberInfiniteTransition(label = "Himmel")
@@ -451,7 +460,20 @@ private fun Himmel(nacht: Boolean, modifier: Modifier = Modifier) {
     val sonne = Color(0xFFFFB300)
     val mond = Color(0xFFFFE082)
     val nachtGrund = Color(0xFF1E2A4A)
-    Canvas(modifier.clearAndSetSemantics {}) {
+    val haptik = rememberHaptik()
+    var cool by remember { mutableStateOf(false) }
+    val brille by animateFloatAsState(if (cool) 1f else 0f, Bewegung.weich(600), label = "Sonnenbrille")
+    LaunchedEffect(cool) {
+        if (cool) {
+            delay(6000)
+            cool = false
+        }
+    }
+    val tippen = Modifier.geheimTipp(3) {
+        haptik.fertig()
+        if (nacht) Versteck.zeigen(Spass.STERNSCHNUPPEN) else cool = true
+    }
+    Canvas(modifier.then(tippen).clearAndSetSemantics {}) {
         val r = size.minDimension / 2
         val mitte = center
         if (!nacht) {
@@ -471,6 +493,7 @@ private fun Himmel(nacht: Boolean, modifier: Modifier = Modifier) {
                 }
             }
             drawCircle(sonne, r * 0.46f, mitte)
+            if (brille > 0f) sonnenbrille(r, mitte, brille)
         } else {
             drawCircle(nachtGrund, r, mitte)
             // Mondsichel: heller Kreis, darüber ein versetzter Kreis in Himmelfarbe
@@ -482,6 +505,27 @@ private fun Himmel(nacht: Boolean, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** Brille rutscht von oben auf die Sonne ([da] 0..1), dazu ein Lächeln. */
+private fun DrawScope.sonnenbrille(r: Float, mitte: Offset, da: Float) {
+    val dunkel = Color(0xFF3A2A12).copy(alpha = da)
+    val y = mitte.y - r * 0.2f - (1f - da) * r * 0.5f
+    val glas = Size(r * 0.32f, r * 0.24f)
+    listOf(-0.37f, 0.05f).forEach { x ->
+        drawRoundRect(dunkel, Offset(mitte.x + r * x, y), glas, CornerRadius(r * 0.1f))
+        drawLine(
+            Color.White.copy(alpha = 0.55f * da),
+            Offset(mitte.x + r * (x + 0.08f), y + r * 0.14f), Offset(mitte.x + r * (x + 0.15f), y + r * 0.06f),
+            r * 0.035f, StrokeCap.Round,
+        )
+    }
+    drawLine(dunkel, Offset(mitte.x - r * 0.42f, y + r * 0.05f), Offset(mitte.x + r * 0.42f, y + r * 0.05f), r * 0.06f, StrokeCap.Round)
+    drawArc(
+        dunkel, 25f, 130f, false,
+        Offset(mitte.x - r * 0.2f, mitte.y - r * 0.08f), Size(r * 0.4f, r * 0.36f),
+        style = Stroke(r * 0.055f, cap = StrokeCap.Round),
+    )
 }
 
 // ---------------- Abschnitte ----------------
