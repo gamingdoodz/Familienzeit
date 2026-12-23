@@ -17,6 +17,17 @@ val SymbolGruppen: List<Pair<String, List<String>>> = listOf(
     ),
 )
 
+/** Namen der Symbole für den Bildschirmleser. */
+val SymbolNamen: Map<String, String> = mapOf(
+    "🙂" to "Lächeln", "😉" to "Zwinkern", "😎" to "Brille", "👶" to "Baby", "👑" to "Krone", "🤖" to "Roboter",
+    "👻" to "Gespenst", "👽" to "Außerirdischer", "🐶" to "Hund", "🐱" to "Katze", "🐰" to "Hase", "🐴" to "Pferd",
+    "🐟" to "Fisch", "🐦" to "Vogel", "🐮" to "Kuh", "🦋" to "Schmetterling", "🐞" to "Käfer", "🐾" to "Pfote",
+    "⭐" to "Stern", "❤️" to "Herz", "🌈" to "Regenbogen", "☀️" to "Sonne", "🌙" to "Mond", "⚡" to "Blitz",
+    "🌻" to "Sonnenblume", "🌸" to "Blume", "🍀" to "Kleeblatt", "🌲" to "Baum", "🍒" to "Kirschen", "🍦" to "Eis",
+    "⚽" to "Fußball", "🏀" to "Basketball", "🎨" to "Malen", "🎵" to "Musik", "🎸" to "Gitarre", "🎮" to "Spielen",
+    "🚀" to "Rakete", "🚂" to "Zug", "🚲" to "Fahrrad", "🏰" to "Burg", "🎈" to "Luftballon", "🧸" to "Teddy",
+)
+
 private val tagMonat = DateTimeFormatter.ofPattern("d. MMMM", Zeitraum.DEUTSCH)
 val datumGeburtstag: DateTimeFormatter = DateTimeFormatter.ofPattern("d. MMMM yyyy", Zeitraum.DEUTSCH)
 

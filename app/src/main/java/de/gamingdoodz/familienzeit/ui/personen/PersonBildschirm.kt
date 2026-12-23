@@ -771,8 +771,6 @@ private fun SymbolAuswahl(gewaehlt: String, farbe: Color, aktiv: Boolean, onWahl
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(gruppe, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
                     maxItemsInEachRow = 8,
                 ) {
                     symbole.forEach { s ->
@@ -785,12 +783,15 @@ private fun SymbolAuswahl(gewaehlt: String, farbe: Color, aktiv: Boolean, onWahl
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .background(hinten)
                                 .then(if (an) Modifier.border(2.dp, farbe, CircleShape) else Modifier)
                                 .clickable(enabled = aktiv) { onWahl(s) }
-                                .semantics { selected = an },
+                                .semantics {
+                                    contentDescription = SymbolNamen[s] ?: "Symbol"
+                                    selected = an
+                                },
                         ) { Bildsymbol(s, groesse = 26.dp, farbe = if (an) farbe else MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
