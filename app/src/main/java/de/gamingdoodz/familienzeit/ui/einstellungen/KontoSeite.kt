@@ -244,7 +244,7 @@ internal fun KontoInhalt(
             ListItem(
                 colors = farblos,
                 headlineContent = { Text(g.name) },
-                supportingContent = { Text(if (g.diesesHandy) "Dieses Handy" else "Zuletzt da: ${zuletztText(g.zuletzt)}") },
+                supportingContent = { Text(if (g.diesesHandy) "Dieses Handy" else "Zuletzt ${zuletztText(g.zuletzt)}") },
                 leadingContent = { Kachel(Symbole.Handy) },
                 trailingContent = {
                     TextButton(onClick = { onAbmelden(g) }, modifier = Modifier.semantics { contentDescription = "${g.name} abmelden" }) {
@@ -263,19 +263,19 @@ internal fun KontoInhalt(
         KontoZeile(
             KontoSymbole.QrCode,
             "Weiteres Gerät verbinden",
-            if (code == CodeLage.DA) "Zeigt hier einen QR-Code für dein Tablet oder zweites Handy" else "Geht, sobald dein Code da ist",
+            if (code == CodeLage.DA) "Zeigt hier einen QR-Code" else "Geht, sobald dein Code da ist",
             an = code == CodeLage.DA,
             onClick = onVerbinden,
         )
-        KontoZeile(KontoSymbole.Scannen, KONTO_HOLEN, "Scannt hier den QR-Code vom anderen Gerät", onClick = onHolen)
+        KontoZeile(KontoSymbole.Scannen, KONTO_HOLEN, "Scannt den QR-Code von dort", onClick = onHolen)
         KontoZeile(Symbole.Info, "Handy verloren oder kaputt?", "Was du jetzt tun kannst", onClick = onVerloren)
     }
     gruppe {
         ueberschrift("Wiederherstellungscode")
         when (code) {
             CodeLage.DA -> {
-                KontoZeile(KontoSymbole.Schluessel, "Code ansehen", "Bringt alles zurück, wenn dein Handy weg ist. Schreib ihn dir auf.", onClick = onCode)
-                KontoZeile(KontoSymbole.Neu, "Neuen Code erstellen", "Falls jemand deinen Code kennt", onClick = onNeuerCode)
+                KontoZeile(KontoSymbole.Schluessel, "Code ansehen", "Falls dein Handy weg ist. Am besten aufschreiben.", onClick = onCode)
+                KontoZeile(KontoSymbole.Neu, "Neuen Code erstellen", "Falls ihn jemand kennt", onClick = onNeuerCode)
             }
             CodeLage.VERALTET ->
                 KontoZeile(KontoSymbole.Schluessel, "Neuen Code eingeben", "Dein Code wurde auf einem anderen Handy erneuert", onClick = onHolen)
@@ -288,7 +288,7 @@ internal fun KontoInhalt(
         ListItem(
             colors = farblos,
             headlineContent = { Text("Konto und Daten löschen", color = MaterialTheme.colorScheme.error) },
-            supportingContent = { Text("Auf allen Geräten und auf dem Server") },
+            supportingContent = { Text("Überall und endgültig") },
             leadingContent = { Kachel(KontoSymbole.Loeschen, warnung = true) },
             modifier = Modifier.clickable(role = Role.Button, onClick = onLoeschen).padding(top = 6.dp),
         )
