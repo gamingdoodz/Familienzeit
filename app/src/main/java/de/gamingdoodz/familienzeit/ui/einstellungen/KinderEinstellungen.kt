@@ -1,19 +1,10 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
-import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.unit.dp
 import androidx.compose.material3.ListItem
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ListItemDefaults
@@ -32,7 +23,7 @@ fun KinderEinstellungen(einstellungen: Einstellungen, onKinder: () -> Unit, uebe
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text("Kinderansicht öffnen") },
-        supportingContent = { Text("Bilder statt Text") },
+        supportingContent = { Text("Der Tag in Bildern") },
         leadingContent = { Kachel(Symbole.Kinder) },
         trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
         modifier = Modifier.clickable(role = Role.Button, onClick = onKinder),
@@ -49,23 +40,14 @@ fun KinderEinstellungen(einstellungen: Einstellungen, onKinder: () -> Unit, uebe
 @Composable
 fun WandEinstellungen(einstellungen: Einstellungen, onWand: () -> Unit, ueberschrift: @Composable (String) -> Unit) {
     ueberschrift("Wandmodus")
-    Text(
-        "Für Tablet oder Bildschirm an der Wand.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp),
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text("Wandmodus öffnen") },
+        supportingContent = { Text("Großer Kalender für ein Tablet an der Wand") },
+        leadingContent = { Kachel(Symbole.Wand) },
+        trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
+        modifier = Modifier.clickable(role = Role.Button, onClick = onWand),
     )
-    Button(
-        onClick = onWand,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .heightIn(min = 52.dp),
-    ) {
-        Icon(Symbole.Wand, contentDescription = null, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(10.dp))
-        KnopfText("Wandmodus öffnen")
-    }
     Schalter(
         "Mit Wandmodus starten",
         "Für das Wand-Tablet",

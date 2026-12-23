@@ -101,7 +101,8 @@ fun KalenderEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composabl
     )
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).selectableGroup(),
     ) {
         Ansicht.entries.forEach { a ->
             val gewaehlt = einstellungen.startAnsicht == a.name
@@ -149,10 +150,10 @@ fun KalenderEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composabl
 fun ErinnerungVorschlagEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composable (String) -> Unit) {
     var waehlen by rememberSaveable { mutableStateOf<String?>(null) }
 
-    ueberschrift("Für neue Termine")
+    ueberschrift("Erinnerung für neue Termine")
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Erinnerung für neue Termine") },
+        headlineContent = { Text("Mit Uhrzeit") },
         supportingContent = { Text(uhrzeitText(einstellungen.erinnerungUhrzeit)) },
         leadingContent = { Kachel(Symbole.Glocke) },
         trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
@@ -160,7 +161,7 @@ fun ErinnerungVorschlagEinstellungen(einstellungen: Einstellungen, ueberschrift:
     )
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        headlineContent = { Text("Bei ganztägigen Terminen") },
+        headlineContent = { Text("Ganztägig") },
         supportingContent = { Text(ganztagsText(einstellungen.erinnerungGanztags)) },
         leadingContent = { Kachel(Symbole.Sonne) },
         trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
@@ -169,7 +170,7 @@ fun ErinnerungVorschlagEinstellungen(einstellungen: Einstellungen, ueberschrift:
 
     when (waehlen) {
         UHRZEIT -> Auswahl(
-            titel = "Erinnerung für neue Termine",
+            titel = "Termine mit Uhrzeit",
             werte = UHRZEIT_WERTE,
             text = ::uhrzeitText,
             aktuell = einstellungen.erinnerungUhrzeit,
@@ -177,7 +178,7 @@ fun ErinnerungVorschlagEinstellungen(einstellungen: Einstellungen, ueberschrift:
             onSchliessen = { waehlen = null },
         )
         GANZTAGS -> Auswahl(
-            titel = "Bei ganztägigen Terminen",
+            titel = "Ganztägige Termine",
             werte = GANZTAGS_WERTE,
             text = ::ganztagsText,
             aktuell = einstellungen.erinnerungGanztags,

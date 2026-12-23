@@ -115,7 +115,6 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
     // Welche Uhrzeit gerade gewählt wird: MORGEN, ABEND oder keine
     var uhrzeitWaehlen by rememberSaveable { mutableStateOf<String?>(null) }
 
-    ueberschrift("Benachrichtigungen")
     AnimatedVisibility(
         visible = !erlaubnis.erlaubt,
         enter = fadeIn() + expandVertically(),
@@ -152,81 +151,90 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
             }
         }
     }
-    Schalter(
-        titel = "Erinnerungen an Termine",
-        text = "Wie beim Termin eingestellt",
-        an = einstellungen.erinnerungen,
-        onAendern = einstellungen::setzeErinnerungen,
-    )
-    AnimatedVisibility(
-        visible = einstellungen.erinnerungen,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-    ) {
+    Gruppe {
+        ueberschrift("Termine")
         Schalter(
-            titel = "Nur meine Termine",
-            text = "Nur wo du dabei bist",
-            an = einstellungen.nurMeine,
-            onAendern = einstellungen::setzeNurMeine,
-            eingerueckt = true,
+            titel = "Erinnerungen an Termine",
+            text = "Wie beim Termin eingestellt",
+            an = einstellungen.erinnerungen,
+            onAendern = einstellungen::setzeErinnerungen,
+        )
+        AnimatedVisibility(
+            visible = einstellungen.erinnerungen,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            Schalter(
+                titel = "Nur meine Termine",
+                text = "Nur wo du dabei bist",
+                an = einstellungen.nurMeine,
+                onAendern = einstellungen::setzeNurMeine,
+                eingerueckt = true,
+            )
+        }
+    }
+    Gruppe { ErinnerungVorschlagEinstellungen(einstellungen, ueberschrift) }
+    Gruppe {
+        ueberschrift("Jeden Tag")
+        Schalter(
+            titel = "Morgens: was heute ansteht",
+            text = "Alle Termine des Tages",
+            an = einstellungen.morgen,
+            onAendern = einstellungen::setzeMorgen,
+        )
+        AnimatedVisibility(
+            visible = einstellungen.morgen,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            UhrzeitZeile(Symbole.Sonne, einstellungen.morgenZeit) { uhrzeitWaehlen = MORGEN }
+        }
+        Schalter(
+            titel = "Abends: was morgen ansteht",
+            text = "Termine, Müll, Aufgaben",
+            an = einstellungen.abend,
+            onAendern = einstellungen::setzeAbend,
+        )
+        AnimatedVisibility(
+            visible = einstellungen.abend,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            UhrzeitZeile(Symbole.Mond, einstellungen.abendZeit) { uhrzeitWaehlen = ABEND }
+        }
+    }
+    Gruppe {
+        ueberschrift("Aus der Familie")
+        Schalter(
+            titel = "Wenn jemand etwas ändert",
+            text = "Neue und geänderte Termine",
+            an = einstellungen.aenderungen,
+            onAendern = einstellungen::setzeAenderungen,
+        )
+        Schalter(
+            titel = "Geburtstage",
+            text = "Um 9 Uhr, mit Grußkarte",
+            an = einstellungen.geburtstage,
+            onAendern = einstellungen::setzeGeburtstage,
         )
     }
-    Schalter(
-        titel = "Wenn jemand etwas ändert",
-        text = "Neue, geänderte, gelöschte Termine",
-        an = einstellungen.aenderungen,
-        onAendern = einstellungen::setzeAenderungen,
-    )
-    Schalter(
-        titel = "Geburtstage",
-        text = "Um 9 Uhr, mit Grußkarte",
-        an = einstellungen.geburtstage,
-        onAendern = einstellungen::setzeGeburtstage,
-    )
-    Schalter(
-        titel = "Abends: was morgen ansteht",
-        text = "Um ${uhrzeit(einstellungen.abendZeit)} Uhr: Termine, Müll, Aufgaben",
-        an = einstellungen.abend,
-        onAendern = einstellungen::setzeAbend,
-    )
-    AnimatedVisibility(
-        visible = einstellungen.abend,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-    ) {
-        UhrzeitZeile(Symbole.Mond, einstellungen.abendZeit) { uhrzeitWaehlen = ABEND }
-    }
-    Schalter(
-        titel = "Morgenübersicht",
-        text = if (einstellungen.morgen) "Um ${uhrzeit(einstellungen.morgenZeit)} Uhr, was heute ansteht" else "Was heute ansteht",
-        an = einstellungen.morgen,
-        onAendern = einstellungen::setzeMorgen,
-    )
-    AnimatedVisibility(
-        visible = einstellungen.morgen,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-    ) {
-        UhrzeitZeile(Symbole.Sonne, einstellungen.morgenZeit) { uhrzeitWaehlen = MORGEN }
-    }
-    Schalter(
-        titel = "Ruhezeit",
-        text = if (einstellungen.ruhe) {
-            "${uhrzeit(einstellungen.ruheVon)} bis ${uhrzeit(einstellungen.ruheBis)} Uhr ohne Ton"
-        } else {
-            "Nachts ohne Ton"
-        },
-        an = einstellungen.ruhe,
-        onAendern = einstellungen::setzeRuhe,
-    )
-    AnimatedVisibility(
-        visible = einstellungen.ruhe,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
-    ) {
-        Column {
-            UhrzeitZeile(Symbole.Mond, einstellungen.ruheVon, titel = "Ab") { uhrzeitWaehlen = RUHE_VON }
-            UhrzeitZeile(Symbole.Sonne, einstellungen.ruheBis, titel = "Bis") { uhrzeitWaehlen = RUHE_BIS }
+    Gruppe {
+        ueberschrift("Nachts")
+        Schalter(
+            titel = "Ruhezeit",
+            text = "Nachts kommt alles ohne Ton",
+            an = einstellungen.ruhe,
+            onAendern = einstellungen::setzeRuhe,
+        )
+        AnimatedVisibility(
+            visible = einstellungen.ruhe,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            Column {
+                UhrzeitZeile(Symbole.Mond, einstellungen.ruheVon, titel = "Ab") { uhrzeitWaehlen = RUHE_VON }
+                UhrzeitZeile(Symbole.Sonne, einstellungen.ruheBis, titel = "Bis") { uhrzeitWaehlen = RUHE_BIS }
+            }
         }
     }
 
@@ -250,7 +258,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
                         ABEND -> "Abend-Hinweis um"
                         RUHE_VON -> "Ruhezeit ab"
                         RUHE_BIS -> "Ruhezeit bis"
-                        else -> "Morgenübersicht um"
+                        else -> "Morgen-Hinweis um"
                     },
                 )
             },

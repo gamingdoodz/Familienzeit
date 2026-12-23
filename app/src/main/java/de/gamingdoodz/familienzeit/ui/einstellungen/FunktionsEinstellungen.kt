@@ -27,7 +27,7 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 fun FunktionsEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composable (String) -> Unit) {
     ueberschrift("Ein- und ausschalten")  // nicht „Funktionen“: so heißt schon die Seite
     Text(
-        "Ausgeschaltetes verschwindet, Eingetragenes bleibt.",
+        "Was du nicht brauchst, verschwindet auf diesem Handy. Eingetragenes bleibt.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),

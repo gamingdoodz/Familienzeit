@@ -86,7 +86,7 @@ fun FeiertagsEinstellungen(einstellungen: Einstellungen, konto: Konto, ueberschr
         einstellungen::setzeFerienZeigen,
     )
     Text(
-        "Schulferien: OpenHolidays API (openholidaysapi.org), Lizenz ODbL 1.0. Angaben ohne Gewähr.",
+        "Ferien von OpenHolidays (ODbL), ohne Gewähr.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),

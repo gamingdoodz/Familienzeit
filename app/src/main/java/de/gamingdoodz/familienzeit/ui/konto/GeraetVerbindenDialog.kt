@@ -48,7 +48,7 @@ import de.gamingdoodz.familienzeit.ui.familie.QrCode
 private val Dunkelgruen = Color(0xFF0B5F66)
 
 /**
- * „Weiteres Gerät verbinden“ (Einstellungen → Konto): zeigt den Wiederherstellungscode als QR-Code.
+ * „Weiteres Gerät verbinden“ (Einstellungen → Konto und Geräte): zeigt den Wiederherstellungscode als QR-Code.
  * Das andere Gerät scannt ihn unter „Ich nutze FamilienZeit schon“ und ist dann dasselbe Konto.
  * Immer schwarz auf weiß und Bildschirm ganz hell, damit jede Kamera ihn liest.
  */
@@ -100,7 +100,7 @@ fun GeraetVerbindenInhalt(code: String, onZu: () -> Unit) {
             Spacer(Modifier.height(20.dp))
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SchrittZeile(1, "Auf dem anderen Gerät FamilienZeit öffnen.")
-                SchrittZeile(2, "„Ich nutze FamilienZeit schon“ antippen. Ist die App dort schon eingerichtet: Einstellungen → Konto → $KONTO_HOLEN.")
+                SchrittZeile(2, "„Ich nutze FamilienZeit schon“ antippen. Ist die App dort schon eingerichtet: Einstellungen → Konto und Geräte → $KONTO_HOLEN.")
                 SchrittZeile(3, "„QR-Code scannen“ und diesen Code scannen. Fertig.")
             }
             Spacer(Modifier.height(16.dp))

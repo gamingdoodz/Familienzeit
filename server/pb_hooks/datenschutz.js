@@ -36,7 +36,7 @@ a{color:var(--prim)}
 
 <h2>Konto ohne Anmeldung</h2>
 <p>Beim ersten Start legt die App ein Konto für dein Handy an: eine zufällige Kennung und ein zufälliges Passwort. Beides zusammen ist dein <b>Wiederherstellungscode</b>. Du gibst keine E-Mail-Adresse und keine Telefonnummer an. Gespeichert wird außerdem der Name, den du in der App eingibst. Der Server bekommt nicht den Code selbst, sondern nur ein daraus abgeleitetes Passwort, und auch davon nur einen nicht umkehrbaren Prüfwert. Auch wenn du den Code erneuerst, bekommt der Server nur die abgeleiteten Passwörter. Nur auf der Löschseite im Browser wird der Code einmal zur Prüfung geschickt und nicht gespeichert.</p>
-<p>Jedes Handy, das du mit deinem Konto verbindest, bekommt einen eigenen Zugang. Unter <b>Einstellungen → Konto → Meine Geräte</b> siehst du deine Handys (Gerätename und wann es zuletzt da war) und kannst ein verlorenes Handy abmelden.</p>
+<p>Jedes Handy, das du mit deinem Konto verbindest, bekommt einen eigenen Zugang. Unter <b>Einstellungen → Konto und Geräte → Meine Geräte</b> siehst du deine Handys (Gerätename und wann es zuletzt da war) und kannst ein verlorenes Handy abmelden.</p>
 
 <h2>Ende-zu-Ende-Verschlüsselung</h2>
 <p>Jede Familie hat einen eigenen Schlüssel. Er entsteht auf einem Handy der Familie und verlässt die Handys nie im Klartext. Neue Mitglieder und neue Handys bekommen ihn verschlüsselt von einem Handy der Familie (für jedes Handy einzeln eingepackt). Zusätzlich liegt eine Kopie auf dem Server, die nur mit deinem Wiederherstellungscode zu öffnen ist, damit du auf einem neuen Handy weitermachen kannst. Verlässt jemand die Familie (entfernt, selbst gegangen oder Konto gelöscht), erzeugt das nächste Handy der Familie automatisch einen neuen Schlüssel und verschlüsselt alles damit neu: Mit dem alten Schlüssel lässt sich danach nichts mehr lesen. Verschlüsselt wird mit AES-256-GCM, weitergegeben mit Schlüsselaustausch über elliptische Kurven (ECDH P-256).</p>
@@ -117,7 +117,7 @@ a{color:var(--prim)}
 </ul>
 
 <h2>Konto und Daten löschen</h2>
-<p>In der App unter <b>Einstellungen → Konto und Daten löschen</b>, oder ohne App auf der Seite <a href="/konto-loeschen">Konto und Daten löschen</a> mit deinem Wiederherstellungscode.</p>
+<p>In der App unter <b>Einstellungen → Konto und Geräte → Konto und Daten löschen</b>, oder ohne App auf der Seite <a href="/konto-loeschen">Konto und Daten löschen</a> mit deinem Wiederherstellungscode.</p>
 
 <h2>Deine Rechte</h2>
 <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Schreib dazu einfach an <a href="mailto:${mail}">${mail}</a>. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>

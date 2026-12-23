@@ -446,7 +446,7 @@ private fun EinladungsVorschauKarte(v: EinladungsVorschau) {
 
 // ---------------- Wiederherstellen (auch zweites Gerät) ----------------
 
-/** Titel wie der Eintrag in Einstellungen → Konto. */
+/** Titel wie der Eintrag in Einstellungen → Konto und Geräte. */
 const val KONTO_HOLEN = "Konto von einem anderen Gerät holen"
 
 @Composable
@@ -486,7 +486,7 @@ private fun ColumnScope.Wiederherstellen(konto: Konto, ersetzen: Boolean, onErfo
             Icon(Symbole.Handy, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
             Spacer(Modifier.size(14.dp))
             Text(
-                "Auf dem anderen Gerät: Einstellungen → Konto → Weiteres Gerät verbinden. Dort steht der QR-Code.",
+                "Auf dem anderen Gerät: Einstellungen → Konto und Geräte → Weiteres Gerät verbinden. Dort steht der QR-Code.",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
