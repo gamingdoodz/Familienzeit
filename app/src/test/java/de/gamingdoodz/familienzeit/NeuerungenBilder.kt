@@ -68,6 +68,7 @@ class NeuerungenBilder {
         val einstellungen = kalender(dunkel = false, gesehen = null)
         assertEquals(0, compose.onAllNodesWithText("Neu in FamilienZeit").fetchSemanticsNodes().size)
         assertEquals(Neuerungen.laden(compose.activity).first().datum.toString(), einstellungen.neuerungenGesehen)
+        assertEquals(Neuerungen.alleSchluessel(Neuerungen.laden(compose.activity)), einstellungen.neuerungenGesehenePunkte)
     }
 
     @Test fun seite() {
