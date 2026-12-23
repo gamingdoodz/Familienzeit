@@ -18,6 +18,7 @@ Einstellungen aufgeräumt | Neu geordnet in Familie, Dieses Handy, Termine und M
 Suche findet alles | Neben Terminen jetzt auch Aufgaben, Gerichte mit Zutaten und Einkäufe. Antippen springt direkt hin.
 Ordentliche Knöpfe | Knöpfe bleiben auch mit großer Schrift einzeilig, nichts verschiebt sich mehr.
 Suche und Einstellungen | Stehen jetzt auch bei Einkauf, Aufgaben und Essen oben rechts, immer an derselben Stelle.
+Feinschliff | Die Einstellungen merken sich, wo du warst. Namen im Countdown sind ganz zu lesen, und quer passen lange Termine besser.
 
 == 22.12.2026
 Mehrere Handys | Wer FamilienZeit auf zwei oder mehr Handys nutzt, steht trotzdem nur einmal im Kalender.
