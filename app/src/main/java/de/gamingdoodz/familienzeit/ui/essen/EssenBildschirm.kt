@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.essen
 
+import de.gamingdoodz.familienzeit.ui.listen.hinspringen
+import de.gamingdoodz.familienzeit.ui.listen.gesucht
+import androidx.compose.foundation.lazy.rememberLazyListState
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.foundation.background
@@ -85,12 +88,24 @@ private val MONATE = listOf("Januar", "Februar", "März", "April", "Mai", "Juni"
 
 /** Essensplan der Woche: was gibt es wann; Zutaten auswählen („Was fehlt noch?“) und auf die Einkaufsliste. */
 @Composable
-fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -> Unit)?, einkauf: Boolean = true, onZurEinkaufsliste: () -> Unit = {}) {
+fun EssenBildschirm(
+    kalender: Kalender,
+    darfSchreiben: Boolean,
+    onZurueck: (() -> Unit)?,
+    einkauf: Boolean = true,
+    onZurEinkaufsliste: () -> Unit = {},
+    /** Aus der Suche: diesen Eintrag zeigen (id), danach [onGezeigt]. */
+    zeige: String? = null,
+    onGezeigt: () -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
     val leiste = remember { SnackbarHostState() }
     val haptik = rememberHaptik()
     val heute = remember { LocalDate.now() }
     var montag by rememberSaveable { mutableStateOf(Aufgaben.wochenbeginn(heute)) }
+    // Aus der Suche: erst die Woche des Gerichts aufschlagen
+    val zielWoche = zeige?.let { id -> kalender.essen.firstOrNull { it.id == id } }?.let { Aufgaben.wochenbeginn(it.tag) }
+    androidx.compose.runtime.LaunchedEffect(zeige) { if (zeige != null) { if (zielWoche != null) montag = zielWoche else onGezeigt() } }
 
     fun melden(text: String, aktion: String? = null, tun: (suspend () -> Unit)? = null) {
         scope.launch {
@@ -117,6 +132,8 @@ fun EssenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: (() -
         leiste = leiste,
         onWoche = { haptik.tippen(); montag = it },
         onZurueck = onZurueck,
+        zeige = zeige.takeIf { montag == zielWoche },
+        onGezeigt = onGezeigt,
         einkaufListe = if (einkauf) kalender.einkauf else emptyList(),
         vorhanden = kalender.zutatenVorhanden,
         vorlieben = kalender.essenVorlieben,
@@ -175,6 +192,9 @@ fun EssenInhalt(
     auswahlStart: List<Gericht>? = null,
     vorlieben: Vorlieben = Vorlieben(),
     onVorlieben: (Vorlieben) -> Unit = {},
+    /** Aus der Suche: diesen Eintrag zeigen (id), danach [onGezeigt]. */
+    zeige: String? = null,
+    onGezeigt: () -> Unit = {},
 ) {
     // Kochbuch einmal im Hintergrund laden, damit die Ideen beim ersten Öffnen nicht ruckeln
     androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Rezepte.kochbuch } }
@@ -195,7 +215,10 @@ fun EssenInhalt(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = { Kopf(montag, heute, onWoche, onZurueck) },
     ) { innen ->
+        val rollen = rememberLazyListState()
+        val hell = hinspringen(rollen, zeige, onGezeigt) { id -> woche.indexOfFirst { (_, g) -> g.any { it.id == id } } }
         LazyColumn(
+            state = rollen,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(innen).fillMaxSize(),
@@ -207,6 +230,7 @@ fun EssenInhalt(
                     gerichte = liste,
                     darfSchreiben = darfSchreiben,
                     onNeu = { bearbeiten = Gericht("", tag, if (liste.any { it.mahlzeit == Mahlzeit.ABEND }) Mahlzeit.MITTAG else Mahlzeit.ABEND, "") },
+                    hell = hell,
                     onGericht = { if (darfSchreiben) bearbeiten = it },
                     onEinkaufen = onEinkaufen?.let { { g: Gericht -> auswahl = listOf(g) } },
                 )
@@ -300,6 +324,8 @@ private fun TagKarte(
     onNeu: () -> Unit,
     onGericht: (Gericht) -> Unit,
     onEinkaufen: ((Gericht) -> Unit)?,
+    /** Gerade gesuchtes Gericht (id): kurz umrandet. */
+    hell: String? = null,
 ) {
     val schema = MaterialTheme.colorScheme
     val form = RoundedCornerShape(24.dp)
@@ -339,7 +365,7 @@ private fun TagKarte(
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            gerichte.forEach { g -> GerichtZeile(g, darfSchreiben, { onGericht(g) }, onEinkaufen?.let { e -> { e(g) } }) }
+            gerichte.forEach { g -> GerichtZeile(g, darfSchreiben, { onGericht(g) }, onEinkaufen?.let { e -> { e(g) } }, hell = g.id == hell) }
             if (darfSchreiben) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -370,7 +396,7 @@ private fun TagKarte(
 }
 
 @Composable
-private fun GerichtZeile(g: Gericht, darfSchreiben: Boolean, onClick: () -> Unit, onEinkaufen: (() -> Unit)?) {
+private fun GerichtZeile(g: Gericht, darfSchreiben: Boolean, onClick: () -> Unit, onEinkaufen: (() -> Unit)?, hell: Boolean = false) {
     val schema = MaterialTheme.colorScheme
     val n = Essen.anzahlZutaten(g)
     Row(
@@ -378,6 +404,7 @@ private fun GerichtZeile(g: Gericht, darfSchreiben: Boolean, onClick: () -> Unit
         modifier = Modifier
             .fillMaxWidth()
             .background(schema.secondaryContainer.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+            .gesucht(hell, RoundedCornerShape(16.dp))
             .heightIn(min = 56.dp),
     ) {
         Row(
