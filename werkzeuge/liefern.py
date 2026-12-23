@@ -13,7 +13,7 @@ A = "app/src/main/java/de/gamingdoodz/familienzeit/ui/"
 PAKETE = [("sprachmodell-de", "vosk-model-small-de-0.15.zip", A + "sprache/Sprachmodell.kt"),
           ("texterkennung-de", "texterkennung-de.zip", A + "foto/Textmodell.kt")]
 REPO = os.environ.get("GITHUB_REPOSITORY", "gamingdoodz/familienzeit")
-GEDULD = 25 * 60
+GEDULD = 50 * 60
 
 
 def anfrage(weg, daten=None):
@@ -66,7 +66,8 @@ def adresse(asset):
 
 
 def holen_lassen(asset, **angaben):
-    name, beginn, fehler = asset["name"], time.time(), 0
+    name, beginn, fehler, zuletzt = asset["name"], time.time(), 0, ""
+    angaben["groesse"] = asset["size"]
     angaben["sha256"] = asset["digest"].removeprefix("sha256:")
     angaben["url"] = adresse(asset)
     while True:
@@ -74,8 +75,10 @@ def holen_lassen(asset, **angaben):
         if d.get("fertig"):
             return print(f"Geliefert: {name}, {asset['size'] / 1e6:.1f} MB in {time.time() - beginn:.0f} s", flush=True)
         if d.get("fehler"):
-            fehler += 1
-            print(f"  {name}: {d['fehler']}", flush=True)
+            # Kommen Stücke dazu, geht es weiter; viermal ohne Fortschritt ist Schluss
+            fehler = fehler + 1 if d["fehler"].split(" von ")[0] == zuletzt else 1
+            zuletzt = d["fehler"].split(" von ")[0]
+            print(f"  {name} nach {time.time() - beginn:.0f} s: {d['fehler'].strip()}", flush=True)
             if fehler == 4:
                 raise SystemExit(f"::error::{name} kam nicht an")
             angaben["url"] = adresse(asset)
