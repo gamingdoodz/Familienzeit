@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -103,7 +104,7 @@ class VersteckBilder {
         // Darunter bleibt alles bedienbar
         compose.onNode(hasText("Monat") and isSelectable()).performClick()
         compose.mainClock.advanceTimeBy(600)
-        compose.onNode(hasText("Monat") and isSelectable()).assertGewaehlt()
+        compose.onNode(hasText("Monat") and isSelectable()).assertIsSelected()
         compose.mainClock.advanceTimeBy(8000)
         assertNull("Hört von selbst auf", Versteck.lauf)
     }
@@ -180,9 +181,6 @@ class VersteckBilder {
         compose.mainClock.advanceTimeBy(3500)
         compose.onNodeWithText("Der Papierkorb ist leer").assertExists()
     }
-
-    private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertGewaehlt() =
-        assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Selected, true))
 
     /** Die Beispielfamilie kann heute zufällig Geburtstag haben. */
     private lateinit var kalender: Kalender
