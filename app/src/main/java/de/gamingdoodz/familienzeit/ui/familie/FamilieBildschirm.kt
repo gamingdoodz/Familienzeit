@@ -1,5 +1,9 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
+import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.heading
@@ -148,13 +152,12 @@ fun FamilieBildschirm(
             if (!hatFamilie) {
                 KeineFamilie(konto.hinweis, onWillkommen) { onInfos?.let { InfosKarte(it) } }
             } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
+                    val zwei = doppelt()
                     val personen = kalender.daten.personen
                     val ohnePerson = konto.mitglieder.filter { m -> personen.none { it.nutzer == m.id } }
+                    val infosTeil: LazyListScope.() -> Unit = { onInfos?.let { item(key = "infos") { InfosKarte(it) } } }
+                    // Foldable und Tablet quer: links die Menschen, rechts Infos, Bildschirme und der Rest
+                    val menschen: LazyListScope.() -> Unit = {
                     item {
                         FamilienKopf(
                             name = konto.familienName,
@@ -179,7 +182,7 @@ fun FamilieBildschirm(
                             EinladenKarte(onClick = onEinladen)
                         }
                     }
-                    onInfos?.let { item(key = "infos") { InfosKarte(it) } }
+                    if (!zwei) infosTeil()
                     item { Abschnitt("Personen im Kalender") }
                     // Jemand steht doppelt da (z. B. ohne Handy angelegt und beim Beitreten neu entstanden)
                     if (konto.darfSchreiben) {
@@ -217,7 +220,10 @@ fun FamilieBildschirm(
                             modifier = Modifier.animateItem(),
                         )
                     }
-                    item(key = "bildschirme") { BildschirmeKarte(konto, Modifier.padding(top = 16.dp)) }
+                    }
+                    val rest: LazyListScope.() -> Unit = {
+                    if (zwei) infosTeil()
+                    item(key = "bildschirme") { BildschirmeKarte(konto, Modifier.padding(top = if (zwei) 0.dp else 16.dp)) }
                     // Erst die Menschen, dann die Technik
                     item(key = "tresor") {
                         @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
@@ -254,7 +260,16 @@ fun FamilieBildschirm(
                             KnopfText(if (konto.istErsteller) "Familie löschen" else "Familie verlassen")
                         }
                     }
-                }
+                    }
+                    val raender = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp)
+                    if (zwei) {
+                        ZweiListen(rememberLazyListState(), rememberLazyListState(), raender, 10.dp, links = menschen, rechts = rest)
+                    } else {
+                        LazyColumn(contentPadding = raender, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                            menschen()
+                            rest()
+                        }
+                    }
             }
         }
     }

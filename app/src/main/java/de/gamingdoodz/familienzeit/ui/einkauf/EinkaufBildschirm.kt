@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.einkauf
 
+import androidx.compose.foundation.lazy.LazyListScope
+import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
+import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.listen.hinspringen
 import de.gamingdoodz.familienzeit.ui.listen.gesucht
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -248,30 +251,28 @@ fun EinkaufInhalt(
     ) { innen ->
         Box(Modifier.padding(innen).imePadding().fillMaxSize()) {
             val rollen = rememberLazyListState()
-            val hell = hinspringen(rollen, zeige, onGezeigt) { id ->
-                // Gleiche Reihenfolge wie unten in der Liste
-                buildList {
-                    if (darfSchreiben && !ideen.leer) add("vorschlaege")
-                    if (offen == 0 && liste.isNotEmpty()) add("geschafft")
-                    gruppen.forEach { (abteilung, sachen) -> add("a_${abteilung.schluessel}"); sachen.forEach { add(it.id) } }
-                    add("erledigt")
-                    erledigt.forEach { add(it.id) }
-                }.indexOf(id)
-            }
-            LazyColumn(
-                state = rollen,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                if (liste.isEmpty()) {
-                    item(key = "leer") { Leer(darfSchreiben, Modifier.animateItem()) }
+            val rechts = rememberLazyListState()
+            // Foldable und Tablet quer: links, was fehlt, rechts Vorschläge und was schon im Wagen ist
+            val zwei = doppelt() && offen > 0 && ((darfSchreiben && !ideen.leer) || erledigt.isNotEmpty())
+            val hell = hinspringen(zeige, onGezeigt) { id ->
+                // Gleiche Reihenfolge wie unten in den Listen
+                val ideenPlatz = if (darfSchreiben && !ideen.leer) listOf("vorschlaege") else emptyList()
+                val offene = gruppen.flatMap { (abteilung, sachen) -> listOf("a_${abteilung.schluessel}") + sachen.map { it.id } }
+                val fertige = listOf("erledigt") + erledigt.map { it.id }
+                when {
+                    !zwei -> rollen to (ideenPlatz + (if (offen == 0 && liste.isNotEmpty()) listOf("geschafft") else emptyList()) + offene + fertige).indexOf(id)
+                    id in offene -> rollen to offene.indexOf(id)
+                    else -> rechts to (ideenPlatz + fertige).indexOf(id)
                 }
+            }
+            val vorschlaegeTeil: LazyListScope.() -> Unit = {
                 if (darfSchreiben && !ideen.leer) {
                     item(key = "vorschlaege") {
-                        VorschlaegeKarte(ideen, onEintragen, kompakt = offen > 0, modifier = Modifier.animateItem())
+                        VorschlaegeKarte(ideen, onEintragen, kompakt = offen > 0 && !zwei, modifier = Modifier.animateItem())
                     }
                 }
+            }
+            val offenTeil: LazyListScope.() -> Unit = {
                 if (offen == 0 && liste.isNotEmpty()) {
                     item(key = "geschafft") { Geschafft(Modifier.animateItem()) }
                 }
@@ -281,6 +282,8 @@ fun EinkaufInhalt(
                         Zeile(a, personen, darfSchreiben, darfAbhaken, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem().gesucht(a.id == hell, MaterialTheme.shapes.large))
                     }
                 }
+            }
+            val erledigtTeil: LazyListScope.() -> Unit = {
                 if (erledigt.isNotEmpty()) {
                     item(key = "erledigt") {
                         Row(
@@ -303,6 +306,24 @@ fun EinkaufInhalt(
                     items(erledigt, key = { it.id }) { a ->
                         Zeile(a, personen, darfSchreiben, darfAbhaken, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.animateItem().gesucht(a.id == hell, MaterialTheme.shapes.large))
                     }
+                }
+            }
+            val raender = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf)
+            if (zwei) {
+                ZweiListen(rollen, rechts, raender, 8.dp, links = offenTeil, rechts = { vorschlaegeTeil(); erledigtTeil() })
+            } else {
+                LazyColumn(
+                    state = rollen,
+                    contentPadding = raender,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    if (liste.isEmpty()) {
+                        item(key = "leer") { Leer(darfSchreiben, Modifier.animateItem()) }
+                    }
+                    vorschlaegeTeil()
+                    offenTeil()
+                    erledigtTeil()
                 }
             }
         }
