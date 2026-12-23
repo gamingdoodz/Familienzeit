@@ -6,6 +6,7 @@
 
 == 23.12.2026
 Ordentliche Knöpfe | Knöpfe bleiben auch mit großer Schrift einzeilig, nichts verschiebt sich mehr.
+Suche und Einstellungen | Stehen jetzt auch bei Einkauf, Aufgaben und Essen oben rechts, immer an derselben Stelle.
 
 == 22.12.2026
 Mehrere Handys | Wer FamilienZeit auf zwei oder mehr Handys nutzt, steht trotzdem nur einmal im Kalender.

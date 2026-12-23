@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -36,6 +35,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
 import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Aufgabe
@@ -165,8 +164,16 @@ fun AufgabenInhalt(
     Scaffold(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
-            Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-                Kopf(liste.offenHeute, onZurueck)
+            Column(Modifier.statusBarsPadding()) {
+                ListenKopf(
+                    when (val offen = liste.offenHeute) {
+                        0 -> "Heute alles erledigt"
+                        1 -> "1 Sache ist heute dran"
+                        else -> "$offen Sachen sind heute dran"
+                    },
+                    "Aufgaben",
+                    onZurueck,
+                )
                 if (personen.size > 1 || sterne.isNotEmpty()) {
                     PersonenFilter(personen, sterne, nur, onNur)
                 }
@@ -238,33 +245,6 @@ fun AufgabenInhalt(
             onLoeschen = if (a.id.isNotBlank()) ({ onLoeschen(a); bearbeiten = null }) else null,
             onAbbrechen = { bearbeiten = null },
         )
-    }
-}
-
-@Composable
-private fun Kopf(offen: Int, onZurueck: (() -> Unit)?) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 16.dp, bottom = 8.dp)) {
-        // Ohne Zurück-Pfeil, wenn die Liste ein Bereich der unteren Leiste ist
-        if (onZurueck != null) {
-            IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
-            Spacer(Modifier.width(4.dp))
-        } else {
-            Spacer(Modifier.width(16.dp))
-        }
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-            Text(
-                when (offen) {
-                    0 -> "Heute alles erledigt"
-                    1 -> "1 Sache ist heute dran"
-                    else -> "$offen Sachen sind heute dran"
-                },
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text("Aufgaben", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
     }
 }
 

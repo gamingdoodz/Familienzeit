@@ -44,6 +44,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
 import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -278,26 +279,9 @@ private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Un
     } else {
         "${montag.dayOfMonth}. ${kurz(montag)} – ${sonntag.dayOfMonth}. ${kurz(sonntag)}"
     }
-    Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 8.dp, bottom = 4.dp)) {
-            // Ohne Zurück-Pfeil, wenn die Liste ein Bereich der unteren Leiste ist
-            if (onZurueck != null) {
-                IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
-                Spacer(Modifier.width(4.dp))
-            } else {
-                Spacer(Modifier.width(16.dp))
-            }
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-                Text(
-                    de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.wocheName(montag, heute) + " · " + zeitraum,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text("Essensplan", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
+    Column(Modifier.statusBarsPadding()) {
+        // Ohne „Diese Woche“: neben den Symbolen oben rechts wäre die Zeile sonst zu lang. Weggeblättert zeigt „Heute“.
+        ListenKopf(de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.kwText(montag) + " · " + zeitraum, "Essensplan", onZurueck)
         // Blättern wie im Kalender: „Vorige Woche“, „Nächste Woche“, weggeblättert „Heute“ in der Mitte
         de.gamingdoodz.familienzeit.ui.kalender.Blaettern(
             "Vorige Woche", "Nächste Woche", { r -> onWoche(montag.plusWeeks(r.toLong())) },
