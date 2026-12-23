@@ -36,7 +36,7 @@ enum class Punkt(val bereich: Bereich, val titel: String, val text: String, symb
 
     WIDGET(Bereich.FUER_DICH, "Widget", "Für den Startbildschirm", { Symbole.Woche }),
     ERINNERUNGEN(Bereich.FUER_DICH, "Erinnerungen", "Auch morgens und abends", { Symbole.Glocke }),
-    AUSSEHEN(Bereich.FUER_DICH, "Aussehen", "Farben und Schriftgröße", { Symbole.Sonne }),
+    AUSSEHEN(Bereich.FUER_DICH, "Aussehen", "Farben, Jahreszeiten und Schriftgröße", { Symbole.Sonne }),
     ANDERE_KALENDER(Bereich.FUER_DICH, "Andere Kalender", "Google, Outlook, Alexa", { Symbole.Heute }),
     ;
 

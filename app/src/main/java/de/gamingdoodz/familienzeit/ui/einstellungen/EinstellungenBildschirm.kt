@@ -160,6 +160,7 @@ private val SUCHE = listOf(
     Treffer(SERVER_SICHT_TITEL, "Familie", Ziel.FAMILIE, "verschlüsselung verschlüsselt datensicherheit sicherheit datenschutz privat"),
     Treffer("Design", "Aussehen", Ziel.AUSSEHEN, "farben sonnig ruhig bunt klar thema"),
     Treffer("Mit der Jahreszeit wechseln", "Aussehen", Ziel.AUSSEHEN, "frühling sommer herbst winter weihnachten advent design thema"),
+    Treffer("Animationen", "Aussehen", Ziel.AUSSEHEN, "bewegung ruhig aus"),
     Treffer("Bewegter Hintergrund", "Aussehen", Ziel.AUSSEHEN, "animation schnee blüten blätter jahreszeit"),
     Treffer("Hell oder dunkel", "Aussehen", Ziel.AUSSEHEN, "dunkelmodus nacht schwarz"),
     Treffer("Schriftgröße", "Aussehen", Ziel.AUSSEHEN, "schrift größer kleiner lesen text"),
@@ -522,10 +523,20 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
                 modifier = Modifier.schalterZeile(einstellungen.mitJahreszeit, einstellungen::setzeMitJahreszeit),
             )
             DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit != null })
+        }
+        Gruppe {
+            Ueberschrift("Bewegung")
             ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                headlineContent = { Text("Animationen") },
+                supportingContent = { Text("Beim Wechseln, Abhaken und Eintragen") },
+                trailingContent = { Switch(checked = einstellungen.animationen, onCheckedChange = null) },
+                modifier = Modifier.schalterZeile(einstellungen.animationen, einstellungen::setzeAnimationen),
+            )
+            if (einstellungen.animationen) ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("Bewegter Hintergrund") },
-                supportingContent = { Text("Blüten, Blätter oder Schnee, mit jedem Design") },
+                supportingContent = { Text("Blüten, Blätter oder Schnee") },
                 trailingContent = { Switch(checked = einstellungen.bewegterHintergrund, onCheckedChange = null) },
                 modifier = Modifier.schalterZeile(einstellungen.bewegterHintergrund, einstellungen::setzeBewegterHintergrund),
             )

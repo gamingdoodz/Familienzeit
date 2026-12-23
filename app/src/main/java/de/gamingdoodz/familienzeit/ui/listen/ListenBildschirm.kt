@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.listen
 
+import de.gamingdoodz.familienzeit.ui.theme.seitlich
+import de.gamingdoodz.familienzeit.ui.theme.huepfen
 import de.gamingdoodz.familienzeit.ui.theme.DoppelBreite
 import de.gamingdoodz.familienzeit.ui.theme.LeseBreite
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
@@ -140,7 +142,7 @@ fun Hauptrahmen(
             hintergrund?.let { JahreszeitSchicht(it, neu = bereich) }
             AnimatedContent(
                 targetState = bereich,
-                transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
+                transitionSpec = { seitlich { it?.ordinal ?: -1 } },
                 label = "Bereich",
                 modifier = Modifier.fillMaxSize(),
             ) { b ->
@@ -251,7 +253,7 @@ private fun Reiter(gewaehlt: Boolean, titel: String, beschreibung: String, onCli
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(width = 44.dp, height = 32.dp).background(markierung, CircleShape),
+            modifier = Modifier.huepfen(gewaehlt).size(width = 44.dp, height = 32.dp).background(markierung, CircleShape),
         ) {
             CompositionLocalProvider(LocalContentColor provides if (gewaehlt) schema.primary else schema.onSurfaceVariant) { bild() }
         }
@@ -333,7 +335,7 @@ private fun SeitenReiter(gewaehlt: Boolean, titel: String, beschreibung: String,
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(width = 52.dp, height = 32.dp).background(markierung, CircleShape),
+            modifier = Modifier.huepfen(gewaehlt).size(width = 52.dp, height = 32.dp).background(markierung, CircleShape),
         ) {
             CompositionLocalProvider(LocalContentColor provides if (gewaehlt) schema.primary else schema.onSurfaceVariant) { bild() }
         }

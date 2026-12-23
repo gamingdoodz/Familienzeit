@@ -2,6 +2,17 @@ package de.gamingdoodz.familienzeit
 
 import android.Manifest
 import androidx.activity.ComponentActivity
+import de.gamingdoodz.familienzeit.ui.theme.AbhakKreis
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
@@ -90,6 +101,24 @@ class DesignBilder {
     fun tabletWinter() {
         starten(Design.WINTER, dunkel = false)
         foto("d_winter_tablet")
+    }
+
+    /** Haken mitten im Aufspringen: Funken fliegen nur beim Abhaken, nicht bei schon Erledigtem. */
+    @Test fun abhaken() {
+        var erledigt by mutableStateOf(false)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                Row(Modifier.background(MaterialTheme.colorScheme.surface).padding(48.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                    AbhakKreis(erledigt, 60.dp)
+                    AbhakKreis(true, 60.dp)
+                }
+            }
+        }
+        warten()
+        compose.mainClock.autoAdvance = false
+        erledigt = true
+        compose.mainClock.advanceTimeBy(190)
+        foto("d_abhaken")
     }
 
     @Test fun auswahl() {

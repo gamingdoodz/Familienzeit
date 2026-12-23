@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.theme.frischGespeichert
 import androidx.compose.ui.text.style.Hyphens
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.daten.Muell
@@ -274,6 +275,7 @@ fun TerminKarte(
         color = tf.flaeche,
         contentColor = tf.text,
         modifier = modifier
+            .frischGespeichert(termin.id)
             .weicherSchatten(form, 3.dp)
             .fillMaxWidth()
             .semantics { contentDescription = beschreibung }
@@ -354,6 +356,7 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .frischGespeichert(termin.id)
             // Mindestens 48 dp hoch, damit man auch mit dickem Finger sicher trifft.
             .heightIn(min = 48.dp)
             .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f }

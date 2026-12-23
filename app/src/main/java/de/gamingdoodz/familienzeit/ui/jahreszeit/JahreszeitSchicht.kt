@@ -18,6 +18,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -60,6 +61,16 @@ val LocalMitHintergrund = staticCompositionLocalOf { false }
 @Composable
 @ReadOnlyComposable
 fun seitenGrund(): Color = if (LocalMitHintergrund.current) Color.Transparent else MaterialTheme.colorScheme.background
+
+/** Ansichten ohne Karten (Monat): Bild und Bewegung schimmern dort nur ganz schwach durch, die Zahlen bleiben ruhig. */
+@Composable
+fun Modifier.ruhigerGrund(): Modifier {
+    if (!LocalMitHintergrund.current) return this
+    val grund = MaterialTheme.colorScheme.surface
+    return drawBehind {
+        drawRect(Brush.verticalGradient(listOf(grund.copy(alpha = 0f), grund.copy(alpha = 0.86f)), 0f, 20f * density))
+    }
+}
 
 /** So lange bewegt sich etwas nach dem Öffnen oder Wechseln des Bereichs, dann kommt alles zur Ruhe (Akku). */
 private const val BEWEGT_MS = 60_000L
@@ -164,20 +175,20 @@ fun DrawScope.landschaft(j: Jahreszeit, f: Zart, oben: Float) {
         Jahreszeit.SOMMER -> {
             himmel(f.wahl(0xFFBFE6FA, 0xFF16405A), oben)
             sonne(Offset(size.width - 136f * dp, oben + 26f * dp), 25f * dp, f)
-            wolke(Offset(size.width * 0.44f, oben + 12f * dp), 13f * dp, f.deckend(0xFFFFFFFF, 0xFF2C4655))
+            wolke(Offset(size.width - 92f * dp, oben * 0.45f + 6f * dp), 13f * dp, f.deckend(0xFFFFFFFF, 0xFF2C4655))
             wellen(84f, 120f, 0.3f, f.deckend(0xFFC4E6F5, 0xFF123247))
             wellen(58f, 96f, 1.7f, f.deckend(0xFFA3D8EF, 0xFF174059))
             huegel(26f, 420f, 1.1f, f.deckend(0xFFFBE3AE, 0xFF4A4026))
         }
         Jahreszeit.HERBST -> {
             himmel(f.wahl(0xFFFFD9A0, 0xFF4F3413), oben)
-            zweig(oben, f.deckend(0xFFA97B55, 0xFF6B5038)) { i, r -> blatt(r * 1.35f, laub(i, f).compositeOver(f.deckend(0xFFFFFFFF, 0xFF1B140C))) }
+            zweig(oben, f.deckend(0xFFA97B55, 0xFF6B5038)) { i, r -> blatt(r * 1.35f, herbstlaub(i, f)) }
             huegel(88f, 340f, 1.0f, f.deckend(0xFFF1D49C, 0xFF3A2C16))
             reihe(74f) { i, x ->
                 val fuss = size.height - (44f + 16f * zufall(i)) * dp
                 val r = (13f + 8f * zufall(i + 3)) * dp
                 drawLine(f.deckend(0xFFA97B55, 0xFF6B5038), Offset(x, fuss + r), Offset(x, fuss - r), 3f * dp, StrokeCap.Round)
-                drawCircle(laub(i, f).compositeOver(f.deckend(0xFFFFFFFF, 0xFF1B140C)), r, Offset(x, fuss - r * 1.5f))
+                drawCircle(herbstlaub(i + 1, f), r, Offset(x, fuss - r * 1.5f))
             }
             huegel(50f, 250f, 2.6f, f.deckend(0xFFE8BD76, 0xFF4A3718))
         }
@@ -191,6 +202,13 @@ fun DrawScope.landschaft(j: Jahreszeit, f: Zart, oben: Float) {
             schneeland(f, tannen = f.deckend(0xFFA5CDAE, 0xFF2F5A3F))
         }
     }
+}
+
+/** Laub im stillen Bild: deckend und warm, auch hell noch deutlich orange, gelb und rot. */
+private fun herbstlaub(i: Int, f: Zart): Color = when (i % 3) {
+    0 -> f.deckend(0xFFF5A85C, 0xFFB5652A)
+    1 -> f.deckend(0xFFF3C04F, 0xFFA8822A)
+    else -> f.deckend(0xFFEE9A80, 0xFF9C4535)
 }
 
 private fun laub(i: Int, f: Zart): Color = f(laubFarben[i % laubFarben.size])
@@ -246,7 +264,7 @@ private fun DrawScope.zweig(oben: Float, holz: Color, schmuck: DrawScope.(Int, F
     val dp = density
     val von = Offset(size.width + 6f * dp, oben * 0.35f)
     val knick = Offset(size.width - 120f * dp, oben * 0.2f + 2f * dp)
-    val bis = Offset(size.width - 212f * dp, oben + 20f * dp)
+    val bis = Offset(size.width - 166f * dp, oben + 14f * dp)
     val ast = Path().apply { moveTo(von.x, von.y); quadraticTo(knick.x, knick.y, bis.x, bis.y) }
     drawPath(ast, holz, style = Stroke(3.2f * dp, cap = StrokeCap.Round))
     val anzahl = 11
@@ -356,7 +374,7 @@ class Treibgut(val x: Float, val phase: Float, val tempo: Float, val groesse: Fl
 private const val HOECHSTENS = 60
 
 fun treibgut(r: Random = Random(5)): List<Treibgut> =
-    List(HOECHSTENS) { i -> Treibgut((i * 0.618034f + 0.12f * r.nextFloat()) % 1f, (i * 0.381966f + 0.2f * r.nextFloat()) % 1f, r.nextFloat(), r.nextFloat(), i) }
+    List(HOECHSTENS) { i -> Treibgut((i * 0.7548777f + 0.08f * r.nextFloat()) % 1f, (i * 0.5698403f + 0.08f * r.nextFloat()) % 1f, r.nextFloat(), r.nextFloat(), i) }
 
 fun DrawScope.treibenZeichnen(j: Jahreszeit, teile: List<Treibgut>, zeit: Float, kraft: Float, f: Zart) {
     val flaeche = size.width / density * size.height / density

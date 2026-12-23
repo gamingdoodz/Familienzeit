@@ -86,6 +86,15 @@ class Einstellungen(context: Context) {
         speicher.edit().putBoolean(MIT_JAHRESZEIT, wert).apply()
     }
 
+    /** Animationen in der App (Wechseln, Abhaken, Aufspringen, Hintergrund). Aus: alles sofort, nichts bewegt sich von selbst. */
+    var animationen by mutableStateOf(speicher.getBoolean(ANIMATIONEN, true))
+        private set
+
+    fun setzeAnimationen(wert: Boolean) {
+        animationen = wert
+        speicher.edit().putBoolean(ANIMATIONEN, wert).apply()
+    }
+
     private var hintergrundBewegung by mutableStateOf(
         if (speicher.contains(HINTERGRUND_BEWEGUNG)) speicher.getBoolean(HINTERGRUND_BEWEGUNG, false) else null,
     )
@@ -370,6 +379,7 @@ class Einstellungen(context: Context) {
         const val MEHR_KONTRAST = "mehr_kontrast"
         const val DESIGN = "design"
         const val MIT_JAHRESZEIT = "design_jahreszeit"
+        const val ANIMATIONEN = "animationen"
         const val HINTERGRUND_BEWEGUNG = "hintergrund_bewegung"
         const val ERINNERUNGEN = "erinnerungen"
         const val NUR_MEINE = "nur_meine"

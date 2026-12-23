@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.theme.seitlich
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.graphicsLayer
+import de.gamingdoodz.familienzeit.ui.jahreszeit.ruhigerGrund
 import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.animation.slideInVertically
@@ -448,9 +450,7 @@ fun KalenderBildschirm(
             ) {
             AnimatedContent(
                 targetState = ansicht,
-                transitionSpec = {
-                    fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2)))
-                },
+                transitionSpec = { seitlich { it.ordinal } },
                 label = "Ansicht",
             ) { aktuelleAnsicht ->
                 when (aktuelleAnsicht) {
@@ -501,7 +501,7 @@ fun KalenderBildschirm(
                         onTag = oeffneTag,
                         onTermin = zeigeTermin,
                     )
-                    Ansicht.MONAT -> HorizontalPager(state = monatsSeiten) { seite ->
+                    Ansicht.MONAT -> HorizontalPager(state = monatsSeiten, modifier = Modifier.ruhigerGrund()) { seite ->
                         MonatsSeite(
                             monat = Zeitraum.monat(heute).plusMonths((seite - Zeitraum.START).toLong()),
                             heute = heute,

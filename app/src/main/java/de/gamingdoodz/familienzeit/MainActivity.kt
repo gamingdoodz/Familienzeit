@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit
 
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
+import androidx.compose.ui.platform.compositionContext
+import de.gamingdoodz.familienzeit.ui.theme.AnimationsTempo
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -44,6 +47,9 @@ class MainActivity : ComponentActivity() {
             grussAus(intent)
         }
         enableEdgeToEdge()
+        // Ein Tempo für alle Animationen des Fensters, auch in Blättern und Dialogen (Schalter „Animationen“)
+        val tempo = AnimationsTempo(applicationContext) { einstellungen.animationen }.also { tempo = it }
+        window.decorView.compositionContext = window.decorView.createLifecycleAwareWindowRecomposer(tempo, lifecycle)
         setContent {
             val dunkel = when (einstellungen.darstellung) {
                 Darstellung.SYSTEM -> isSystemInDarkTheme()
@@ -93,11 +99,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var tempo: AnimationsTempo? = null
+
     // Sichtbar: abgleichen und solange offen regelmäßig nachsehen
     override fun onStart() {
         super.onStart()
         (application as FamilienZeit).kalender.vordergrund()
         (application as FamilienZeit).einstellungen.jahreszeitPruefen()
+        tempo?.pruefen()
         (application as FamilienZeit).benachrichtigungen.gesehen()
         // Weitere Familien: in der gemeinsamen Ansicht wie die eigene abgleichen, sonst höchstens alle 30 Minuten
         // still auffrischen (für Erinnerungen)

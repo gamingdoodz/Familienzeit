@@ -406,7 +406,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     },
                     // Bild nur zum passenden Design; die Bewegung geht mit jedem Design und folgt sonst dem Kalender
                     hintergrund = einstellungen.design.jahreszeit.let { bild ->
-                        val bewegung = if (einstellungen.bewegterHintergrund) bild ?: einstellungen.jahreszeit else null
+                        val bewegung = if (einstellungen.animationen && einstellungen.bewegterHintergrund) bild ?: einstellungen.jahreszeit else null
                         if (bild != null || bewegung != null) Hintergrund(bild, bewegung) else null
                     },
                     zahl = { l ->

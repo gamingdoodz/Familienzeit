@@ -5,6 +5,8 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 23.12.2026
+Designs zur Jahreszeit | Frühling, Sommer, Herbst, Winter und Weihnachten, auf Wunsch von selbst wechselnd: Einstellungen → Aussehen.
+Mehr Bewegung | Abhaken, Wechseln und Eintragen sind jetzt lebendiger, im Hintergrund schneit es auf Wunsch. Alles lässt sich unter Aussehen abschalten.
 Aufgeklappte Handys und Tablets | Auf Foldables steht die Woche jetzt als Doppelseite da. Einkauf, Aufgaben, Essen, Familie, Einstellungen und neue Termine haben zwei Spalten.
 Kleine Überraschungen | In der App ist jetzt ein bisschen was versteckt. Wer findet alles?
 Geburtstage ändern | Eine Änderung gilt jetzt für alle Jahre ab dem Geburtsjahr, nicht erst ab dem nächsten Mal.
