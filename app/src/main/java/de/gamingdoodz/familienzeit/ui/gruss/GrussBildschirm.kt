@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.gruss
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import android.content.ClipData
 import android.content.ComponentName
@@ -134,7 +135,7 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
                 ) {
                     Icon(Symbole.Teilen, contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text("Gruß senden", style = MaterialTheme.typography.titleMedium)
+                    KnopfText("Gruß senden", style = MaterialTheme.typography.titleMedium)
                 }
             }
         },

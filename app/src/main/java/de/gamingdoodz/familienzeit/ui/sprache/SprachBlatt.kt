@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.sprache
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -334,7 +335,7 @@ fun SprachInhalt(
                         OutlinedButton(onClick = onAnpassen, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
                             Icon(Symbole.Stift, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Anpassen", style = MaterialTheme.typography.titleMedium)
+                            KnopfText("Anpassen", style = MaterialTheme.typography.titleMedium)
                         }
                         Button(
                             onClick = onEintragen,
@@ -343,7 +344,7 @@ fun SprachInhalt(
                         ) {
                             Icon(Symbole.Haken, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Eintragen", style = MaterialTheme.typography.titleMedium)
+                            KnopfText("Eintragen", style = MaterialTheme.typography.titleMedium)
                         }
                     }
                 }
@@ -392,7 +393,7 @@ private fun PaketKarte(paket: PaketAnzeige, laden: () -> Unit, abbrechen: () -> 
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                         )
-                        TextButton(onClick = abbrechen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Abbrechen") }
+                        TextButton(onClick = abbrechen, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Abbrechen") }
                     }
                 }
                 PaketZustand.DA -> Text("Fertig. Tippe aufs Mikrofon.", style = MaterialTheme.typography.bodyMedium)
@@ -401,7 +402,7 @@ private fun PaketKarte(paket: PaketAnzeige, laden: () -> Unit, abbrechen: () -> 
                     Button(onClick = laden, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                         Icon(Symbole.Wolke, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(
+                        KnopfText(
                             if (paket.zustand == PaketZustand.FEHLER) "Noch mal versuchen" else "Sprachpaket laden",
                             style = MaterialTheme.typography.titleMedium,
                         )

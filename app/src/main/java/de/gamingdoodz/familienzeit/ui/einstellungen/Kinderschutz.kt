@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,8 +107,8 @@ private fun PinFestlegen(onFertig: (String) -> Unit, onAbbrechen: () -> Unit) {
                 PinFeld(pin, fehler) { pin = it; fehler = null }
             }
         },
-        confirmButton = { TextButton(onClick = ::weiter, enabled = ok) { Text(if (erste == null) "Weiter" else "Einschalten") } },
-        dismissButton = { TextButton(onClick = onAbbrechen) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = ::weiter, enabled = ok) { KnopfText(if (erste == null) "Weiter" else "Einschalten") } },
+        dismissButton = { TextButton(onClick = onAbbrechen) { KnopfText("Abbrechen") } },
     )
 }
 
@@ -149,13 +150,13 @@ fun PinAbfrage(konto: Konto, onRichtig: () -> Unit, onAbbrechen: () -> Unit) {
                 PinFeld(eingabe, fehler, ziffern = !vergessen) { eingabe = it; fehler = null }
                 if (!vergessen) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { vergessen = true; eingabe = ""; fehler = null }) { Text("PIN vergessen?") }
+                        TextButton(onClick = { vergessen = true; eingabe = ""; fehler = null }) { KnopfText("PIN vergessen?") }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = ::pruefen, enabled = eingabe.isNotBlank()) { Text("Öffnen") } },
-        dismissButton = { TextButton(onClick = onAbbrechen) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = ::pruefen, enabled = eingabe.isNotBlank()) { KnopfText("Öffnen") } },
+        dismissButton = { TextButton(onClick = onAbbrechen) { KnopfText("Abbrechen") } },
     )
 }
 

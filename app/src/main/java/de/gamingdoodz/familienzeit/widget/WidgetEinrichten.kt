@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.widget
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.symbole.ZeichenBild
@@ -264,7 +265,7 @@ fun Einrichten(
                 },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 56.dp),
             ) {
-                Text("Fertig", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                KnopfText("Fertig", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

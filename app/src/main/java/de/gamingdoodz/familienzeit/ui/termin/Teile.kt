@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
@@ -148,7 +149,7 @@ fun PersonenWahl(personen: List<Person>, gewaehlt: List<String>, onAendern: (Lis
             FilterChip(
                 selected = alle,
                 onClick = { haptik.tippen(); onAendern(if (alle) emptyList() else personen.map { it.id }) },
-                label = { Text("Alle", style = MaterialTheme.typography.titleSmall) },
+                label = { KnopfText("Alle", style = MaterialTheme.typography.titleSmall) },
                 shape = MaterialTheme.shapes.extraLarge,
                 modifier = Modifier.heightIn(min = 48.dp),
             )
@@ -249,7 +250,7 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
                 FilterChip(
                     selected = dauer.toMinutes() == min,
                     onClick = { onAendern(Entwurf.laenge(t, Duration.ofMinutes(min))) },
-                    label = { Text(name) },
+                    label = { KnopfText(name) },
                     shape = MaterialTheme.shapes.extraLarge,
                 )
             }
@@ -267,14 +268,14 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
             FilterChip(
                 selected = t.wiederholung == null,
                 onClick = { onAendern(t.copy(wiederholung = null)) },
-                label = { Text("Nie") },
+                label = { KnopfText("Nie") },
                 shape = MaterialTheme.shapes.extraLarge,
             )
             Wiederholung.entries.forEach { w ->
                 FilterChip(
                     selected = t.wiederholung == w,
                     onClick = { onAendern(t.copy(wiederholung = w)) },
-                    label = { Text(w.titel) },
+                    label = { KnopfText(w.titel) },
                     shape = MaterialTheme.shapes.extraLarge,
                 )
             }
@@ -288,7 +289,7 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
                 Text("Bis", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Pille(t.wiederholenBis?.let(::datum) ?: "Ohne Ende", onClick = { dialog = Wahl.WIEDERHOLEN_BIS })
                 AnimatedVisibility(visible = t.wiederholenBis != null) {
-                    TextButton(onClick = { onAendern(t.copy(wiederholenBis = null)) }) { Text("Kein Ende") }
+                    TextButton(onClick = { onAendern(t.copy(wiederholenBis = null)) }) { KnopfText("Kein Ende") }
                 }
             }
         }
@@ -363,9 +364,9 @@ private fun TagDialog(start: LocalDate, fruehestens: LocalDate?, onWeg: () -> Un
             TextButton(onClick = {
                 zustand.selectedDateMillis?.let { onTag(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                 onWeg()
-            }) { Text("OK") }
+            }) { KnopfText("OK") }
         },
-        dismissButton = { TextButton(onClick = onWeg) { Text("Abbrechen") } },
+        dismissButton = { TextButton(onClick = onWeg) { KnopfText("Abbrechen") } },
     ) {
         DatePicker(zustand, showModeToggle = false)
     }
@@ -383,9 +384,9 @@ internal fun ZeitDialog(start: LocalTime, titel: String, onWeg: () -> Unit, onZe
             TextButton(onClick = {
                 onZeit(LocalTime.of(zustand.hour, zustand.minute))
                 onWeg()
-            }) { Text("OK") }
+            }) { KnopfText("OK") }
         },
-        dismissButton = { TextButton(onClick = onWeg) { Text("Abbrechen") } },
+        dismissButton = { TextButton(onClick = onWeg) { KnopfText("Abbrechen") } },
     )
 }
 
@@ -494,7 +495,7 @@ fun ErinnerungsWahl(t: Termin, onAendern: (List<Int>) -> Unit) {
         FilterChip(
             selected = t.erinnerungen.isEmpty(),
             onClick = { onAendern(emptyList()) },
-            label = { Text("Keine") },
+            label = { KnopfText("Keine") },
             shape = MaterialTheme.shapes.extraLarge,
         )
         auswahl.forEach { (min, name) ->
@@ -502,7 +503,7 @@ fun ErinnerungsWahl(t: Termin, onAendern: (List<Int>) -> Unit) {
             FilterChip(
                 selected = an,
                 onClick = { onAendern(if (an) t.erinnerungen - min else t.erinnerungen + min) },
-                label = { Text(name) },
+                label = { KnopfText(name) },
                 leadingIcon = if (an) {
                     { Icon(Symbole.Haken, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
                 } else {

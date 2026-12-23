@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einkauf
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -272,7 +273,7 @@ fun EinkaufInhalt(
                                 modifier = Modifier.weight(1f).semantics { heading() },
                             )
                             if (darfSchreiben) {
-                                TextButton(onClick = onAufraeumen) { Text("Aufräumen") }
+                                TextButton(onClick = onAufraeumen) { KnopfText("Aufräumen") }
                             }
                         }
                     }
@@ -409,7 +410,7 @@ private fun VorschlaegeKarte(ideen: Einkaufsvorschlaege, onEintragen: (String) -
                 }
                 if (alle != null) {
                     TextButton(onClick = alle, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Alle eintragen", maxLines = 1)
+                        KnopfText("Alle eintragen", maxLines = 1)
                     }
                 }
             }
@@ -649,7 +650,7 @@ private fun Bearbeiten(artikel: Artikel, onSpeichern: (Artikel) -> Unit, onLoesc
                         FilterChip(
                             selected = ab.schluessel == abteilung,
                             onClick = { abteilung = ab.schluessel },
-                            label = { Text(ab.name, maxLines = 1) },
+                            label = { KnopfText(ab.name, maxLines = 1) },
                             leadingIcon = { Bildsymbol(ab.zeichen, groesse = 18.dp) },
                             shape = CircleShape,
                         )
@@ -661,14 +662,14 @@ private fun Bearbeiten(artikel: Artikel, onSpeichern: (Artikel) -> Unit, onLoesc
             TextButton(
                 onClick = { onSpeichern(artikel.copy(titel = titel.trim(), menge = menge.trim(), abteilung = abteilung)) },
                 enabled = titel.isNotBlank(),
-            ) { Text("Speichern") }
+            ) { KnopfText("Speichern") }
         },
         dismissButton = {
             Row {
                 TextButton(onClick = onLoeschen, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                    Text("Löschen")
+                    KnopfText("Löschen")
                 }
-                TextButton(onClick = onAbbrechen) { Text("Abbrechen") }
+                TextButton(onClick = onAbbrechen) { KnopfText("Abbrechen") }
             }
         },
     )

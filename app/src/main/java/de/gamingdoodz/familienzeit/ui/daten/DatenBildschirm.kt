@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.daten
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.ui.text.style.TextAlign
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.net.Uri
@@ -163,7 +164,7 @@ fun DatenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
             text = { Text(text, style = MaterialTheme.typography.bodyLarge) },
             confirmButton = {
                 if (v.nichts) {
-                    TextButton(onClick = { zurueckholen = null }) { Text("Gut") }
+                    TextButton(onClick = { zurueckholen = null }) { KnopfText("Gut") }
                 } else {
                     TextButton(
                         enabled = !laeuft,
@@ -177,11 +178,11 @@ fun DatenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
                                 zurueckholen = null
                             }
                         },
-                    ) { Text("Zurückholen") }
+                    ) { KnopfText("Zurückholen") }
                 }
             },
             dismissButton = {
-                if (!v.nichts) TextButton(onClick = { zurueckholen = null }, enabled = !laeuft) { Text("Abbrechen") }
+                if (!v.nichts) TextButton(onClick = { zurueckholen = null }, enabled = !laeuft) { KnopfText("Abbrechen") }
             },
         )
     }
@@ -236,12 +237,12 @@ fun DatenInhalt(
             SicherungsKarte(staende.firstOrNull())
             staende.take(Sicherung.BEHALTEN).forEach { s -> StandZeile(s, darfSchreiben) { onZurueckholen(s) } }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = onJetztSichern, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Jetzt sichern", textAlign = TextAlign.Center) }
-                OutlinedButton(onClick = onAlsDatei, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { Text("Als Datei", textAlign = TextAlign.Center) }
+                OutlinedButton(onClick = onJetztSichern, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { KnopfText("Jetzt sichern", textAlign = TextAlign.Center) }
+                OutlinedButton(onClick = onAlsDatei, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { KnopfText("Als Datei", textAlign = TextAlign.Center) }
             }
             if (darfSchreiben) {
                 TextButton(onClick = onAusDatei, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
-                    Text("Sicherung aus Datei zurückholen")
+                    KnopfText("Sicherung aus Datei zurückholen")
                 }
             }
         }
@@ -360,7 +361,7 @@ private fun StandZeile(s: Sicherung.Stand, darfSchreiben: Boolean, onZurueckhole
             )
         }
         if (darfSchreiben) {
-            TextButton(onClick = onZurueckholen, modifier = Modifier.heightIn(min = 48.dp)) { Text("Zurückholen") }
+            TextButton(onClick = onZurueckholen, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Zurückholen") }
         }
     }
 }
@@ -443,7 +444,7 @@ private fun ExportBlatt(daten: Kalenderdaten, familienName: String, onSchliessen
                     onClick = { speichern.launch(dateiname) },
                     enabled = n > 0,
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                ) { Text("Speichern", maxLines = 1) }
+                ) { KnopfText("Speichern", maxLines = 1) }
                 Button(
                     onClick = {
                         scope.launch {
@@ -456,7 +457,7 @@ private fun ExportBlatt(daten: Kalenderdaten, familienName: String, onSchliessen
                 ) {
                     Icon(KontoSymbole.Teilen, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Teilen", maxLines = 1)
+                    KnopfText("Teilen", maxLines = 1)
                 }
             }
             Spacer(Modifier.height(4.dp))
