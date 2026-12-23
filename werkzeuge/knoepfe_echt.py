@@ -175,7 +175,10 @@ for versuch in range(3):
     if any("Kev" in t for t in eingaben) and any("Familie Echt" in t for t in eingaben):
         break
     print(f"[{NAME}] Eingabe kam nicht an (Versuch {versuch + 1}), noch einmal")
-adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")
+    print(f"   Bildschirm: {texte()}")
+    print("   Vorn: " + " ".join(z.strip() for z in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in z))
+if felder:  # Tastatur zu. Ohne Eingabefeld würde die Taste die App verlassen
+    adb("shell", "input", "keyevent", "KEYCODE_ESCAPE")
 time.sleep(1)
 tippe(r"^Familie gründen$")
 schritt("Familie gründen", da(r"^Weiter$|^Willkommen in", 30))
