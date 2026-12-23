@@ -9,7 +9,7 @@ const FINGERABDRUECKE = [
   "51:CD:51:32:D1:50:FD:1B:14:CB:5B:ED:98:9C:82:9C:E5:CE:07:20:15:68:F0:92:7B:A3:16:66:8D:43:40:5D",
 ]
 // Wo es die App gibt (später der Play Store)
-const HERUNTERLADEN = "https://github.com/gamingdoodz/familienzeit/releases/download/test/FamilienZeit.apk"
+const HERUNTERLADEN = "https://familienzeit-app.duckdns.org/laden/FamilienZeit.apk"
 
 // Verantwortlicher und Kontakt für Datenschutzerklärung und Store (eine Stelle zum Ändern)
 const VERANTWORTLICH = "Kevin Gipp (Entwickler „gamingdoodz“)"

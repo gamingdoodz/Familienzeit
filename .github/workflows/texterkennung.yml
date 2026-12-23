@@ -3,7 +3,7 @@ name: Texterkennung
 # Legt die freie Texterkennung für „Termine vom Foto“ als Release „texterkennung-de“ in dieses Repo:
 # PaddleOCR PP-OCRv5 (Apache 2.0, github.com/PaddlePaddle/PaddleOCR), Text finden (PP-OCRv5_mobile_det) und
 # lateinische Schrift mit Umlauten lesen (latin_PP-OCRv5_mobile_rec), umgewandelt nach ONNX.
-# Die App lädt das Paket nur auf Wunsch von dort; die Prüfsumme steht fest in der App (Textmodell.kt).
+# Der Workflow „Lieferung“ bringt es auf den Server, die App lädt es nur auf Wunsch von dort; die Prüfsumme steht fest in der App (Textmodell.kt).
 # Danach läuft alles auf dem Handy, ohne Google und ohne Internet.
 on:
   workflow_dispatch:
@@ -91,5 +91,5 @@ jobs:
             --title "Texterkennung Deutsch (offline)" \
             --notes "Freie Texterkennung für „Termine vom Foto“, läuft ganz auf dem Handy. Quelle: PaddleOCR PP-OCRv5 (github.com/PaddlePaddle/PaddleOCR), Lizenz Apache 2.0, umgewandelt nach ONNX. Die App lädt das Paket nur auf Wunsch."
           sleep 5
-          curl -fsSL -o probe.zip "https://github.com/gamingdoodz/Familienzeit/releases/download/texterkennung-de/$PAKET"
+          gh release download texterkennung-de -R "$GITHUB_REPOSITORY" -p "$PAKET" -O probe.zip
           sha256sum -c <(sed "s/$PAKET/probe.zip/" $PAKET.sha256)

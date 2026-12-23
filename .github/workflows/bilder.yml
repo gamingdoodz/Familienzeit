@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   bilder:
+    # Bei privatem Repository sind die Minuten knapp: dann nur von Hand starten (Actions → Bilder → Run workflow).
+    if: ${{ !github.event.repository.private || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -41,6 +43,7 @@ jobs:
           path: |
             app/build/bilder/
             app/build/reports/tests/
+          retention-days: 3
 
       # Bilder in den Zweig "bilder" legen, damit man sie auf GitHub direkt ansehen kann.
       # Der Zweig hat immer nur einen Stand (wird überschrieben).

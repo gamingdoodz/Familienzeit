@@ -11,7 +11,7 @@ Die frühere Adresse https://familienzeit.valdrakor.duckdns.org bleibt dauerhaft
 - `daten/ferien.json` Schulferien (OpenHolidays API, ODbL 1.0), erzeugt von `werkzeuge/ferien.py`, monatlich aktualisiert vom Workflow „Ferien“; liegt auch der App bei
 - `pb_hooks/` Server-Logik: Familie gründen, Einladungen, Mitglieder, Konto löschen, nächtliches Aufräumen
 - `einrichten.sh` einmalige Einrichtung (Benutzer `familienzeit`, Dienst, Caddy, Timer), darf erneut laufen
-- `aktualisieren.sh` holt neue Fassungen alle 10 Minuten aus GitHub, Neustart nur nach Serverabsprache
+- `aktualisieren.sh` spielt alle 10 Minuten ein, was der Workflow „Lieferung“ gebracht hat, Neustart nur nach Serverabsprache
 - `zurueckspielen.sh` Sicherung zurückspielen (siehe unten)
 - `aussensicherung/` öffentlicher Schlüssel und Abruf-Prüfwert für die Sicherung am zweiten Ort
 - `absprache.py` Anmeldung bei der Serverabsprache (Gruppe `neu`)
@@ -45,6 +45,21 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `GET /api/familienzeit/abo` eigene Abo-Links, `POST /api/familienzeit/abo` `{person, aktion: holen|neu|aus}` (person leer = ganze Familie)
 - `GET /abo/{token}.ics` ICS-Feed für andere Kalender-Apps, ohne Konto, nur solange das Konto in der Familie ist (ETag/304, `pb_hooks/ics.js`)
 - `GET /api/familienzeit/lage` → `{level: frei|sparsam|pause, platz: ok|knapp|voll}`: bei sparsam/pause gleicht die App seltener ab
+
+- `GET /laden/{datei}` Downloads: `FamilienZeit.apk` (fester Link für Handys ohne Google Play), Sprachpaket, Texterkennung
+- `GET /api/familienzeit/version` → `{build}` der APK
+- `GET /daten/{datei}` freie Daten unter ODbL und CC BY-SA (`ferien.json`, `abfall-orte.json`, `rezepte.json`, `LIZENZ.md`)
+- `GET/POST /api/familienzeit/lieferung…` Annahme neuer Fassungen, nur mit Header `X-Abruf` (Workflow „Lieferung“)
+
+## Neue Fassungen (Lieferung)
+Der Server holt nichts bei GitHub, das Repository darf öffentlich oder privat sein.
+1. Workflow „Lieferung“ (nach Änderungen am Server, nach jedem Build auf main, einmal täglich) fragt, was der Server hat,
+   und schickt mit `werkzeuge/liefern.py` nur, was fehlt: Server-Code, APK (Release `test`), Sprachpaket, Texterkennung.
+2. APK und Pakete liegen danach sofort unter `/laden/` (Ordner `/opt/familienzeit/laden`).
+3. Der Server-Code ist mit `SICHERUNG_SCHLUESSEL` unterschrieben. `aktualisieren.sh` prüft das mit `aussensicherung/empfaenger.pem`,
+   nimmt nur neuere Fassungen und legt sie nach `/opt/familienzeit/repo` (vorherige: `repo.alt`, laufender Stand: `repo/LIEFERUNG`).
+Kommt etwas nicht an, schlägt der Workflow „Lieferung“ oder „Server“ fehl und GitHub schickt eine E-Mail.
+Neuer Server: Repository dorthin kopieren und `sudo bash server/einrichten.sh` starten, den Rest bringt die nächste Lieferung.
 
 ## Regeln
 Nur eigene Familie sichtbar, Kinder nur lesen, Einladungen nur vom Ersteller (8 Zeichen, einmal, 48 h).

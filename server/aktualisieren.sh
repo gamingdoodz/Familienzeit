@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Holt neuen Server-Code aus GitHub und startet PocketBase nur nach Serverabsprache neu.
-# Läuft als /usr/local/bin/familienzeit-update alle 10 Minuten (familienzeit-update.timer).
-# Ohne Änderung kostet ein Lauf nur eine kleine Abfrage bei GitHub (git ls-remote).
+# Spielt neuen Server-Code ein, den der Workflow „Lieferung“ gebracht hat, und startet PocketBase nur nach
+# Serverabsprache neu. Läuft als /usr/local/bin/familienzeit-update alle 10 Minuten (familienzeit-update.timer).
+# Braucht keinen Zugang zu GitHub: das Repository darf privat sein.
 set -uo pipefail
 U=familienzeit
 D=/opt/familienzeit
@@ -16,17 +16,48 @@ flock -n 9 || exit 0
 # Anmeldung einmal am Tag erneuern (Regel der Absprache)
 [ -n "$(find /var/lib/serverabsprache/dienste/familienzeit.json -mmin -1440 2>/dev/null)" ] || $AB melde leicht
 
-NEU=$(timeout 30 git ls-remote -q https://github.com/gamingdoodz/familienzeit.git refs/heads/main 2>/dev/null | cut -f1)
-ALT=$(g rev-parse HEAD)
-if [ -n "$NEU" ] && [ "$NEU" != "$ALT" ]; then
-  g fetch -q --depth 1 origin main && g reset -q --hard origin/main || { echo "Holen fehlgeschlagen"; exit 0; }
-  if ! g diff --quiet "$ALT" HEAD -- server/ 2>/dev/null || ! g cat-file -e "$ALT" 2>/dev/null; then
-    touch "$OFFEN"
-    install -m 755 "$R/server/aktualisieren.sh" /usr/local/bin/familienzeit-update
-    # Hat sich die Einrichtung geändert (Dienst, Caddy, PocketBase-Version), sie neu anwenden: nur bei ruhigem Server
-    if ! g diff --quiet "$ALT" HEAD -- server/einrichten.sh 2>/dev/null; then touch "$D/.einrichten-offen"; fi
+vormerken() {   # $1 = Ordner mit dem bisherigen Server-Code: Neustart nur, wenn sich dort etwas geändert hat
+  diff -rq -x __pycache__ "$1" "$R/server" >/dev/null 2>&1 && return
+  touch "$OFFEN"
+  install -m 755 "$R/server/aktualisieren.sh" /usr/local/bin/familienzeit-update
+  # Hat sich die Einrichtung geändert (Dienst, Caddy, PocketBase-Version), sie neu anwenden: nur bei ruhigem Server
+  cmp -s "$1/einrichten.sh" "$R/server/einrichten.sh" || touch "$D/.einrichten-offen"
+}
+
+# Neue Fassung vom Workflow „Lieferung“: nur mit gültiger Unterschrift und nur, wenn sie neuer ist
+PAKET=$D/eingang/server.tar.gz
+if [ -s "$PAKET" ] && [ -s "$PAKET.unterschrift" ]; then
+  T=$(mktemp -d)
+  mv "$PAKET" "$T/p.tar.gz"; mv "$PAKET.unterschrift" "$T/p.b64"
+  if openssl x509 -in "$R/server/aussensicherung/empfaenger.pem" -pubkey -noout >"$T/pub.pem" \
+     && base64 -d "$T/p.b64" >"$T/p.sig" \
+     && openssl dgst -sha256 -sigopt rsa_padding_mode:pss -verify "$T/pub.pem" -signature "$T/p.sig" "$T/p.tar.gz" >/dev/null 2>&1 \
+     && mkdir "$T/neu" && tar -xzf "$T/p.tar.gz" --no-same-owner -C "$T/neu" && [ -f "$T/neu/server/aktualisieren.sh" ]; then
+    read -r NEU ZEIT <"$T/neu/LIEFERUNG"
+    if [ -f "$R/LIEFERUNG" ]; then read -r _ ALTZEIT <"$R/LIEFERUNG"; else ALTZEIT=$(g log -1 --format=%ct 2>/dev/null); fi
+    if [ "$ZEIT" -gt "${ALTZEIT:-0}" ] || { [ "$ZEIT" = "$ALTZEIT" ] && [ ! -f "$R/LIEFERUNG" ]; }; then
+      rm -rf "$D/repo.neu" "$D/repo.alt"
+      if cp -r "$T/neu" "$D/repo.neu" && chown -R "$U:$U" "$D/repo.neu" && mv "$R" "$D/repo.alt" && mv "$D/repo.neu" "$R"; then
+        echo "Neue Fassung $NEU"
+        vormerken "$D/repo.alt/server"
+      else
+        [ -d "$R" ] || mv "$D/repo.alt" "$R"; echo "Neue Fassung konnte nicht abgelegt werden"
+      fi
+    fi
+  else
+    echo "Lieferung abgelehnt: Unterschrift oder Inhalt stimmt nicht"
+  fi
+  rm -rf "$T"
+elif [ -d "$R/.git" ]; then
+  # Bis zur ersten Lieferung: wie früher aus dem öffentlichen Repository
+  NEU=$(GIT_TERMINAL_PROMPT=0 timeout 30 git ls-remote -q https://github.com/gamingdoodz/familienzeit.git refs/heads/main 2>/dev/null | cut -f1)
+  if [ -n "$NEU" ] && [ "$NEU" != "$(g rev-parse HEAD)" ]; then
+    rm -rf "$D/repo.alt"; mkdir "$D/repo.alt"; cp -r "$R/server" "$D/repo.alt/"
+    g fetch -q --depth 1 origin main && g reset -q --hard origin/main || { echo "Holen fehlgeschlagen"; exit 0; }
+    vormerken "$D/repo.alt/server"
   fi
 fi
+
 # Sicherung für den zweiten Ort: neueste PocketBase-Sicherung (täglich 03:47 UTC) verschlüsselt bereitlegen.
 # Nur der Workflow „Sicherung“ kann sie abholen (/api/familienzeit/sicherung) und nur er kann sie entschlüsseln.
 EMPF=$R/server/aussensicherung/empfaenger.pem
