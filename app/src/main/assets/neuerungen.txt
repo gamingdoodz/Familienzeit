@@ -5,6 +5,7 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 23.12.2026
+Kleine Überraschungen | In der App ist jetzt ein bisschen was versteckt. Wer findet alles?
 Geburtstage ändern | Eine Änderung gilt jetzt für alle Jahre ab dem Geburtsjahr, nicht erst ab dem nächsten Mal.
 Neuerungen nach jedem Update | Kommen mehrere Updates an einem Tag, zeigt die Karte jetzt trotzdem jedes Mal, was dazukam.
 Alles vom eigenen Server | Sprachpaket, Texterkennung und die App ohne Google Play kommen jetzt direkt von unserem Server statt von GitHub.

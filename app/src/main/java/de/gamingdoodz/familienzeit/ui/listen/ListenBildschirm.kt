@@ -72,6 +72,7 @@ import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+import de.gamingdoodz.familienzeit.ui.versteck.Tippzaehler
 
 /** Die Listen der Familie, unten in der Hauptleiste neben dem Kalender. */
 enum class Liste(val titel: String, val bild: String, val funktion: Funktion) {
@@ -104,10 +105,22 @@ fun Hauptrahmen(
     listen: List<Liste> = Liste.LEISTE,
     /** Suche und Einstellungen oben rechts in den Listen (der Kalender hat dieselben in seiner Kopfzeile). */
     werkzeuge: Werkzeuge? = null,
+    /** Im Kalender fünfmal schnell auf „Kalender“ getippt. */
+    onVersteck: () -> Unit = {},
     inhalt: @Composable (Liste?) -> Unit,
 ) {
     val haptik = rememberHaptik()
-    val wechseln: (Liste?) -> Unit = { b -> if (bereich != b) haptik.tippen(); onBereich(b) }
+    val zaehler = remember { Tippzaehler(5) }
+    val wechseln: (Liste?) -> Unit = { b ->
+        if (bereich != b) {
+            haptik.tippen()
+            zaehler.vergessen()
+        } else if (b == null && zaehler.tipp(android.os.SystemClock.uptimeMillis())) {
+            haptik.fertig()
+            onVersteck()
+        }
+        onBereich(b)
+    }
     // Plus fest in der Leiste: der sichtbare Bereich trägt ein, was er tut (ohne Leiste zeigt jeder Bereich seinen eigenen)
     val platz = remember { PlusPlatz() }
     val anzeige: @Composable (Modifier) -> Unit = { m ->
