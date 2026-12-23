@@ -35,6 +35,7 @@ import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
 import de.gamingdoodz.familienzeit.ui.infos.InfosInhalt
 import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
+import de.gamingdoodz.familienzeit.ui.listen.Werkzeuge
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import kotlinx.coroutines.CoroutineScope
@@ -163,11 +164,38 @@ open class HandyBilder {
         foto("h_9_familie")
     }
 
+    /** Mit Kinderansicht: der engste Fall für die Kopfzeile der Listen. */
+    private val werkzeuge = Werkzeuge(onSuche = {}, onEinstellungen = {}, onKinder = {})
+
+    /** Suche und Einstellungen sind in jedem Hauptbereich oben rechts, an derselben Stelle, und führen dorthin zurück. */
+    @Test fun symboleObenUeberall() {
+        starten()
+        fun stelle(was: String) = compose.onNodeWithContentDescription(was).fetchSemanticsNode().boundsInRoot
+        val suche = stelle("Suchen")
+        val einstellungen = stelle("Einstellungen")
+        listOf("Einkauf" to "Einkaufsliste", "Aufgaben" to "Aufgaben", "Essen" to "Essensplan").forEach { (reiter, titel) ->
+            compose.onAllNodes(hasContentDescription(reiter, substring = true) and isSelectable()).onFirst().tippen(); warten(1500)
+            foto("h_23_oben_${reiter.lowercase()}")
+            // Quer sind die Listen schmaler als der Kalender: dort nur prüfen, dass die Höhe gleich ist
+            val hoch = compose.activity.resources.configuration.screenWidthDp < 600
+            listOf("Suchen" to suche, "Einstellungen" to einstellungen).forEach { (was, soll) ->
+                val ist = stelle(was)
+                org.junit.Assert.assertEquals("$reiter, $was: Höhe", soll.top, ist.top, 6f)
+                if (hoch) org.junit.Assert.assertEquals("$reiter, $was: Seite", soll.left, ist.left, 1f)
+                compose.onNodeWithContentDescription(was).tippen(); warten(1500)
+                compose.onNodeWithContentDescription("Zurück").tippen(); warten(1500)
+                compose.onAllNodes(hasText(titel)).onFirst().fetchSemanticsNode()
+            }
+        }
+    }
+
     @Test fun einkauf() {
         val (personen, liste) = beispielEinkauf()
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = {}, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(liste))
+                Hauptrahmen(bereich = Liste.EINKAUF, onBereich = {}, zahl = { if (it == Liste.AUFGABEN) 3 else 9 }, werkzeuge = werkzeuge) {
+                    EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = null, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(liste))
+                }
             }
         }
         warten(1500)
@@ -179,7 +207,7 @@ open class HandyBilder {
         val heute = LocalDate.now()
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                Hauptrahmen(bereich = Liste.AUFGABEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else 3 }) {
+                Hauptrahmen(bereich = Liste.AUFGABEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else 3 }, werkzeuge = werkzeuge) {
                     AufgabenInhalt(
                         liste = Aufgaben.liste(aufgaben, haken, heute),
                         personen = personen,
@@ -207,7 +235,7 @@ open class HandyBilder {
     @Test fun essen() {
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                Hauptrahmen(bereich = Liste.ESSEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }) {
+                Hauptrahmen(bereich = Liste.ESSEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }, werkzeuge = werkzeuge) {
                     EssenInhalt(
                         gerichte = beispielEssen(),
                         montag = Aufgaben.wochenbeginn(LocalDate.now()),

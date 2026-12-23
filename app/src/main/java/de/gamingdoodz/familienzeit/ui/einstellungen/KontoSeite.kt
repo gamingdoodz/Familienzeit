@@ -267,7 +267,7 @@ internal fun KontoInhalt(
             an = code == CodeLage.DA,
             onClick = onVerbinden,
         )
-        KontoZeile(KontoSymbole.Scannen, KONTO_HOLEN, "Scannt den QR-Code von dort", onClick = onHolen)
+        KontoZeile(KontoSymbole.Scannen, KONTO_HOLEN, "Scannt dessen QR-Code", onClick = onHolen)
         KontoZeile(Symbole.Info, "Handy verloren oder kaputt?", "Was du jetzt tun kannst", onClick = onVerloren)
     }
     gruppe {
