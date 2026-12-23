@@ -33,6 +33,8 @@ s,v=req("GET",f"/api/familienzeit/einladung/{inv['code'][:4]}-{inv['code'][4:].l
 s,h=roh(f"/e/{inv['code']}"); check("Einladungsseite", s==200 and "Muster" in h and inv["code"][:4] in h)
 s,h=roh("/e/ZZZZZZZZ"); check("Seite unbekannter Code 404", s==404 and "gilt nicht mehr" in h)
 s,a=req("GET","/.well-known/assetlinks.json"); check("App-Links-Datei", s==200)
+s,h=roh("/"); check("Nackte Adresse führt zur Web-Oberfläche", s==200 and "<html" in h.lower())
+s,h=roh("/gibtsnicht"); check("Unbekannte Seite bleibt 404", s==404)
 s,d=req("POST","/api/familienzeit/beitreten",{"code":inv["code"]},Bt); check("B tritt bei", s==200 and me(Bt)["family"]==fid)
 s,d=req("POST","/api/familienzeit/beitreten",{"code":inv["code"]},C); check("Code nur einmal", s!=200)
 s,_=req("GET",f"/api/familienzeit/einladung/{inv['code']}"); check("Vorschau nach Benutzung 404", s==404)
