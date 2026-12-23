@@ -441,10 +441,9 @@ fun HeuteKnopf(onHeute: () -> Unit) {
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp),
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            BegrenzteSchrift(1.2f) { Text("Heute", style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false) }
+        // Nur das Wort (ohne Symbol): in der vollen Kopfzeile zählt jeder Millimeter
+        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+            BegrenzteSchrift(1.2f) { Text("Heute", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
         }
     }
 }

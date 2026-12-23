@@ -355,7 +355,7 @@ fun KalenderBildschirm(
                                     style = gross,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = gross.fontSize),
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = gross.fontSize),
                                 )
                             }
                         }
@@ -368,7 +368,7 @@ fun KalenderBildschirm(
                 // Handy quer: Ansichten mit in der Kopfzeile, so bleibt mehr Höhe für den Kalender
                 if (quer) {
                     Spacer(Modifier.width(8.dp))
-                    Ansichtswahl(ansicht, Modifier.weight(1.8f)) { ansicht = it }
+                    Ansichtswahl(ansicht, Modifier.weight(if (zeigtHeute) 1.8f else 1.5f)) { ansicht = it }
                 }
                 Spacer(Modifier.width(8.dp))
                 WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onKinder.takeIf { kinderKnopf }))
