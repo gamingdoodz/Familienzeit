@@ -8,6 +8,7 @@ import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Uebernahme
+import de.gamingdoodz.familienzeit.daten.Umwandlung
 import de.gamingdoodz.familienzeit.daten.Wiederholung
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -224,6 +225,47 @@ class GeburtstageTest {
         assertEquals(LocalDate.of(2027, 2, 28), Geburtstage.alle(Kalenderdaten(emptyList(), listOf(t)), heute).single().beginn)
         val aus = t.copy(ausgelassen = setOf(LocalDate.of(2027, 2, 28)))
         assertEquals(LocalDate.of(2028, 2, 29), Geburtstage.alle(Kalenderdaten(emptyList(), listOf(aus)), heute).single().beginn)
+    }
+
+    @Test fun beginnDerReiheIstNichtImmerDasGeburtsjahr() {
+        fun reihe(jahr: Int, notiz: String? = null) =
+            Termin("o", "Geburtstag Opa", LocalDate.of(jahr, 4, 16), notiz = notiz, wiederholung = Wiederholung.JAEHRLICH)
+        fun titel(t: Termin) = Geburtstage.alle(Kalenderdaten(emptyList(), listOf(t)), heute).single().titel
+        // 2024 eingetragen: kein erfundenes Alter; lange vor den Handy-Kalendern: Geburtsjahr
+        assertTrue(Geburtstage.ordnen(listOf(reihe(2024)), emptyList(), heute).behalten.isEmpty())
+        assertEquals("Opa wird 80", titel(Geburtstage.ordnen(listOf(reihe(1947)), emptyList(), heute).behalten.single()))
+
+        // Von früheren Fassungen falsch gespeichert: gilt beim Lesen nicht mehr, wird aber auch nicht umgeschrieben
+        fun gelesen(t: Termin) = Umwandlung.termin(Umwandlung.felder(t.copy(notiz = null)).put("id", "o").put("note", t.notiz))!!
+        val alt = gelesen(reihe(2024, "Geboren 2024\nmag Kuchen"))
+        assertEquals("mag Kuchen", alt.notiz)
+        assertEquals("Opa hat Geburtstag", titel(alt))
+        assertTrue(Geburtstage.ordnen(listOf(alt), emptyList(), heute).behalten.isEmpty())
+        // Sicher richtig: anderes Jahr als der Beginn oder ein alter Beginn
+        assertEquals("Opa wird 80", titel(gelesen(reihe(2024, "Geboren 1947"))))
+        assertEquals("Opa wird 80", titel(gelesen(reihe(1947, "Geboren 1947"))))
+        // Selbst eingetragenes Kleinkind behält sein Alter, auch nach dem Speichern
+        val kind = Geburtstage.eingetragen(reihe(2024).copy(titel = "Mia"), heute)
+        val wieder = Umwandlung.termin(Umwandlung.felder(kind).put("id", "o"))!!
+        assertEquals("Geburtsjahr 2024", wieder.notiz)
+        assertEquals("Mia wird 3", titel(wieder))
+        assertTrue(Geburtstage.ordnen(listOf(wieder), emptyList(), heute).behalten.isEmpty())
+    }
+
+    @Test fun geburtsjahrImEigenenFeld() {
+        assertEquals("Geburtsjahr 1950\nmag Kuchen", Geburtstage.mitJahr("mag Kuchen", "1950", heute))
+        assertEquals("mag Kuchen", Geburtstage.mitJahr("mag Kuchen", "195", heute))
+        assertEquals("mag Kuchen", Geburtstage.mitJahr("mag Kuchen", "2050", heute))
+        assertEquals("mag Kuchen ", Geburtstage.ohneJahr("Geboren 1950\nmag Kuchen "))
+        assertEquals("", Geburtstage.ohneJahr("Geburtsjahr 1950"))
+        assertEquals(1950, Geburtstage.jahrIn("Geburtsjahr 1950"))
+        assertNull(Geburtstage.jahrIn(null))
+    }
+
+    @Test fun gluckwunschIstKeinName() {
+        assertEquals(Geburtstage.Treffer("Nora", 1990), erkannt("Herzlichen Glückwunsch zum Geburtstag Nora 1990"))
+        // Ohne Namen bleibt der Eintrag zu finden
+        assertEquals(Geburtstage.Treffer("Herzlichen Glückwunsch", 1990), erkannt("Geburtstag Herzlichen Glückwunsch", "Geboren 1990"))
     }
 
     @Test fun neuEingetragenerGeburtstag() {

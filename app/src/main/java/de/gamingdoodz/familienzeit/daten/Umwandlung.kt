@@ -64,7 +64,7 @@ object Umwandlung {
             bis = bis,
             personen = liste(j.optJSONArray("persons")),
             ort = j.optString("location").ifBlank { null },
-            notiz = j.optString("note").ifBlank { null },
+            notiz = Geburtstage.gelesen(j.optString("note").ifBlank { null }, beginnTag, Wiederholung.aus(j.optString("repeat"))),
             bringt = j.optString("brings").ifBlank { null },
             holtAb = j.optString("picks_up").ifBlank { null },
             wiederholung = Wiederholung.aus(j.optString("repeat")),
@@ -113,7 +113,7 @@ object Umwandlung {
         j.put("brings", t.bringt.orEmpty())
         j.put("picks_up", t.holtAb.orEmpty())
         j.put("location", t.ort.orEmpty().take(200))
-        j.put("note", t.notiz.orEmpty().take(1000))
+        j.put("note", Geburtstage.geschrieben(t.notiz, t.beginn, t.wiederholung).orEmpty().take(1000))
         j.put("repeat", t.wiederholung?.wert.orEmpty())
         j.put("repeat_until", t.wiederholenBis?.let(::tagText).orEmpty())
         j.put("skip_dates", JSONArray(t.ausgelassen.sorted().map { it.toString() }))

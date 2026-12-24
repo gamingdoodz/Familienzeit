@@ -120,7 +120,8 @@ fun TerminDetailsInhalt(
             val uhr = when {
                 termin.geburtstagVon != null -> personen.firstOrNull()?.geburtstag
                     ?.let { "Geboren am ${datumGeburt.format(it)}" } ?: "Geburtstag"
-                termin.geburtstagName != null -> termin.alter?.let { "Geboren ${termin.beginn.year - it}" } ?: "Geburtstag"
+                termin.geburtstagName != null -> termin.alter?.let { "Geboren ${termin.beginn.year - it}" }
+                    ?: if (onBearbeiten != null) "Geburtsjahr fehlt, unter „Bearbeiten“ eintragen" else "Geburtstag"
                 termin.ganztaegig -> "Ganztägig"
                 termin.bis != null -> "${uhrzeit.format(termin.von)} bis ${uhrzeit.format(termin.bis)} Uhr"
                 else -> "${uhrzeit.format(termin.von)} Uhr"
@@ -148,7 +149,8 @@ fun TerminDetailsInhalt(
                 Zeile(Symbole.Ort, ort, "Antippen für die Karte", onClick = { karteOeffnen(context, ort) })
             }
             Texte.bringtHolt(termin, daten)?.let { Zeile(Symbole.Auto, it) }
-            termin.notiz?.let { Zeile(Symbole.Notiz, it) }
+            // Das Geburtsjahr steht schon oben beim Tag
+            (if (termin.geburtstagName != null) Geburtstage.ohneJahr(termin.notiz).ifBlank { null } else termin.notiz)?.let { Zeile(Symbole.Notiz, it) }
             if (personen.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     personen.forEach { p ->

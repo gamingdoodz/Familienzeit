@@ -11,6 +11,9 @@ import java.time.MonthDay
  * - [dekorieren] macht daraus für die Anzeige „Nora wird 34“ mit Torte, Alter, Countdown und Grußkarte.
  * - [ordnen] macht beim Übernehmen und bei schon vorhandenen Terminen einen sauberen jährlichen Termin
  *   „Geburtstag Nora“ daraus (Geburtsjahr steht dann in der Notiz als „Geboren 1992“).
+ *
+ * Der Beginn einer Reihe ist nur dann sicher das Geburtsjahr, wenn er vor [KALENDER_AB] liegt: Danach kann er auch
+ * das Jahr sein, in dem jemand den Geburtstag eingetragen hat. Dann lieber kein Alter als ein falsches.
  */
 object Geburtstage {
     data class Treffer(val name: String, val jahr: Int?)
@@ -28,6 +31,11 @@ object Geburtstage {
     private val NOTIZ_JAHR = Regex(
         "(?iu)(?:geboren|geb\\.?|jahrgang|jg\\.?|\\*|geburtstag|geburtsjahr|born|birthday)\\s*:?\\s*(?:am\\s*)?(?:\\d{1,2}\\.\\s*\\d{1,2}\\.\\s*)?(19\\d\\d|20\\d\\d)(?!\\d)",
     )
+    /** Erste Zeile der Notiz, wie die App sie schreibt. */
+    private val JAHR_ZEILE = Regex("^(Geboren|Geburtsjahr) (\\d{4})(?:\\n|$)")
+    /** Ab hier gab es Handy-Kalender. Eine Reihe, die später beginnt, sagt nichts über das Geburtsjahr. */
+    private const val KALENDER_AB = 2005
+    private val GRUSS = Regex("(?iu)\\bherzliche\\w*\\s+gl(?:ü|ue)ckw(?:u|ü|ue)nsch\\w*")
     private val FUELL = Regex("(?iu)\\b(von|vom|hat|heute|alles\\s+gute|zum|der|die|des|happy|of)\\b")
 
     /** Name und Geburtsjahr, wenn der Termin ein Geburtstag ist, sonst null. Nur ganztägige eintägige Termine. */
@@ -53,6 +61,8 @@ object Geburtstage {
             .replace(Regex("(?<=\\s|^)[.\\-]+|[.\\-]+(?=\\s|$)"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
+            // „Herzlichen Glückwunsch Nora“; steht nur der Gruß da, bleibt er, damit der Eintrag zu finden ist
+            .let { n -> n.replace(GRUSS, " ").trim().replace(Regex("\\s+"), " ").ifEmpty { n } }
         if (name.isEmpty() || name.length > 40 || name.split(" ").size > 4) return null
         if (!name.any { it.isLetter() }) return null
         val jahr = JAHR.find(titel)?.value?.toInt()
@@ -160,6 +170,35 @@ object Geburtstage {
         return listOfNotNull("Geboren $jahr", notiz?.takeIf { it.isNotBlank() }).joinToString("\n")
     }
 
+    // ---------------- Geburtsjahr in der Notiz ----------------
+
+    /** Geburtsjahr aus der Notiz, oder null. */
+    fun jahrIn(notiz: String?): Int? = notiz?.let { NOTIZ_JAHR.find(it)?.groupValues?.get(1)?.toInt() }
+
+    /** Notiz ohne die Zeile mit dem Geburtsjahr, der Rest unverändert. */
+    fun ohneJahr(notiz: String?): String = notiz.orEmpty().replace(JAHR_ZEILE, "")
+
+    /** Notiz [text] mit diesem Geburtsjahr davor. Unfertige oder unmögliche Jahre zählen nicht. */
+    fun mitJahr(text: String, jahr: String, heute: LocalDate = LocalDate.now()): String =
+        if (jahr.toIntOrNull() in 1900..heute.year) listOf("Geburtsjahr $jahr", text).filter { it.isNotEmpty() }.joinToString("\n") else text
+
+    /**
+     * Gespeicherte Notiz lesen: Bis Version 604 schrieb die App das Jahr, in dem eine Reihe beginnt, immer als „Geboren 2024“
+     * hinein, auch wenn das nur das Jahr des Eintragens war. Solche Zeilen gelten nicht (gespeichert bleiben sie, sonst
+     * schreiben ältere Fassungen auf anderen Handys sie immer wieder). Richtige heißen [geschrieben] „Geburtsjahr 2024“.
+     */
+    fun gelesen(notiz: String?, beginn: LocalDate, w: Wiederholung?): String? =
+        if (zweifelhaft(notiz, beginn, w)) ohneJahr(notiz).ifBlank { null } else notiz
+
+    /** Gegenstück zu [gelesen]: Was jetzt noch „Geboren 2024“ heißt, ist wirklich gemeint. */
+    fun geschrieben(notiz: String?, beginn: LocalDate, w: Wiederholung?): String? =
+        if (zweifelhaft(notiz, beginn, w)) notiz!!.replaceFirst("Geboren", "Geburtsjahr") else notiz
+
+    private fun zweifelhaft(notiz: String?, beginn: LocalDate, w: Wiederholung?): Boolean {
+        val m = JAHR_ZEILE.find(notiz ?: return false) ?: return false
+        return w == Wiederholung.JAEHRLICH && beginn.year >= KALENDER_AB && m.groupValues[1] == "Geboren" && m.groupValues[2] == "${beginn.year}"
+    }
+
     /** Ergebnis von [ordnen]: geänderte oder neue Termine und die, die doppelt waren. */
     data class Ordnung(val behalten: List<Termin>, val doppelt: List<Termin>)
 
@@ -189,9 +228,9 @@ object Geburtstage {
                 continue
             }
             val (erster, g) = sortiert.first()
-            // Jahr: aus Titel oder Notiz, sonst Beginn einer Serie, die schon lange läuft (z. B. Kontakte-Kalender)
+            // Jahr: aus Titel oder Notiz, sonst Beginn einer Serie, wenn der sicher das Geburtsjahr ist (z. B. Kontakte-Kalender)
             val jahr = sortiert.firstNotNullOfOrNull { it.second.jahr }
-                ?: erster.beginn.year.takeIf { erster.wiederholung == Wiederholung.JAEHRLICH && it in 1900..heute.year - 1 }
+                ?: erster.beginn.year.takeIf { erster.wiederholung == Wiederholung.JAEHRLICH && it in 1900 until minOf(KALENDER_AB, heute.year) }
             val notiz = notizMitJahr(sortiert.firstNotNullOfOrNull { it.first.notiz?.takeIf(String::isNotBlank) }, jahr)
             val sauber = erster.copy(
                 titel = titel(g.name),
