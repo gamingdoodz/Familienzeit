@@ -113,7 +113,10 @@ module.exports = {
 
   // ev: { id, title, start_at, end_at, all_day, time_zone, persons[], brings, picks_up, location, note, repeat,
   //       repeat_until, skip_dates[], updated }, personen: { id: {name, birthday} }
-  kalender({ name, termine, personen, geburtstage, ttl, jetzt, wartet }) {
+  // link: Kennung des Abo-Links, gehört in jede UID. Der Sailfish-Kalender erlaubt jede UID nur einmal auf dem Handy:
+  // Familien- und Personen-Link nebeneinander oder ein vorher geöffneter Export ließen sich sonst nicht speichern.
+  kalender({ name, termine, personen, geburtstage, ttl, jetzt, wartet, link }) {
+    const uid = (id) => "UID:" + id + (link ? "-" + link : "") + "@familienzeit"
     const z = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//gamingdoodz//FamilienZeit//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
       "X-WR-CALNAME:" + escape(name), "X-WR-TIMEZONE:Europe/Berlin",
       "REFRESH-INTERVAL;VALUE=DURATION:" + ttl, "X-PUBLISHED-TTL:" + ttl]
@@ -126,7 +129,7 @@ module.exports = {
       if (s == null) continue
       const e = Math.max(ms(ev.end_at) || s, s)
       const namen = (ev.persons || []).map((id) => personen[id] && personen[id].name).filter(Boolean)
-      z.push("BEGIN:VEVENT", "UID:" + ev.id + "@familienzeit", "DTSTAMP:" + stempel)
+      z.push("BEGIN:VEVENT", uid(ev.id), "DTSTAMP:" + stempel)
       if (ms(ev.updated)) z.push("LAST-MODIFIED:" + zeitText(new Date(ms(ev.updated))) + "Z")
       z.push("SUMMARY:" + escape(ev.title))
       const zone = ZONEN[ev.time_zone] ? ev.time_zone : null
@@ -177,7 +180,7 @@ module.exports = {
       if (g == null) continue
       const d = new Date(g)
       const schalt = d.getUTCMonth() === 1 && d.getUTCDate() === 29
-      z.push("BEGIN:VEVENT", "UID:geburtstag-" + p.id + "@familienzeit", "DTSTAMP:" + stempel,
+      z.push("BEGIN:VEVENT", uid("geburtstag-" + p.id), "DTSTAMP:" + stempel,
         "SUMMARY:" + escape("Geburtstag " + p.name + " 🎂"),
         "DTSTART;VALUE=DATE:" + tagText(d), "DTEND;VALUE=DATE:" + tagText(new Date(g + 86400000)),
         schalt ? "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1" : "RRULE:FREQ=YEARLY", "TRANSP:TRANSPARENT", "END:VEVENT")
@@ -185,7 +188,7 @@ module.exports = {
     // Verschlüsselte Familie, das Handy hat noch keine Kopie abgelegt: ein Hinweis statt eines leeren Kalenders
     if (wartet) {
       const heute = lokal(jetzt, "Europe/Berlin")
-      z.push("BEGIN:VEVENT", "UID:wartet@familienzeit", "DTSTAMP:" + stempel,
+      z.push("BEGIN:VEVENT", uid("wartet"), "DTSTAMP:" + stempel,
         "SUMMARY:" + escape("FamilienZeit einmal öffnen, dann kommen die Termine"),
         "DTSTART;VALUE=DATE:" + tagText(heute), "DTEND;VALUE=DATE:" + tagText(new Date(heute.getTime() + 86400000)),
         "TRANSP:TRANSPARENT", "END:VEVENT")
@@ -194,7 +197,7 @@ module.exports = {
     return z.map(falten).join("\r\n") + "\r\n"
   },
   // Feed aus der Datenbank (Familie ohne Verschlüsselung). null = Person gibt es nicht.
-  feedAusDatenbank(e, lib, fam, person, familie, ttl) {
+  feedAusDatenbank(e, lib, fam, person, familie, ttl, link) {
     const pRecs = e.app.findRecordsByFilter("persons", "family = {:f}", "", 0, 0, { f: fam })
     const personen = {}
     for (const p of pRecs) personen[p.id] = { id: p.id, name: p.getString("name"), birthday: p.getString("birthday") }
@@ -222,7 +225,7 @@ module.exports = {
     }
     const geburtstage = Object.keys(personen).map((id) => personen[id]).filter((p) => p.birthday && (!person || p.id === person))
     const name = "FamilienZeit – " + (person ? personen[person].name : familie.getString("name"))
-    return this.kalender({ name, termine, personen, geburtstage, ttl, jetzt: Date.now() })
+    return this.kalender({ name, termine, personen, geburtstage, ttl, jetzt: Date.now(), link })
   },
 
   abliefern(e, lib, abo, text) {
@@ -232,12 +235,11 @@ module.exports = {
       try { abo.set("abgerufen", lib.zeit()); e.app.saveNoValidate(abo) } catch (_) {}
     }
 
-    // Ohne DTSTAMP gerechnet: gleicher Inhalt = gleicher ETag (kein ^…$: das findet hier vor \r\n kein Zeilenende)
-    const etag = '"' + $security.sha256(text.replace(/\r\nDTSTAMP:[0-9TZ]+/g, "")).slice(0, 32) + '"'
-    e.response.header().set("ETag", etag)
+    // Bewusst ohne ETag und 304: Caddy hängt beim Packen „-gzip“ an den ETag, in der 304-Antwort fehlt das. Der
+    // Webkalender von Sailfish (Jolla) hält die leere 304-Antwort dann für neuen Inhalt und löscht alle Termine.
+    // If-None-Match wird nicht beachtet, so füllen sich schon geleerte Kalender beim nächsten Abgleich wieder.
     e.response.header().set("Cache-Control", "private, max-age=900")
     e.response.header().set("X-Robots-Tag", "noindex")
-    if (e.request.header.get("If-None-Match") === etag) return e.noContent(304)
     e.response.header().set("Content-Disposition", 'inline; filename="familienzeit.ics"')
     e.response.header().set("Content-Type", "text/calendar; charset=utf-8") // bleibt, string() setzt nur, wenn leer
     return e.string(200, text)

@@ -4,7 +4,7 @@
 // POST /api/familienzeit/abo { person, aktion }      aktion: holen (anlegen, falls neu) | neu (neues Geheimnis) | aus
 //      person leer = ganze Familie, sonst eine Person der eigenen Familie → { person, url }
 // GET  /abo/{token}.ics                              der Feed, ohne Konto; gilt nur, solange das Konto in der Familie ist.
-// Sparsam: Kalender fragen von selbst nur alle paar Stunden; ETag spart die Übertragung, wenn nichts neu ist.
+// Sparsam: Kalender fragen von selbst nur alle paar Stunden; immer die ganze Antwort, kein ETag/304 (siehe abliefern in ics.js).
 
 routerAdd("GET", "/api/familienzeit/abo", (e) => {
   const fam = e.auth.getString("family")
@@ -95,9 +95,9 @@ routerAdd("GET", "/abo/{datei}", (e) => {
     const termine = ((kopie && kopie.termine) || []).filter((ev) => ev && ev.start_at)
     const geburtstage = Object.keys(personen).map((id) => personen[id]).filter((p) => p && p.birthday && (!person || p.id === person))
     const name = "FamilienZeit – " + (person ? ((personen[person] && personen[person].name) || "Person") : familie.getString("name"))
-    text = ics.kalender({ name, termine, personen, geburtstage, ttl, jetzt: Date.now(), wartet: !kopie })
+    text = ics.kalender({ name, termine, personen, geburtstage, ttl, jetzt: Date.now(), wartet: !kopie, link: abo.id })
   } else {
-    text = ics.feedAusDatenbank(e, lib, fam, person, familie, ttl)
+    text = ics.feedAusDatenbank(e, lib, fam, person, familie, ttl, abo.id)
     if (text === null) return weg()
   }
   return ics.abliefern(e, lib, abo, text)

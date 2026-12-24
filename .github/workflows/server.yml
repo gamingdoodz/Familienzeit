@@ -74,6 +74,9 @@ jobs:
             echo "/abo/ HTTP $code"; [ "$code" = 404 ] || gut=0
             kette=$(openssl s_client -connect "$h:443" -servername "$h" -verify_return_error < /dev/null 2>/dev/null) || gut=0
             echo "$kette" | grep -E "^ *[0-9] s:|^ +i:|Protocol|Verif" || true
+            # Uhr des Servers: höchstens 2 Minuten daneben (Zeiten in der App, Einladungen, Abgleich hängen daran)
+            dort=$(curl -s -m 20 -I "https://$h/api/health" | tr -d '\r' | sed -n 's/^[Dd]ate: //p' | tail -1); hier=$(date +%s)
+            ab=$(( $(date -d "$dort" +%s) - hier )); echo "Uhr: $dort, Abweichung $ab s"; [ -n "$dort" ] && [ "${ab#-}" -le 120 ] || gut=0
             # Verwaltung muss von außen zu sein
             for p in /_/ /api/settings; do
               code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "https://$h$p") || true
