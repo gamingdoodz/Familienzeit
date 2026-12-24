@@ -49,7 +49,7 @@ class FoldBilder : QuerBilder() {
         setzen("FamilienName", "Familie Sommer")
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                FamilieBildschirm(konto, kalender, onZurueck = {}, onWillkommen = {}, onEinladen = {}, onPerson = {}, onInfos = {})
+                FamilieBildschirm(konto, kalender, onZurueck = {}, onWillkommen = {}, onEinladen = {}, onPerson = {})
             }
         }
         warten(1500)

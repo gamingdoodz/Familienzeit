@@ -6,13 +6,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -114,10 +120,10 @@ private fun PinFestlegen(onFertig: (String) -> Unit, onAbbrechen: () -> Unit) {
 
 /**
  * Fragt nach der PIN, bevor die Einstellungen aufgehen. Wer sie vergessen hat, kann den
- * Wiederherstellungscode eingeben.
+ * Wiederherstellungscode eingeben. Die Kinderansicht geht ohne PIN auf.
  */
 @Composable
-fun PinAbfrage(konto: Konto, onRichtig: () -> Unit, onAbbrechen: () -> Unit) {
+fun PinAbfrage(konto: Konto, onRichtig: () -> Unit, onAbbrechen: () -> Unit, onKinder: () -> Unit) {
     val haptik = rememberHaptik()
     var eingabe by rememberSaveable { mutableStateOf("") }
     var vergessen by rememberSaveable { mutableStateOf(false) }
@@ -142,7 +148,7 @@ fun PinAbfrage(konto: Konto, onRichtig: () -> Unit, onAbbrechen: () -> Unit) {
         },
         title = { Text("Kinderschutz ist an") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     if (vergessen) "Gib den Wiederherstellungscode deines Kontos ein."
                     else "Die Einstellungen sind für Erwachsene. Bitte gib die PIN ein.",
@@ -151,6 +157,11 @@ fun PinAbfrage(konto: Konto, onRichtig: () -> Unit, onAbbrechen: () -> Unit) {
                 if (!vergessen) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = { vergessen = true; eingabe = ""; fehler = null }) { KnopfText("PIN vergessen?") }
+                    }
+                    FilledTonalButton(onClick = onKinder, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        Icon(Symbole.Kinder, contentDescription = null, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.width(8.dp))
+                        KnopfText("Kinderansicht")
                     }
                 }
             }

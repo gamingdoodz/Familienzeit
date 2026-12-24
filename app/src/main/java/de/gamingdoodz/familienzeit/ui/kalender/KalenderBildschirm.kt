@@ -147,9 +147,9 @@ fun KalenderBildschirm(
     onEinstellungen: () -> Unit,
     onMeldung: (Meldung) -> Unit = {},
     onSuche: () -> Unit = {},
-    onKinder: () -> Unit = {},
-    /** Kinderansicht oben neben der Suche (nur mit Kinderschutz). */
-    kinderKnopf: Boolean = false,
+    onGeburtstage: () -> Unit = {},
+    /** Wichtige Infos, null = ausgeschaltet. */
+    onInfos: (() -> Unit)? = null,
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
     /** Ansicht beim Öffnen (Einstellungen → Kalender, Standard Woche). */
@@ -369,7 +369,7 @@ fun KalenderBildschirm(
                                     style = gross,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = gross.fontSize),
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = gross.fontSize),
                                 )
                             }
                         }
@@ -394,7 +394,7 @@ fun KalenderBildschirm(
                 }
                 }
                 Spacer(Modifier.width(8.dp))
-                WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onKinder.takeIf { kinderKnopf }))
+                WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onGeburtstage, onInfos))
             }
             }
         },
