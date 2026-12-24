@@ -105,7 +105,7 @@ fun ListenKopf(oben: String, titel: String, onZurueck: (() -> Unit)?) {
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = klein.fontSize),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = klein.fontSize),
                 )
                 Text(
                     titel,

@@ -362,7 +362,7 @@ fun KalenderBildschirm(
                                     color = MaterialTheme.colorScheme.primary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = klein.fontSize),
+                                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = klein.fontSize),
                                 )
                                 Text(
                                     t,
@@ -648,9 +648,11 @@ private fun Ansichtswahl(ansicht: Ansicht, modifier: Modifier = Modifier, onAnsi
                 .padding(3.dp),
         ) {
             val dichte = LocalDensity.current
-            val rand = with(dichte) { 10.dp.toPx() }
             val woerter = Ansicht.entries.map { messer.measure(it.titel, stil, softWrap = false, maxLines = 1).size.width.toFloat() }
             val platz = constraints.maxWidth.toFloat()
+            // Sehr eng (Handy quer): schmalerer Rand, sonst wird das letzte Wort abgeschnitten
+            val breit = with(dichte) { 10.dp.toPx() }
+            val rand = if (woerter.sum() * 0.75f + breit * 2 * woerter.size > platz) with(dichte) { 5.dp.toPx() } else breit
             val noetig = woerter.sum() + rand * 2 * woerter.size
             // Zu eng: zuerst die Schrift verkleinern (höchstens auf 70 %), der Rand bleibt
             val faktor = if (noetig <= platz) 1f else ((platz - rand * 2 * woerter.size) / woerter.sum()).coerceIn(0.7f, 1f)

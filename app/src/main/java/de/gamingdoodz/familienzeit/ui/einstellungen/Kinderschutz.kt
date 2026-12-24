@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.niedrig
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 
 /**
@@ -140,11 +141,16 @@ fun PinAbfrage(konto: Konto, onRichtig: () -> Unit, onAbbrechen: () -> Unit, onK
     }
     AlertDialog(
         onDismissRequest = onAbbrechen,
-        icon = {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(56.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-            ) { Icon(Symbole.Schloss, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+        // Handy quer: ohne Bild, damit PIN und Kinderansicht zu sehen sind
+        icon = if (niedrig()) {
+            null
+        } else {
+            {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(56.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                ) { Icon(Symbole.Schloss, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+            }
         },
         title = { Text("Kinderschutz ist an") },
         text = {
