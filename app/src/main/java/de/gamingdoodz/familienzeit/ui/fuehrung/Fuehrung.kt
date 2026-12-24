@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.fuehrung
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 
 /** Titel der Seite, der Karte in den Einstellungen und des Knopfs bei den Neuerungen. */
@@ -34,6 +35,7 @@ enum class Punkt(val bereich: Bereich, val titel: String, val text: String, symb
     WAND(Bereich.ZUHAUSE, "Wandmodus", "Für ein altes Tablet", { Symbole.Wand }),
     COMPUTER(Bereich.ZUHAUSE, "Kalender am Computer", "Im Browser ansehen", { Symbole.Bildschirm }),
 
+    GEBURTSTAGE(Bereich.FUER_DICH, GEBURTSTAGE_TITEL, "Alle auf einen Blick", { Symbole.Torte }),
     WIDGET(Bereich.FUER_DICH, "Widget", "Für den Startbildschirm", { Symbole.Woche }),
     ERINNERUNGEN(Bereich.FUER_DICH, "Erinnerungen", "Auch morgens und abends", { Symbole.Glocke }),
     AUSSEHEN(Bereich.FUER_DICH, "Aussehen", "Farben, Jahreszeiten und Schriftgröße", { Symbole.Sonne }),
@@ -65,7 +67,7 @@ object Fuehrung {
             Punkt.MUELL, Punkt.UEBERNEHMEN, Punkt.FOTO, Punkt.SPRACHE, Punkt.VORLAGEN, Punkt.ANDERE_KALENDER -> l.schreiben
             Punkt.INFOS -> l.infos
             Punkt.WIDGET -> l.widget
-            Punkt.KINDER, Punkt.WAND, Punkt.ERINNERUNGEN, Punkt.AUSSEHEN -> true
+            Punkt.KINDER, Punkt.WAND, Punkt.GEBURTSTAGE, Punkt.ERINNERUNGEN, Punkt.AUSSEHEN -> true
         }
     }
 }

@@ -189,4 +189,52 @@ class GeburtstageTest {
         val einmal = oma.copy(wiederholung = null)
         assertEquals(einmal, Entwurf.naechstesMal(einmal, heute))
     }
+
+    @Test fun alleJederEinmalMitDemNaechstenTag() {
+        val lena = Person("lena", "Lena", 1, geburtstag = LocalDate.of(2020, 3, 4))
+        val ohne = Person("max", "Max", 2)
+        fun g(id: String, titel: String, tag: LocalDate, notiz: String? = null, w: Wiederholung? = Wiederholung.JAEHRLICH) =
+            Termin(id, titel, tag, notiz = notiz, wiederholung = w)
+        val daten = Kalenderdaten(
+            listOf(lena, ohne),
+            listOf(
+                g("opa", "Geburtstag Opa", LocalDate.of(1946, 12, 16), "Geboren 1946"),
+                g("heute", "Geburtstag Ben", LocalDate.of(2019, 12, 17), "Geboren 2019"),
+                // einmalig und schon vorbei: kommt nächstes Jahr wieder, mit richtigem Alter
+                g("inge", "Tante Inge wird 68", LocalDate.of(2026, 6, 1), w = null),
+                // Person der Familie und doppelt eingetragen
+                g("lena2", "Geburtstag Lena", LocalDate.of(2027, 3, 4), w = null),
+                g("mila1", "Geburtstag Mila", LocalDate.of(2026, 12, 30), w = null),
+                g("mila2", "Mila Geburtstag 1992", LocalDate.of(2027, 12, 30), w = null),
+                // beendete Reihe und anderes
+                g("alt", "Geburtstag Uropa", LocalDate.of(1920, 5, 5)).copy(wiederholenBis = LocalDate.of(2020, 5, 5)),
+                g("z", "Zahnarzt", heute, w = null),
+                g("weg", "Geburtstag Weg", heute).copy(geloeschtAm = java.time.Instant.EPOCH),
+            ),
+        )
+        assertEquals(
+            listOf("Ben wird 7" to heute, "Mila wird 34" to LocalDate.of(2026, 12, 30), "Lena wird 7" to LocalDate.of(2027, 3, 4), "Tante Inge wird 69" to LocalDate.of(2027, 6, 1),
+                "Opa wird 81" to LocalDate.of(2027, 12, 16)),
+            Geburtstage.alle(daten, heute).map { it.titel to it.beginn },
+        )
+    }
+
+    @Test fun alleMitSchalttagUndAusgelassenemJahr() {
+        val t = Termin("s", "Geburtstag Eva", LocalDate.of(2000, 2, 29), wiederholung = Wiederholung.JAEHRLICH, notiz = "Geboren 2000")
+        assertEquals(LocalDate.of(2027, 2, 28), Geburtstage.alle(Kalenderdaten(emptyList(), listOf(t)), heute).single().beginn)
+        val aus = t.copy(ausgelassen = setOf(LocalDate.of(2027, 2, 28)))
+        assertEquals(LocalDate.of(2028, 2, 29), Geburtstage.alle(Kalenderdaten(emptyList(), listOf(aus)), heute).single().beginn)
+    }
+
+    @Test fun neuEingetragenerGeburtstag() {
+        val t = Termin("", "Oma", LocalDate.of(1958, 3, 12), wiederholung = Wiederholung.JAEHRLICH)
+        val oma = Geburtstage.eingetragen(t, heute)
+        assertEquals("Geburtstag Oma", oma.titel)
+        assertEquals("Geboren 1958", oma.notiz)
+        assertEquals("Oma wird 69", Geburtstage.alle(Kalenderdaten(emptyList(), listOf(oma)), heute).single().titel)
+        // Ohne Geburtsjahr (nächster Geburtstag gewählt): kein Alter; schon mit „Geburtstag“ getippt: nicht doppelt
+        val ohne = Geburtstage.eingetragen(t.copy(titel = "Geburtstag Oma", beginn = LocalDate.of(2027, 3, 12)), heute)
+        assertEquals("Geburtstag Oma", ohne.titel)
+        assertNull(ohne.notiz)
+    }
 }

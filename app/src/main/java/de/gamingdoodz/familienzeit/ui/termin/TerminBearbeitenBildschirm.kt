@@ -140,6 +140,7 @@ fun TerminBearbeitenBildschirm(
                     Text(
                         modifier = Modifier.semantics { heading() },
                         text = when {
+                            auftrag.geburtstag -> "Geburtstag"
                             lage.neu -> "Neuer Termin"
                             lage.serie && auftrag.nurDieses -> "Nur diesen Termin ändern"
                             alleJahre -> "Geburtstag bearbeiten"
@@ -187,9 +188,9 @@ fun TerminBearbeitenBildschirm(
                     .padding(bottom = 48.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                TitelFeld(entwurf.titel, farben, fokus = lage.neu && auftrag.satz == null && lage.vorlageId == null, onAendern = { entwurf = entwurf.copy(titel = it) }, onFertig = {})
+                TitelFeld(entwurf.titel, farben, fokus = lage.neu && auftrag.satz == null && lage.vorlageId == null, hinweis = if (auftrag.geburtstag) "Wer hat Geburtstag?" else "Was steht an?", onAendern = { entwurf = entwurf.copy(titel = it) }, onFertig = {})
 
-                if (lage.neu) {
+                if (lage.neu && !auftrag.geburtstag) {
                     // Vorlagen und häufige Termine: ein Tipp füllt alles aus, der Tag bleibt
                     val angebot = remember(daten) { daten.vorlagen + daten.vorschlaege }
                     val gibtEs = daten.vorlagen.any { Vorlagen.schluessel(it.titel) == Vorlagen.schluessel(entwurf.titel) }
@@ -225,6 +226,13 @@ fun TerminBearbeitenBildschirm(
 
                 Abschnitt(Symbole.Uhr, "Wann?") {
                     WannTeil(entwurf, ohneWiederholung = lage.serie && auftrag.nurDieses) { entwurf = it }
+                    if (auftrag.geburtstag) {
+                        Text(
+                            "Wähle als Beginn den Tag der Geburt, dann steht immer das Alter dabei.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = schema.onSurfaceVariant,
+                        )
+                    }
                     if (alleJahre && entwurf.wiederholung != null) {
                         Text(
                             "Gilt für alle Jahre ab ${entwurf.beginn.year}.",
@@ -243,7 +251,7 @@ fun TerminBearbeitenBildschirm(
                 }
 
                 }, rechts = {
-                if (daten.personen.isNotEmpty()) {
+                if (daten.personen.isNotEmpty() && !auftrag.geburtstag) {
                     BringtHoltTeil(entwurf, daten.personen) { entwurf = it }
                 }
 
@@ -376,7 +384,7 @@ private enum class Frage { VERWERFEN, LOESCHEN }
 
 /** Großes Titelfeld ohne Rahmen, mit Farbpunkt der gewählten Personen. */
 @Composable
-private fun TitelFeld(titel: String, farben: List<Color>, fokus: Boolean, onAendern: (String) -> Unit, onFertig: () -> Unit) {
+private fun TitelFeld(titel: String, farben: List<Color>, fokus: Boolean, hinweis: String, onAendern: (String) -> Unit, onFertig: () -> Unit) {
     val fokusAnfrage = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (fokus) runCatching { fokusAnfrage.requestFocus() } }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
@@ -384,7 +392,7 @@ private fun TitelFeld(titel: String, farben: List<Color>, fokus: Boolean, onAend
         TextField(
             value = titel,
             onValueChange = { onAendern(it.take(120)) },
-            placeholder = { Text("Was steht an?", style = MaterialTheme.typography.headlineMedium) },
+            placeholder = { Text(hinweis, style = MaterialTheme.typography.headlineMedium) },
             textStyle = MaterialTheme.typography.headlineMedium,
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
