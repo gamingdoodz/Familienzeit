@@ -323,6 +323,13 @@
   }
   const tagVon = (z) => (z ? String(z).slice(0, 10) : null)
 
+  // Geburtstage: „Geboren 2024“ = Beginn der Reihe schrieb die App bis Version 604 von selbst, oft falsch.
+  // Gleiche Regel wie in der App (Geburtstage.gelesen und geschrieben): richtige heißen „Geburtsjahr 2024“.
+  function jahrZweifelhaft(notiz, beginn, wiederholung) {
+    const m = /^Geboren (\d{4})(?:\n|$)/.exec(notiz || "")
+    return !!m && wiederholung === "yearly" && T.jahr(beginn) >= 2005 && +m[1] === T.jahr(beginn)
+  }
+
   function termin(j) {
     const s = j.start_at ? new Date(String(j.start_at).replace(" ", "T")) : null
     if (!s || isNaN(s)) return null
@@ -341,7 +348,7 @@
     }
     return {
       id: j.id, titel: j.title || "", beginn, ende, von, bis,
-      personen: (j.persons || []).filter(Boolean), ort: j.location || "", notiz: j.note || "",
+      personen: (j.persons || []).filter(Boolean), ort: j.location || "", notiz: jahrZweifelhaft(j.note, beginn, j.repeat) ? j.note.replace(/^Geboren \d{4}\n?/, "") : j.note || "",
       bringt: j.brings || "", holt: j.picks_up || "", wiederholung: j.repeat || "", wiederholenBis: tagVon(j.repeat_until),
       ausgelassen: new Set((j.skip_dates || []).map((x) => String(x).slice(0, 10))), erinnerungen: (j.reminders || []).map(Number).filter((x) => !isNaN(x)),
       countdown: !!j.countdown, geloescht: !!j.deleted_at, zone: j.time_zone || "",
@@ -508,7 +515,7 @@
     j.brings = t.bringt || ""
     j.picks_up = t.holt || ""
     j.location = (t.ort || "").slice(0, 200)
-    j.note = (t.notiz || "").slice(0, 1000)
+    j.note = (jahrZweifelhaft(t.notiz, t.beginn, t.wiederholung) ? t.notiz.replace("Geboren", "Geburtsjahr") : t.notiz || "").slice(0, 1000)
     j.repeat = t.wiederholung || ""
     j.repeat_until = t.wiederholenBis ? t.wiederholenBis + " 00:00:00.000Z" : ""
     j.skip_dates = Array.from(t.ausgelassen || []).sort()
