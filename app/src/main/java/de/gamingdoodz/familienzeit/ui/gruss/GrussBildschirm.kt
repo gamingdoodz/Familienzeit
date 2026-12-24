@@ -2,10 +2,6 @@ package de.gamingdoodz.familienzeit.ui.gruss
 
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
-import android.content.ClipData
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -52,15 +48,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas as BildCanvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -68,24 +60,26 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
-import de.gamingdoodz.familienzeit.MainActivity
-import de.gamingdoodz.familienzeit.ui.daten.Dateien
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.istDunkel
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
-import kotlinx.coroutines.Dispatchers
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import de.gamingdoodz.familienzeit.ui.theme.Zweispaltig
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
- * Grußkarte zum Geburtstag: Design antippen, Name und Text stehen schon da (änderbar),
- * dann „Gruß senden“: die Karte geht als Bild über das Android-Teilen-Menü raus (WhatsApp, Signal, Mail …).
+ * Grußkarte für einen Anlass: Design antippen, Text steht schon da (änderbar), dann „Gruß senden“:
+ * die Karte geht bewegt (GIF) oder als Bild über das Android-Teilen-Menü raus (WhatsApp, Signal, Mail …).
  * Alles auf dem Handy, ohne Netz.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,20 +89,26 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
     val haptik = rememberHaptik()
     val scope = rememberCoroutineScope()
     val messer = rememberTextMeasurer(cacheSize = 24)
-    var design by rememberSaveable { mutableStateOf(Design.BALLONS) }
+    val schriften = LocalFontFamilyResolver.current
+    val anlass = auftrag.anlass
+    var design by rememberSaveable { mutableStateOf(anlass.designs.first()) }
     var name by rememberSaveable { mutableStateOf(auftrag.name) }
     var textNr by rememberSaveable { mutableIntStateOf(0) }
-    var text by rememberSaveable { mutableStateOf(Grusskarte.texte[0]) }
+    var text by rememberSaveable { mutableStateOf(anlass.texte[0]) }
     var absender by rememberSaveable { mutableStateOf(von) }
     var alterZeigen by rememberSaveable { mutableStateOf(auftrag.alter != null) }
-    var sendet by rememberSaveable { mutableStateOf(false) }
-    val karte = Karte(design, name.trim(), text.trim(), absender.trim(), auftrag.alter?.takeIf { alterZeigen })
+    var bewegt by rememberSaveable { mutableStateOf(true) }
+    var sendet by remember { mutableStateOf(false) }
+    var fertig by remember { mutableFloatStateOf(0f) }
+    var fehler by remember { mutableStateOf(false) }
+    val karte = Karte(design, name.trim(), text.trim(), absender.trim(), auftrag.alter?.takeIf { alterZeigen }, anlass)
+    val zeit = kartenZeit(laeuft = bewegt && !sendet)
     BackHandler(onBack = onZurueck)
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Gruß an ${auftrag.name}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(if (auftrag.name.isBlank()) anlass.titel else "Gruß an ${auftrag.name}", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
@@ -120,12 +120,21 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
                     onClick = {
                         haptik.fertig()
                         sendet = true
+                        fertig = 0f
+                        fehler = false
                         scope.launch {
-                            runCatching { grusskarteTeilen(context, karte, messer) }
-                            sendet = false
+                            try {
+                                grusskarteTeilen(context, karte, schriften, bewegt) { fertig = it }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                fehler = true
+                            } finally {
+                                sendet = false
+                            }
                         }
                     },
-                    enabled = !sendet && name.isNotBlank(),
+                    enabled = !sendet && (name.isNotBlank() || anlass != Anlass.GEBURTSTAG),
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
@@ -133,9 +142,14 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                         .heightIn(min = 56.dp),
                 ) {
-                    Icon(Symbole.Teilen, contentDescription = null, modifier = Modifier.size(22.dp))
+                    if (sendet) CircularProgressIndicator(
+                        progress = { if (bewegt) fertig else 0.5f },
+                        strokeWidth = 3.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    ) else Icon(Symbole.Teilen, contentDescription = null, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(10.dp))
-                    KnopfText("Gruß senden", style = MaterialTheme.typography.titleMedium)
+                    KnopfText(if (sendet) "Karte entsteht …" else "Gruß senden", style = MaterialTheme.typography.titleMedium)
                 }
             }
         },
@@ -147,81 +161,108 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Die Karte groß, genau so, wie sie verschickt wird
-            val form = RoundedCornerShape(20.dp)
-            Box(
-                Modifier
-                    .widthIn(max = 360.dp)
-                    .fillMaxWidth(0.92f)
-                    .aspectRatio(Grusskarte.BREITE / Grusskarte.HOEHE.toFloat())
-                    .weicherSchatten(form, 10.dp)
-                    .clip(form)
-                    .semantics { contentDescription = "Vorschau der Karte: ${karte.ueberschrift}, ${karte.name}. ${karte.text}" },
-            ) {
-                Canvas(Modifier.fillMaxSize()) { grusskarteZeichnen(karte, messer) }
-            }
+            Zweispaltig(abstand = 16.dp, waagerecht = Alignment.CenterHorizontally, links = {
+                // Die Karte groß, genau so, wie sie verschickt wird
+                val form = RoundedCornerShape(20.dp)
+                Box(
+                    Modifier
+                        .widthIn(max = 360.dp)
+                        .fillMaxWidth(0.92f)
+                        .aspectRatio(Grusskarte.BREITE / Grusskarte.HOEHE.toFloat())
+                        .weicherSchatten(form, 10.dp)
+                        .clip(form)
+                        .semantics { contentDescription = "Vorschau der Karte: ${karte.ueberschrift.replace("\n", " ")}. ${karte.name} ${karte.text}" },
+                ) {
+                    Canvas(Modifier.fillMaxSize()) { grusskarteZeichnen(karte, messer, zeit.floatValue) }
+                }
 
-            // Designs: alle auf einen Blick, kein Wischen nötig
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Design", style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    Design.entries.forEach { d ->
-                        DesignKnopf(d, karte.copy(design = d), gewaehlt = d == design, messer = messer, modifier = Modifier.weight(1f)) {
-                            haptik.tippen()
-                            design = d
+                // Designs: alle auf einen Blick, kein Wischen nötig
+                if (anlass.designs.size > 1) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Design", style = MaterialTheme.typography.titleSmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        anlass.designs.forEach { d ->
+                            DesignKnopf(d, karte.copy(design = d), gewaehlt = d == design, messer = messer, modifier = Modifier.weight(1f, fill = false)) {
+                                haptik.tippen()
+                                design = d
+                            }
                         }
                     }
                 }
-            }
-
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it.take(40) },
-                label = { Text("Für") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.take(200) },
-                label = { Text("Text") },
-                minLines = 2,
-                maxLines = 5,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                trailingIcon = {
-                    IconButton(onClick = {
-                        haptik.tippen()
-                        textNr = (textNr + 1) % Grusskarte.texte.size
-                        text = Grusskarte.texte[textNr]
-                    }) { Icon(Symbole.Wuerfel, contentDescription = "Anderer Text") }
-                },
-                supportingText = { Text("Würfel antippen für einen anderen Text") },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = absender,
-                onValueChange = { absender = it.take(40) },
-                label = { Text("Von") },
-                placeholder = { Text("Zum Beispiel Oma und Opa") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            auftrag.alter?.let { alter ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().schalterZeile(alterZeigen) { alterZeigen = it }) {
+            }, rechts = {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().schalterZeile(bewegt) { bewegt = it }) {
                     Column(Modifier.weight(1f)) {
-                        Text("Alter auf der Karte", style = MaterialTheme.typography.bodyLarge)
-                        Text("Wird heute $alter", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Bewegt verschicken", style = MaterialTheme.typography.bodyLarge)
+                        Text(if (bewegt) "Als GIF" else "Als Bild", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Switch(checked = alterZeigen, onCheckedChange = null)
+                    Switch(checked = bewegt, onCheckedChange = null)
                 }
-            }
+                if (fehler) Text("Das hat nicht geklappt. Versuch es noch einmal.", color = MaterialTheme.colorScheme.error)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(40) },
+                    label = { Text(if (anlass == Anlass.GEBURTSTAG) "Für" else "Für (freiwillig)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(200) },
+                    label = { Text("Text") },
+                    minLines = 2,
+                    maxLines = 5,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    trailingIcon = {
+                        IconButton(onClick = {
+                            haptik.tippen()
+                            textNr = (textNr + 1) % anlass.texte.size
+                            text = anlass.texte[textNr]
+                        }) { Icon(Symbole.Wuerfel, contentDescription = "Anderer Text") }
+                    },
+                    supportingText = { Text("Würfel antippen für einen anderen Text") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = absender,
+                    onValueChange = { absender = it.take(40) },
+                    label = { Text("Von") },
+                    placeholder = { Text("Zum Beispiel Oma und Opa") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                auftrag.alter?.let { alter ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().schalterZeile(alterZeigen) { alterZeigen = it }) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Alter auf der Karte", style = MaterialTheme.typography.bodyLarge)
+                            Text("Wird heute $alter", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = alterZeigen, onCheckedChange = null)
+                    }
+                }
+            })
         }
     }
+}
+
+/** Wo die Bewegung der Karte gerade steht (0 bis 1). Sind die Animationen aus, bleibt sie auf dem Standbild. */
+@Composable
+private fun kartenZeit(laeuft: Boolean): MutableFloatState {
+    val zeit = remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(laeuft) {
+        if (!laeuft || coroutineContext[MotionDurationScale]?.scaleFactor == 0f) {
+            zeit.floatValue = 0f
+            return@LaunchedEffect
+        }
+        var start = -1L
+        while (true) withInfiniteAnimationFrameMillis { ms ->
+            if (start < 0) start = ms
+            // 25 Bilder pro Sekunde sehen weich aus und schonen den Akku
+            zeit.floatValue = (ms - start) / 40L * 40L % Grusskarte.DAUER / Grusskarte.DAUER.toFloat()
+        }
+    }
+    return zeit
 }
 
 /** Kleine Karte zum Antippen, zeigt das Design mit dem echten Namen. */
@@ -245,36 +286,4 @@ private fun DesignKnopf(d: Design, karte: Karte, gewaehlt: Boolean, messer: Text
     ) {
         Canvas(Modifier.fillMaxSize()) { grusskarteZeichnen(karte, messer) }
     }
-}
-
-/** Karte als Bild (1080 x 1350) zeichnen und über das Android-Teilen-Menü schicken. */
-suspend fun grusskarteTeilen(context: Context, karte: Karte, messer: TextMeasurer) {
-    val bild = grusskarteBild(karte, messer)
-    val uri = withContext(Dispatchers.IO) {
-        val ordner = File(context.cacheDir, "teilen").apply { mkdirs() }
-        ordner.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 24 * 3600_000L }?.forEach { it.delete() }
-        val datei = File(ordner, Dateien.dateiname("Geburtstagsgruss ${karte.name}") + ".png")
-        datei.outputStream().use { bild.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-        FileProvider.getUriForFile(context, context.packageName + ".dateien", datei)
-    }
-    val senden = Intent(Intent.ACTION_SEND).apply {
-        type = "image/png"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        clipData = ClipData.newRawUri("Grußkarte", uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    // FamilienZeit selbst nicht anbieten (es nimmt geteilte Bilder für „Termine vom Foto“ an)
-    context.startActivity(
-        Intent.createChooser(senden, "Gruß an ${karte.name} senden")
-            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MainActivity::class.java))),
-    )
-}
-
-/** Die Karte in voller Größe als Bild. */
-fun grusskarteBild(karte: Karte, messer: TextMeasurer): ImageBitmap {
-    val bild = ImageBitmap(Grusskarte.BREITE, Grusskarte.HOEHE)
-    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, BildCanvas(bild), Size(Grusskarte.BREITE.toFloat(), Grusskarte.HOEHE.toFloat())) {
-        grusskarteZeichnen(karte, messer)
-    }
-    return bild
 }

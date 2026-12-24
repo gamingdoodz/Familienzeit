@@ -49,6 +49,7 @@ internal val BAUSTEINE: List<Pair<String, List<Baustein>>> = listOf(
         Baustein("Nunito", "Schrift · Nunito-Autoren", "SIL OFL 1.1", "nunito-OFL.txt"),
         Baustein("Fredoka", "Schrift im Design Bunt · Fredoka-Autoren", "SIL OFL 1.1", "fredoka-OFL.txt"),
         Baustein("Inter", "Schrift im Design Klar · Inter-Autoren", "SIL OFL 1.1", "inter-OFL.txt"),
+        Baustein("Pacifico", "Schrift auf den Grußkarten · Pacifico-Autoren", "SIL OFL 1.1", "pacifico-OFL.txt"),
     ),
     "Daten" to listOf(
         Baustein("Schulferien", "OpenHolidays API (openholidaysapi.org)", "ODbL 1.0", "ODbL-Hinweis.txt"),

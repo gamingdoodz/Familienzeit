@@ -19,6 +19,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -327,6 +328,11 @@ class BarrierefreiheitTest {
         schritt("Lizenzen und Quellen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Lizenzen und Quellen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
         schritt("Impressum") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Impressum").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
         schritt("Neuerungen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Neuerungen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
+        schritt("Grußkarten") {
+            text("Grußkarten").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Danke"))
+            text("Danke").tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck()
+        }
         listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Andere Kalender").forEach { s ->
             schritt(s) { text(s).apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
         }
