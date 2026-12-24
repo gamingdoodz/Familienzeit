@@ -74,7 +74,18 @@ jobs:
         run: grep -iE "error|warn" /tmp/pb.log | tail -40 || true
 
       - name: Release APK und AAB bauen (signiert, wenn Schlüssel da)
+        env:
+          SCHLUESSEL: ${{ github.event_name != 'pull_request' && secrets.SICHERUNG_SCHLUESSEL || '' }}
         run: |
+          # Name fürs Impressum: steht im Code nur verschlüsselt, kommt erst hier in die App (nicht in PRs)
+          if [ -n "$SCHLUESSEL" ]; then
+            ANBIETER=$(werkzeuge/anbieter.sh)
+            echo "::add-mask::$ANBIETER"
+            export ANBIETER
+          elif [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "::error::Secret SICHERUNG_SCHLUESSEL fehlt, das Impressum hätte keinen Namen"; exit 1
+          fi
+          unset SCHLUESSEL
           ./gradlew --no-daemon bundleRelease
           # APK zum direkten Verschicken: klein, nur für Handys (siehe app/build.gradle.kts)
           ./gradlew --no-daemon -PkleineApk assembleRelease

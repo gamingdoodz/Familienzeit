@@ -59,6 +59,12 @@ module.exports = {
     } catch (_) { return { commit: "", zeit: 0 } }
   },
 
+  // Prüfwert des hinterlegten Namens, leer solange er fehlt
+  anbieterStand(app) {
+    const name = require(`${__hooks}/lib.js`).anbieter(app)
+    return name ? $security.sha256(name) : ""
+  },
+
   // Der Workflow nennt eine kurz gültige Adresse bei GitHub, der Server lädt die Datei im Hintergrund selbst.
   // Der Workflow fragt mit demselben Aufruf nach, bis „fertig“ kommt. Erst mit richtiger Prüfsumme zählt die Datei.
   holen(e, name, info) {

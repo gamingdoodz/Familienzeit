@@ -63,6 +63,12 @@ jobs:
               code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "https://$h$p") || true
               echo "$p HTTP $code"; [ "$code" = 200 ] || gut=0
             done
+            # Impressum und Datenschutz: Name muss da sein (sonst steht nur das Kürzel dort), Suchmaschinen gesperrt
+            for p in /datenschutz /impressum; do
+              curl -s -m 20 -D kopf.txt -o seite.html "https://$h$p" || true
+              if grep -qE '<b>gamingdoodz</b>|<p>gamingdoodz<br>' seite.html; then echo "$p: Name fehlt"; gut=0; fi
+              grep -qi '^x-robots-tag: noindex' kopf.txt || { echo "$p: nicht für Suchmaschinen gesperrt"; gut=0; }
+            done
             # Downloads müssen vom Server selbst kommen, nicht über eine Weiterleitung zu GitHub
             for p in FamilienZeit.apk vosk-model-small-de-0.15.zip texterkennung-de.zip; do
               code=$(curl -s -m 20 -I -o /dev/null -w '%{http_code} %header{content-length}' "https://$h/laden/$p") || true

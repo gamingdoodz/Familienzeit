@@ -20,7 +20,8 @@ routerAdd("GET", "/datenschutz", (e) => {
   h.set("Cache-Control", "max-age=3600")
   h.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
   h.set("Referrer-Policy", "no-referrer")
-  return e.html(200, seite(lib))
+  h.set("X-Robots-Tag", "noindex, nofollow")
+  return e.html(200, seite(lib, lib.anbieter(e.app)))
 })
 
 // ---------- Seite: https://…/lizenzen (freie Bausteine und Datenquellen) ----------
@@ -42,7 +43,8 @@ routerAdd("GET", "/impressum", (e) => {
   h.set("Cache-Control", "max-age=3600")
   h.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
   h.set("Referrer-Policy", "no-referrer")
-  return e.html(200, seite(lib))
+  h.set("X-Robots-Tag", "noindex, nofollow")
+  return e.html(200, seite(lib, lib.anbieter(e.app)))
 })
 
 // ---------- Löschen mit Wiederherstellungscode ----------

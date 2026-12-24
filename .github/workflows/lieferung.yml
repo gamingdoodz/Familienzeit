@@ -8,7 +8,7 @@ name: Lieferung
 on:
   push:
     branches: [main]
-    paths: ["server/**", "app/src/main/resources/rezepte.json", "werkzeuge/liefern.py", ".github/workflows/lieferung.yml"]
+    paths: ["server/**", "app/src/main/resources/rezepte.json", "werkzeuge/liefern.py", "werkzeuge/anbieter.sh", ".github/workflows/lieferung.yml"]
   workflow_run:
     workflows: [Build]
     types: [completed]

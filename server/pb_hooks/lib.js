@@ -11,13 +11,11 @@ const FINGERABDRUECKE = [
 // Wo es die App gibt (später der Play Store)
 const HERUNTERLADEN = "https://familienzeit-app.duckdns.org/laden/FamilienZeit.apk"
 
-// Verantwortlicher und Kontakt für Datenschutzerklärung und Store (eine Stelle zum Ändern)
-const VERANTWORTLICH = "Kevin Gipp (Entwickler „gamingdoodz“)"
+// Kontakt für Impressum, Datenschutzerklärung und Store (eine Stelle zum Ändern). Der Name kommt aus anbieter() unten.
 const KONTAKT = "hitradar.app@gmail.com"
 // Ladungsfähige Anschrift fürs Impressum (§ 18 MStV), mehrzeilig mit \n. Leer = Zeile wird weggelassen.
 // Gleicher Wert in app/…/ui/einstellungen/Impressum.kt (ANSCHRIFT).
 const ANSCHRIFT = ""
-const IMPRESSUM_NAME = "Kevin Gipp"
 
 // Gemeinsames Aussehen der Webseiten (Einladung, Konto löschen): hell und dunkel, ohne fremde Dateien
 const STIL = `:root{--hg:#F5FAF8;--karte:#FFFFFF;--text:#171D1B;--leise:#3F4946;--prim:#1F6B5E;--aufprim:#fff;--cont:#A6F2E0;--kasten:#E3EAE7;--rand:#BEC9C5;--akzent:#8A5A2B;--akzentc:#FFDCC0;
@@ -358,10 +356,13 @@ module.exports = {
   PAKET,
   FINGERABDRUECKE,
   HERUNTERLADEN,
-  VERANTWORTLICH,
   KONTAKT,
   ANSCHRIFT,
-  IMPRESSUM_NAME,
+
+  // Name für Impressum und Datenschutz. Steht nicht im öffentlichen Code: der Workflow „Lieferung“ bringt ihn hierher.
+  anbieter(app) {
+    try { return toString($os.readFile(`${app.dataDir()}/../anbieter.txt`)).trim() } catch (_) { return "" }
+  },
 
   // Groß, nur erlaubte Zeichen (Strich und Leerzeichen fallen weg)
   sauberCode(code) {
