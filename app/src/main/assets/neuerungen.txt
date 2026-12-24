@@ -5,6 +5,7 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 24.12.2026
+Alter bei Geburtstagen | Ist das Geburtsjahr nicht sicher bekannt, steht kein falsches Alter mehr da. Unter Bearbeiten gibt es jetzt ein Feld für das Geburtsjahr.
 Geburtstage und Infos schneller finden | Beides steht jetzt oben rechts neben der Suche: die Torte für den Geburtstagskalender, das i für Wichtige Infos wie Kinderarzt und WLAN.
 Geburtstagskalender | Alle Geburtstage nach Monaten auf einen Blick, mit Alter und Tagen bis dahin: oben rechts auf die Torte tippen. Dort lassen sich auch neue eintragen.
 Geburtstage am 29. Februar | Eingetragene Geburtstage stehen in Jahren ohne Schalttag jetzt am 28. Februar im Kalender.

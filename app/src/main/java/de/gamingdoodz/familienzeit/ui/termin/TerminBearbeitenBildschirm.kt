@@ -59,10 +59,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import java.time.LocalDate
 import de.gamingdoodz.familienzeit.daten.Entwurf
+import de.gamingdoodz.familienzeit.daten.Geburtstage
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Vorlage
 import de.gamingdoodz.familienzeit.daten.Vorlagen
@@ -105,6 +107,9 @@ fun TerminBearbeitenBildschirm(
     val ueberschneidungen = remember(entwurf, daten) { Ueberschneidungen.finden(Entwurf.naechstesMal(entwurf, LocalDate.now()), daten, ausser) }
     // Geburtstag: die ganze Reihe ab dem Geburtsjahr
     val alleJahre = lage.alleJahre && !auftrag.nurDieses
+    // Das Geburtsjahr hat ein eigenes Feld, gespeichert steht es in der Notiz
+    val mitGeburtsjahr = auftrag.geburtstag || alleJahre
+    var geburtsjahr by rememberSaveable(auftrag) { mutableStateOf(Geburtstage.jahrIn(lage.entwurf.notiz)?.toString().orEmpty()) }
 
     val abbrechen = { if (geaendert) fragen = Frage.VERWERFEN else onFertig(null) }
     BackHandler(onBack = abbrechen)
@@ -226,11 +231,19 @@ fun TerminBearbeitenBildschirm(
 
                 Abschnitt(Symbole.Uhr, "Wann?") {
                     WannTeil(entwurf, ohneWiederholung = lage.serie && auftrag.nurDieses) { entwurf = it }
-                    if (auftrag.geburtstag) {
-                        Text(
-                            "Wähle als Beginn den Tag der Geburt, dann steht immer das Alter dabei.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = schema.onSurfaceVariant,
+                    if (mitGeburtsjahr) {
+                        OutlinedTextField(
+                            value = geburtsjahr,
+                            onValueChange = { neu ->
+                                geburtsjahr = neu.filter { it.isDigit() }.take(4)
+                                entwurf = entwurf.copy(notiz = Geburtstage.mitJahr(Geburtstage.ohneJahr(entwurf.notiz), geburtsjahr).ifEmpty { null })
+                            },
+                            label = { Text("Geburtsjahr") },
+                            supportingText = { Text("Dann steht das Alter dabei") },
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.medium,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                     if (alleJahre && entwurf.wiederholung != null) {
@@ -274,8 +287,11 @@ fun TerminBearbeitenBildschirm(
 
                 Abschnitt(Symbole.Notiz, "Notiz") {
                     OutlinedTextField(
-                        value = entwurf.notiz.orEmpty(),
-                        onValueChange = { entwurf = entwurf.copy(notiz = it.take(1000)) },
+                        value = if (mitGeburtsjahr) Geburtstage.ohneJahr(entwurf.notiz) else entwurf.notiz.orEmpty(),
+                        onValueChange = {
+                            val text = it.take(980)
+                            entwurf = entwurf.copy(notiz = if (mitGeburtsjahr) Geburtstage.mitJahr(text, geburtsjahr) else text)
+                        },
                         placeholder = { Text("Zum Beispiel: Turnbeutel mitnehmen") },
                         minLines = 2,
                         shape = MaterialTheme.shapes.medium,
