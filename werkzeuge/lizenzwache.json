@@ -5,6 +5,7 @@
     {"name": "Schrift Nunito (OFL)", "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/OFL.txt", "art": "text"},
     {"name": "Schrift Fredoka (OFL)", "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/fredoka/OFL.txt", "art": "text"},
     {"name": "Schrift Inter (OFL)", "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/OFL.txt", "art": "text"},
+    {"name": "Schrift Pacifico (OFL)", "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/OFL.txt", "art": "text"},
     {"name": "Vosk Spracherkennung (Apache 2.0)", "url": "https://raw.githubusercontent.com/alphacep/vosk-api/master/COPYING", "art": "text"},
     {"name": "Vosk Sprachmodell vosk-model-small-de-0.15", "url": "https://alphacephei.com/vosk/models", "art": "html", "suche": "vosk-model-small-de-0.15"},
     {"name": "OpenBLAS (BSD)", "url": "https://raw.githubusercontent.com/OpenMathLib/OpenBLAS/develop/LICENSE", "art": "text"},

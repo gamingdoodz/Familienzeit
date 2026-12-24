@@ -39,11 +39,13 @@ val DoppelBreite: Dp = 1100.dp
 fun Zweispaltig(
     abstand: Dp = 0.dp,
     waagerecht: Alignment.Horizontal = Alignment.Start,
+    /** Auch auf dem Handy im Querformat nebeneinander. */
+    auchQuer: Boolean = false,
     links: @Composable ColumnScope.() -> Unit,
     rechts: @Composable ColumnScope.() -> Unit,
 ) {
     val senkrecht = Arrangement.spacedBy(abstand)
-    if (doppelt()) {
+    if (doppelt() || auchQuer && niedrig()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.weight(1f), senkrecht, waagerecht, links)
             Column(Modifier.weight(1f), senkrecht, waagerecht, rechts)

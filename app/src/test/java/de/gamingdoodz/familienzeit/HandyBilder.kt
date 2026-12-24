@@ -133,6 +133,16 @@ open class HandyBilder {
         foto("h_25_neuer_geburtstag")
     }
 
+    /** Einstellungen → Grußkarten → eine Karte. */
+    @Test fun grusskarten() {
+        starten()
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.onAllNodes(hasText("Grußkarten") and hasClickAction()).onFirst().tippen(); warten()
+        foto("h_26_grusskarten")
+        compose.onAllNodes(hasText("Geburtstag") or hasText("Weihnachten") or hasText("Silvester")).onFirst().tippen(); warten()
+        foto("h_26_grusskarte")
+    }
+
     @Test fun funktionen() {
         starten()
         compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()

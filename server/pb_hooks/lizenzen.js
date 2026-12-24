@@ -45,6 +45,7 @@ ${zeile("Phosphor Icons", "Symbole", "MIT", "https://github.com/phosphor-icons/c
 ${zeile("Nunito", "Schrift", "SIL Open Font License 1.1", "/web/nunito-ofl.txt")}
 ${zeile("Fredoka", "Schrift im Design Bunt", "SIL Open Font License 1.1", "/web/fredoka-ofl.txt")}
 ${zeile("Inter", "Schrift im Design Klar", "SIL Open Font License 1.1", "/web/inter-ofl.txt")}
+${zeile("Pacifico", "Schrift auf den Grußkarten", "SIL Open Font License 1.1", "https://github.com/googlefonts/Pacifico/blob/main/OFL.txt")}
 ${zeile("QR Code Generator", "QR-Code in der Web-Oberfläche · Kazuhiko Arase", "MIT", "https://github.com/kazuhikoarase/qrcode-generator/blob/master/LICENSE")}
 </ul>
 

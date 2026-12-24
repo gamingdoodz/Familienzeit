@@ -5,6 +5,8 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 24.12.2026
+Grußkarten für jedes Fest | Weihnachten, Silvester, Ostern, Muttertag, Danke, Gute Besserung und mehr: Einstellungen → Grußkarten. Karte aussuchen, Text anpassen, über WhatsApp und Co. verschicken.
+Karten, die sich bewegen | Schnee fällt, Feuerwerk steigt, Kerzen flackern: Grußkarten gehen jetzt als GIF raus, auch zum Geburtstag. Auf Wunsch weiter als Bild.
 Abo-Link für andere Kalender | Ein neuer Link enthält die Termine jetzt sofort. Darunter steht, wann ihn zuletzt ein Kalender geholt hat. Die Anleitung für Jolla ist genauer.
 Alter bei Geburtstagen | Ist das Geburtsjahr nicht sicher bekannt, steht kein falsches Alter mehr da. Unter Bearbeiten gibt es jetzt ein Feld für das Geburtsjahr.
 Geburtstage und Infos schneller finden | Beides steht jetzt oben rechts neben der Suche: die Torte für den Geburtstagskalender, das i für Wichtige Infos wie Kinderarzt und WLAN.

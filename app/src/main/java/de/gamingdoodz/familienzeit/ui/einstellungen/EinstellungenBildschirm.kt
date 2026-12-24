@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.gruss.KARTEN_TITEL
 import de.gamingdoodz.familienzeit.ui.theme.KartenSpalten
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
@@ -107,7 +108,7 @@ internal enum class Seite(val titel: String) {
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
-private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, INFOS }
+private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, KARTEN, INFOS }
 
 private fun Ziel.seite(): Seite? = when (this) {
     Ziel.AUSSEHEN -> Seite.AUSSEHEN
@@ -143,6 +144,7 @@ private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
             KachelEintrag(Ziel.PAPIERKORB, Symbole.Loeschen, "Papierkorb"),
         ),
         "Mehr" to listOf(
+            KachelEintrag(Ziel.KARTEN, Symbole.Post, KARTEN_TITEL),
             KachelEintrag(Ziel.KINDER, Symbole.Kinder, "Kinder und Wand"),
             KachelEintrag(Ziel.DATEN, Symbole.Wiederholen, "Sichern und Umziehen"),
             KachelEintrag(Ziel.UEBER, Symbole.Herz, "Über die App"),
@@ -192,6 +194,7 @@ private val SUCHE = listOf(
     Treffer("Wandmodus", "Kinder und Wand", Ziel.KINDER, "tablet wand fernseher bildschirm"),
     Treffer("Kinderschutz und PIN", "Kinder und Wand", Ziel.KINDER, "pin sperre kind"),
     Treffer(GEBURTSTAGE_TITEL, "Im Kalender oben rechts", Ziel.GEBURTSTAGE, "geburtstage alter liste alle jubiläum"),
+    Treffer(KARTEN_TITEL, "Einstellungen", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß karte verschicken"),
     Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
     Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
     Treffer("Import und Export", "Sichern und Umziehen", Ziel.DATEN, "ics datei familywall cozi timetree"),
@@ -237,6 +240,7 @@ internal fun EinstellungenBildschirm(
     onFamilie: () -> Unit = {},
     onFuehrung: () -> Unit = {},
     onGeburtstage: () -> Unit = {},
+    onKarten: () -> Unit = {},
     /** null = ausgeschaltet: dann führt die Suche zu den Funktionen. */
     onInfos: (() -> Unit)? = null,
     /** Gleich diese Unterseite zeigen; Zurück führt dann wieder dorthin, wo man herkam. */
@@ -257,6 +261,7 @@ internal fun EinstellungenBildschirm(
             Ziel.GOOGLE -> onGoogle()
             Ziel.FUEHRUNG -> onFuehrung()
             Ziel.GEBURTSTAGE -> onGeburtstage()
+            Ziel.KARTEN -> onKarten()
             Ziel.INFOS -> if (onInfos != null) onInfos() else seite = Seite.FUNKTIONEN
             else -> seite = z.seite()
         }

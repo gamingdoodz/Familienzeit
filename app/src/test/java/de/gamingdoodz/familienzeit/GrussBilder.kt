@@ -16,13 +16,17 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import de.gamingdoodz.familienzeit.ui.gruss.Anlass
 import de.gamingdoodz.familienzeit.ui.gruss.Design
 import de.gamingdoodz.familienzeit.ui.gruss.GrussAuftrag
 import de.gamingdoodz.familienzeit.ui.gruss.GrussBildschirm
 import de.gamingdoodz.familienzeit.ui.gruss.Grusskarte
 import de.gamingdoodz.familienzeit.ui.gruss.Karte
+import de.gamingdoodz.familienzeit.ui.gruss.KartenBildschirm
 import de.gamingdoodz.familienzeit.ui.gruss.grusskarteBild
+import de.gamingdoodz.familienzeit.ui.gruss.grusskarteGif
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,8 +37,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
+import java.time.LocalDate
 
-/** Grußkarte zum Geburtstag: Bildschirm in Kevs Handygröße (g*.png) und jede Karte so, wie sie verschickt wird. */
+/** Grußkarten: Bildschirme in Kevs Handygröße (g*.png) und jede Karte so, wie sie verschickt wird. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
@@ -67,6 +72,54 @@ class GrussBilder {
         }
     }
 
+    /** Auswahl der Anlässe an Heiligabend, dann die Weihnachtskarte. */
+    @Test fun auswahlHell() = auswahl(dunkel = false)
+
+    @Test fun auswahlDunkel() = auswahl(dunkel = true)
+
+    private fun auswahl(dunkel: Boolean) {
+        val m = if (dunkel) "dunkel" else "hell"
+        compose.setContent {
+            FamilienZeitTheme(dunkel = dunkel) { KartenBildschirm(onZurueck = {}, onAnlass = {}, heute = LocalDate.of(2026, 12, 24)) }
+        }
+        warten()
+        foto("g4_auswahl_$m")
+        if (!dunkel) pruefeBedienbar()
+    }
+
+    @Test fun weihnachten() {
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) { GrussBildschirm(GrussAuftrag("", null, Anlass.WEIHNACHTEN), von = "Kev", onZurueck = {}) }
+        }
+        warten()
+        foto("g5_weihnachten")
+        pruefeBedienbar()
+    }
+
+    /** Alle Festkarten auf einem Blatt, dazu ein echtes GIF (Bewegung im Bild prüfen). */
+    @Test fun festkarten() {
+        var messer: TextMeasurer? = null
+        compose.setContent { messer = rememberTextMeasurer() }
+        warten(200)
+        val tm = messer!!
+        val karten = Anlass.entries.filter { it != Anlass.GEBURTSTAG }.flatMap { a -> a.designs.mapIndexed { i, d -> Karte(d, if (i == 0) "" else "Oma Gisela", a.texte[i % a.texte.size], "Kev", anlass = a) } }
+        val w = 270
+        val h = 338
+        val spalten = 6
+        val blatt = Bitmap.createBitmap(spalten * w, (karten.size + spalten - 1) / spalten * h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(blatt)
+        val p = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        karten.forEachIndexed { i, k ->
+            val x = i % spalten * w
+            val y = i / spalten * h
+            c.drawBitmap(grusskarteBild(k, tm).asAndroidBitmap(), null, Rect(x, y, x + w, y + h), p)
+        }
+        speichern(blatt, "karten_feste")
+        val gif = File("build/bilder/karte_feuerwerk.gif").apply { parentFile?.mkdirs() }
+        gif.outputStream().buffered().use { aus -> runBlocking { grusskarteGif(Karte(Design.FEUERWERK, "", Anlass.NEUJAHR.texte[0], "Kev", anlass = Anlass.NEUJAHR), tm, aus) } }
+        assertTrue("GIF zu groß: ${gif.length()}", gif.length() in 100_000..6_000_000)
+    }
+
     /** Jede Karte in voller Größe (1080 x 1350), dazu eine Übersicht aller Designs. */
     @Test fun karten() {
         var messer: TextMeasurer? = null
@@ -74,12 +127,12 @@ class GrussBilder {
         warten(200)
         val tm = messer!!
         val beispiele = listOf(
-            Karte(Design.BALLONS, "Lena", Grusskarte.texte[0], "Kev", 8),
-            Karte(Design.KONFETTI, "Opa Heinz", Grusskarte.texte[3], "Kev und Familie", 75),
-            Karte(Design.TORTE, "Mia", Grusskarte.texte[4], "Papa", 5),
-            Karte(Design.GIRLANDE, "Tante Sabine", Grusskarte.texte[1], "Kev, Lisa und die Kinder"),
-            Karte(Design.STERNE, "Jonas", Grusskarte.texte[2], "Kev", 13),
-            Karte(Design.BLUMEN, "Oma Gisela", Grusskarte.texte[5], "Deine Enkel", 80),
+            Karte(Design.BALLONS, "Lena", Anlass.GEBURTSTAG.texte[0], "Kev", 8),
+            Karte(Design.KONFETTI, "Opa Heinz", Anlass.GEBURTSTAG.texte[3], "Kev und Familie", 75),
+            Karte(Design.TORTE, "Mia", Anlass.GEBURTSTAG.texte[4], "Papa", 5),
+            Karte(Design.GIRLANDE, "Tante Sabine", Anlass.GEBURTSTAG.texte[1], "Kev, Lisa und die Kinder"),
+            Karte(Design.STERNE, "Jonas", Anlass.GEBURTSTAG.texte[2], "Kev", 13),
+            Karte(Design.BLUMEN, "Oma Gisela", Anlass.GEBURTSTAG.texte[5], "Deine Enkel", 80),
         )
         val bilder = beispiele.map { k ->
             val b = grusskarteBild(k, tm).asAndroidBitmap()

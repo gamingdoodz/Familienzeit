@@ -22,6 +22,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
@@ -69,9 +70,11 @@ import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufBildschirm
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenBildschirm
 import de.gamingdoodz.familienzeit.ui.essen.EssenBildschirm
 import de.gamingdoodz.familienzeit.ui.infos.InfosBildschirm
+import de.gamingdoodz.familienzeit.ui.gruss.Anlass
 import de.gamingdoodz.familienzeit.ui.gruss.GrussAuftrag
 import de.gamingdoodz.familienzeit.ui.gruss.GrussBildschirm
 import de.gamingdoodz.familienzeit.ui.gruss.Grusskarte
+import de.gamingdoodz.familienzeit.ui.gruss.KartenBildschirm
 import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.listen.Werkzeuge
 import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
@@ -298,12 +301,15 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Grußkarte zum Geburtstag: aus der Benachrichtigung oder vom Geburtstag im Kalender
     var grussName by rememberSaveable { mutableStateOf("") }
     var grussAlter by rememberSaveable { mutableStateOf(-1) }
+    var grussAnlass by rememberSaveable { mutableStateOf(Anlass.GEBURTSTAG) }
+    val kartenStand = rememberLazyGridState()
     LaunchedEffect(Grusskarte.auftrag) {
         val g = Grusskarte.auftrag ?: return@LaunchedEffect
         Grusskarte.auftrag = null
         if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
         if (navigator.aktuell == Ziel.GRUSS) navigator.zurueck()
         grussName = g.name
+        grussAnlass = g.anlass
         grussAlter = g.alter ?: -1
         navigator.geheZu(Ziel.GRUSS)
     }
@@ -342,6 +348,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         scope.launch { geburtstagsStand.scrollToItem(0) }
         navigator.geheZu(Ziel.GEBURTSTAGE)
     }
+    val oeffneKarten: () -> Unit = {
+        scope.launch { kartenStand.scrollToItem(0) }
+        navigator.geheZu(Ziel.KARTEN)
+    }
     val oeffneInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) }
     // Termine der anderen Familien auf diesem Handy, wenn sie mit im Kalender stehen sollen
     val fremde = {
@@ -366,6 +376,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Punkt.VORLAGEN -> navigator.geheZu(Ziel.VORLAGEN)
             Punkt.INFOS -> navigator.geheZu(Ziel.INFOS)
             Punkt.GEBURTSTAGE -> oeffneGeburtstage()
+            Punkt.KARTEN -> oeffneKarten()
             Punkt.KINDER -> navigator.geheZu(Ziel.KINDER)
             Punkt.WAND -> navigator.geheZu(Ziel.WAND)
             Punkt.ERINNERUNGEN, Punkt.AUSSEHEN -> {
@@ -557,13 +568,21 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 )
             }
             Ziel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
-            Ziel.GRUSS -> if (grussName.isBlank()) {
-                LaunchedEffect(Unit) { navigator.zurueck() }
-            } else {
+            Ziel.KARTEN -> KartenBildschirm(
+                onZurueck = navigator::zurueck,
+                onAnlass = {
+                    grussName = ""
+                    grussAlter = -1
+                    grussAnlass = it
+                    navigator.geheZu(Ziel.GRUSS)
+                },
+                stand = kartenStand,
+            )
+            Ziel.GRUSS -> {
                 // Absender: eigene Person in der Familie, sonst der Name im Konto
                 val ich = kalender.daten.personen.firstOrNull { it.nutzer != null && it.nutzer == konto.nutzerId }?.name
                 GrussBildschirm(
-                    GrussAuftrag(grussName, grussAlter.takeIf { it > 0 }),
+                    GrussAuftrag(grussName, grussAlter.takeIf { it > 0 }, grussAnlass),
                     von = ich ?: konto.name,
                     onZurueck = navigator::zurueck,
                 )
@@ -593,6 +612,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     navigator.geheZu(Ziel.FUEHRUNG)
                 },
                 onGeburtstage = oeffneGeburtstage,
+                onKarten = oeffneKarten,
                 onInfos = oeffneInfos,
                 startSeite = einstellungsSeite,
             ) }
@@ -723,7 +743,7 @@ private fun Rahmen(ziel: Ziel, inhalt: @Composable () -> Unit) {
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(
-    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE,
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.KARTEN, Ziel.GRUSS,
 )
 
 @Composable

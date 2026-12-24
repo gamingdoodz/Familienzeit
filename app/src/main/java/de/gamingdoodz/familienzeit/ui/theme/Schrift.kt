@@ -81,3 +81,6 @@ private fun schrift(titel: FontFamily, text: FontFamily, koerper: Float = 1f, ti
         labelSmall = labelSmall.k(13, 16, FontWeight.SemiBold, 0.01.em),
     )
 }
+
+/** Pacifico: geschwungene Schrift nur für die Überschriften der Grußkarten, Lizenz SIL OFL 1.1 (assets/lizenzen/pacifico-OFL.txt). */
+val Pacifico = FontFamily(Font(R.font.pacifico, FontWeight.Normal))

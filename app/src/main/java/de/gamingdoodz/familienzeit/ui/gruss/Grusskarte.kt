@@ -22,6 +22,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -35,8 +36,8 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Grußkarte öffnen, z. B. aus der Geburtstags-Benachrichtigung oder vom Geburtstag im Kalender. */
-data class GrussAuftrag(val name: String, val alter: Int?)
+/** Grußkarte öffnen, z. B. aus der Geburtstags-Benachrichtigung, vom Geburtstag im Kalender oder aus der Auswahl. */
+data class GrussAuftrag(val name: String, val alter: Int?, val anlass: Anlass = Anlass.GEBURTSTAG)
 
 object Grusskarte {
     /** Gesetzt, wenn die Karte geöffnet werden soll; die App zeigt sie und setzt zurück. */
@@ -46,19 +47,13 @@ object Grusskarte {
         auftrag = GrussAuftrag(name.trim(), alter?.takeIf { it in 1..120 })
     }
 
-    /** Vorschläge für den Text. „Anderer Text“ geht der Reihe nach durch. */
-    val texte = listOf(
-        "Alles Liebe zu deinem Geburtstag! Hab einen wunderschönen Tag.",
-        "Wir denken heute ganz fest an dich und wünschen dir einen Tag voller Freude.",
-        "Lass dich heute so richtig feiern! Wir freuen uns, dich bald zu sehen.",
-        "Auf ein neues Lebensjahr voller Glück, Gesundheit und schöner Momente.",
-        "Für dich nur das Beste: viel Spaß, tolle Geschenke und leckeren Kuchen!",
-        "Schön, dass es dich gibt! Genieß deinen Tag.",
-    )
-
     /** Seitenverhältnis 4:5, wie ein Foto im Hochformat (sieht in WhatsApp groß und schön aus). */
     const val BREITE = 1080
     const val HOEHE = 1350
+
+    /** Ein Durchlauf der Bewegung und der Abstand der Bilder im GIF, in Millisekunden. */
+    const val DAUER = 3840
+    const val GIF_SCHRITT = 80
 }
 
 /** Die Designs der Karten, alle selbst gezeichnet (ohne Emojis, ohne Bilder aus dem Netz). */
@@ -69,39 +64,68 @@ enum class Design(val titel: String) {
     GIRLANDE("Girlande"),
     STERNE("Sternenhimmel"),
     BLUMEN("Blumen"),
+    // Feste und andere Anlässe (Festkarten.kt)
+    WINTERDORF("Winterdorf"),
+    BAUM("Weihnachtsbaum"),
+    SCHNEEMANN("Schneemann"),
+    KUGELN("Kugeln"),
+    KERZEN("Adventskranz"),
+    STIEFEL("Stiefel"),
+    FEUERWERK("Feuerwerk"),
+    SEKT("Sektgläser"),
+    HERZEN("Herzen"),
+    OSTEREIER("Ostereier"),
+    OSTERHASE("Osterhase"),
+    STRAUSS("Tulpen"),
+    BERGE("Berge"),
+    RINGE("Ringe"),
+    WIEGE("Mond und Sterne"),
+    SCHULTUETE("Schultüte"),
+    KUERBIS("Kürbisse"),
+    TEE("Teetasse"),
+    KLEEBLATT("Glücksklee"),
+    SONNE("Sonnenaufgang"),
+    STRAND("Strand"),
 }
 
-/** Was auf der Karte steht. [alter] null = ohne Alter. */
+/** Was auf der Karte steht. [alter] null = ohne Alter (gibt es nur zum Geburtstag). */
 data class Karte(
     val design: Design,
     val name: String,
     val text: String,
     val von: String,
     val alter: Int? = null,
+    val anlass: Anlass = Anlass.GEBURTSTAG,
 ) {
-    val ueberschrift: String get() =
-        if (alter != null) "Alles Gute zum $alter. Geburtstag" else "Alles Gute zum Geburtstag"
+    val ueberschrift: String get() = when {
+        anlass != Anlass.GEBURTSTAG -> anlass.ueberschrift
+        alter != null -> "Alles Gute zum $alter. Geburtstag"
+        else -> "Alles Gute zum Geburtstag"
+    }
 }
 
 // Gezeichnet wird immer in einem festen Raster von 400 x 500, dann auf die echte Größe skaliert.
 // So sehen Vorschau, kleine Auswahl und das geteilte Bild genau gleich aus.
-private const val W = 400f
-private const val H = 500f
-private val EINS = Density(1f, 1f)
+internal const val W = 400f
+internal const val H = 500f
+internal val EINS = Density(1f, 1f)
 
-private val Orange = Color(0xFFF07F2E)
-private val Petrol = Color(0xFF1F6B5E)
-private val Rosa = Color(0xFFE5658F)
-private val Gelb = Color(0xFFF4B63F)
-private val Blau = Color(0xFF4C86D9)
-private val Lila = Color(0xFF8E5BC4)
-private val Gruen = Color(0xFF5AA469)
-private val Bunt = listOf(Orange, Petrol, Rosa, Gelb, Blau, Lila, Gruen)
+internal val Orange = Color(0xFFF07F2E)
+internal val Petrol = Color(0xFF1F6B5E)
+internal val Rosa = Color(0xFFE5658F)
+internal val Gelb = Color(0xFFF4B63F)
+internal val Blau = Color(0xFF4C86D9)
+internal val Lila = Color(0xFF8E5BC4)
+internal val Gruen = Color(0xFF5AA469)
+internal val Bunt = listOf(Orange, Petrol, Rosa, Gelb, Blau, Lila, Gruen)
 
-private data class Farben(val ueberschrift: Color, val name: Color, val text: Color, val von: Color)
+internal data class Farben(val ueberschrift: Color, val name: Color, val text: Color, val von: Color)
 
-/** Die ganze Karte in die Fläche zeichnen (Vorschau, Auswahl und Bild zum Teilen). */
-fun DrawScope.grusskarteZeichnen(k: Karte, messer: TextMeasurer) {
+/**
+ * Die ganze Karte in die Fläche zeichnen (Vorschau, Auswahl, Bild und GIF).
+ * [zeit] läuft von 0 bis 1 und beginnt dann ohne Sprung von vorn; 0 ist das Standbild.
+ */
+fun DrawScope.grusskarteZeichnen(k: Karte, messer: TextMeasurer, zeit: Float = 0f) {
     val s = min(size.width / W, size.height / H)
     val dx = (size.width - W * s) / 2f
     val dy = (size.height - H * s) / 2f
@@ -110,28 +134,33 @@ fun DrawScope.grusskarteZeichnen(k: Karte, messer: TextMeasurer) {
         scale(s, s, pivot = Offset.Zero)
         clipRect(0f, 0f, W, H)
     }) {
-        val (farben, textOben) = when (k.design) {
-            Design.BALLONS -> ballons() to 268f
-            Design.KONFETTI -> konfetti(k.alter, messer) to 262f
-            Design.TORTE -> torte(k.alter) to 262f
-            Design.GIRLANDE -> girlande() to 232f
-            Design.STERNE -> sterne() to 240f
-            Design.BLUMEN -> blumen() to 250f
+        val geburtstag = when (k.design) {
+            Design.BALLONS -> ballons(zeit) to 268f
+            Design.KONFETTI -> konfetti(k.alter, messer, zeit) to 262f
+            Design.TORTE -> torte(k.alter, zeit) to 262f
+            Design.GIRLANDE -> girlande(zeit) to 232f
+            Design.STERNE -> sterne(zeit) to 240f
+            Design.BLUMEN -> blumen(zeit) to 250f
+            else -> null
         }
-        texte(k, messer, farben, textOben)
+        when {
+            geburtstag == null -> festTexte(k, messer, festbild(k.design, zeit))
+            k.anlass == Anlass.GEBURTSTAG && k.name.isNotBlank() -> texte(k, messer, geburtstag.first, geburtstag.second)
+            else -> festTexte(k, messer, Feld(geburtstag.first, geburtstag.second - 6f, H - 14f))
+        }
     }
 }
 
 // ---------------- Texte ----------------
 
-private fun TextMeasurer.zeile(
+internal fun TextMeasurer.zeile(
     text: String, groesse: Float, dicke: FontWeight, farbe: Color, breite: Float,
-    zeilen: Int = 1, abstand: Float = 0f, hoehe: Float = groesse * 1.3f,
+    zeilen: Int = 1, abstand: Float = 0f, hoehe: Float = groesse * 1.3f, umbruch: LineBreak = LineBreak.Simple,
 ): TextLayoutResult = measure(
     AnnotatedString(text),
     style = TextStyle(
         fontFamily = Nunito, fontSize = groesse.sp, fontWeight = dicke, color = farbe,
-        textAlign = TextAlign.Center, letterSpacing = abstand.em, lineHeight = hoehe.sp,
+        textAlign = TextAlign.Center, letterSpacing = abstand.em, lineHeight = hoehe.sp, lineBreak = umbruch,
     ),
     overflow = TextOverflow.Ellipsis,
     maxLines = zeilen,
@@ -190,7 +219,7 @@ private fun DrawScope.texte(k: Karte, messer: TextMeasurer, f: Farben, oben: Flo
 
 // ---------------- Bausteine ----------------
 
-private fun herzPfad(m: Offset, r: Float): Path = Path().apply {
+internal fun herzPfad(m: Offset, r: Float): Path = Path().apply {
     moveTo(m.x, m.y + r * 0.9f)
     cubicTo(m.x - r * 1.6f, m.y - r * 0.1f, m.x - r * 0.9f, m.y - r * 1.3f, m.x, m.y - r * 0.45f)
     cubicTo(m.x + r * 0.9f, m.y - r * 1.3f, m.x + r * 1.6f, m.y - r * 0.1f, m.x, m.y + r * 0.9f)
@@ -198,7 +227,7 @@ private fun herzPfad(m: Offset, r: Float): Path = Path().apply {
 }
 
 /** Vierzackiger Funkelstern. */
-private fun DrawScope.funkeln(m: Offset, r: Float, farbe: Color) {
+internal fun DrawScope.funkeln(m: Offset, r: Float, farbe: Color) {
     val p = Path().apply {
         moveTo(m.x, m.y - r)
         quadraticTo(m.x, m.y, m.x + r, m.y)
@@ -210,7 +239,7 @@ private fun DrawScope.funkeln(m: Offset, r: Float, farbe: Color) {
     drawPath(p, farbe)
 }
 
-private fun DrawScope.ballon(m: Offset, rx: Float, ry: Float, farbe: Color, schnurBis: Offset?) {
+internal fun DrawScope.ballon(m: Offset, rx: Float, ry: Float, farbe: Color, schnurBis: Offset?) {
     schnurBis?.let { z ->
         val start = Offset(m.x, m.y + ry + 6f)
         val p = Path().apply {
@@ -239,10 +268,10 @@ private fun DrawScope.ballon(m: Offset, rx: Float, ry: Float, farbe: Color, schn
     }
 }
 
-private fun Color.heller(a: Float) = Color(red + (1 - red) * a, green + (1 - green) * a, blue + (1 - blue) * a, alpha)
-private fun Color.dunkler(a: Float) = Color(red * (1 - a), green * (1 - a), blue * (1 - a), alpha)
+internal fun Color.heller(a: Float) = Color(red + (1 - red) * a, green + (1 - green) * a, blue + (1 - blue) * a, alpha)
+internal fun Color.dunkler(a: Float) = Color(red * (1 - a), green * (1 - a), blue * (1 - a), alpha)
 
-private fun DrawScope.konfettiStueck(r: Random, x: Float, y: Float, farbe: Color, gross: Float = 1f) {
+internal fun DrawScope.konfettiStueck(r: Random, x: Float, y: Float, farbe: Color, gross: Float = 1f) {
     when (r.nextInt(3)) {
         0 -> rotate(r.nextFloat() * 180f, pivot = Offset(x, y)) {
             drawRoundRect(farbe, Offset(x - 5f * gross, y - 2.2f * gross), Size(10f * gross, 4.4f * gross), CornerRadius(1.5f))
@@ -261,7 +290,7 @@ private fun DrawScope.konfettiStueck(r: Random, x: Float, y: Float, farbe: Color
     }
 }
 
-private fun DrawScope.geschenk(m: Offset, b: Float, kiste: Color, band: Color) {
+internal fun DrawScope.geschenk(m: Offset, b: Float, kiste: Color, band: Color) {
     val h = b * 0.8f
     // Kiste und Deckel
     drawRoundRect(kiste, Offset(m.x - b / 2f, m.y - h / 2f + b * 0.12f), Size(b, h - b * 0.12f), CornerRadius(6f))
@@ -275,7 +304,7 @@ private fun DrawScope.geschenk(m: Offset, b: Float, kiste: Color, band: Color) {
     drawCircle(band, b * 0.07f, oben)
 }
 
-private fun DrawScope.blume(m: Offset, r: Float, blatt: Color, mitte: Color, blaetter: Int = 6, drehung: Float = 0f) {
+internal fun DrawScope.blume(m: Offset, r: Float, blatt: Color, mitte: Color, blaetter: Int = 6, drehung: Float = 0f) {
     for (i in 0 until blaetter) {
         val w = drehung + i * 360f / blaetter
         val rad = w * PI.toFloat() / 180f
@@ -288,7 +317,7 @@ private fun DrawScope.blume(m: Offset, r: Float, blatt: Color, mitte: Color, bla
     drawCircle(mitte.dunkler(0.15f), r * 0.36f, m, style = Stroke(1.2f))
 }
 
-private fun DrawScope.blattGruen(m: Offset, laenge: Float, winkel: Float, farbe: Color) {
+internal fun DrawScope.blattGruen(m: Offset, laenge: Float, winkel: Float, farbe: Color) {
     rotate(winkel, pivot = m) {
         val p = Path().apply {
             moveTo(m.x, m.y)
@@ -303,7 +332,7 @@ private fun DrawScope.blattGruen(m: Offset, laenge: Float, winkel: Float, farbe:
 
 // ---------------- Designs ----------------
 
-private fun DrawScope.ballons(): Farben {
+private fun DrawScope.ballons(t: Float): Farben {
     drawRect(Brush.verticalGradient(listOf(Color(0xFFFFF8EE), Color(0xFFFBE9D9))), size = Size(W, H))
     val r = Random(7)
     // kleine Punkte wie Konfetti im Hintergrund
@@ -320,27 +349,29 @@ private fun DrawScope.ballons(): Farben {
         Triple(Offset(252f, 80f), Size(46f, 57f), Gelb),
         Triple(Offset(200f, 138f), Size(42f, 52f), Blau),
     )
-    liste.forEach { (m, g, _) -> ballon(m, g.width, g.height, Color.Transparent, bund) }
-    liste.forEach { (m, g, f) -> ballon(m, g.width, g.height, f, null) }
+    val schwebend = liste.mapIndexed { i, (m, g, f) -> Triple(Offset(m.x + welle(t, i * 0.21f) * 4f, m.y + welle(t, i * 0.37f + 0.25f) * 6f), g, f) }
+    schwebend.forEach { (m, g, _) -> ballon(m, g.width, g.height, Color.Transparent, bund) }
+    schwebend.forEach { (m, g, f) -> ballon(m, g.width, g.height, f, null) }
     // Schleife am Bund
     rotate(-30f, pivot = bund) { drawOval(Rosa, Offset(bund.x - 14f, bund.y - 4f), Size(14f, 8f)) }
     rotate(30f, pivot = bund) { drawOval(Rosa, Offset(bund.x, bund.y - 4f), Size(14f, 8f)) }
-    funkeln(Offset(48f, 60f), 9f, Gelb)
-    funkeln(Offset(356f, 52f), 7f, Orange)
+    funkeln(Offset(48f, 60f), 9f * blinken(t, 0f), Gelb)
+    funkeln(Offset(356f, 52f), 7f * blinken(t, 0.5f), Orange)
     funkeln(Offset(352f, 214f), 6f, Petrol.copy(alpha = 0.6f))
     return Farben(Color(0xFFB0611F), Petrol, Color(0xFF3B3F3D), Color(0xFFB0611F))
 }
 
-private fun DrawScope.konfetti(alter: Int?, messer: TextMeasurer): Farben {
+private fun DrawScope.konfetti(alter: Int?, messer: TextMeasurer, t: Float): Farben {
     drawRect(Brush.linearGradient(listOf(Color(0xFF23786A), Color(0xFF123F38)), start = Offset.Zero, end = Offset(W, H)), size = Size(W, H))
-    val r = Random(11)
     val farben = listOf(Gelb, Rosa, Orange, Color(0xFF8FE0CF), Color.White, Color(0xFFB9A2F0))
-    repeat(120) {
+    repeat(120) { i ->
+        val r = Random(1100 + i) // eigenes Glück für jedes Stück, damit beim Fallen nichts flackert
         val x = r.nextFloat() * W
-        val y = r.nextFloat() * H
-        val imText = x in 20f..380f && y in 240f..490f
-        if (imText && r.nextFloat() < 0.88f) return@repeat
-        konfettiStueck(r, x, y, farben[r.nextInt(farben.size)].copy(alpha = if (imText) 0.35f else 0.9f), 0.8f + r.nextFloat() * 0.7f)
+        val y = (r.nextFloat() + t) % 1f * (H + 20f) - 10f
+        // Hinter dem Text nur wenige, blasse Stücke, weich ausgeblendet
+        val hinten = if (x in 20f..380f) ((y - 215f) / 30f).coerceIn(0f, 1f) else 0f
+        val deckung = 0.9f + ((if (i % 8 == 0) 0.3f else 0f) - 0.9f) * hinten
+        konfettiStueck(r, x, y, farben[i % farben.size].copy(alpha = deckung), 0.8f + r.nextFloat() * 0.7f)
     }
     // Luftschlangen aus den Ecken
     listOf(Triple(Offset(-10f, 30f), 1f, Rosa), Triple(Offset(W + 10f, 40f), -1f, Gelb)).forEach { (start, rtg, farbe) ->
@@ -364,12 +395,12 @@ private fun DrawScope.konfetti(alter: Int?, messer: TextMeasurer): Farben {
     } else {
         geschenk(Offset(m.x, m.y + 6f), 70f, Color(0xFF23786A), Rosa)
     }
-    funkeln(Offset(m.x + 82f, m.y - 60f), 11f, Color.White)
+    funkeln(Offset(m.x + 82f, m.y - 60f), 11f * blinken(t, 0f), Color.White)
     funkeln(Offset(m.x - 86f, m.y + 50f), 8f, Color(0xFFFFD27A))
     return Farben(Color(0xFFFFD27A), Color.White, Color(0xFFE6F2EF), Color(0xFFFFD27A))
 }
 
-private fun DrawScope.torte(alter: Int?): Farben {
+private fun DrawScope.torte(alter: Int?, t: Float): Farben {
     drawRect(Brush.verticalGradient(listOf(Color(0xFFFFF3E7), Color(0xFFFFE0C8))), size = Size(W, H))
     val r = Random(5)
     repeat(26) {
@@ -428,24 +459,15 @@ private fun DrawScope.torte(alter: Int?): Farben {
         drawLine(Color.White.copy(alpha = 0.6f), Offset(x - 3f, 92f), Offset(x + 3f, 88f), 1.4f)
         drawLine(Color.White.copy(alpha = 0.6f), Offset(x - 3f, 102f), Offset(x + 3f, 98f), 1.4f)
         drawLine(Color(0xFF5A4A3A), Offset(x, 84f), Offset(x, 80f), 1f)
-        drawCircle(Brush.radialGradient(listOf(Color(0x66FFD27A), Color.Transparent), center = Offset(x, 70f), radius = 16f), 16f, Offset(x, 70f))
-        val flamme = Path().apply {
-            moveTo(x, 60f)
-            quadraticTo(x + 6f, 70f, x + 4f, 75f)
-            quadraticTo(x, 81f, x - 4f, 75f)
-            quadraticTo(x - 6f, 70f, x, 60f)
-            close()
-        }
-        drawPath(flamme, Color(0xFFFFB13B))
-        drawOval(Color(0xFFFFF1B8), Offset(x - 1.8f, 70f), Size(3.6f, 7f))
+        flamme(Offset(x, 80f), 20f, t, i * 0.29f)
     }
-    funkeln(Offset(70f, 120f), 10f, Gelb)
-    funkeln(Offset(330f, 100f), 8f, Rosa)
+    funkeln(Offset(70f, 120f), 10f * blinken(t, 0f), Gelb)
+    funkeln(Offset(330f, 100f), 8f * blinken(t, 0.4f), Rosa)
     funkeln(Offset(316f, 190f), 6f, Orange)
     return Farben(Color(0xFFB5651D), Color(0xFF7A3A0C), Color(0xFF4A3426), Color(0xFFB5651D))
 }
 
-private fun DrawScope.girlande(): Farben {
+private fun DrawScope.girlande(t: Float): Farben {
     drawRect(Color(0xFFFFFCF6), size = Size(W, H))
     // feines Punktraster wie Papier
     var y = 12f
@@ -475,7 +497,7 @@ private fun DrawScope.girlande(): Farben {
             val t1 = (i + 0.88f) / n
             val p0 = punkt(t0)
             val p1 = punkt(t1)
-            val mitte = Offset((p0.x + p1.x) / 2f, (p0.y + p1.y) / 2f + 40f)
+            val mitte = Offset((p0.x + p1.x) / 2f, (p0.y + p1.y) / 2f + 40f) + Offset(welle(t, i * 0.13f + versatz * 0.2f) * 5f, 0f)
             val wimpel = Path().apply {
                 moveTo(p0.x, p0.y)
                 lineTo(p1.x, p1.y)
@@ -497,19 +519,19 @@ private fun DrawScope.girlande(): Farben {
     repeat(9) {
         val x = 30f + r.nextFloat() * 340f
         val yy = 150f + r.nextFloat() * 60f
-        funkeln(Offset(x, yy), 4f + r.nextFloat() * 6f, Bunt[r.nextInt(Bunt.size)].copy(alpha = 0.8f))
+        funkeln(Offset(x, yy), (4f + r.nextFloat() * 6f) * blinken(t, it * 0.37f), Bunt[r.nextInt(Bunt.size)].copy(alpha = 0.8f))
     }
     return Farben(Petrol, Color(0xFFD9620F), Color(0xFF3B3F3D), Petrol)
 }
 
-private fun DrawScope.sterne(): Farben {
+private fun DrawScope.sterne(t: Float): Farben {
     drawRect(Brush.verticalGradient(listOf(Color(0xFF18213B), Color(0xFF2B2A5E), Color(0xFF3B2F6B))), size = Size(W, H))
     val r = Random(21)
     repeat(110) {
         val x = r.nextFloat() * W
         val y = r.nextFloat() * H
         val imText = x in 20f..380f && y in 230f..490f
-        drawCircle(Color.White.copy(alpha = (0.25f + r.nextFloat() * 0.6f) * (if (imText) 0.35f else 1f)), 0.5f + r.nextFloat() * 1.4f, Offset(x, y))
+        drawCircle(Color.White.copy(alpha = (0.25f + r.nextFloat() * 0.6f) * (if (imText) 0.35f else 1f) * (0.55f + 0.45f * blinken(t, it * 0.31f))), 0.5f + r.nextFloat() * 1.4f, Offset(x, y))
     }
     val gold = Color(0xFFF6C667)
     // Mond
@@ -525,7 +547,7 @@ private fun DrawScope.sterne(): Farben {
     drawPath(mond, gold)
     // Funkelsterne
     listOf(Offset(70f, 70f) to 12f, Offset(140f, 150f) to 8f, Offset(210f, 50f) to 7f, Offset(56f, 200f) to 6f, Offset(350f, 200f) to 9f, Offset(240f, 190f) to 5f)
-        .forEach { (p, g) -> funkeln(p, g, gold) }
+        .forEachIndexed { i, (p, g) -> funkeln(p, g * blinken(t, i * 0.29f), gold) }
     // Sternschnuppe
     drawLine(
         Brush.linearGradient(listOf(Color.Transparent, Color.White), start = Offset(90f, 100f), end = Offset(170f, 70f)),
@@ -535,7 +557,7 @@ private fun DrawScope.sterne(): Farben {
     return Farben(gold, Color.White, Color(0xFFDADDF2), gold)
 }
 
-private fun DrawScope.blumen(): Farben {
+private fun DrawScope.blumen(t: Float): Farben {
     drawRect(Brush.verticalGradient(listOf(Color(0xFFEFF5EC), Color(0xFFFAF4EA))), size = Size(W, H))
     val gruen = Color(0xFF79A86F)
     val gruenHell = Color(0xFFA6C98F)
@@ -549,7 +571,7 @@ private fun DrawScope.blumen(): Farben {
         val w = (200f + i * 140f / 16f) * PI.toFloat() / 180f
         val p = Offset(mitte.x + cos(w) * radius, mitte.y + sin(w) * radius)
         val grad = w * 180f / PI.toFloat()
-        blattGruen(p, 22f + r.nextFloat() * 8f, grad + 90f + 35f, if (i % 2 == 0) gruen else gruenHell)
+        blattGruen(p, 22f + r.nextFloat() * 8f, grad + 90f + 35f + welle(t, i * 0.11f) * 4f, if (i % 2 == 0) gruen else gruenHell)
         blattGruen(p, 20f + r.nextFloat() * 8f, grad - 90f - 35f, if (i % 2 == 0) gruenHell else gruen)
     }
     val blueten = listOf(Rosa, Color(0xFFF4A261), Color(0xFFF4C95D), Color(0xFFB39DDB), Color.White, Rosa, Color(0xFFF4A261))
@@ -558,7 +580,7 @@ private fun DrawScope.blumen(): Farben {
         val p = Offset(mitte.x + cos(w) * radius, mitte.y + sin(w) * radius)
         val g = if (i == 3) 26f else if (i % 2 == 0) 20f else 16f
         val farbe = blueten[i]
-        blume(p, g, farbe, if (farbe == Color.White) Color(0xFFF4C95D) else Color(0xFFFFF1C9), blaetter = if (i % 2 == 0) 6 else 5, drehung = i * 17f)
+        blume(p, g, farbe, if (farbe == Color.White) Color(0xFFF4C95D) else Color(0xFFFFF1C9), blaetter = if (i % 2 == 0) 6 else 5, drehung = i * 17f + welle(t, i * 0.17f) * 9f)
     }
     // kleine Beeren
     repeat(12) {
