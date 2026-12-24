@@ -97,7 +97,7 @@ class FotoBilder {
             Mi 10.03. Schulfotograf
         """.trimIndent()
         val e = Fototext.lesen(text, heute)
-        z.familien = listOf(FotoFamilie(0, "Familie Gipp", daten.personen))
+        z.familien = listOf(FotoFamilie(0, "Familie Sommer", daten.personen))
         z.familie = 0
         z.text = e.text
         z.vorschlaege = FotoVorschlag.aus(e.funde, daten, heute)
@@ -107,7 +107,7 @@ class FotoBilder {
         if (!dunkel) pruefeBedienbar("Vorschau")
 
         // Zwei Familien, Lena für alle
-        z.familien = listOf(FotoFamilie(0, "Familie Gipp", daten.personen), FotoFamilie(1, "Oma und Opa", emptyList()))
+        z.familien = listOf(FotoFamilie(0, "Familie Sommer", daten.personen), FotoFamilie(1, "Oma und Opa", emptyList()))
         z.fuerAlle = listOf("lena")
         z.vorschlaege = FotoVorschlag.personenFuerAlle(z.vorschlaege, listOf("lena")).mapIndexed { i, v -> if (i == 5) v.copy(an = false) else v }
         warten(1200)
@@ -115,7 +115,7 @@ class FotoBilder {
 
         // Einzelne Terminkarte
         val karte = Fototext.lesen("Kinderarztpraxis Dr. Sommer\nBahnhofstraße 7, 79098 Freiburg\nIhr nächster Termin:\nMittwoch, 20.01.$jahr um 9:45 Uhr\nU-Heft mitbringen", heute)
-        z.familien = listOf(FotoFamilie(0, "Familie Gipp", daten.personen))
+        z.familien = listOf(FotoFamilie(0, "Familie Sommer", daten.personen))
         z.fuerAlle = emptyList()
         z.vorschlaege = FotoVorschlag.aus(karte.funde, daten, heute)
         warten(1200)

@@ -40,7 +40,7 @@ class HandyKalenderSpiegel {
         Spiegel.RECHTE.forEach { instr.uiAutomation.grantRuntimePermission(ctx.packageName, it) }
         assertTrue(Spiegel.RECHTE.contains(Manifest.permission.WRITE_CALENDAR))
         ctx.getSharedPreferences(Familien.name("konto", platz), Context.MODE_PRIVATE).edit()
-            .putString("familie", "testfamilie").putString("familien_name", "Gipp").commit()
+            .putString("familie", "testfamilie").putString("familien_name", "Sommer").commit()
         ctx.getSharedPreferences(Familien.name("spiegel", platz), Context.MODE_PRIVATE).edit().clear().commit()
         val konto = Konto(ctx, platz)
         val spiegel = Spiegel(ctx, konto, CoroutineScope(SupervisorJob() + Dispatchers.Default))
@@ -49,7 +49,7 @@ class HandyKalenderSpiegel {
         assertNotNull("Kalender ließ sich nicht anlegen", ziel)
         ziel!!
         assertTrue(ziel.eigen)
-        assertEquals("FamilienZeit · Gipp", ziel.name)
+        assertEquals("FamilienZeit · Sommer", ziel.name)
         // Zweiter Aufruf legt keinen zweiten an
         assertEquals(ziel.id, spiegel.eigenerKalender()?.id)
         assertTrue("Steht nicht in der Auswahl", spiegel.ziele().any { it.id == ziel.id && it.eigen })
