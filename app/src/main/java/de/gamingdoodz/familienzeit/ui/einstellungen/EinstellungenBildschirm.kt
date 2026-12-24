@@ -486,7 +486,8 @@ private fun GrosseKachel(k: KachelEintrag, zusatz: String?, modifier: Modifier, 
         }
         Text(
             k.titel,
-            style = MaterialTheme.typography.titleMedium,
+            // Mit Silbentrennung, sonst zeigt sich das weiche Trennzeichen nicht
+            style = MaterialTheme.typography.titleMedium.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto),
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

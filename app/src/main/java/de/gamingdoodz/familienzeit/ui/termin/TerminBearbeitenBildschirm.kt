@@ -140,7 +140,7 @@ fun TerminBearbeitenBildschirm(
                     Text(
                         modifier = Modifier.semantics { heading() },
                         text = when {
-                            auftrag.geburtstag -> "Neuer Geburtstag"
+                            auftrag.geburtstag -> "Geburtstag"
                             lage.neu -> "Neuer Termin"
                             lage.serie && auftrag.nurDieses -> "Nur diesen Termin ändern"
                             alleJahre -> "Geburtstag bearbeiten"

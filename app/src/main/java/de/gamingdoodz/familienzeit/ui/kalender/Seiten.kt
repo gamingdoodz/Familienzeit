@@ -840,7 +840,7 @@ fun MonatsSeite(
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.semantics { heading() },
                             )
-                            TextButton(onClick = { onTag(tag) }, contentPadding = PaddingValues(start = 0.dp, end = 8.dp)) {
+                            TextButton(onClick = { onTag(tag) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(start = 0.dp, end = 8.dp)) {
                                 KnopfText("Tag öffnen", maxLines = 1, softWrap = false)
                                 Icon(Symbole.Weiter, null, Modifier.size(20.dp))
                             }
@@ -852,7 +852,7 @@ fun MonatsSeite(
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f).semantics { heading() },
                         )
-                        TextButton(onClick = { onTag(tag) }) {
+                        TextButton(onClick = { onTag(tag) }, modifier = Modifier.heightIn(min = 48.dp)) {
                             KnopfText("Tag öffnen", maxLines = 1, softWrap = false)
                             Icon(Symbole.Weiter, null, Modifier.size(20.dp))
                         }

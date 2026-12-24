@@ -6,6 +6,7 @@
 
 == 24.12.2026
 Geburtstagskalender | Alle Geburtstage nach Monaten auf einen Blick, mit Alter und Tagen bis dahin: Einstellungen → Geburtstagskalender. Dort lassen sich auch neue eintragen.
+Geburtstage am 29. Februar | Eingetragene Geburtstage stehen in Jahren ohne Schalttag jetzt am 28. Februar im Kalender.
 
 == 23.12.2026
 Designs zur Jahreszeit | Frühling, Sommer, Herbst, Winter und Weihnachten, auf Wunsch von selbst wechselnd: Einstellungen → Aussehen.

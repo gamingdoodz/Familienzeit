@@ -168,7 +168,7 @@ data class Termin(
             Wiederholung.WOECHENTLICH -> ChronoUnit.DAYS.between(beginn, tag) % 7 == 0L
             Wiederholung.ZWEIWOECHENTLICH -> ChronoUnit.DAYS.between(beginn, tag) % 14 == 0L
             Wiederholung.MONATLICH -> beginn.plusMonths(ChronoUnit.MONTHS.between(beginn, tag)) == tag
-            Wiederholung.JAEHRLICH -> beginn.plusYears(ChronoUnit.YEARS.between(beginn, tag)) == tag
+            Wiederholung.JAEHRLICH -> beginn.plusYears((tag.year - beginn.year).toLong()) == tag // 29. Februar sonst am 28.
         }
     }
 }

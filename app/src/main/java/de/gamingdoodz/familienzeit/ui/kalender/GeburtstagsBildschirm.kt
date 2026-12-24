@@ -137,17 +137,16 @@ fun GeburtstagsBildschirm(
                     }
                 }
             }
-            monate.forEach { (monat, liste) ->
-                item(key = "m$monat") {
+            // Foldable und Tablet quer: je zwei Monate nebeneinander
+            paarweise(monate.entries.toList(), zwei, key = { "m${it.key}" }, abstand = 16.dp) { (monat, liste), m ->
+                Column(m.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         monatJahr.format(monat),
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 12.dp, start = 4.dp).semantics { heading() },
                     )
-                }
-                paarweise(liste, zwei, key = { "${it.familie ?: ""}-${it.id}" }) { t, m ->
-                    GeburtstagsKarte(t, heute, daten, onClick = { offen = t }, modifier = m)
+                    liste.forEach { t -> GeburtstagsKarte(t, heute, daten, onClick = { offen = t }) }
                 }
             }
         }
@@ -172,7 +171,7 @@ fun GeburtstagsBildschirm(
 
 /** Links der Tag, dann „Lena wird 7“ und wie lange noch, rechts das Bild der Person oder eine Torte. */
 @Composable
-private fun GeburtstagsKarte(t: Termin, heute: LocalDate, daten: Kalenderdaten, onClick: () -> Unit, modifier: Modifier) {
+private fun GeburtstagsKarte(t: Termin, heute: LocalDate, daten: Kalenderdaten, onClick: () -> Unit) {
     val personen = daten.personenVon(t)
     val farben = farbenVon(t, personen)
     val tf = terminFarben(farben.first(), kraeftig = true)
@@ -183,7 +182,7 @@ private fun GeburtstagsKarte(t: Termin, heute: LocalDate, daten: Kalenderdaten, 
         shape = form,
         color = tf.flaeche,
         contentColor = tf.text,
-        modifier = modifier
+        modifier = Modifier
             .weicherSchatten(form, 3.dp)
             .fillMaxWidth()
             .semantics {
