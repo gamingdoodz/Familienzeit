@@ -82,7 +82,7 @@ class SpiegelBilder {
         if (!dunkel) pruefeBedienbar("Google Kalender aus")
 
         ansicht = ansicht.copy(an = true, kalenderId = 1, kalenderName = "Familie", anzahl = 142, zuletzt = Instant.now().minus(Duration.ofMinutes(3)))
-        abos = listOf(Abo.Link("", "https://familienzeit-app.duckdns.org/abo/k3x9q2m7v8w1z5n4b6c0d2f8g7h1j3l5.ics"))
+        abos = listOf(Abo.Link("", "https://familienzeit-app.duckdns.org/abo/k3x9q2m7v8w1z5n4b6c0d2f8g7h1j3l5.ics", java.time.Instant.now().minusSeconds(1800)))
         warten(1500)
         foto("18_google_an_$m")
         if (!dunkel) {
@@ -102,7 +102,7 @@ class SpiegelBilder {
         if (!dunkel) pruefeBedienbar("Ohne Google")
         compose.onNodeWithText("Jolla / Sailfish").performScrollTo().performClick()
         warten(1500)
-        compose.onNodeWithText("Webkalender", substring = true).performScrollTo()
+        compose.onNodeWithText("von Hand synchronisieren", substring = true).performScrollTo()
         warten(500)
         foto("19_sailfish_anleitung_$m")
         if (!dunkel) pruefeBedienbar("Sailfish-Anleitung")

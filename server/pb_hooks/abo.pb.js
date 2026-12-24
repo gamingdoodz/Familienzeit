@@ -95,7 +95,7 @@ routerAdd("GET", "/abo/{datei}", (e) => {
     const termine = ((kopie && kopie.termine) || []).filter((ev) => ev && ev.start_at)
     const geburtstage = Object.keys(personen).map((id) => personen[id]).filter((p) => p && p.birthday && (!person || p.id === person))
     const name = "FamilienZeit – " + (person ? ((personen[person] && personen[person].name) || "Person") : familie.getString("name"))
-    text = ics.kalender({ name, termine, personen, geburtstage, ttl, jetzt: Date.now() })
+    text = ics.kalender({ name, termine, personen, geburtstage, ttl, jetzt: Date.now(), wartet: !kopie })
   } else {
     text = ics.feedAusDatenbank(e, lib, fam, person, familie, ttl)
     if (text === null) return weg()

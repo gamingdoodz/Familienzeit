@@ -50,7 +50,7 @@ function ms(text) {
 }
 
 function escape(t) {
-  return String(t == null ? "" : t).replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n")
+  return String(t == null ? "" : t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n")
 }
 
 // Zeilen nach höchstens 75 Bytes falten (hier 60 Zeichen, Emojis bleiben ganz)
@@ -113,7 +113,7 @@ module.exports = {
 
   // ev: { id, title, start_at, end_at, all_day, time_zone, persons[], brings, picks_up, location, note, repeat,
   //       repeat_until, skip_dates[], updated }, personen: { id: {name, birthday} }
-  kalender({ name, termine, personen, geburtstage, ttl, jetzt }) {
+  kalender({ name, termine, personen, geburtstage, ttl, jetzt, wartet }) {
     const z = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//gamingdoodz//FamilienZeit//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
       "X-WR-CALNAME:" + escape(name), "X-WR-TIMEZONE:Europe/Berlin",
       "REFRESH-INTERVAL;VALUE=DURATION:" + ttl, "X-PUBLISHED-TTL:" + ttl]
@@ -181,6 +181,14 @@ module.exports = {
         "SUMMARY:" + escape("Geburtstag " + p.name + " 🎂"),
         "DTSTART;VALUE=DATE:" + tagText(d), "DTEND;VALUE=DATE:" + tagText(new Date(g + 86400000)),
         schalt ? "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1" : "RRULE:FREQ=YEARLY", "TRANSP:TRANSPARENT", "END:VEVENT")
+    }
+    // Verschlüsselte Familie, das Handy hat noch keine Kopie abgelegt: ein Hinweis statt eines leeren Kalenders
+    if (wartet) {
+      const heute = lokal(jetzt, "Europe/Berlin")
+      z.push("BEGIN:VEVENT", "UID:wartet@familienzeit", "DTSTAMP:" + stempel,
+        "SUMMARY:" + escape("FamilienZeit einmal öffnen, dann kommen die Termine"),
+        "DTSTART;VALUE=DATE:" + tagText(heute), "DTEND;VALUE=DATE:" + tagText(new Date(heute.getTime() + 86400000)),
+        "TRANSP:TRANSPARENT", "END:VEVENT")
     }
     z.push("END:VCALENDAR")
     return z.map(falten).join("\r\n") + "\r\n"
