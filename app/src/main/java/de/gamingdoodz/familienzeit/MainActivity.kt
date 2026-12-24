@@ -12,7 +12,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
 import de.gamingdoodz.familienzeit.daten.Spiegel
 import de.gamingdoodz.familienzeit.konto.BildschirmCode
@@ -21,6 +23,7 @@ import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import de.gamingdoodz.familienzeit.aktualisierung.NeueVersion
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -43,6 +46,15 @@ class MainActivity : ComponentActivity() {
             dateiAus(intent)
             grussAus(intent)
         }
+        // Als APK installiert (ohne Play): beim Öffnen und solange die App offen ist auf eine neuere Version hinweisen
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    NeueVersion.pruefen(this@MainActivity)?.let { neueVersion = it }
+                    delay(NeueVersion.ABSTAND_MS)
+                }
+            }
+        }
         enableEdgeToEdge()
         setContent {
             val dunkel = when (einstellungen.darstellung) {
@@ -63,9 +75,13 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.foundation.LocalOverscrollFactory provides null,
                 ) {
                     FamilienZeitApp(einstellungen, konto, (application as FamilienZeit).kalender)
-                    if (neueVersion != null) {
+                    neueVersion?.let { build ->
+                        val erledigt = {
+                            NeueVersion.gezeigt(this@MainActivity, build)
+                            neueVersion = null
+                        }
                         androidx.compose.material3.AlertDialog(
-                            onDismissRequest = { neueVersion = null },
+                            onDismissRequest = erledigt,
                             title = { androidx.compose.material3.Text("Neue Version verfügbar") },
                             text = {
                                 androidx.compose.material3.Text(
@@ -75,14 +91,14 @@ class MainActivity : ComponentActivity() {
                             },
                             confirmButton = {
                                 androidx.compose.material3.TextButton(onClick = {
-                                    neueVersion = null
+                                    erledigt()
                                     runCatching {
                                         startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(NeueVersion.LINK)))
                                     }
                                 }) { androidx.compose.material3.Text("Herunterladen") }
                             },
                             dismissButton = {
-                                androidx.compose.material3.TextButton(onClick = { neueVersion = null }) {
+                                androidx.compose.material3.TextButton(onClick = erledigt) {
                                     androidx.compose.material3.Text("Später")
                                 }
                             },
@@ -110,12 +126,6 @@ class MainActivity : ComponentActivity() {
             }
             val alt = k.zuletzt?.let { java.time.Duration.between(it, java.time.Instant.now()).toMinutes() >= 30 } ?: true
             if (alt) lifecycleScope.launch { runCatching { k.abgleichen() } }
-        }
-        // Als APK installiert (ohne Play): ab und zu auf eine neuere Version hinweisen
-        lifecycleScope.launch {
-            val neu = runCatching { NeueVersion.pruefen(this@MainActivity) }.getOrNull() ?: return@launch
-            NeueVersion.gezeigt(this@MainActivity)
-            neueVersion = neu
         }
         // Einmal am Tag still sichern (nur auf dem Handy, kostet keinen Server)
         lifecycleScope.launch { runCatching { (application as FamilienZeit).sicherung.automatisch() } }
