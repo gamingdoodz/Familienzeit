@@ -169,7 +169,7 @@ fun GeburtstagsBildschirm(
     }
 }
 
-/** Links der Tag, dann „Lena wird 7“ und wie lange noch, rechts das Bild der Person oder eine Torte. */
+/** Links der Tag, dann „Lena wird 7“ und wie lange noch, rechts immer eine Torte, bei Personen der Familie davor ihr Bild. */
 @Composable
 private fun GeburtstagsKarte(t: Termin, heute: LocalDate, daten: Kalenderdaten, onClick: () -> Unit) {
     val personen = daten.personenVon(t)
@@ -219,10 +219,10 @@ private fun GeburtstagsKarte(t: Termin, heute: LocalDate, daten: Kalenderdaten, 
             Spacer(Modifier.width(8.dp))
             val person = personen.firstOrNull().takeIf { t.geburtstagVon != null }
             if (person != null) {
-                PersonBild(person, groesse = 40.dp, rand = tf.bildRand)
-            } else {
-                Icon(Symbole.Torte, contentDescription = null, modifier = Modifier.padding(6.dp).size(28.dp))
+                PersonBild(person, groesse = 36.dp, rand = tf.bildRand)
+                Spacer(Modifier.width(6.dp))
             }
+            Icon(Symbole.Torte, contentDescription = null, modifier = Modifier.padding(6.dp).size(28.dp))
         }
     }
 }
