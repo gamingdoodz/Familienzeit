@@ -2,6 +2,7 @@ package de.gamingdoodz.familienzeit.daten
 
 import de.gamingdoodz.familienzeit.konto.Konto
 import org.json.JSONObject
+import java.time.Instant
 
 /**
  * Abo-Link (ICS-Feed) vom Server: andere Kalender-Apps (Outlook, Apple, Thunderbird, Google im Web …)
@@ -10,8 +11,8 @@ import org.json.JSONObject
  * solange es in der Familie ist.
  */
 object Abo {
-    /** Ein Abo: [person] leer = ganze Familie. */
-    data class Link(val person: String, val url: String)
+    /** Ein Abo: [person] leer = ganze Familie, [abgerufen] = wann zuletzt ein Kalender den Link geholt hat (auf die Stunde genau). */
+    data class Link(val person: String, val url: String, val abgerufen: Instant? = null)
 
     /** Meine Abo-Links. */
     suspend fun laden(konto: Konto): List<Link> {
@@ -19,7 +20,7 @@ object Abo {
         val liste = j.optJSONArray("abos") ?: return emptyList()
         return (0 until liste.length()).map { i ->
             val o = liste.getJSONObject(i)
-            Link(o.optString("person"), o.getString("url"))
+            Link(o.optString("person"), o.getString("url"), Umwandlung.zeit(o.optString("abgerufen")))
         }
     }
 

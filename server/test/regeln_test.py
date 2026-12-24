@@ -321,11 +321,12 @@ fo2=json.loads(subprocess.run(["curl","-s","-X","PATCH","-H","Authorization: "+V
 check("verschlüsseltes Foto hochladen", bool(fo2.get("photo")))
 # Abo-Link in verschlüsselter Familie: nur die Kopie des Handys
 s,abv=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},V1)
-s,icv,_,_=feed(abv["url"]); check("Abo ohne Kopie leer", s==200 and "BEGIN:VCALENDAR" in icv and "fz1:" not in icv and "VEVENT" not in icv)
+s,icv,_,_=feed(abv["url"]); check("Abo ohne Kopie: nur ein Hinweis", s==200 and "BEGIN:VCALENDAR" in icv and "fz1:" not in icv and icv.count("BEGIN:VEVENT")==1 and "UID:wartet@" in icv)
 s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); check("Abo in der Lage", d["tresor"]["abos"]==[{"person":"","stand":""}])
-kopie={"personen":{pv["id"]:{"id":pv["id"],"name":"Lena","birthday":"2015-03-01 00:00:00.000Z"}},"termine":[{"id":"t1","title":"Turnen","start_at":"2026-12-20 15:00:00.000Z","end_at":"2026-12-20 16:00:00.000Z","all_day":False,"time_zone":"Europe/Berlin","persons":[pv["id"]],"location":"Halle","note":"","repeat":"","repeat_until":"","skip_dates":[]}]}
+kopie={"personen":{pv["id"]:{"id":pv["id"],"name":"Lena","birthday":"2015-03-01 00:00:00.000Z"}},"termine":[{"id":"t1","title":"Turnen","start_at":"2026-12-20 15:00:00.000Z","end_at":"2026-12-20 16:00:00.000Z","all_day":False,"time_zone":"Europe/Berlin","persons":[pv["id"]],"location":"Halle; Eingang B, links","note":"","repeat":"","repeat_until":"","skip_dates":[]}]}
 s,_=req("POST","/api/familienzeit/abo",{"person":"","aktion":"kopie","kopie":kopie,"stand":"abc"},V1); check("Abo-Kopie ablegen", s==200)
-s,icv,_,_=feed(abv["url"]); check("Abo zeigt die Kopie", s==200 and "SUMMARY:Turnen" in icv and "Geburtstag Lena" in icv and "Tresor" in icv)
+s,icv,_,_=feed(abv["url"]); check("Abo zeigt die Kopie", s==200 and "SUMMARY:Turnen" in icv and "Geburtstag Lena" in icv and "Tresor" in icv and "UID:wartet@" not in icv)
+check("Strichpunkt und Komma maskiert", "LOCATION:Halle\\; Eingang B\\, links" in icv)
 s,_=req("POST","/api/familienzeit/abo",{"person":"","aktion":"kopie","kopie":kopie},V2); check("Kopie nur für eigenen Link", s==404)
 s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); check("Stand der Kopie", d["tresor"]["abos"][0]["stand"]=="abc")
 # Link für eine Person: der Server behält nur, was der Link zeigt, auch wenn eine ältere App alles schickt
