@@ -110,8 +110,6 @@ fun FamilieBildschirm(
     onEinladen: () -> Unit,
     onPerson: (String) -> Unit,
     onWeitere: () -> Unit = {},
-    /** Wichtige Infos (Kinderarzt, Kita, WLAN …): stehen hier statt unten in der Leiste. null = ausgeschaltet. */
-    onInfos: (() -> Unit)? = null,
     /** „Was sieht der Server?“ */
     onServerSicht: () -> Unit = {},
 ) {
@@ -150,13 +148,12 @@ fun FamilieBildschirm(
             modifier = Modifier.padding(innen),
         ) { hatFamilie ->
             if (!hatFamilie) {
-                KeineFamilie(konto.hinweis, onWillkommen) { onInfos?.let { InfosKarte(it) } }
+                KeineFamilie(konto.hinweis, onWillkommen)
             } else {
                     val zwei = doppelt()
                     val personen = kalender.daten.personen
                     val ohnePerson = konto.mitglieder.filter { m -> personen.none { it.nutzer == m.id } }
-                    val infosTeil: LazyListScope.() -> Unit = { onInfos?.let { item(key = "infos") { InfosKarte(it) } } }
-                    // Foldable und Tablet quer: links die Menschen, rechts Infos, Bildschirme und der Rest
+                    // Foldable und Tablet quer: links die Menschen, rechts Bildschirme und der Rest
                     val menschen: LazyListScope.() -> Unit = {
                     item {
                         FamilienKopf(
@@ -182,7 +179,6 @@ fun FamilieBildschirm(
                             EinladenKarte(onClick = onEinladen)
                         }
                     }
-                    if (!zwei) infosTeil()
                     item { Abschnitt("Personen im Kalender") }
                     // Jemand steht doppelt da (z. B. ohne Handy angelegt und beim Beitreten neu entstanden)
                     if (konto.darfSchreiben) {
@@ -222,7 +218,6 @@ fun FamilieBildschirm(
                     }
                     }
                     val rest: LazyListScope.() -> Unit = {
-                    if (zwei) infosTeil()
                     item(key = "bildschirme") { BildschirmeKarte(konto, Modifier.padding(top = if (zwei) 0.dp else 16.dp)) }
                     // Erst die Menschen, dann die Technik
                     item(key = "tresor") {
@@ -409,25 +404,6 @@ private fun EinladenKarte(onClick: () -> Unit) {
     }
 }
 
-/**
- * Wichtige Infos (Kinderarzt, Kita, WLAN) für alle in der Familie.
- * Kinderansicht und Wandmodus stehen nur noch unter Einstellungen → Kinder und Wand (vorher doppelt hier).
- */
-@Composable
-private fun InfosKarte(onInfos: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
-    ) {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            AnsichtZeile(Symbole.Info, "Wichtige Infos", "Kinderarzt, Kita, WLAN und Co.", onInfos)
-        }
-    }
-}
-
 @Composable
 private fun AnsichtZeile(symbol: androidx.compose.ui.graphics.vector.ImageVector, titel: String, text: String, onClick: () -> Unit) {
     Row(
@@ -597,7 +573,7 @@ private fun PersonHinzufuegen(onClick: () -> Unit, modifier: Modifier = Modifier
 // ---------------- Ohne Familie ----------------
 
 @Composable
-private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit, ansichten: @Composable () -> Unit) {
+private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -626,8 +602,6 @@ private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit, ansi
             Spacer(Modifier.size(10.dp))
             KnopfText("Ich habe eine Einladung", style = MaterialTheme.typography.titleSmall)
         }
-        Spacer(Modifier.height(24.dp))
-        ansichten()
     }
 }
 

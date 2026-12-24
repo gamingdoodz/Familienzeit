@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
@@ -32,16 +33,17 @@ import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 class Werkzeuge(
     val onSuche: () -> Unit,
     val onEinstellungen: () -> Unit,
-    /** Nur mit Kinderschutz: Kinderansicht, denn die Einstellungen brauchen dann die PIN. */
-    val onKinder: (() -> Unit)? = null,
+    val onGeburtstage: () -> Unit,
+    /** Wichtige Infos, null = unter „Funktionen“ ausgeschaltet. */
+    val onInfos: (() -> Unit)?,
 )
 
 /** Vom [Hauptrahmen] gesetzt; null (eigene Seiten, Bilder ohne Rahmen) = keine Symbole. */
 val LocalWerkzeuge = staticCompositionLocalOf<Werkzeuge?> { null }
 
 /**
- * Runde Leiste oben rechts: Suche und Einstellungen.
- * Familie, Infos, Kinder und Wand sind Karten in den Einstellungen, nicht hier.
+ * Runde Leiste oben rechts: Geburtstagskalender, Wichtige Infos, Suche und Einstellungen (Kevs Wahl vom 24.12.).
+ * Mit vier Symbolen ist sie auf dem Handy voll: ein fünftes schneidet Monat und Titel ab.
  */
 @Composable
 fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
@@ -52,13 +54,16 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
             .background(kartenFarbe(), CircleShape)
             .padding(horizontal = 2.dp),
     ) {
+        IconButton(onClick = werkzeuge.onGeburtstage) {
+            Icon(Symbole.Torte, contentDescription = GEBURTSTAGE_TITEL, tint = farbe)
+        }
+        werkzeuge.onInfos?.let { onInfos ->
+            IconButton(onClick = onInfos) {
+                Icon(Symbole.Info, contentDescription = "Wichtige Infos", tint = farbe)
+            }
+        }
         IconButton(onClick = werkzeuge.onSuche) {
             Icon(Symbole.Lupe, contentDescription = "Suchen", tint = farbe)
-        }
-        werkzeuge.onKinder?.let { onKinder ->
-            IconButton(onClick = onKinder) {
-                Icon(Symbole.Kinder, contentDescription = "Kinderansicht", tint = farbe)
-            }
         }
         IconButton(onClick = werkzeuge.onEinstellungen) {
             Icon(Symbole.Einstellungen, contentDescription = "Einstellungen", tint = farbe)
@@ -69,7 +74,7 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
 /**
  * Kopf von Einkauf, Aufgaben und Essen: kleine Zeile, großer Titel, rechts die [WerkzeugPille].
  * Abstände wie in der Kopfzeile des Kalenders, damit die Symbole beim Wechseln an derselben Stelle bleiben.
- * Wird es eng (große Schrift, drei Symbole), werden die Texte kleiner statt abgeschnitten.
+ * Wird es eng (große Schrift, vier Symbole), werden die Texte kleiner statt abgeschnitten.
  */
 @Composable
 fun ListenKopf(oben: String, titel: String, onZurueck: (() -> Unit)?) {
@@ -100,14 +105,14 @@ fun ListenKopf(oben: String, titel: String, onZurueck: (() -> Unit)?) {
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = klein.fontSize),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = klein.fontSize),
                 )
                 Text(
                     titel,
                     style = gross,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = gross.fontSize),
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = gross.fontSize),
                 )
             }
         }

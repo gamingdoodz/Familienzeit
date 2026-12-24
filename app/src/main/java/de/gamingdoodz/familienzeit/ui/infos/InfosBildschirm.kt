@@ -159,13 +159,13 @@ fun InfosInhalt(
                     }
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
                         Text(
-                            "Alles Wichtige an einem Ort",
+                            "Für die ganze Familie",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text("Infos", style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+                        Text("Wichtige Infos", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (infos.size > 5) Suchfeld(frage) { frage = it }
@@ -178,7 +178,7 @@ fun InfosInhalt(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(innen).fillMaxSize(),
         ) {
-            // Ohne untere Leiste (Infos über Familie geöffnet): fester Knopf oben statt schwebendem Plus, der nichts verdeckt
+            // Ohne untere Leiste (oben rechts geöffnet): fester Knopf oben statt schwebendem Plus, der nichts verdeckt
             if (darfSchreiben && !plusInDerLeiste && infos.isNotEmpty()) {
                 item(key = "neu") {
                     FilledTonalButton(
