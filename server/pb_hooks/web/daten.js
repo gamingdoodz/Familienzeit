@@ -374,7 +374,7 @@
       case "weekly": return n % 7 === 0
       case "biweekly": return n % 14 === 0
       case "monthly": return T.plusMonate(t.beginn, T.monateZwischen(t.beginn, tag)) === tag
-      case "yearly": return T.plusMonate(t.beginn, 12 * Math.floor(T.monateZwischen(t.beginn, tag) / 12)) === tag
+      case "yearly": return T.plusMonate(t.beginn, 12 * (tag.slice(0, 4) - t.beginn.slice(0, 4))) === tag // 29. Februar sonst am 28.
       default: return false
     }
   }
