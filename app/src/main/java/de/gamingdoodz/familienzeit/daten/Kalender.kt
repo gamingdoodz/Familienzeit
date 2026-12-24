@@ -67,6 +67,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     /** Letzter erfolgreicher Abgleich. */
     var zuletzt by mutableStateOf(speicher.getLong(ZULETZT, 0L).takeIf { it > 0 }?.let(Instant::ofEpochMilli))
         private set
+    /** Die lesbare Kopie für einen Abo-Link ließ sich zuletzt nicht ablegen (der Link zeigt dann Altes oder nichts). */
+    private var aboKopieFehlt = false
     /** Hinweis, wenn der Server eine Änderung abgelehnt hat. */
     var hinweis by mutableStateOf<String?>(null)
     /** Hinweisleiste "Beispielfamilie" zeigen (für die Bilder im Workflow ausgeschaltet). */
@@ -623,6 +625,12 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         scope.launch { abgleichen(vonHand = true) }
     }
 
+    /**
+     * Neuer Abo-Link: die Termine gleich ablegen, sonst holt der andere Kalender zuerst nichts und fragt
+     * erst Stunden später wieder. false = kommt mit dem nächsten Abgleich.
+     */
+    suspend fun aboFuellen(): Boolean = abgleichen(vonHand = true) && !aboKopieFehlt
+
     /** Nach einer eigenen Änderung: kurz sammeln, dann senden. */
     private fun bald() {
         gleich?.cancel()
@@ -662,7 +670,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                     if (withContext(Dispatchers.IO) { db.wartend() } > 0) abgleich.senden(fam)
                     fotos.holen(withContext(Dispatchers.IO) { db.alle(Abgleich.PERSONEN) })
                     // Abo-Link in verschlüsselter Familie: lesbare Kopie auffrischen (nur wer einen Abo-Link hat)
-                    runCatching { AboKopie.auffrischen(konto, db, e.abos) }
+                    aboKopieFehlt = runCatching { AboKopie.auffrischen(konto, db, e.abos) }.isFailure
                     // Übernommene Geburtstage („Geburtstag von Mila Geburtstag 1992“) zu sauberen jährlichen machen
                     if (runCatching { geburtstageOrdnen() }.getOrDefault(false)) abgleich.senden(fam)
                 }

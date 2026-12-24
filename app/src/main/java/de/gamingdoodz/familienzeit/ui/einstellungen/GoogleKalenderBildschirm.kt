@@ -150,19 +150,24 @@ fun GoogleKalenderBildschirm(kalender: Kalender, spiegel: Spiegel, konto: Konto,
     fun aboAktion(person: String, aktion: String) {
         aboLaeuft = true
         scope.launch {
+            var gefuellt = true
             runCatching {
                 when (aktion) {
                     "aus" -> Abo.beenden(konto, person)
-                    else -> Abo.holen(konto, person, neu = aktion == "neu")
+                    else -> {
+                        Abo.holen(konto, person, neu = aktion == "neu")
+                        gefuellt = kalender.aboFuellen()
+                    }
                 }
                 Abo.laden(konto)
             }.onSuccess {
                 abos = it
                 aboFehler = null
                 melden(
-                    when (aktion) {
-                        "aus" -> "Abo-Link abgeschaltet"
-                        "neu" -> "Neuer Link. Der alte gilt nicht mehr."
+                    when {
+                        aktion == "aus" -> "Abo-Link abgeschaltet"
+                        !gefuellt -> "Link ist da, die Termine folgen. Bitte FamilienZeit kurz offen lassen."
+                        aktion == "neu" -> "Neuer Link. Der alte gilt nicht mehr."
                         else -> "Abo-Link ist fertig"
                     },
                 )
@@ -580,6 +585,11 @@ private fun AboTeil(
                         modifier = Modifier.padding(12.dp),
                     )
                 }
+                Text(
+                    link.abgerufen?.let { "Zuletzt von einem Kalender geholt: ${wann(it)}" } ?: "Noch von keinem Kalender geholt",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = schema.onSurfaceVariant,
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick = { weitergeben = { onKopieren(link.url) } }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                         Icon(KontoSymbole.Kopieren, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -673,9 +683,11 @@ private fun AboTeil(
 /** Wo der Abo-Link hin muss, je Gerät. Sailfish sieht keine Android-Kalender, darum dort der Link. */
 internal val ABO_ANLEITUNGEN = listOf(
     "Jolla / Sailfish" to listOf(
-        "Link oben kopieren (oder per Teilen an dich selbst schicken).",
+        "Oben „Kopieren“ antippen. Der Link muss mit https:// anfangen und mit .ics enden.",
         "In Sailfish: Einstellungen → Konten → Konto hinzufügen → Webkalender.",
-        "Link einfügen, Namen „FamilienZeit“ geben, speichern. Die Termine erscheinen im Sailfish-Kalender.",
+        "Link einfügen und speichern. Fehlt etwas vom Link, meldet Sailfish, dass es keinen Kalender findet.",
+        "Noch keine Termine da? In den Sailfish-Einstellungen das Webkalender-Konto öffnen und von Hand synchronisieren. Im Sailfish-Kalender muss er unter „Kalender verwalten“ eingeschaltet sein.",
+        "Hier in der App steht unter dem Link, ob ihn schon ein Kalender geholt hat.",
         "Der Sailfish-Kalender sieht keine Android-Kalender, darum hier der Link und nicht die Spiegelung oben. Braucht Sailfish OS 3.3 oder neuer.",
     ),
     "iPhone und iPad" to listOf(
