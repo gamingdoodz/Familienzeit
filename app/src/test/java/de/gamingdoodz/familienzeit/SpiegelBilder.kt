@@ -102,7 +102,7 @@ class SpiegelBilder {
         if (!dunkel) pruefeBedienbar("Ohne Google")
         compose.onNodeWithText("Jolla / Sailfish").performScrollTo().performClick()
         warten(1500)
-        compose.onNodeWithText("Webkalender", substring = true).performScrollTo()
+        compose.onNodeWithText("von Hand synchronisieren", substring = true).performScrollTo()
         warten(500)
         foto("19_sailfish_anleitung_$m")
         if (!dunkel) pruefeBedienbar("Sailfish-Anleitung")

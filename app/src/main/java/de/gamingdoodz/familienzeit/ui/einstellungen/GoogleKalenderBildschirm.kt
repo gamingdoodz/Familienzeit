@@ -686,7 +686,7 @@ internal val ABO_ANLEITUNGEN = listOf(
         "Oben „Kopieren“ antippen. Der Link muss mit https:// anfangen und mit .ics enden.",
         "In Sailfish: Einstellungen → Konten → Konto hinzufügen → Webkalender.",
         "Link einfügen und speichern. Fehlt etwas vom Link, meldet Sailfish, dass es keinen Kalender findet.",
-        "Noch keine Termine da? In den Sailfish-Einstellungen das Webkalender-Konto öffnen und von Hand synchronisieren. Im Sailfish-Kalender muss er unter „Kalender verwalten“ eingeschaltet sein.",
+        "Noch keine Termine da? In den Sailfish-Einstellungen das Webkalender-Konto öffnen und von Hand synchronisieren. Im Sailfish-Kalender muss FamilienZeit unter „Kalender verwalten“ eingeschaltet sein.",
         "Hier in der App steht unter dem Link, ob ihn schon ein Kalender geholt hat.",
         "Der Sailfish-Kalender sieht keine Android-Kalender, darum hier der Link und nicht die Spiegelung oben. Braucht Sailfish OS 3.3 oder neuer.",
     ),
