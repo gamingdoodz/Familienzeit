@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.istDunkel
+import de.gamingdoodz.familienzeit.ui.theme.niedrig
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
@@ -134,7 +136,7 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
                             }
                         }
                     },
-                    enabled = !sendet && (name.isNotBlank() || anlass != Anlass.GEBURTSTAG),
+                    enabled = !sendet,
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
@@ -162,12 +164,13 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
         ) {
-            Zweispaltig(abstand = 16.dp, waagerecht = Alignment.CenterHorizontally, links = {
+            Zweispaltig(abstand = 16.dp, auchQuer = true, waagerecht = Alignment.CenterHorizontally, links = {
                 // Die Karte groß, genau so, wie sie verschickt wird
                 val form = RoundedCornerShape(20.dp)
                 Box(
                     Modifier
-                        .widthIn(max = 360.dp)
+                        // Handy quer: nur so groß, dass die ganze Karte über dem Knopf zu sehen ist
+                        .widthIn(max = if (niedrig()) ((LocalConfiguration.current.screenHeightDp - 180) * 0.8f).dp.coerceAtLeast(140.dp) else 360.dp)
                         .fillMaxWidth(0.92f)
                         .aspectRatio(Grusskarte.BREITE / Grusskarte.HOEHE.toFloat())
                         .weicherSchatten(form, 10.dp)
@@ -201,7 +204,7 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(40) },
-                    label = { Text(if (anlass == Anlass.GEBURTSTAG) "Für" else "Für (freiwillig)") },
+                    label = { Text("Für (freiwillig)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     modifier = Modifier.fillMaxWidth(),

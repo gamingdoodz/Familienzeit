@@ -33,13 +33,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Feiertage
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import java.time.LocalDate
@@ -98,7 +97,7 @@ fun KartenBildschirm(
                             .weicherSchatten(form, 4.dp)
                             .clip(form),
                     ) { Canvas(Modifier.fillMaxSize()) { grusskarteZeichnen(karte, messer) } }
-                    Text(a.titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    KnopfText(a.titel, style = MaterialTheme.typography.titleMedium)
                 }
             }
         }

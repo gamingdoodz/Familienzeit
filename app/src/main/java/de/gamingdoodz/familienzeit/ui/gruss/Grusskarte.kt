@@ -145,7 +145,7 @@ fun DrawScope.grusskarteZeichnen(k: Karte, messer: TextMeasurer, zeit: Float = 0
         }
         when {
             geburtstag == null -> festTexte(k, messer, festbild(k.design, zeit))
-            k.anlass == Anlass.GEBURTSTAG -> texte(k, messer, geburtstag.first, geburtstag.second)
+            k.anlass == Anlass.GEBURTSTAG && k.name.isNotBlank() -> texte(k, messer, geburtstag.first, geburtstag.second)
             else -> festTexte(k, messer, Feld(geburtstag.first, geburtstag.second - 6f, H - 14f))
         }
     }

@@ -75,8 +75,9 @@ internal fun DrawScope.festbild(d: Design, t: Float): Feld = when (d) {
 /** Überschrift in Schreibschrift, darunter Name, Text und Absender, alles mittig im Feld. Langes wird kleiner. */
 internal fun DrawScope.festTexte(k: Karte, messer: TextMeasurer, feld: Feld) {
     val f = feld.farben
+    val ueberschrift = if (k.anlass == Anlass.GEBURTSTAG) k.ueberschrift.replace(" zum ", "\nzum ") else k.ueberschrift
     // Zeilen der Überschrift einzeln, damit ihr Abstand auf jedem Gerät gleich eng ist (die Schrift selbst lässt viel Luft)
-    fun kopf(groesse: Float) = k.ueberschrift.split("\n").map {
+    fun kopf(groesse: Float) = ueberschrift.split("\n").map {
         messer.measure(AnnotatedString(it), style = TextStyle(fontFamily = Pacifico, fontSize = groesse.sp, color = f.name), softWrap = false, density = EINS)
     }
     val hoehe = feld.unten - feld.oben
@@ -85,7 +86,7 @@ internal fun DrawScope.festTexte(k: Karte, messer: TextMeasurer, feld: Feld) {
     var kopf: List<TextLayoutResult>
     var kopfHoehe: Float
     // Unterlängen (g, p, y …) brauchen zur nächsten Zeile mehr Luft
-    val abstand = if (k.ueberschrift.substringBefore("\n").any { it in "gjpqyß" }) 1.28f else 1.14f
+    val abstand = if (ueberschrift.substringBefore("\n").any { it in "gjpqyß" }) 1.28f else 1.14f
     var name: TextLayoutResult?
     var zeilen: TextLayoutResult?
     var von: TextLayoutResult?
