@@ -121,6 +121,18 @@ open class HandyBilder {
         foto("h_8_google")
     }
 
+    /** Kachel → alle Geburtstage nach Monaten → neuen eintragen. */
+    @Test fun geburtstagskalender() {
+        starten()
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.onAllNodes(hasText("Geburtstags\u00ADkalender") and hasClickAction()).onFirst().apply { performScrollTo() }.tippen(); warten(1500)
+        compose.onNodeWithContentDescription("Lena wird 6", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Oma hat Geburtstag", substring = true).assertExists()
+        foto("h_25_geburtstagskalender")
+        compose.onNodeWithText("Neuer Geburtstag").tippen(); warten(1500)
+        foto("h_25_neuer_geburtstag")
+    }
+
     @Test fun funktionen() {
         starten()
         compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()

@@ -5,6 +5,8 @@ import de.gamingdoodz.familienzeit.daten.Geburtstage
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Sprachsatz
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Wiederholung
+import java.time.LocalDate
 
 /** Ausgangslage des Formulars: das Original (bei Serien die ganze Serie) und der Entwurf zum Bearbeiten. */
 class Ausgangslage(val original: Termin?, val entwurf: Termin, val vorlageId: String? = null) {
@@ -24,6 +26,7 @@ fun ausgangslage(kalender: Kalender, auftrag: Auftrag): Ausgangslage {
             return Ausgangslage(null, r.termin, r.vorlage?.id)
         }
         val neu = Entwurf.neu(auftrag.tag)
+        if (auftrag.geburtstag) return Ausgangslage(null, Entwurf.ganztaegig(neu, true).copy(wiederholung = Wiederholung.JAEHRLICH))
         val v = auftrag.vorlageId?.let { id -> daten.vorlage(id) ?: daten.vorschlaege.firstOrNull { it.id == id } }
         return Ausgangslage(null, v?.aufTermin(neu) ?: neu, v?.id)
     }
@@ -34,7 +37,7 @@ fun ausgangslage(kalender: Kalender, auftrag: Auftrag): Ausgangslage {
 /** Speichert den Entwurf passend zum Auftrag. Gibt die Rückmeldung für den Kalender zurück. */
 suspend fun speichern(kalender: Kalender, auftrag: Auftrag, vorlage: Ausgangslage, entwurf: Termin): Meldung {
     val personen = if (kalender.daten.beispiel) emptySet() else kalender.daten.personen.map { it.id }.toSet()
-    val sauber = Entwurf.aufraeumen(entwurf, personen)
+    val sauber = Entwurf.aufraeumen(entwurf, personen).let { if (auftrag.geburtstag && vorlage.neu) Geburtstage.eingetragen(it, LocalDate.now()) else it }
     val original = vorlage.original
     when {
         original == null -> kalender.terminSpeichern(sauber.copy(id = ""))

@@ -22,6 +22,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -78,6 +79,7 @@ import de.gamingdoodz.familienzeit.daten.Aufgaben
 import java.time.LocalDate
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
+import de.gamingdoodz.familienzeit.ui.kalender.GeburtstagsBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
 import de.gamingdoodz.familienzeit.ui.kinder.KinderBildschirm
 import de.gamingdoodz.familienzeit.ui.muell.MuellBildschirm
@@ -329,6 +331,22 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             (Seite.entries + null).forEach { bereiche.removeState(einstellungsPlatz(it)) }
         }
     }
+    // Geburtstagskalender: Stelle bleibt, wenn man von dort aus einen Geburtstag bearbeitet
+    val geburtstagsStand = rememberLazyListState()
+    val oeffneGeburtstage: () -> Unit = {
+        scope.launch { geburtstagsStand.scrollToItem(0) }
+        navigator.geheZu(Ziel.GEBURTSTAGE)
+    }
+    // Termine der anderen Familien auf diesem Handy, wenn sie mit im Kalender stehen sollen
+    val fremde = {
+        if (einstellungen.familienZusammen) {
+            app.weitere.filter { it.konto.familieId != null }.map {
+                de.gamingdoodz.familienzeit.daten.Gemeinsam.Fremd(it.konto.platz, it.konto.familienName, it.daten)
+            }
+        } else {
+            emptyList()
+        }
+    }
     val fuehrungZu = { p: Punkt ->
         when (p) {
             Punkt.EINLADEN -> navigator.geheZu(Ziel.EINLADEN)
@@ -341,6 +359,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Punkt.FOTO -> oeffneFoto()
             Punkt.VORLAGEN -> navigator.geheZu(Ziel.VORLAGEN)
             Punkt.INFOS -> navigator.geheZu(Ziel.INFOS)
+            Punkt.GEBURTSTAGE -> oeffneGeburtstage()
             Punkt.KINDER -> navigator.geheZu(Ziel.KINDER)
             Punkt.WAND -> navigator.geheZu(Ziel.WAND)
             Punkt.ERINNERUNGEN, Punkt.AUSSEHEN -> {
@@ -450,13 +469,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                         de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto)
                                     }
                                 },
-                                fremde = if (einstellungen.familienZusammen) {
-                                    app.weitere.filter { it.konto.familieId != null }.map {
-                                        de.gamingdoodz.familienzeit.daten.Gemeinsam.Fremd(it.konto.platz, it.konto.familienName, it.daten)
-                                    }
-                                } else {
-                                    emptyList()
-                                },
+                                fremde = fremde(),
                             )
                             Liste.EINKAUF -> EinkaufBildschirm(
                                 kalender, konto.darfSchreiben, onZurueck = null, darfAbhaken = konto.darfAbhaken,
@@ -574,8 +587,22 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     scope.launch { fuehrungScroll.scrollTo(0) }
                     navigator.geheZu(Ziel.FUEHRUNG)
                 },
+                onGeburtstage = oeffneGeburtstage,
                 startSeite = einstellungsSeite,
             ) }
+            Ziel.GEBURTSTAGE -> {
+                val eigene = kalender.daten
+                val andere = fremde()
+                GeburtstagsBildschirm(
+                    remember(eigene, andere) { de.gamingdoodz.familienzeit.daten.Gemeinsam.zusammen(eigene, andere) },
+                    darfSchreiben = konto.darfSchreiben,
+                    onZurueck = navigator::zurueck,
+                    onTermin = oeffneTermin,
+                    meldung = meldung,
+                    onMeldungWeg = { meldung = null },
+                    stand = geburtstagsStand,
+                )
+            }
             Ziel.FUEHRUNG -> FuehrungBildschirm(
                 einstellungen,
                 konto,
@@ -690,7 +717,7 @@ private fun Rahmen(ziel: Ziel, inhalt: @Composable () -> Unit) {
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(
-    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE,
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE,
 )
 
 @Composable

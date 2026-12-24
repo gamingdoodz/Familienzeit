@@ -88,6 +88,7 @@ import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.kopieren
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.fuehrung.FUEHRUNG_TITEL
+import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.hintergrundFarbenMoeglich
 
@@ -106,7 +107,7 @@ internal enum class Seite(val titel: String) {
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
-private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG }
+private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE }
 
 private fun Ziel.seite(): Seite? = when (this) {
     Ziel.AUSSEHEN -> Seite.AUSSEHEN
@@ -136,14 +137,16 @@ private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
             KachelEintrag(Ziel.FUNKTIONEN, Symbole.Listen, "Funktionen"),
         ),
         "Termine" to listOf(
+            // Weiches Trennzeichen: passt auf der Kachel nicht in eine Zeile
+            KachelEintrag(Ziel.GEBURTSTAGE, Symbole.Torte, "Geburtstags\u00ADkalender"),
             KachelEintrag(Ziel.MUELL, Symbole.Muell, "Müllkalender"),
             KachelEintrag(Ziel.VORLAGEN, Symbole.Vorlage, "Vorlagen"),
             KachelEintrag(Ziel.GOOGLE, Symbole.Heute, "Andere Kalender"),
-            KachelEintrag(Ziel.PAPIERKORB, Symbole.Loeschen, "Papierkorb"),
         ),
         "Mehr" to listOf(
             KachelEintrag(Ziel.KINDER, Symbole.Kinder, "Kinder und Wand"),
             KachelEintrag(Ziel.DATEN, Symbole.Wiederholen, "Sichern und Umziehen"),
+            KachelEintrag(Ziel.PAPIERKORB, Symbole.Loeschen, "Papierkorb"),
             KachelEintrag(Ziel.UEBER, Symbole.Herz, "Über die App"),
         ),
     )
@@ -190,6 +193,7 @@ private val SUCHE = listOf(
     Treffer("Kinderansicht", "Kinder und Wand", Ziel.KINDER, "kinder schlafen"),
     Treffer("Wandmodus", "Kinder und Wand", Ziel.KINDER, "tablet wand fernseher bildschirm"),
     Treffer("Kinderschutz und PIN", "Kinder und Wand", Ziel.KINDER, "pin sperre kind"),
+    Treffer(GEBURTSTAGE_TITEL, "Termine", Ziel.GEBURTSTAGE, "geburtstage alter liste alle jubiläum"),
     Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
     Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
     Treffer("Import und Export", "Sichern und Umziehen", Ziel.DATEN, "ics datei familywall cozi timetree"),
@@ -197,7 +201,7 @@ private val SUCHE = listOf(
     Treffer("Google Kalender", "Andere Kalender", Ziel.GOOGLE, "spiegeln assistant gemini nest auto alexa"),
     Treffer("Im Kalender des Handys", "Andere Kalender", Ziel.GOOGLE, "handy kalender normal samsung eigener ohne google spiegeln"),
     Treffer("Abo-Link", "Andere Kalender", Ziel.GOOGLE, "outlook apple iphone thunderbird ics link jolla sailfish abonnieren"),
-    Treffer("Papierkorb", "Termine", Ziel.PAPIERKORB, "gelöscht zurückholen"),
+    Treffer("Papierkorb", "Mehr", Ziel.PAPIERKORB, "gelöscht zurückholen"),
     Treffer("Neuerungen", "Über die App", Ziel.UEBER, "neu was ist neu version update aktualisierung versionshinweise änderungen"),
     Treffer("Fehlerbericht", "Über die App", Ziel.UEBER, "fehler absturz"),
     Treffer("Lizenzen und Quellen", "Über die App", Ziel.UEBER, "open source lizenz quellen schriften symbole"),
@@ -234,6 +238,7 @@ internal fun EinstellungenBildschirm(
     onMuell: () -> Unit = {},
     onFamilie: () -> Unit = {},
     onFuehrung: () -> Unit = {},
+    onGeburtstage: () -> Unit = {},
     /** Gleich diese Unterseite zeigen; Zurück führt dann wieder dorthin, wo man herkam. */
     startSeite: Seite? = null,
 ) {
@@ -251,6 +256,7 @@ internal fun EinstellungenBildschirm(
             Ziel.DATEN -> onDaten()
             Ziel.GOOGLE -> onGoogle()
             Ziel.FUEHRUNG -> onFuehrung()
+            Ziel.GEBURTSTAGE -> onGeburtstage()
             else -> seite = z.seite()
         }
     }

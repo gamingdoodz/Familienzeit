@@ -7,7 +7,7 @@ import java.time.LocalDate
 /**
  * Was das Formular tun soll.
  * - [id] null: neuer Termin am [tag], auf Wunsch schon ausgefüllt aus einem gesprochenen [satz]
- *   oder aus der Vorlage [vorlageId].
+ *   oder aus der Vorlage [vorlageId]. [geburtstag]: ganztägig und jährlich, im Titel steht nur der Name.
  * - sonst: Termin bearbeiten; bei Serien ist [tag] das angetippte Vorkommen und
  *   [nurDieses] entscheidet, ob nur dieses oder dieses und alle folgenden geändert werden.
  */
@@ -17,13 +17,15 @@ data class Auftrag(
     val nurDieses: Boolean = false,
     val satz: String? = null,
     val vorlageId: String? = null,
+    val geburtstag: Boolean = false,
 ) {
     companion object {
         val Saver = Saver<Auftrag?, String>(
             save = { a ->
                 a?.let {
                     JSONObject().put("id", it.id.orEmpty()).put("tag", it.tag.toString()).put("nur", it.nurDieses)
-                        .put("satz", it.satz.orEmpty()).put("vorlage", it.vorlageId.orEmpty()).toString()
+                        .put("satz", it.satz.orEmpty()).put("vorlage", it.vorlageId.orEmpty())
+                        .put("geburtstag", it.geburtstag).toString()
                 } ?: ""
             },
             restore = { s ->
@@ -35,6 +37,7 @@ data class Auftrag(
                         j.optBoolean("nur"),
                         j.optString("satz").ifBlank { null },
                         j.optString("vorlage").ifBlank { null },
+                        j.optBoolean("geburtstag"),
                     )
                 }.getOrNull()
             },

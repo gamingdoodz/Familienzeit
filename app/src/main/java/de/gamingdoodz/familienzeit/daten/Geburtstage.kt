@@ -97,6 +97,60 @@ object Geburtstage {
         return v.copy(titel = anzeige(g.name, alter), geburtstagName = g.name, alter = alter)
     }
 
+    /**
+     * Alle Geburtstage, jeder einmal mit seinem nächsten Tag ab [heute] (heute eingeschlossen), der nächste zuerst:
+     * Personen der Familie und als Geburtstag erkannte Termine. Ein einmalig eingetragener Geburtstag kommt auch
+     * im nächsten Jahr wieder vor, eine beendete Reihe nicht. Titel, Name und Alter sind schon für die Anzeige.
+     */
+    fun alle(daten: Kalenderdaten, heute: LocalDate): List<Termin> {
+        val ergebnis = mutableListOf<Termin>()
+        val personenTage = mutableSetOf<Pair<String, MonthDay>>()
+        for (p in daten.personen) {
+            val tag = p.naechsterGeburtstag(heute) ?: continue
+            ergebnis += daten.geburtstageAm(tag).firstOrNull { it.geburtstagVon == p.id } ?: continue
+            personenTage += p.name.trim().lowercase() to MonthDay.from(p.geburtstag!!)
+        }
+        // Gleicher Name am gleichen Tag ist derselbe Geburtstag: der eigene vor dem einer anderen Familie, dann der nächste
+        daten.termine
+            .mapNotNull { t -> naechster(t, heute)?.let { (it.geburtstagName!!.lowercase() to MonthDay.from(t.beginn)) to it } }
+            .groupBy({ it.first }, { it.second })
+            .filterKeys { it !in personenTage }
+            .values.forEach { gleiche ->
+                val v = gleiche.sortedWith(compareBy({ it.familie != null }, { it.beginn })).first()
+                // Das Geburtsjahr steht vielleicht nur bei einem der doppelten
+                val jahr = gleiche.firstNotNullOfOrNull { g -> g.alter?.let { g.beginn.year - it } }
+                val alter = jahr?.let { v.beginn.year - it }?.takeIf { it > 0 }
+                ergebnis += v.copy(titel = anzeige(v.geburtstagName!!, alter), alter = alter)
+            }
+        return ergebnis.sortedWith(compareBy({ it.beginn }, { it.titel }))
+    }
+
+    /** Nächster Geburtstag ab [heute] zu einem gespeicherten Termin, oder null, wenn er keiner ist. */
+    private fun naechster(t: Termin, heute: LocalDate): Termin? {
+        val g = erkennen(t) ?: return null
+        if (t.wiederholung != null && t.wiederholung != Wiederholung.JAEHRLICH) return null
+        val ab = (heute.year - t.beginn.year).coerceAtLeast(0)
+        // Ein paar Jahre weiter: einzelne Jahre können ausgelassen sein
+        for (k in ab..ab + 5) {
+            val tag = t.beginn.plusYears(k.toLong())
+            if (tag.isBefore(heute) || (t.wiederholung != null && t.vorkommenAm(tag) == null)) continue
+            val alter = g.jahr?.let { tag.year - it }?.takeIf { it > 0 }
+            return t.copy(beginn = tag, ende = tag, titel = anzeige(g.name, alter), geburtstagName = g.name, alter = alter)
+        }
+        return null
+    }
+
+    /**
+     * Neu im Geburtstagskalender eingetragen: Aus „Oma“ wird „Geburtstag Oma“. Liegt der Beginn in einem früheren Jahr,
+     * ist das der Tag der Geburt, das Jahr kommt für das Alter in die Notiz.
+     */
+    fun eingetragen(t: Termin, heute: LocalDate): Termin {
+        val roh = if (STICHWORT.containsMatchIn(t.titel) || WIRD.containsMatchIn(t.titel)) t.titel else titel(t.titel.trim())
+        val g = erkennen(roh, t.notiz, t.beginn) ?: return t.copy(titel = roh)
+        val jahr = g.jahr ?: t.beginn.year.takeIf { it in 1900 until heute.year }
+        return t.copy(titel = titel(g.name), notiz = notizMitJahr(t.notiz, jahr))
+    }
+
     /** Sauberer gespeicherter Titel. */
     fun titel(name: String): String = "Geburtstag $name"
 
