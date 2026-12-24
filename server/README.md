@@ -59,6 +59,9 @@ Der Server hat keinen Zugang zu GitHub, das Repository darf öffentlich oder pri
 2. APK und Pakete liegen danach sofort unter `/laden/` (Ordner `/opt/familienzeit/laden`).
 3. Der Server-Code ist mit `SICHERUNG_SCHLUESSEL` unterschrieben. `aktualisieren.sh` prüft das mit `aussensicherung/empfaenger.pem`,
    nimmt nur neuere Fassungen und legt sie nach `/opt/familienzeit/repo` (vorherige: `repo.alt`, laufender Stand: `repo/LIEFERUNG`).
+4. Der Name für Impressum und Datenschutz steht nicht lesbar im Code, sondern verschlüsselt in `aussensicherung/anbieter.pem`.
+   Der Workflow entschlüsselt ihn (`werkzeuge/anbieter.sh`, dort steht auch, wie man ihn ändert) und schickt ihn an
+   `POST /api/familienzeit/anbieter`, er liegt dann in `/opt/familienzeit/anbieter.txt`. In die App kommt er beim Build auf main.
 Kommt etwas nicht an, schlägt der Workflow „Lieferung“ oder „Server“ fehl und GitHub schickt eine E-Mail.
 Neuer Server: Repository dorthin kopieren und `sudo bash server/einrichten.sh` starten, den Rest bringt die nächste Lieferung.
 

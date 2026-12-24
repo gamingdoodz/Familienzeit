@@ -7,7 +7,7 @@ Fragt erst, was der Server hat. Für alles, was fehlt, bekommt er eine Adresse b
 nur für diese eine Datei gilt, und lädt sie selbst (Hochladen von hier wäre viel langsamer). Quelle sind die Releases:
 „lieferung“ (Server-Code, legt dieses Programm an), „test“ (APK), „sprachmodell-de“ und „texterkennung-de“.
 """
-import base64, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import base64, hashlib, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 A = "app/src/main/java/de/gamingdoodz/familienzeit/ui/"
 PAKETE = [("sprachmodell-de", "vosk-model-small-de-0.15.zip", A + "sprache/Sprachmodell.kt"),
@@ -113,6 +113,24 @@ def server_code(da, ordner):
     holen_lassen(datei(release("lieferung"), "server.tar.gz"), unterschrift=base64.b64encode(open(sig, "rb").read()).decode())
 
 
+def anbieter(da):
+    """Name für Impressum und Datenschutz. Steht nur verschlüsselt im Repository und nie im Protokoll."""
+    name = subprocess.run([os.path.join(os.path.dirname(__file__), "anbieter.sh")], check=True, capture_output=True, text=True).stdout.strip()
+    soll, beginn = hashlib.sha256(name.encode()).hexdigest(), time.time()
+    if da == soll:
+        return print("Anbieter ist da")
+    while True:
+        try:
+            if anfrage("/api/familienzeit/anbieter", {"name": name})["anbieter"] != soll:
+                raise SystemExit("::error::Anbieter kam falsch an")
+            return print("Anbieter geliefert")
+        except urllib.error.HTTPError as e:
+            # 404: der neue Server-Code läuft noch nicht (aktualisieren.sh kommt alle 10 Minuten und wartet auf die Serverabsprache)
+            if e.code != 404 or time.time() - beginn > GEDULD:
+                raise
+        time.sleep(30)
+
+
 def pakete(da):
     for marke, name, quelle in PAKETE:
         soll = re.search(r'sha256 = "([0-9a-f]{64})"', open(quelle, encoding="utf-8").read()).group(1)
@@ -150,3 +168,5 @@ if __name__ == "__main__":
             server_code(stand["server"], o)
     pakete(stand["dateien"])
     apk(stand["dateien"])
+    if os.environ.get("GITHUB_REF", "refs/heads/main") == "refs/heads/main":
+        anbieter(stand.get("anbieter", ""))

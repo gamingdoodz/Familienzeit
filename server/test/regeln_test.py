@@ -251,7 +251,20 @@ s,d=req("POST","/api/collections/users/auth-with-password",{"identity":kenn.lowe
 s,fo=req("POST","/api/collections/families/records",{"name":"Opas Familie","owner":oid},O)
 s,h=roh("/konto-loeschen"); check("Löschseite", s==200 and "Konto und Daten löschen" in h and "Wiederherstellungscode" in h)
 s,h=roh("/datenschutz"); check("Datenschutzseite", s==200 and "Datenschutzerklärung" in h and "Frankfurt" in h and "/konto-loeschen" in h and "Ende-zu-Ende" in h)
-s,h=roh("/impressum"); check("Impressum", s==200 and "Impressum" in h and "Kevin Gipp" in h and "mailto:" in h)
+def gesperrt(p):
+    with urllib.request.urlopen(B+p) as x: return "noindex" in (x.headers.get("X-Robots-Tag") or "") and 'content="noindex' in x.read().decode()
+s,h=roh("/impressum"); check("Impressum", s==200 and "Impressum" in h and "<b>gamingdoodz</b>" in h and "mailto:" in h)
+check("Impressum und Datenschutz für Suchmaschinen gesperrt", gesperrt("/impressum") and gesperrt("/datenschutz"))
+def anbieter(name, k):
+    r=urllib.request.Request(B+"/api/familienzeit/anbieter", data=json.dumps({"name":name}).encode(), headers={"X-Forwarded-For":"10.9.0.2","Content-Type":"application/json","X-Abruf":k})
+    try:
+        with urllib.request.urlopen(r) as x: return x.status, json.loads(x.read())
+    except urllib.error.HTTPError as e: return e.code, {}
+s,_=anbieter("Fremd","falsch"); check("Anbieter nur mit Schlüssel", s==403)
+if os.environ.get("ABRUF_TEST"):
+    import hashlib as hl
+    n="Erika Müster <b>"; s,d=anbieter(n,os.environ["ABRUF_TEST"]); check("Anbieter hinterlegen", s==200 and d["anbieter"]==hl.sha256(n.encode()).hexdigest())
+    check("Name im Impressum und Datenschutz", all("Erika Müster &lt;b&gt;" in roh(p)[1] for p in ("/impressum","/datenschutz")))
 lesbar="-".join((kenn+pw)[i:i+4] for i in range(0,24,4)).lower()
 s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":lesbar,"pruefen":True}); check("Löschen prüfen", s==200 and d.get("name")=="Opa" and d.get("familie")=="Opas Familie" and d.get("ersteller") is True and d.get("mitglieder")==1)
 s,_=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn+"A"*16}); check("falscher Code löscht nicht", s==400)

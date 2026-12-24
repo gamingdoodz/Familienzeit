@@ -1,11 +1,12 @@
 // Datenschutzerklärung als Webseite (Link für Google Play und aus der App).
 // Wird mit require geladen, ist selbst kein Hook. Bei neuen Funktionen hier ergänzen und "Stand" anpassen.
 
-module.exports = function datenschutzSeite(lib) {
+module.exports = function datenschutzSeite(lib, anbieter) {
   const mail = lib.esc ? lib.esc(lib.KONTAKT) : lib.KONTAKT
   return `<!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#1F6B5E">
 <meta name="description" content="Datenschutzerklärung der App FamilienZeit: welche Daten wofür gespeichert werden und wie du sie löschst.">
 <title>Datenschutzerklärung · FamilienZeit</title>
@@ -32,7 +33,7 @@ a{color:var(--prim)}
 <div class="kurz"><p><b>Kurz gesagt:</b> FamilienZeit speichert nur, was du für euren Familienkalender einträgst, und zeigt es nur deiner Familie. Termine, Listen, Infos und Fotos sind <b>Ende-zu-Ende-verschlüsselt</b>: Lesen können sie nur die Handys eurer Familie, nicht wir und nicht der Server. Keine Anmeldung, keine Werbung, kein Tracking, keine Weitergabe an Dritte.</p></div>
 
 <h2>Verantwortlich</h2>
-<p>${lib.VERANTWORTLICH}<br>E-Mail: <a href="mailto:${mail}">${mail}</a></p>
+<p>${anbieter ? `${lib.esc(anbieter)} (Entwickler „gamingdoodz“)` : "gamingdoodz"}<br>E-Mail: <a href="mailto:${mail}">${mail}</a></p>
 
 <h2>Konto ohne Anmeldung</h2>
 <p>Beim ersten Start legt die App ein Konto für dein Handy an: eine zufällige Kennung und ein zufälliges Passwort. Beides zusammen ist dein <b>Wiederherstellungscode</b>. Du gibst keine E-Mail-Adresse und keine Telefonnummer an. Gespeichert wird außerdem der Name, den du in der App eingibst. Der Server bekommt nicht den Code selbst, sondern nur ein daraus abgeleitetes Passwort, und auch davon nur einen nicht umkehrbaren Prüfwert. Auch wenn du den Code erneuerst, bekommt der Server nur die abgeleiteten Passwörter. Nur auf der Löschseite im Browser wird der Code einmal zur Prüfung geschickt und nicht gespeichert.</p>

@@ -41,7 +41,17 @@ routerAdd("GET", "/daten/{datei}", (e) => {
 routerAdd("GET", "/api/familienzeit/lieferung", (e) => {
   const l = require(`${__hooks}/laden.js`)
   if (!l.darf(e)) throw new ForbiddenError("Kein Zugriff.")
-  return e.json(200, { dateien: l.stand(e.app), server: l.serverStand() })
+  return e.json(200, { dateien: l.stand(e.app), server: l.serverStand(), anbieter: l.anbieterStand(e.app) })
+})
+
+// Name des Anbieters für Impressum und Datenschutz (steht nicht im öffentlichen Code)
+routerAdd("POST", "/api/familienzeit/anbieter", (e) => {
+  const l = require(`${__hooks}/laden.js`)
+  if (!l.darf(e)) throw new ForbiddenError("Kein Zugriff.")
+  const name = String((e.requestInfo().body || {}).name || "").trim()
+  if (!name || name.length > 100) throw new BadRequestError("Name fehlt.")
+  $os.writeFile(`${l.basis(e.app)}/anbieter.txt`, name, 0o640)
+  return e.json(200, { anbieter: l.anbieterStand(e.app) })
 })
 
 routerAdd("POST", "/api/familienzeit/lieferung/{datei}", (e) => {

@@ -8,10 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.BuildConfig
 
-/** Impressum, auch ohne Internet lesbar. Gleiche Werte wie server/pb_hooks/lib.js (IMPRESSUM_NAME, ANSCHRIFT, KONTAKT). */
+/** Impressum, auch ohne Internet lesbar. ANSCHRIFT und KONTAKT wie in server/pb_hooks/lib.js, der Name kommt beim Bauen dazu. */
 internal object Impressum {
-    const val NAME = "Kevin Gipp"
+    const val NAME = BuildConfig.ANBIETER
     /** Ladungsfähige Anschrift, Zeilen mit \n. Leer = wird weggelassen. */
     const val ANSCHRIFT = ""
     const val KONTAKT = "hitradar.app@gmail.com"

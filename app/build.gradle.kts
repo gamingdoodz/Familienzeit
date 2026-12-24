@@ -34,6 +34,8 @@ android {
         // Ältere 32-Bit-Intel-Geräte gibt es praktisch nicht mehr; spart Platz (Spracherkennung bringt eigene Bibliotheken mit)
         ndk { abiFilters += if (kleineApk) listOf("arm64-v8a", "armeabi-v7a") else listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         buildConfigField("String", "SERVER", "\"$serverAdresse\"")
+        // Name fürs Impressum: steht nicht im öffentlichen Code, der Build auf main setzt ihn ein (werkzeuge/anbieter.sh)
+        buildConfigField("String", "ANBIETER", "\"${System.getenv("ANBIETER").orEmpty().ifBlank { "gamingdoodz" }}\"")
         buildConfigField("String", "WEB_HOST", "\"$webHost\"")
         manifestPlaceholders["webHost"] = webHost
         // Klartext (http) nur, wenn ausdrücklich ein lokaler Test-Server gewählt ist

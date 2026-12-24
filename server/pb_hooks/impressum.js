@@ -1,14 +1,17 @@
 // Impressum als Webseite (https://…/impressum), verlinkt aus App, Datenschutz und Play-Eintrag.
-// Wird mit require geladen, ist selbst kein Hook. Name, Anschrift und Kontakt stehen in lib.js.
+// Wird mit require geladen, ist selbst kein Hook. Anschrift und Kontakt stehen in lib.js, der Name kommt aus lib.anbieter().
+// Für Suchmaschinen gesperrt, damit der Name dort nicht auftaucht.
 
-module.exports = function impressumSeite(lib) {
+module.exports = function impressumSeite(lib, anbieter) {
   const esc = lib.esc || ((s) => s)
   const mail = esc(lib.KONTAKT)
   const anschrift = (lib.ANSCHRIFT || "").trim()
-  const zeilen = [esc(lib.IMPRESSUM_NAME)].concat(anschrift ? anschrift.split("\n").map(esc) : [])
+  const name = esc(anbieter || "gamingdoodz")
+  const zeilen = [name].concat(anschrift ? anschrift.split("\n").map(esc) : [])
   return `<!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#1F6B5E">
 <meta name="description" content="Impressum der App FamilienZeit.">
 <title>Impressum · FamilienZeit</title>
@@ -33,7 +36,7 @@ a{color:var(--prim)}
 <p>E-Mail: <a href="mailto:${mail}">${mail}</a></p>
 
 <h2>Verantwortlich für den Inhalt</h2>
-<p>${esc(lib.IMPRESSUM_NAME)}${anschrift ? ", Anschrift wie oben" : ""}</p>
+<p>${name}${anschrift ? ", Anschrift wie oben" : ""}</p>
 
 <h2>Müll-Abholtermine</h2>
 <p>Die Abholtermine holt die App direkt beim jeweiligen Abfallbetrieb oder Landkreis ab. Sie stammen von dort und werden unverändert übernommen. Angaben ohne Gewähr: Maßgeblich sind immer die Angaben des Abfallbetriebs.</p>
