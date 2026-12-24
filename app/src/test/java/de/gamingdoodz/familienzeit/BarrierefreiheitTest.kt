@@ -296,6 +296,10 @@ class BarrierefreiheitTest {
         listOf("Woche", "Tag", "Monat", "Planer", "Agenda").forEach { ansicht ->
             schritt("Kalender $ansicht") { reiter(ansicht).tippen(); warten(); pruefeMitScrollen() }
         }
+        schritt("Geburtstagskalender") {
+            cd("Geburtstagskalender").tippen(); warten(1500); pruefeMitScrollen(); zurueck()
+        }
+        schritt("Wichtige Infos") { cd("Wichtige Infos").tippen(); warten(); pruefeMitScrollen(); zurueck() }
         schritt("Termin-Details") {
             reiter("Woche").tippen(); warten()
             compose.onAllNodes(hasClickAction() and hasContentDescription("Uhr", substring = true)).onFirst().tippen(); warten()
@@ -308,7 +312,6 @@ class BarrierefreiheitTest {
         schritt("Suche") { cd("Suchen").tippen(); warten(); pruefe(); zurueck() }
         // Familie (Karte in den Einstellungen) und was darunter liegt
         schritt("Familie") { cd("Einstellungen").tippen(); warten(); text("Familie").tippen(); warten(); pruefeMitScrollen() }
-        schritt("Wichtige Infos") { text("Wichtige Infos").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         // „Jemanden einladen“ gibt es nur mit eigener Familie (hier: Beispielfamilie)
         if (compose.onAllNodes(hasText("Jemanden einladen")).fetchSemanticsNodes().isNotEmpty()) {
             schritt("Einladen") { text("Jemanden einladen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
@@ -324,8 +327,6 @@ class BarrierefreiheitTest {
         schritt("Lizenzen und Quellen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Lizenzen und Quellen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
         schritt("Impressum") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Impressum").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
         schritt("Neuerungen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Neuerungen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
-        // Auf der Kachel mit weichem Trennzeichen
-        schritt("Geburtstagskalender") { text("Geburtstags\u00ADkalender").apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
         listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Andere Kalender").forEach { s ->
             schritt(s) { text(s).apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
         }

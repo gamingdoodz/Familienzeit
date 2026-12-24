@@ -67,7 +67,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
-/** Titel der Seite, der Kachel in den Einstellungen und des Punkts in der Führung. */
+/** Titel der Seite, des Symbols oben rechts und des Punkts in der Führung. */
 const val GEBURTSTAGE_TITEL = "Geburtstagskalender"
 
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)

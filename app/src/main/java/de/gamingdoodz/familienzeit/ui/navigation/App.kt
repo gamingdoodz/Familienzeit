@@ -237,6 +237,11 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 navigator.geheZu(ziel)
             },
             onAbbrechen = { pinFuer = null },
+            // Oben ist kein Platz für ein fünftes Symbol, darum geht die Kinderansicht von hier aus ohne PIN auf
+            onKinder = {
+                pinFuer = null
+                navigator.geheZu(Ziel.KINDER)
+            },
         )
     }
     LaunchedEffect(konto.offeneEinladung) {
@@ -337,6 +342,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         scope.launch { geburtstagsStand.scrollToItem(0) }
         navigator.geheZu(Ziel.GEBURTSTAGE)
     }
+    val oeffneInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) }
     // Termine der anderen Familien auf diesem Handy, wenn sie mit im Kalender stehen sollen
     val fremde = {
         if (einstellungen.familienZusammen) {
@@ -410,7 +416,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 val ids = kalender.daten.personen.map { it.id }.toSet()
                 val listen = Liste.an(einstellungen.funktionen)
                 val aktiv = bereich?.takeIf { it in listen }
-                // Oben rechts in jedem Hauptbereich gleich: Suche und Einstellungen
+                // Oben rechts in jedem Hauptbereich gleich: Geburtstage, Infos, Suche und Einstellungen
                 val werkzeuge = Werkzeuge(
                     onSuche = {
                         suchText = ""
@@ -418,8 +424,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                         navigator.geheZu(Ziel.SUCHE)
                     },
                     onEinstellungen = oeffneEinstellungen,
-                    // Handy mit Kinderschutz: oben bleibt die Kinderansicht (Einstellungen brauchen dort die PIN)
-                    onKinder = { navigator.geheZu(Ziel.KINDER) }.takeIf { konto.kinderschutz },
+                    onGeburtstage = oeffneGeburtstage,
+                    onInfos = oeffneInfos,
                 )
                 Hauptrahmen(
                     bereich = aktiv,
@@ -457,8 +463,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 onEinstellungen = werkzeuge.onEinstellungen,
                                 startAnsicht = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht } ?: Ansicht.WOCHE,
                                 onSuche = werkzeuge.onSuche,
-                                onKinder = werkzeuge.onKinder ?: {},
-                                kinderKnopf = werkzeuge.onKinder != null,
+                                onGeburtstage = werkzeuge.onGeburtstage,
+                                onInfos = werkzeuge.onInfos,
                                 countdown = einstellungen.countdownZeigen,
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,
                                 familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
@@ -540,7 +546,6 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     navigator.geheZu(Ziel.PERSON)
                 },
                 onWeitere = { starteWeitere(Schritt.START, null) },
-                onInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) },
                 onServerSicht = { navigator.geheZu(Ziel.SERVERSICHT) },
             )
             Ziel.SERVERSICHT -> {
@@ -588,6 +593,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     navigator.geheZu(Ziel.FUEHRUNG)
                 },
                 onGeburtstage = oeffneGeburtstage,
+                onInfos = oeffneInfos,
                 startSeite = einstellungsSeite,
             ) }
             Ziel.GEBURTSTAGE -> {

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -121,11 +122,10 @@ open class HandyBilder {
         foto("h_8_google")
     }
 
-    /** Kachel → alle Geburtstage nach Monaten → neuen eintragen. */
+    /** Torte oben rechts → alle Geburtstage nach Monaten → neuen eintragen. */
     @Test fun geburtstagskalender() {
         starten()
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
-        compose.onAllNodes(hasText("Geburtstags\u00ADkalender") and hasClickAction()).onFirst().apply { performScrollTo() }.tippen(); warten(1500)
+        compose.onNodeWithContentDescription("Geburtstagskalender").tippen(); warten(1500)
         compose.onNodeWithContentDescription("Lena wird 6", substring = true).assertExists()
         compose.onNodeWithContentDescription("Oma hat Geburtstag", substring = true).assertExists()
         foto("h_25_geburtstagskalender")
@@ -190,21 +190,30 @@ open class HandyBilder {
         foto("h_24_neue_person")
     }
 
-    /** Mit Kinderansicht: der engste Fall für die Kopfzeile der Listen. */
-    private val werkzeuge = Werkzeuge(onSuche = {}, onEinstellungen = {}, onKinder = {})
+    private val werkzeuge = Werkzeuge(onSuche = {}, onEinstellungen = {}, onGeburtstage = {}, onInfos = {})
 
-    /** Suche und Einstellungen sind in jedem Hauptbereich oben rechts, an derselben Stelle, und führen dorthin zurück. */
+    /** Kinderschutz: das Zahnrad fragt nach der PIN, die Kinderansicht geht von dort ohne PIN auf. */
+    @Test fun kinderschutzPin() {
+        Konto(compose.activity).kinderschutzAn("1234")
+        starten()
+        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        foto("h_26_kinderschutz_pin")
+        compose.onNode(hasText("Kinderansicht") and hasClickAction()).performScrollTo().tippen(); warten(1500)
+        compose.onAllNodes(hasText("Kinderschutz ist an")).assertCountEquals(0)
+        compose.onAllNodes(hasText("Kinderansicht")).onFirst().assertExists()
+    }
+
+    /** Geburtstage, Infos, Suche und Einstellungen sind in jedem Hauptbereich oben rechts, an derselben Stelle, und führen dorthin zurück. */
     @Test fun symboleObenUeberall() {
         starten()
         fun stelle(was: String) = compose.onNodeWithContentDescription(was).fetchSemanticsNode().boundsInRoot
-        val suche = stelle("Suchen")
-        val einstellungen = stelle("Einstellungen")
+        val soll = listOf("Geburtstagskalender", "Wichtige Infos", "Suchen", "Einstellungen").map { it to stelle(it) }
         listOf("Einkauf" to "Einkaufsliste", "Aufgaben" to "Aufgaben", "Essen" to "Essensplan").forEach { (reiter, titel) ->
             compose.onAllNodes(hasContentDescription(reiter, substring = true) and isSelectable()).onFirst().tippen(); warten(1500)
             foto("h_23_oben_${reiter.lowercase()}")
             // Quer sind die Listen schmaler als der Kalender: dort nur prüfen, dass die Höhe gleich ist
             val hoch = compose.activity.resources.configuration.screenWidthDp < 600
-            listOf("Suchen" to suche, "Einstellungen" to einstellungen).forEach { (was, soll) ->
+            soll.forEach { (was, soll) ->
                 val ist = stelle(was)
                 org.junit.Assert.assertEquals("$reiter, $was: Höhe", soll.top, ist.top, 6f)
                 if (hoch) org.junit.Assert.assertEquals("$reiter, $was: Seite", soll.left, ist.left, 1f)

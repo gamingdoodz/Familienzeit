@@ -107,7 +107,7 @@ internal enum class Seite(val titel: String) {
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
-private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE }
+private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, INFOS }
 
 private fun Ziel.seite(): Seite? = when (this) {
     Ziel.AUSSEHEN -> Seite.AUSSEHEN
@@ -137,16 +137,14 @@ private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
             KachelEintrag(Ziel.FUNKTIONEN, Symbole.Listen, "Funktionen"),
         ),
         "Termine" to listOf(
-            // Weiches Trennzeichen: passt auf der Kachel nicht in eine Zeile
-            KachelEintrag(Ziel.GEBURTSTAGE, Symbole.Torte, "Geburtstags\u00ADkalender"),
             KachelEintrag(Ziel.MUELL, Symbole.Muell, "Müllkalender"),
             KachelEintrag(Ziel.VORLAGEN, Symbole.Vorlage, "Vorlagen"),
             KachelEintrag(Ziel.GOOGLE, Symbole.Heute, "Andere Kalender"),
+            KachelEintrag(Ziel.PAPIERKORB, Symbole.Loeschen, "Papierkorb"),
         ),
         "Mehr" to listOf(
             KachelEintrag(Ziel.KINDER, Symbole.Kinder, "Kinder und Wand"),
             KachelEintrag(Ziel.DATEN, Symbole.Wiederholen, "Sichern und Umziehen"),
-            KachelEintrag(Ziel.PAPIERKORB, Symbole.Loeschen, "Papierkorb"),
             KachelEintrag(Ziel.UEBER, Symbole.Herz, "Über die App"),
         ),
     )
@@ -158,7 +156,7 @@ private data class Treffer(val titel: String, val wo: String, val ziel: Ziel, va
 private val SUCHE = listOf(
     Treffer(FUEHRUNG_TITEL, "Einstellungen", Ziel.FUEHRUNG, "führung hilfe anleitung rundgang tour funktionen erklärung start"),
     Treffer("Familie und Mitglieder", "Familie", Ziel.FAMILIE, "einladen mitglied person code entfernen verlassen"),
-    Treffer("Wichtige Infos", "Familie", Ziel.FAMILIE, "kinderarzt kita wlan telefon nummer"),
+    Treffer("Wichtige Infos", "Im Kalender oben rechts", Ziel.INFOS, "kinderarzt kita wlan telefon nummer"),
     Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
     Treffer(SERVER_SICHT_TITEL, "Familie", Ziel.FAMILIE, "verschlüsselung verschlüsselt datensicherheit sicherheit datenschutz privat"),
     Treffer("Design", "Aussehen", Ziel.AUSSEHEN, "farben sonnig ruhig bunt klar thema"),
@@ -193,7 +191,7 @@ private val SUCHE = listOf(
     Treffer("Kinderansicht", "Kinder und Wand", Ziel.KINDER, "kinder schlafen"),
     Treffer("Wandmodus", "Kinder und Wand", Ziel.KINDER, "tablet wand fernseher bildschirm"),
     Treffer("Kinderschutz und PIN", "Kinder und Wand", Ziel.KINDER, "pin sperre kind"),
-    Treffer(GEBURTSTAGE_TITEL, "Termine", Ziel.GEBURTSTAGE, "geburtstage alter liste alle jubiläum"),
+    Treffer(GEBURTSTAGE_TITEL, "Im Kalender oben rechts", Ziel.GEBURTSTAGE, "geburtstage alter liste alle jubiläum"),
     Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
     Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
     Treffer("Import und Export", "Sichern und Umziehen", Ziel.DATEN, "ics datei familywall cozi timetree"),
@@ -201,7 +199,7 @@ private val SUCHE = listOf(
     Treffer("Google Kalender", "Andere Kalender", Ziel.GOOGLE, "spiegeln assistant gemini nest auto alexa"),
     Treffer("Im Kalender des Handys", "Andere Kalender", Ziel.GOOGLE, "handy kalender normal samsung eigener ohne google spiegeln"),
     Treffer("Abo-Link", "Andere Kalender", Ziel.GOOGLE, "outlook apple iphone thunderbird ics link jolla sailfish abonnieren"),
-    Treffer("Papierkorb", "Mehr", Ziel.PAPIERKORB, "gelöscht zurückholen"),
+    Treffer("Papierkorb", "Termine", Ziel.PAPIERKORB, "gelöscht zurückholen"),
     Treffer("Neuerungen", "Über die App", Ziel.UEBER, "neu was ist neu version update aktualisierung versionshinweise änderungen"),
     Treffer("Fehlerbericht", "Über die App", Ziel.UEBER, "fehler absturz"),
     Treffer("Lizenzen und Quellen", "Über die App", Ziel.UEBER, "open source lizenz quellen schriften symbole"),
@@ -239,6 +237,8 @@ internal fun EinstellungenBildschirm(
     onFamilie: () -> Unit = {},
     onFuehrung: () -> Unit = {},
     onGeburtstage: () -> Unit = {},
+    /** null = ausgeschaltet: dann führt die Suche zu den Funktionen. */
+    onInfos: (() -> Unit)? = null,
     /** Gleich diese Unterseite zeigen; Zurück führt dann wieder dorthin, wo man herkam. */
     startSeite: Seite? = null,
 ) {
@@ -257,6 +257,7 @@ internal fun EinstellungenBildschirm(
             Ziel.GOOGLE -> onGoogle()
             Ziel.FUEHRUNG -> onFuehrung()
             Ziel.GEBURTSTAGE -> onGeburtstage()
+            Ziel.INFOS -> if (onInfos != null) onInfos() else seite = Seite.FUNKTIONEN
             else -> seite = z.seite()
         }
     }
@@ -486,8 +487,7 @@ private fun GrosseKachel(k: KachelEintrag, zusatz: String?, modifier: Modifier, 
         }
         Text(
             k.titel,
-            // Mit Silbentrennung, sonst zeigt sich das weiche Trennzeichen nicht
-            style = MaterialTheme.typography.titleMedium.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto),
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

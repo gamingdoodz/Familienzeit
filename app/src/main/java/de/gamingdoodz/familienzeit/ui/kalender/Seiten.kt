@@ -577,12 +577,10 @@ fun HeuteKnopf(onHeute: () -> Unit) {
         shape = CircleShape,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp),
+        modifier = Modifier.size(48.dp).padding(3.dp),
     ) {
-        // Nur das Wort (ohne Symbol): in der vollen Kopfzeile zählt jeder Millimeter
-        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-            BegrenzteSchrift(1.2f) { Text("Heute", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
-        }
+        // Nur das Symbol: neben vier Symbolen rechts brauchen die Ansichten den Platz
+        Box(contentAlignment = Alignment.Center) { Icon(Symbole.Heute, contentDescription = "Heute", modifier = Modifier.size(22.dp)) }
     }
 }
 
