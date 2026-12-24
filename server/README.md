@@ -43,7 +43,7 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `GET /api/familienzeit/sicherung` verschlüsselte Sicherung, nur mit Header `X-Abruf` (Workflow „Sicherung“)
 - `GET /api/familienzeit/ferien?stand=` Schulferien aller Bundesländer (`daten/ferien.json`, ohne Konto), 204 wenn die App den Stand schon hat
 - `GET /api/familienzeit/abo` eigene Abo-Links, `POST /api/familienzeit/abo` `{person, aktion: holen|neu|aus}` (person leer = ganze Familie)
-- `GET /abo/{token}.ics` ICS-Feed für andere Kalender-Apps, ohne Konto, nur solange das Konto in der Familie ist (ETag/304, `pb_hooks/ics.js`)
+- `GET /abo/{token}.ics` ICS-Feed für andere Kalender-Apps, ohne Konto, nur solange das Konto in der Familie ist (immer die ganze Antwort, kein ETag/304, `pb_hooks/ics.js`)
 - `GET /api/familienzeit/lage` → `{level: frei|sparsam|pause, platz: ok|knapp|voll}`: bei sparsam/pause gleicht die App seltener ab
 
 - `GET /laden/{datei}` Downloads: `FamilienZeit.apk` (fester Link für Handys ohne Google Play), Sprachpaket, Texterkennung

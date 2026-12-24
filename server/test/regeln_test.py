@@ -184,11 +184,14 @@ check("Feed Zeitzone Sommer", "DTSTART;TZID=Europe/Berlin:20260701T150000" in ic
 if "20261214T160000" not in ics: print(ics)
 check("Feed ohne private Termine", "Nur für" not in ics and "Geschenk" not in ics)
 time.sleep(1.1) # DTSTAMP ist dann ein anderer
-s,_,_,_=feed(ab1["url"], etag); check("Feed unverändert 304", s==304)
+# Kein ETag, nie 304: der Webkalender von Sailfish löscht sonst alle Termine (Caddy ändert den ETag beim Packen)
+s,ic2,_,_=feed(ab1["url"], '"abc"'); check("Feed immer ganz, ohne ETag", etag=="" and s==200 and "SUMMARY:Turnen" in ic2)
 s,ab1b=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},A); check("Abo-Link bleibt gleich", ab1b.get("url")==ab1["url"])
 s,l=req("GET","/api/familienzeit/abo",None,A); check("Abo-Links auflisten", s==200 and len(l.get("abos",[]))==1)
 s,abp=req("POST","/api/familienzeit/abo",{"person":p["id"],"aktion":"holen"},Bt); s2,icp,_,_=feed(abp.get("url","x/abo/x"))
 check("Abo-Link Person", s==200 and s2==200 and "SUMMARY:Turnen" in icp and "Lena" in icp)
+uids=lambda x: {l for l in x.split("\r\n") if l.startswith("UID:")}
+check("Jeder Abo-Link hat eigene UIDs", uids(ics) and uids(icp) and not uids(ics)&uids(icp))
 s,_=req("POST","/api/familienzeit/abo",{"person":p["id"],"aktion":"holen"},C); check("Fremder: kein Abo fremder Person", s==400)
 s,_=req("POST","/api/familienzeit/abo",{"person":""}); check("Abo ohne Konto verboten", s in (401,403))
 s,abk=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},K); check("Kind darf Abo-Link holen", s==200)
@@ -321,11 +324,11 @@ fo2=json.loads(subprocess.run(["curl","-s","-X","PATCH","-H","Authorization: "+V
 check("verschlüsseltes Foto hochladen", bool(fo2.get("photo")))
 # Abo-Link in verschlüsselter Familie: nur die Kopie des Handys
 s,abv=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},V1)
-s,icv,_,_=feed(abv["url"]); check("Abo ohne Kopie: nur ein Hinweis", s==200 and "BEGIN:VCALENDAR" in icv and "fz1:" not in icv and icv.count("BEGIN:VEVENT")==1 and "UID:wartet@" in icv)
+s,icv,_,_=feed(abv["url"]); check("Abo ohne Kopie: nur ein Hinweis", s==200 and "BEGIN:VCALENDAR" in icv and "fz1:" not in icv and icv.count("BEGIN:VEVENT")==1 and "UID:wartet-" in icv)
 s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); check("Abo in der Lage", d["tresor"]["abos"]==[{"person":"","stand":""}])
 kopie={"personen":{pv["id"]:{"id":pv["id"],"name":"Lena","birthday":"2015-03-01 00:00:00.000Z"}},"termine":[{"id":"t1","title":"Turnen","start_at":"2026-12-20 15:00:00.000Z","end_at":"2026-12-20 16:00:00.000Z","all_day":False,"time_zone":"Europe/Berlin","persons":[pv["id"]],"location":"Halle; Eingang B, links","note":"","repeat":"","repeat_until":"","skip_dates":[]}]}
 s,_=req("POST","/api/familienzeit/abo",{"person":"","aktion":"kopie","kopie":kopie,"stand":"abc"},V1); check("Abo-Kopie ablegen", s==200)
-s,icv,_,_=feed(abv["url"]); check("Abo zeigt die Kopie", s==200 and "SUMMARY:Turnen" in icv and "Geburtstag Lena" in icv and "Tresor" in icv and "UID:wartet@" not in icv)
+s,icv,_,_=feed(abv["url"]); check("Abo zeigt die Kopie", s==200 and "SUMMARY:Turnen" in icv and "Geburtstag Lena" in icv and "Tresor" in icv and "UID:wartet-" not in icv)
 check("Strichpunkt und Komma maskiert", "LOCATION:Halle\\; Eingang B\\, links" in icv)
 s,_=req("POST","/api/familienzeit/abo",{"person":"","aktion":"kopie","kopie":kopie},V2); check("Kopie nur für eigenen Link", s==404)
 s,d=req("GET","/api/familienzeit/abgleich?v=2&nur=tresor",None,V1); check("Stand der Kopie", d["tresor"]["abos"][0]["stand"]=="abc")
