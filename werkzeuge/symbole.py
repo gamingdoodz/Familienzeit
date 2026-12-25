@@ -42,7 +42,7 @@ BEDIEN = {
     "Herz": "heart", "Essen": "fork-knife", "Aufgaben": "check-circle", "Konfetti": "confetti",
     "Pokal": "trophy", "Kalender": "calendar-dots", "Blatt": "leaf",
     "Wand": "monitor", "Info": "info", "QrCode": "qr-code", "Scannen": "scan", "Bildschirm": "monitor", "AugeZu": "eye-slash",
-    "Geschenk": "gift", "Wuerfel": "dice-five", "Ballon": "balloon", "Muell": "recycle", "Post": "envelope-simple",
+    "Geschenk": "gift", "Wuerfel": "dice-five", "Ballon": "balloon", "Muell": "recycle", "Post": "envelope-simple", "Menue": "list",
 }
 
 # Emoji (ohne Variantenzeichen FE0F) -> Phosphor-Name
@@ -117,7 +117,7 @@ ERSATZ = "sparkle"
 
 
 # Symbole, deren zweiter Farbton ein Quadrat ist: einfarbig zeichnen (Kev fand den Fleck komisch)
-OHNE_FLECK = {"Plus", "Haken", "Schliessen"}
+OHNE_FLECK = {"Plus", "Haken", "Schliessen", "Menue"}
 
 PLUS_RUND = "M224,128a12,12,0,0,1-12,12H140v72a12,12,0,0,1-24,0V140H44a12,12,0,0,1,0-24h72V44a12,12,0,0,1,24,0v72h72A12,12,0,0,1,224,128Z"
 

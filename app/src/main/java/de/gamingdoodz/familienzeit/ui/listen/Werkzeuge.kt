@@ -1,39 +1,54 @@
 package de.gamingdoodz.familienzeit.ui.listen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.gamingdoodz.familienzeit.ui.gruss.KARTEN_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.niedrig
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
-/** Was die Symbole oben rechts öffnen, in allen Hauptbereichen gleich. */
+/** Was Suche und Menü oben rechts öffnen, in allen Hauptbereichen gleich. */
 class Werkzeuge(
     val onSuche: () -> Unit,
     val onEinstellungen: () -> Unit,
     val onGeburtstage: () -> Unit,
+    val onKarten: () -> Unit,
     /** Wichtige Infos, null = unter „Funktionen“ ausgeschaltet. */
     val onInfos: (() -> Unit)?,
 )
@@ -42,31 +57,48 @@ class Werkzeuge(
 val LocalWerkzeuge = staticCompositionLocalOf<Werkzeuge?> { null }
 
 /**
- * Runde Leiste oben rechts: Geburtstagskalender, Wichtige Infos, Suche und Einstellungen (Kevs Wahl vom 24.12.).
- * Mit vier Symbolen ist sie auf dem Handy voll: ein fünftes schneidet Monat und Titel ab.
+ * Runde Leiste oben rechts: Suche und Menü (Kevs Wahl vom 25.12.). Im Menü steht mit Namen, was sonst
+ * versteckt wäre; Neues kommt dort hinein, nicht als weiteres Symbol in die Leiste.
  */
 @Composable
 fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
     val farbe = MaterialTheme.colorScheme.onSurfaceVariant
+    var offen by remember { mutableStateOf(false) }
     Row(
         modifier
             .weicherSchatten(CircleShape, 4.dp)
             .background(kartenFarbe(), CircleShape)
             .padding(horizontal = 2.dp),
     ) {
-        IconButton(onClick = werkzeuge.onGeburtstage) {
-            Icon(Symbole.Torte, contentDescription = GEBURTSTAGE_TITEL, tint = farbe)
-        }
-        werkzeuge.onInfos?.let { onInfos ->
-            IconButton(onClick = onInfos) {
-                Icon(Symbole.Info, contentDescription = "Wichtige Infos", tint = farbe)
-            }
-        }
         IconButton(onClick = werkzeuge.onSuche) {
             Icon(Symbole.Lupe, contentDescription = "Suchen", tint = farbe)
         }
-        IconButton(onClick = werkzeuge.onEinstellungen) {
-            Icon(Symbole.Einstellungen, contentDescription = "Einstellungen", tint = farbe)
+        Box {
+            IconButton(onClick = { offen = true }) {
+                Icon(Symbole.Menue, contentDescription = "Menü", tint = farbe)
+            }
+            DropdownMenu(
+                expanded = offen,
+                onDismissRequest = { offen = false },
+                offset = DpOffset(0.dp, 6.dp),
+                shape = RoundedCornerShape(20.dp),
+                containerColor = kartenFarbe(),
+            ) {
+                @Composable
+                fun Punkt(symbol: ImageVector, titel: String, onOeffnen: () -> Unit) = DropdownMenuItem(
+                    text = { KnopfText(titel, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Start) },
+                    leadingIcon = { Icon(symbol, contentDescription = null) },
+                    onClick = {
+                        offen = false
+                        onOeffnen()
+                    },
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                )
+                Punkt(Symbole.Torte, GEBURTSTAGE_TITEL, werkzeuge.onGeburtstage)
+                Punkt(Symbole.Post, KARTEN_TITEL, werkzeuge.onKarten)
+                werkzeuge.onInfos?.let { Punkt(Symbole.Info, "Wichtige Infos", it) }
+                Punkt(Symbole.Einstellungen, "Einstellungen", werkzeuge.onEinstellungen)
+            }
         }
     }
 }
@@ -74,7 +106,7 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
 /**
  * Kopf von Einkauf, Aufgaben und Essen: kleine Zeile, großer Titel, rechts die [WerkzeugPille].
  * Abstände wie in der Kopfzeile des Kalenders, damit die Symbole beim Wechseln an derselben Stelle bleiben.
- * Wird es eng (große Schrift, vier Symbole), werden die Texte kleiner statt abgeschnitten.
+ * Wird es eng (große Schrift), werden die Texte kleiner statt abgeschnitten.
  */
 @Composable
 fun ListenKopf(oben: String, titel: String, onZurueck: (() -> Unit)?) {

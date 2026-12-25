@@ -121,7 +121,7 @@ class VersteckBilder {
 
     @Test fun herzAufUeberDieApp() {
         starten()
-        compose.onNodeWithContentDescription("Einstellungen").performClick(); warten()
+        compose.ausMenue("Einstellungen"); warten()
         compose.onAllNodes(hasText("Über die App") and hasClickAction()).onFirst().apply { performScrollTo() }.performClick(); warten()
         // Das Herz steht links neben dem Text
         val text = compose.onNodeWithText("FamilienZeit", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

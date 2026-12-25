@@ -210,10 +210,7 @@ private fun DrawScope.texte(k: Karte, messer: TextMeasurer, f: Farben, oben: Flo
             softWrap = false, maxLines = 1, overflow = TextOverflow.Ellipsis,
             constraints = Constraints(maxWidth = 300), density = EINS,
         )
-        val gesamt = 14f + 7f + von.size.width
-        val x = (W - gesamt) / 2f
-        drawPath(herzPfad(Offset(x + 7f, vonOben + von.size.height / 2f), 7f), f.von)
-        drawText(von, topLeft = Offset(x + 21f, vonOben))
+        drawText(von, topLeft = Offset((W - von.size.width) / 2f, vonOben))
     }
 }
 

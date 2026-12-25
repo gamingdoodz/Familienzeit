@@ -123,7 +123,7 @@ class DesignBilder {
 
     @Test fun auswahl() {
         starten(Design.STANDARD, dunkel = false)
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.ausMenue("Einstellungen"); warten()
         foto("d_0_einstellungen")
         compose.onAllNodes(hasText("Aussehen") and hasClickAction()).onFirst().tippen(); warten()
         foto("d_0_auswahl")

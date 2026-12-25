@@ -628,7 +628,7 @@ class AppBilder {
 
     private fun einstellungen(dunkel: Boolean) {
         starten(dunkel)
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.ausMenue("Einstellungen"); warten()
         foto("6_einstellungen_${modus(dunkel)}")
     }
 
@@ -639,7 +639,7 @@ class AppBilder {
 
     private fun familie(dunkel: Boolean) {
         starten(dunkel)
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.ausMenue("Einstellungen"); warten()
         compose.onAllNodes(hasText("Familie") and hasClickAction()).onFirst().tippen(); warten()
         foto("7_familie_${modus(dunkel)}")
     }

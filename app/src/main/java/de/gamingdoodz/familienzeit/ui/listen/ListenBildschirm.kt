@@ -111,7 +111,7 @@ fun Hauptrahmen(
     onBereich: (Liste?) -> Unit,
     zahl: (Liste) -> Int,
     listen: List<Liste> = Liste.LEISTE,
-    /** Suche und Einstellungen oben rechts in den Listen (der Kalender hat dieselben in seiner Kopfzeile). */
+    /** Suche und Menü oben rechts in den Listen (der Kalender hat dieselben in seiner Kopfzeile). */
     werkzeuge: Werkzeuge? = null,
     /** Im Kalender fünfmal schnell auf „Kalender“ getippt. */
     onVersteck: () -> Unit = {},
