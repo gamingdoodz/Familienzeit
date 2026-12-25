@@ -12,6 +12,8 @@ absturz() { # $1 = Name, prüft das Protokoll auf Abstürze der App
     grep -E "FATAL EXCEPTION|ANR in" -A 30 "ausgabe-emulator/$1-logcat.txt" | head -60
     # Bei einem Hänger: wo steht der Hauptthread, und wer hält die Sperre?
     if grep -q "ANR in $PAKET" "ausgabe-emulator/$1-logcat.txt"; then
+      echo "--- Fenster und Prozesse vor dem Hänger"
+      grep -m 1 -B 1500 "ANR in " "ausgabe-emulator/$1-logcat.txt" | grep -E "$PAKET|Activity(Task)?Manager|WindowManager|InputDispatcher|AndroidRuntime" | tail -80 | cut -c1-260
       adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
       adb shell 'cat $(ls -t /data/anr/anr_* | head -1)' > "ausgabe-emulator/$1-anr.txt" 2>/dev/null || true
       grep -E -A 25 '^"(main|Instr|DefaultDispatcher)' "ausgabe-emulator/$1-anr.txt" | head -150
@@ -28,6 +30,8 @@ zufall() { # $1 = Name
   if grep -qE "// (CRASH|NOT RESPONDING): $PAKET" "ausgabe-emulator/$1-monkey.txt"; then
     echo "::error::$1: Zufallstest hat einen Absturz gefunden"
     grep -E "// CRASH|// NOT RESPONDING" -A 25 "ausgabe-emulator/$1-monkey.txt" | head -60
+    echo "--- Letzte Schritte des Zufallstests davor"
+    grep -B 60 -m 1 -E "// CRASH|// NOT RESPONDING" "ausgabe-emulator/$1-monkey.txt"
     fehler=1
   fi
   absturz "$1"

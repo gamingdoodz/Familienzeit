@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.listen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,6 +84,8 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
                 offset = DpOffset(0.dp, 6.dp),
                 shape = RoundedCornerShape(20.dp),
                 containerColor = kartenFarbe(),
+                // Unter dem Menü liegen oft gleichfarbige Karten: der Rand hebt es ab
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 @Composable
                 fun Punkt(symbol: ImageVector, titel: String, onOeffnen: () -> Unit) = DropdownMenuItem(
