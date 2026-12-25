@@ -124,7 +124,8 @@ class Rundgang {
         Thread.sleep(800)
 
         // ---------- Familie und Einladen ----------
-        tippe(symbol("Einstellungen"))
+        tippe(symbol("Menü"))
+        tippe(knopf("Einstellungen"))
         tippe(knopf("Familie"))
         tippe(knopf("Jemanden einladen"))
         warte(hasContentDescription("QR-Code der Einladung"), 30_000)

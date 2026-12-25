@@ -113,7 +113,7 @@ open class HandyBilder {
 
     @Test fun einstellungen() {
         starten()
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.ausMenue("Einstellungen"); warten()
         foto("h_7_einstellungen")
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("nacht"); warten()
         foto("h_22_einstellungen_suche")
@@ -122,10 +122,10 @@ open class HandyBilder {
         foto("h_8_google")
     }
 
-    /** Torte oben rechts → alle Geburtstage nach Monaten → neuen eintragen. */
+    /** Menü oben rechts → Geburtstagskalender: alle Geburtstage nach Monaten → neuen eintragen. */
     @Test fun geburtstagskalender() {
         starten()
-        compose.onNodeWithContentDescription("Geburtstagskalender").tippen(); warten(1500)
+        compose.ausMenue("Geburtstagskalender"); warten(1500)
         compose.onNodeWithContentDescription("Lena wird 6", substring = true).assertExists()
         compose.onNodeWithContentDescription("Oma hat Geburtstag", substring = true).assertExists()
         foto("h_25_geburtstagskalender")
@@ -133,11 +133,12 @@ open class HandyBilder {
         foto("h_25_neuer_geburtstag")
     }
 
-    /** Einstellungen → Grußkarten → eine Karte. */
+    /** Menü oben rechts → Grußkarten → eine Karte. */
     @Test fun grusskarten() {
         starten()
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
-        compose.onAllNodes(hasText("Grußkarten") and hasClickAction()).onFirst().tippen(); warten()
+        compose.menueOeffnen()
+        foto("h_27_menue")
+        compose.onNode(hasText("Grußkarten") and hasClickAction()).tippen(); warten()
         foto("h_26_grusskarten")
         compose.onAllNodes(hasText("Geburtstag") or hasText("Weihnachten") or hasText("Silvester")).onFirst().tippen(); warten()
         foto("h_26_grusskarte")
@@ -145,14 +146,14 @@ open class HandyBilder {
 
     @Test fun funktionen() {
         starten()
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.ausMenue("Einstellungen"); warten()
         compose.onAllNodes(hasText("Funktionen") and hasClickAction()).onFirst().tippen(); warten()
         foto("h_15_funktionen")
     }
 
     @Test fun neueEinstellungen() {
         starten()
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.ausMenue("Einstellungen"); warten()
         compose.onAllNodes(hasText("Kalender") and hasClickAction()).onFirst().tippen(); warten()
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Feiertage zeigen")); warten()
         foto("h_16_kalender_einstellungen")
@@ -182,7 +183,7 @@ open class HandyBilder {
 
     @Test fun familie() {
         starten()
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.ausMenue("Einstellungen"); warten()
         compose.onAllNodes(hasText("Familie") and hasClickAction()).onFirst().tippen(); warten()
         foto("h_9_familie")
     }
@@ -200,24 +201,24 @@ open class HandyBilder {
         foto("h_24_neue_person")
     }
 
-    private val werkzeuge = Werkzeuge(onSuche = {}, onEinstellungen = {}, onGeburtstage = {}, onInfos = {})
+    private val werkzeuge = Werkzeuge(onSuche = {}, onEinstellungen = {}, onGeburtstage = {}, onKarten = {}, onInfos = {})
 
-    /** Kinderschutz: das Zahnrad fragt nach der PIN, die Kinderansicht geht von dort ohne PIN auf. */
+    /** Kinderschutz: „Einstellungen“ fragt nach der PIN, die Kinderansicht geht von dort ohne PIN auf. */
     @Test fun kinderschutzPin() {
         Konto(compose.activity).kinderschutzAn("1234")
         starten()
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.ausMenue("Einstellungen"); warten()
         foto("h_26_kinderschutz_pin")
         compose.onNode(hasText("Kinderansicht") and hasClickAction()).performScrollTo().tippen(); warten(1500)
         compose.onAllNodes(hasText("Kinderschutz ist an")).assertCountEquals(0)
         compose.onAllNodes(hasText("Kinderansicht")).onFirst().assertExists()
     }
 
-    /** Geburtstage, Infos, Suche und Einstellungen sind in jedem Hauptbereich oben rechts, an derselben Stelle, und führen dorthin zurück. */
+    /** Suche und Menü sind in jedem Hauptbereich oben rechts, an derselben Stelle, und führen dorthin zurück. */
     @Test fun symboleObenUeberall() {
         starten()
         fun stelle(was: String) = compose.onNodeWithContentDescription(was).fetchSemanticsNode().boundsInRoot
-        val soll = listOf("Geburtstagskalender", "Wichtige Infos", "Suchen", "Einstellungen").map { it to stelle(it) }
+        val soll = listOf("Suchen", "Menü").map { it to stelle(it) }
         listOf("Einkauf" to "Einkaufsliste", "Aufgaben" to "Aufgaben", "Essen" to "Essensplan").forEach { (reiter, titel) ->
             compose.onAllNodes(hasContentDescription(reiter, substring = true) and isSelectable()).onFirst().tippen(); warten(1500)
             foto("h_23_oben_${reiter.lowercase()}")
@@ -227,21 +228,25 @@ open class HandyBilder {
                 val ist = stelle(was)
                 org.junit.Assert.assertEquals("$reiter, $was: Höhe", soll.top, ist.top, 6f)
                 if (hoch) org.junit.Assert.assertEquals("$reiter, $was: Seite", soll.left, ist.left, 1f)
-                compose.onNodeWithContentDescription(was).tippen(); warten(1500)
+            }
+            fun undZurueck() {
+                warten(1500)
                 compose.onNodeWithContentDescription("Zurück").tippen(); warten(1500)
                 compose.onAllNodes(hasText(titel)).onFirst().fetchSemanticsNode()
             }
+            compose.onNodeWithContentDescription("Suchen").tippen(); undZurueck()
+            listOf("Geburtstagskalender", "Grußkarten", "Wichtige Infos", "Einstellungen").forEach { compose.ausMenue(it); undZurueck() }
         }
     }
 
-    /** In jeder Ansicht des Kalenders bleiben Suche und Einstellungen genau an derselben Stelle. */
+    /** In jeder Ansicht des Kalenders bleiben Suche und Menü genau an derselben Stelle. */
     @Test fun symboleObenInJederAnsicht() {
         starten()
-        fun stelle() = compose.onNodeWithContentDescription("Einstellungen").fetchSemanticsNode().boundsInRoot
+        fun stelle() = compose.onNodeWithContentDescription("Menü").fetchSemanticsNode().boundsInRoot
         val soll = stelle()
         listOf("Tag", "Monat", "Planer", "Agenda", "Woche").forEach { ansicht ->
             compose.onNode(hasText(ansicht) and isSelectable()).tippen(); warten(1500)
-            org.junit.Assert.assertEquals("$ansicht: Einstellungen rechts", soll.right, stelle().right, 1f)
+            org.junit.Assert.assertEquals("$ansicht: Menü rechts", soll.right, stelle().right, 1f)
         }
     }
 
@@ -250,13 +255,13 @@ open class HandyBilder {
         starten()
         fun zurueck() { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; warten(1500) }
         fun da(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten(1500)
+        compose.ausMenue("Einstellungen"); warten(1500)
         compose.onNodeWithText("Kinder und Wand").performScrollTo().tippen(); warten(1500)
         compose.onNodeWithText("Kinderansicht öffnen").performScrollTo().tippen(); warten(1500)
         zurueck()
         org.junit.Assert.assertTrue("nicht auf Kinder und Wand", da("Wandmodus öffnen"))
         zurueck(); zurueck()
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten(1500)
+        compose.ausMenue("Einstellungen"); warten(1500)
         org.junit.Assert.assertFalse("Einstellungen beginnen nicht vorn", da("Wandmodus öffnen"))
     }
 

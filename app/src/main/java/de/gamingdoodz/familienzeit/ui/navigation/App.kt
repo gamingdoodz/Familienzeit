@@ -427,7 +427,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 val ids = kalender.daten.personen.map { it.id }.toSet()
                 val listen = Liste.an(einstellungen.funktionen)
                 val aktiv = bereich?.takeIf { it in listen }
-                // Oben rechts in jedem Hauptbereich gleich: Geburtstage, Infos, Suche und Einstellungen
+                // Oben rechts in jedem Hauptbereich gleich: Suche und Menü (Geburtstage, Grußkarten, Infos, Einstellungen)
                 val werkzeuge = Werkzeuge(
                     onSuche = {
                         suchText = ""
@@ -436,6 +436,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     },
                     onEinstellungen = oeffneEinstellungen,
                     onGeburtstage = oeffneGeburtstage,
+                    onKarten = oeffneKarten,
                     onInfos = oeffneInfos,
                 )
                 Hauptrahmen(
@@ -475,6 +476,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 startAnsicht = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht } ?: Ansicht.WOCHE,
                                 onSuche = werkzeuge.onSuche,
                                 onGeburtstage = werkzeuge.onGeburtstage,
+                                onKarten = werkzeuge.onKarten,
                                 onInfos = werkzeuge.onInfos,
                                 countdown = einstellungen.countdownZeigen,
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,

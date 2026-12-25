@@ -27,7 +27,7 @@ class FoldBilder : QuerBilder() {
 
     @Test fun einstellungsSeiten() {
         starten()
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.ausMenue("Einstellungen"); warten()
         listOf("Kalender", "Erinnerungen", "Aussehen", "Kinder und Wand", "Konto und Geräte").forEachIndexed { i, s ->
             compose.onAllNodes(hasText(s) and hasClickAction()).onFirst().tippen(); warten()
             foto("h_40_einstellung_$i")

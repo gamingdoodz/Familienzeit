@@ -75,7 +75,7 @@ class TabletBilder {
     @Config(qualifiers = "de-rDE-w800dp-h1280dp-port-xhdpi")
     @Test fun hochkantEinstellungen() {
         starten()
-        compose.onNodeWithContentDescription("Einstellungen").tippen(); warten()
+        compose.ausMenue("Einstellungen"); warten()
         foto("t_10_hoch_einstellungen")
     }
 

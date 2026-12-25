@@ -297,10 +297,16 @@ class BarrierefreiheitTest {
         listOf("Woche", "Tag", "Monat", "Planer", "Agenda").forEach { ansicht ->
             schritt("Kalender $ansicht") { reiter(ansicht).tippen(); warten(); pruefeMitScrollen() }
         }
-        schritt("Geburtstagskalender") {
-            cd("Geburtstagskalender").tippen(); warten(1500); pruefeMitScrollen(); zurueck()
+        schritt("Menü") { compose.menueOeffnen(); pruefe() }
+        schritt("Grußkarten") {
+            text("Grußkarten").tippen(); warten(); pruefeMitScrollen()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Danke"))
+            text("Danke").tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck()
         }
-        schritt("Wichtige Infos") { cd("Wichtige Infos").tippen(); warten(); pruefeMitScrollen(); zurueck() }
+        schritt("Geburtstagskalender") {
+            compose.ausMenue("Geburtstagskalender"); warten(1500); pruefeMitScrollen(); zurueck()
+        }
+        schritt("Wichtige Infos") { compose.ausMenue("Wichtige Infos"); warten(); pruefeMitScrollen(); zurueck() }
         schritt("Termin-Details") {
             reiter("Woche").tippen(); warten()
             compose.onAllNodes(hasClickAction() and hasContentDescription("Uhr", substring = true)).onFirst().tippen(); warten()
@@ -312,7 +318,7 @@ class BarrierefreiheitTest {
         }
         schritt("Suche") { cd("Suchen").tippen(); warten(); pruefe(); zurueck() }
         // Familie (Karte in den Einstellungen) und was darunter liegt
-        schritt("Familie") { cd("Einstellungen").tippen(); warten(); text("Familie").tippen(); warten(); pruefeMitScrollen() }
+        schritt("Familie") { compose.ausMenue("Einstellungen"); warten(); text("Familie").tippen(); warten(); pruefeMitScrollen() }
         // „Jemanden einladen“ gibt es nur mit eigener Familie (hier: Beispielfamilie)
         if (compose.onAllNodes(hasText("Jemanden einladen")).fetchSemanticsNodes().isNotEmpty()) {
             schritt("Einladen") { text("Jemanden einladen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
@@ -320,7 +326,7 @@ class BarrierefreiheitTest {
         schritt("Familie verlassen") { zurueck(); zurueck() }
 
         // Einstellungen mit allen Unterseiten
-        schritt("Einstellungen") { cd("Einstellungen").tippen(); warten(); pruefeMitScrollen() }
+        schritt("Einstellungen") { compose.ausMenue("Einstellungen"); warten(); pruefeMitScrollen() }
         schritt("Das kann die App") { text("Das kann die App").tippen(); warten(); pruefeMitScrollen(); zurueck() }
         listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto und Geräte", "Über die App").forEach { s ->
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
@@ -328,11 +334,6 @@ class BarrierefreiheitTest {
         schritt("Lizenzen und Quellen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Lizenzen und Quellen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
         schritt("Impressum") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Impressum").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
         schritt("Neuerungen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Neuerungen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
-        schritt("Grußkarten") {
-            text("Grußkarten").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen()
-            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Danke"))
-            text("Danke").tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck()
-        }
         listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Andere Kalender").forEach { s ->
             schritt(s) { text(s).apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
         }

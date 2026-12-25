@@ -144,7 +144,6 @@ private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
             KachelEintrag(Ziel.PAPIERKORB, Symbole.Loeschen, "Papierkorb"),
         ),
         "Mehr" to listOf(
-            KachelEintrag(Ziel.KARTEN, Symbole.Post, KARTEN_TITEL),
             KachelEintrag(Ziel.KINDER, Symbole.Kinder, "Kinder und Wand"),
             KachelEintrag(Ziel.DATEN, Symbole.Wiederholen, "Sichern und Umziehen"),
             KachelEintrag(Ziel.UEBER, Symbole.Herz, "Über die App"),
@@ -158,7 +157,7 @@ private data class Treffer(val titel: String, val wo: String, val ziel: Ziel, va
 private val SUCHE = listOf(
     Treffer(FUEHRUNG_TITEL, "Einstellungen", Ziel.FUEHRUNG, "führung hilfe anleitung rundgang tour funktionen erklärung start"),
     Treffer("Familie und Mitglieder", "Familie", Ziel.FAMILIE, "einladen mitglied person code entfernen verlassen"),
-    Treffer("Wichtige Infos", "Im Kalender oben rechts", Ziel.INFOS, "kinderarzt kita wlan telefon nummer"),
+    Treffer("Wichtige Infos", "Im Menü oben rechts", Ziel.INFOS, "kinderarzt kita wlan telefon nummer"),
     Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
     Treffer(SERVER_SICHT_TITEL, "Familie", Ziel.FAMILIE, "verschlüsselung verschlüsselt datensicherheit sicherheit datenschutz privat"),
     Treffer("Design", "Aussehen", Ziel.AUSSEHEN, "farben sonnig ruhig bunt klar thema"),
@@ -193,8 +192,8 @@ private val SUCHE = listOf(
     Treffer("Kinderansicht", "Kinder und Wand", Ziel.KINDER, "kinder schlafen"),
     Treffer("Wandmodus", "Kinder und Wand", Ziel.KINDER, "tablet wand fernseher bildschirm"),
     Treffer("Kinderschutz und PIN", "Kinder und Wand", Ziel.KINDER, "pin sperre kind"),
-    Treffer(GEBURTSTAGE_TITEL, "Im Kalender oben rechts", Ziel.GEBURTSTAGE, "geburtstage alter liste alle jubiläum"),
-    Treffer(KARTEN_TITEL, "Einstellungen", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß karte verschicken"),
+    Treffer(GEBURTSTAGE_TITEL, "Im Menü oben rechts", Ziel.GEBURTSTAGE, "geburtstage alter liste alle jubiläum"),
+    Treffer(KARTEN_TITEL, "Im Menü oben rechts", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß karte verschicken"),
     Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
     Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
     Treffer("Import und Export", "Sichern und Umziehen", Ziel.DATEN, "ics datei familywall cozi timetree"),

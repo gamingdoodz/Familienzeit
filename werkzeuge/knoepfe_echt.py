@@ -122,7 +122,7 @@ def neu_starten():
     adb("shell", "am", "force-stop", PAKET)
     adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
     time.sleep(3)
-    da(r"^Einstellungen$", 15)
+    da(r"^Menü$", 15)
 
 
 def tippe_bild(muster, datei, sek=10):
@@ -242,6 +242,7 @@ schritt(f"Länge 2 Std. ändert Ende ({zeiten} -> {zeiten2})", zeiten != zeiten2
 
 # ---------- Familie: Person ohne Handy ----------
 neu_starten()
+tippe(r"^Menü$")
 tippe(r"^Einstellungen$")
 tippe(r"^Familie$")
 schritt("Familie öffnet", da(r"Jemanden einladen", 10))
@@ -255,6 +256,7 @@ schritt("Person ohne Handy hinzufügen öffnet", da(r"^Neue Person$", 6))
 
 # ---------- Einstellungen: Abo-Link ----------
 neu_starten()
+tippe(r"^Menü$")
 tippe(r"^Einstellungen$")
 for _ in range(3):
     if da(r"Andere Kalender", 2):
@@ -299,6 +301,7 @@ def tastatur_weg():
 def neue_teile():
     # ---------- Neuerungen: Texte aus assets/neuerungen.txt ----------
     neu_starten()
+    tippe(r"^Menü$")
     tippe(r"^Einstellungen$")
     rolle_zu(r"^Über die App$")
     tippe(r"^Über die App$")
@@ -353,6 +356,7 @@ def neue_teile():
 
     # ---------- Zweites Gerät: Code ansehen, App leeren, Konto mit dem Code holen ----------
     neu_starten()
+    tippe(r"^Menü$")
     tippe(r"^Einstellungen$")
     rolle_zu(r"^Konto und Geräte$")
     tippe(r"^Konto und Geräte$")

@@ -118,12 +118,7 @@ internal fun DrawScope.festTexte(k: Karte, messer: TextMeasurer, feld: Feld) {
         drawText(it, topLeft = Offset(35f, y))
         y += it.size.height + 6f
     }
-    von?.let {
-        val links = it.getLineLeft(0) + 50f
-        val m = y + it.size.height / 2f
-        drawPath(herzPfad(Offset(links - 6f, m), 6.5f), f.von)
-        drawText(it, topLeft = Offset(50f + 8f, y))
-    }
+    von?.let { drawText(it, topLeft = Offset(50f, y)) }
 }
 
 // ---------------- Bausteine ----------------
