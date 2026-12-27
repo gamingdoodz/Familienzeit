@@ -10,6 +10,7 @@ Mehrere Abo-Links | Gib Oma und Opa je einen eigenen Link, mit Namen und Ablaufd
 Neu dabei | Kommt jemand in eure Familie, sagt euch das Handy Bescheid. So fällt auf, wenn jemand dabei ist, den ihr nicht kennt.
 Was sieht der Server? | Die Seite erklärt jetzt einfacher, wo eure Daten liegen und wer sie lesen kann: Einstellungen → Familie.
 Schneller einladen | „Einladung senden“ steht jetzt ganz oben, der QR-Code gleich darunter. Wer den Link antippt, gibt nur noch seinen Namen ein.
+Neuer Termin kürzer | Titel, Personen und Zeit stehen oben. Wiederholen, Erinnern, Ort, Notiz und der Rest sind je eine Zeile, die beim Antippen aufgeht.
 
 == 25.12.2026
 Menü oben rechts | Geburtstagskalender, Grußkarten, Wichtige Infos und Einstellungen stehen jetzt mit Namen in einem Menü. Die Suche bleibt direkt daneben.
