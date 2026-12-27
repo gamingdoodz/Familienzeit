@@ -227,14 +227,6 @@ fun TerminBearbeitenBildschirm(
                         gewaehlt = entwurf.personen,
                         onAendern = { entwurf = entwurf.copy(personen = it) },
                     )
-                    // Frisch gegründet: hier fehlen die anderen, und man sieht nicht, wo sie herkommen
-                    if (daten.personen.size == 1 && !daten.beispiel) {
-                        Text(
-                            "Kinder und andere fügst du unter Einstellungen → Familie hinzu.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = schema.onSurfaceVariant,
-                        )
-                    }
                 }
 
                 Abschnitt(Symbole.Uhr, "Wann?") {
