@@ -115,13 +115,18 @@ import java.time.Instant
 import kotlin.random.Random
 
 /**
- * Jemanden einladen (nur Ersteller): Rolle wählen, dann Link, Code oder QR-Code weitergeben.
+ * Jemanden einladen (nur Ersteller): Rolle wählen, dann gleich senden oder den QR-Code zeigen.
  * Eine Einladung gilt einmal und 48 Stunden. Offene Einladungen werden wiederverwendet statt neu angelegt.
  * Solange der Bildschirm offen ist, schaut die App sparsam nach, ob jemand beigetreten ist, und feiert das.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
+fun EinladenBildschirm(
+    konto: Konto,
+    onZurueck: () -> Unit,
+    /** Von außen nur für die Bilder ohne Server. */
+    einladungenLaden: suspend () -> List<Einladung> = konto::einladungenLaden,
+) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -136,7 +141,7 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
     val aktuelle = einladungen?.firstOrNull { it.offen && it.rolle == rolle }
 
     // Erste Liste holen
-    LaunchedEffect(Unit) { laden.starte { einladungen = konto.einladungenLaden() } }
+    LaunchedEffect(Unit) { laden.starte { einladungen = einladungenLaden() } }
 
     // Keine offene Einladung für diese Rolle? Dann eine anlegen.
     LaunchedEffect(einladungen != null, rolle, aktuelle == null, anlegen.laeuft, anlegen.fehler) {
@@ -152,7 +157,7 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
             delay(10_000)
             val vorher = einladungen ?: return@repeat
             if (vorher.none { it.offen }) return@repeat
-            val neu = runCatching { konto.einladungenLaden() }.getOrNull() ?: return@repeat
+            val neu = runCatching { einladungenLaden() }.getOrNull() ?: return@repeat
             val angenommen = neu.firstOrNull { n -> n.benutztAm != null && vorher.any { it.id == n.id && it.benutztAm == null } }
             einladungen = neu
             if (angenommen != null) {
@@ -205,23 +210,17 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
                 }
                 Spacer(Modifier.height(18.dp))
 
-                EinladungsKarte(
-                    einladung = aktuelle,
-                    rolle = rolle,
-                    laeuft = aktuelle == null && (laden.laeuft || anlegen.laeuft),
-                )
                 FehlerText(anlegen.fehler ?: laden.fehler?.takeIf { einladungen == null })
                 if (aktuelle == null && (anlegen.fehler != null || (laden.fehler != null && einladungen == null))) {
                     TextButton(
                         onClick = {
                             anlegen.fehler = null
-                            if (einladungen == null) laden.starte { einladungen = konto.einladungenLaden() }
+                            if (einladungen == null) laden.starte { einladungen = einladungenLaden() }
                         },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     ) { KnopfText("Noch mal versuchen") }
                 }
 
-                Spacer(Modifier.height(18.dp))
                 val bereit = aktuelle != null
                 Button(
                     onClick = { aktuelle?.let { teilen(context, nachricht(it, konto.familienName)) } },
@@ -261,6 +260,19 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
                         KnopfText("Link kopieren")
                     }
                 }
+                Text(
+                    "Wer die App noch nicht hat, bekommt sie über den Link.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 10.dp),
+                )
+
+                Abschnitt("Oder QR-Code zeigen")
+                EinladungsKarte(
+                    einladung = aktuelle,
+                    rolle = rolle,
+                    laeuft = aktuelle == null && (laden.laeuft || anlegen.laeuft),
+                )
                 AnimatedVisibility(bereit) {
                     TextButton(
                         onClick = { aktuelle?.let { zurueckziehen = it } },
@@ -271,8 +283,6 @@ fun EinladenBildschirm(konto: Konto, onZurueck: () -> Unit) {
                         KnopfText("Neuen Code erstellen")
                     }
                 }
-
-                SoGehts()
 
                 val weitere = einladungen.orEmpty().filter { it.offen && it.id != aktuelle?.id }
                 if (weitere.isNotEmpty()) {
@@ -569,38 +579,6 @@ private fun qrMatrix(text: String): BitMatrix = QRCodeWriter().encode(
     0,
     mapOf(EncodeHintType.MARGIN to 0, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M),
 )
-
-// ---------------- So geht's ----------------
-
-@Composable
-private fun SoGehts() {
-    Abschnitt("So geht’s")
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            SchrittZeile(1, "Link schicken oder QR-Code zeigen. Scannen geht mit FamilienZeit oder der Handykamera.")
-            SchrittZeile(2, "Antippen. FamilienZeit öffnet sich, oder es gibt die App zum Laden.")
-            SchrittZeile(3, "Fertig. Ab jetzt seht ihr alle denselben Kalender.")
-        }
-    }
-}
-
-@Composable
-private fun SchrittZeile(nummer: Int, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(30.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("$nummer", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary)
-        }
-        Spacer(Modifier.size(14.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-    }
-}
 
 // ---------------- Listen ----------------
 
