@@ -58,6 +58,20 @@ class FerienHinweisBilder {
         foto("ferien_3_hinweis_dunkel")
     }
 
+    /** Karte „Keine Bildschirmsperre gefunden“ (Handy ohne PIN, Muster oder Passwort). */
+    @Test fun sperreFehlt() {
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    de.gamingdoodz.familienzeit.ui.einstellungen.SperreKarte(sichtbar = true, onVerstanden = {}, onEinrichten = {})
+                }
+            }
+        }
+        warten()
+        compose.onNodeWithText("Keine Bildschirmsperre gefunden").assertExists()
+        foto("ferien_4_sperre_hell")
+    }
+
     private fun starten(dunkel: Boolean) {
         // Kalender mit der Beispielfamilie (Termine ohne Server) …
         val beispiel = Konto(compose.activity)

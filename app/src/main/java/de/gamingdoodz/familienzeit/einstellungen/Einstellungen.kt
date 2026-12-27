@@ -268,6 +268,12 @@ class Einstellungen(context: Context) {
 
     fun setzeBundeslandHinweisWeg() { bundeslandHinweisWeg = true; speicher.edit().putBoolean(BUNDESLAND_HINWEIS_WEG, true).apply() }
 
+    /** Hinweis „Keine Bildschirmsperre gefunden“ im Kalender weggetippt. */
+    var sperreHinweisWeg by mutableStateOf(speicher.getBoolean(SPERRE_HINWEIS_WEG, false))
+        private set
+
+    fun setzeSperreHinweisWeg() { sperreHinweisWeg = true; speicher.edit().putBoolean(SPERRE_HINWEIS_WEG, true).apply() }
+
     /** Alt (bis Dez. 2026): Datum (ISO) der zuletzt gesehenen Neuerungen. Nur noch gelesen, solange [neuerungenGesehenePunkte] fehlt. */
     var neuerungenGesehen by mutableStateOf(speicher.getString(NEUERUNGEN_GESEHEN, null))
         private set
@@ -393,6 +399,7 @@ class Einstellungen(context: Context) {
         const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
         const val BUNDESLAND_HINWEIS_WEG = "bundesland_hinweis_weg"
+        const val SPERRE_HINWEIS_WEG = "sperre_hinweis_weg"
         const val NEUERUNGEN_GESEHEN = "neuerungen_gesehen"
         const val NEUERUNGEN_PUNKTE = "neuerungen_punkte"
         const val FEIERTAGE = "feiertage"
