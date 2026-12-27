@@ -99,7 +99,8 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=$D/pb_data $D/eingang $D/laden $D/anbieter.txt
+# Ein Pfad statt vieler: sonst ginge das Verschieben von eingang nach laden nicht. Was root gehört, schützen die Dateirechte
+ReadWritePaths=$D
 ReadOnlyPaths=-/run/serverabsprache
 InaccessiblePaths=-$D/verwalter.txt
 UMask=0027
