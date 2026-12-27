@@ -12,7 +12,9 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -75,6 +77,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -115,6 +119,8 @@ import java.time.format.TextStyle
 val PlatzFuerKnopf: Dp
     @Composable get() = if (de.gamingdoodz.familienzeit.ui.listen.LocalPlusPlatz.current != null) 32.dp else 150.dp
 private val tagLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Zeitraum.DEUTSCH)
+private val tagMittel = DateTimeFormatter.ofPattern("EE, d. MMMM", Zeitraum.DEUTSCH)
+private val tagUndMonat = DateTimeFormatter.ofPattern("d. MMMM", Zeitraum.DEUTSCH)
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
 
 private fun wochentagKurz(tag: LocalDate) =
@@ -126,6 +132,14 @@ fun tagName(tag: LocalDate, heute: LocalDate): String = when (tag) {
     heute.plusDays(1) -> "Morgen · " + tagLang.format(tag)
     heute.minusDays(1) -> "Gestern · " + tagLang.format(tag)
     else -> tagLang.format(tag)
+}
+
+/** Wie [tagName], aber kurz genug für eine Zeile neben einem Knopf: „Heute, 27. Dezember“ oder „Di., 29. Dezember“. */
+fun tagNameKurz(tag: LocalDate, heute: LocalDate): String = when (tag) {
+    heute -> "Heute, " + tagUndMonat.format(tag)
+    heute.plusDays(1) -> "Morgen, " + tagUndMonat.format(tag)
+    heute.minusDays(1) -> "Gestern, " + tagUndMonat.format(tag)
+    else -> tagMittel.format(tag)
 }
 
 @Composable
@@ -140,7 +154,8 @@ private fun DatumsKreis(tag: Int, istHeute: Boolean, gedimmt: Boolean = false, g
             .background(if (istHeute) farben.primary else Color.Transparent, CircleShape)
             .then(if (feiertag && !istHeute) Modifier.border(1.5.dp, farben.tertiary.copy(alpha = if (gedimmt) 0.45f else 1f), CircleShape) else Modifier),
     ) {
-        BegrenzteSchrift { Text(
+        // Im kleinen Kreis des Monats wächst die Zahl kaum mit, sonst stößt sie an den Ring der Feiertage
+        BegrenzteSchrift(if (groesse < 36) 1.1f else 1.3f) { Text(
             text = tag.toString(),
             style = MaterialTheme.typography.titleMedium,
             color = when {
@@ -284,21 +299,32 @@ fun WochenSeite(
     }
     val liste = rememberLazyListState(initialFirstVisibleItemIndex = if (heuteNr > 2) heuteNr - 2 else 0)
     // Heute ganz zeigen: Ragt die Karte von heute unten aus dem Bild, rutscht die Liste so weit hoch,
-    // dass sie ganz zu sehen ist (höchstens bis heute oben steht). Nur einmal beim Öffnen der Woche.
+    // dass sie ganz zu sehen ist (höchstens bis heute oben steht). Kommen Ferien, Termine oder Countdowns erst
+    // danach an, werden die Karten höher: dann noch einmal, aber nur solange niemand selbst gescrollt hat.
     if (heuteNr >= 0) {
         val dichte = LocalDensity.current
-        LaunchedEffect(Unit) {
+        LaunchedEffect(heuteNr) {
             val key = heute.toEpochDay()
-            val info = snapshotFlow { liste.layoutInfo }.first { it.visibleItemsInfo.isNotEmpty() }
-            // Erst nach dem Messen scrollen (sonst kann der Sprung mitten im Messen landen)
-            androidx.compose.runtime.withFrameNanos { }
-            val karte = info.visibleItemsInfo.firstOrNull { it.key == key }
-            val ende = info.viewportEndOffset - info.afterContentPadding
             val luft = with(dichte) { 8.dp.toPx() }
-            if (karte == null) { liste.scrollToItem(heuteNr); return@LaunchedEffect }
-            val noetig = karte.offset + karte.size - ende + luft
-            val weg = minOf(noetig, karte.offset.toFloat())
-            if (weg > 1f) liste.scrollBy(weg)
+            fun stelle() = liste.firstVisibleItemIndex to liste.firstVisibleItemScrollOffset
+            var verlassen: Pair<Int, Int>? = null
+            snapshotFlow { liste.layoutInfo.let { i -> i.viewportEndOffset to i.visibleItemsInfo.map { it.index to it.size } } }
+                .distinctUntilChanged()
+                .takeWhile { verlassen == null || verlassen == stelle() }
+                .collect { (_, karten) ->
+                    if (karten.isEmpty()) return@collect
+                    // Erst nach dem Messen scrollen (sonst kann der Sprung mitten im Messen landen)
+                    withFrameNanos { }
+                    if (liste.isScrollInProgress) return@collect
+                    if (liste.layoutInfo.visibleItemsInfo.none { it.key == key }) liste.scrollToItem(heuteNr)
+                    val info = liste.layoutInfo
+                    info.visibleItemsInfo.firstOrNull { it.key == key }?.let { karte ->
+                        val noetig = karte.offset + karte.size - (info.viewportEndOffset - info.afterContentPadding) + luft
+                        val weg = minOf(noetig, karte.offset.toFloat())
+                        if (weg > 1f) liste.scrollBy(weg)
+                    }
+                    verlassen = stelle()
+                }
         }
     }
     LazyColumn(
@@ -332,11 +358,18 @@ private fun WochenDoppelseite(
     var heuteLage by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val dichte = LocalDensity.current
     LaunchedEffect(Unit) {
-        val (oben, unten) = snapshotFlow { heuteLage }.first { it != null }!!
-        withFrameNanos { }
         val luft = with(dichte) { 16.dp.roundToPx() }
-        val weg = minOf(unten + luft - rollen.viewportSize, oben)
-        if (weg > 0) rollen.scrollTo(weg)
+        var verlassen: Int? = null
+        // Wie bei der einfachen Woche: nachziehen, wenn die Karten später höher werden, bis jemand selbst scrollt
+        snapshotFlow { heuteLage to rollen.viewportSize }
+            .takeWhile { verlassen == null || verlassen == rollen.value }
+            .collect { (lage, hoehe) ->
+                if (lage == null || hoehe == 0) return@collect
+                withFrameNanos { }
+                val weg = minOf(lage.second + luft - rollen.viewportSize, lage.first)
+                if (weg > rollen.value) rollen.scrollTo(weg)
+                verlassen = rollen.value
+            }
     }
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -359,7 +392,6 @@ private fun WochenDoppelseite(
                                 } else Modifier,
                             )
                             .erscheinen(i),
-                        zeilen = 2,
                     )
                 }
                 if (haelfte.last == 6) DieWocheDanach(montag.plusWeeks(1), heute, jetzt, daten, onNaechste, onTermin, Modifier.erscheinen(7))
@@ -450,7 +482,8 @@ private fun TagKarte(
     onTag: (LocalDate) -> Unit,
     onTermin: (Termin) -> Unit,
     modifier: Modifier = Modifier,
-    zeilen: Int = 1,
+    // Lange Titel dürfen umbrechen, statt mit „…“ zu enden
+    zeilen: Int = 2,
 ) {
     val farben = MaterialTheme.colorScheme
     val istHeute = tag == heute
@@ -725,12 +758,13 @@ fun MonatsSeite(
 
     // Bausteine der Seite: im Hochformat untereinander, auf dem Handy quer nebeneinander
     val kopf: @Composable () -> Unit = {
+            BegrenzteSchrift {
             Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth().onSizeChanged { kopfHoehe = it.height }) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clearAndSetSemantics {}) {
                 // Über der Spalte mit den Kalenderwochen
-                // Schrift wächst hier nur begrenzt mit, damit „KW“ in die schmale Spalte passt
+                // Schrift wächst hier nicht mit, damit „KW“ in die schmale Spalte passt
                 Box(Modifier.width(KW_BREITE).align(Alignment.CenterVertically), contentAlignment = Alignment.Center) {
-                    BegrenzteSchrift(1.3f) {
+                    BegrenzteSchrift(1f) {
                         Text(
                             "KW",
                             style = MaterialTheme.typography.labelSmall,
@@ -749,6 +783,7 @@ fun MonatsSeite(
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
             }
             }
     }
@@ -834,9 +869,9 @@ fun MonatsSeite(
                         // Schmale Spalte: Überschrift über die ganze Breite, „Tag öffnen“ darunter (sonst bricht sie mitten im Wort)
                         Column(Modifier.padding(start = 4.dp)) {
                             Text(
-                                tagName(tag, heute),
+                                tagNameKurz(tag, heute),
                                 style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.semantics { heading() },
+                                modifier = Modifier.semantics { heading(); contentDescription = tagName(tag, heute) },
                             )
                             TextButton(onClick = { onTag(tag) }, modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(start = 0.dp, end = 8.dp)) {
                                 KnopfText("Tag öffnen", maxLines = 1, softWrap = false)
@@ -846,9 +881,9 @@ fun MonatsSeite(
                     } else
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
                         Text(
-                            tagName(tag, heute),
+                            tagNameKurz(tag, heute),
                             style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f).semantics { heading() },
+                            modifier = Modifier.weight(1f).semantics { heading(); contentDescription = tagName(tag, heute) },
                         )
                         TextButton(onClick = { onTag(tag) }, modifier = Modifier.heightIn(min = 48.dp)) {
                             KnopfText("Tag öffnen", maxLines = 1, softWrap = false)
@@ -866,7 +901,7 @@ fun MonatsSeite(
                         )
                     }
                     termine.forEach { t ->
-                        TerminKarte(t, tag, daten, vorbei = istVorbei(t, tag, heute, jetzt), onClick = { onTermin(t) })
+                        TerminKarte(t, tag, daten, vorbei = istVorbei(t, tag, heute, jetzt), onClick = { onTermin(t) }, schmal = quer)
                     }
                 }
             }
@@ -964,9 +999,11 @@ private fun MonatsZelle(
         modifier = modifier
             .fillMaxSize()
             .then(if (ferien) Modifier.padding(vertical = 2.dp).background(band, bandForm) else Modifier)
-            .padding(horizontal = 2.dp, vertical = if (ferien) 0.dp else 2.dp)
+            .padding(horizontal = 1.dp, vertical = if (ferien) 0.dp else 2.dp)
             .clip(MaterialTheme.shapes.small)
             .background(hintergrund)
+            // Rand, weil sich der gewählte Tag sonst kaum vom Ferienband abhebt
+            .then(if (gewaehlt) Modifier.border(1.5.dp, schema.primary.copy(alpha = 0.6f), MaterialTheme.shapes.small) else Modifier)
             .clearAndSetSemantics {
                 contentDescription = beschreibung
                 selected = gewaehlt
@@ -999,10 +1036,11 @@ private fun MonatsZelle(
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 1.dp, vertical = 2.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = if (gewaehlt) 1.5.dp else 1.dp, vertical = 2.dp)
                 .graphicsLayer { alpha = if (imMonat) 1f else 0.45f },
         ) {
-            termine.take(zeigen).forEach { t -> MiniTermin(t, daten) }
+            // Ein oder zwei Termine: Platz für zwei Zeilen, so ist der Titel meist ganz zu lesen
+            termine.take(zeigen).forEach { t -> MiniTermin(t, daten, zeilen = if (termine.size <= 2) 2 else 1) }
             if (termine.size > zeigen) {
                 Text(
                     "+${termine.size - zeigen}",
@@ -1017,7 +1055,7 @@ private fun MonatsZelle(
 
 /** Ein Termin im Monatsraster: kurzer Titel auf Personenfarbe, Geburtstag mit Torte und Name. */
 @Composable
-private fun MiniTermin(t: Termin, daten: Kalenderdaten) {
+private fun MiniTermin(t: Termin, daten: Kalenderdaten, zeilen: Int) {
     val personen = daten.personenVon(t)
     val farbe = farbenVon(t, personen).first()
     val geburtstag = t.istGeburtstag || t.titel.contains("geburtstag", ignoreCase = true)
@@ -1041,16 +1079,25 @@ private fun MiniTermin(t: Termin, daten: Kalenderdaten) {
             Box(Modifier.width(2.dp).height(10.dp).clip(RoundedCornerShape(1.dp)).background(farbe))
             Spacer(Modifier.width(2.dp))
         } else {
-            Spacer(Modifier.width(2.dp))
+            Spacer(Modifier.width(1.dp))
         }
-        Text(
-            text,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-            color = tf.text,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip,
-        )
+        // Etwas kleinere Schrift und Silbentrennung („Wochen-einkauf“): nie mitten im Buchstaben abgeschnitten
+        BegrenzteSchrift(1.15f) {
+            Text(
+                text,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
+                    letterSpacing = 0.sp,
+                    hyphens = Hyphens.Auto,
+                    lineBreak = LineBreak.Paragraph,
+                ),
+                color = tf.text,
+                maxLines = zeilen,
+                overflow = TextOverflow.Clip,
+            )
+        }
     }
 }
 

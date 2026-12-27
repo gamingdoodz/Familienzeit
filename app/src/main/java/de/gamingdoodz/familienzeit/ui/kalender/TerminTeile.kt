@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
@@ -261,6 +262,8 @@ fun TerminKarte(
     vorbei: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Enge Spalte (Monat auf dem Handy quer): weniger Personenbilder, damit Uhrzeit und Titel Platz haben. */
+    schmal: Boolean = false,
 ) {
     val personen = daten.personenVon(termin)
     val farben = farbenVon(termin, personen)
@@ -300,6 +303,8 @@ fun TerminKarte(
                     zeitText(termin, tag),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = tf.leise,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (tonne != null) {
@@ -333,7 +338,8 @@ fun TerminKarte(
             }
             if (personen.isNotEmpty()) {
                 Spacer(Modifier.width(8.dp))
-                PersonenStapel(personen, groesse = 36.dp, rand = tf.bildRand)
+                if (schmal) PersonenStapel(personen, groesse = 30.dp, max = if (personen.size > 2) 1 else 2, rand = tf.bildRand)
+                else PersonenStapel(personen, groesse = 36.dp, rand = tf.bildRand)
             }
         }
     }
@@ -381,7 +387,8 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
                 uhrzeit.format(termin.von),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                 color = tf.text,
-                modifier = Modifier.widthIn(min = 46.dp).padding(end = 6.dp),
+                // Breite wächst mit der Schrift, so stehen die Titel unter „8:00“ und „14:00“ gleich
+                modifier = Modifier.widthIn(min = with(LocalDensity.current) { 50.sp.toDp() }).padding(end = 6.dp),
             )
         }
         if (tonne != null) {

@@ -28,6 +28,7 @@ import de.gamingdoodz.familienzeit.daten.BesondereTage
 import de.gamingdoodz.familienzeit.daten.Bundesland
 import de.gamingdoodz.familienzeit.daten.Ferientabelle
 import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
@@ -101,6 +102,51 @@ open class HandyBilder {
         val text = java.time.format.DateTimeFormatter.ofPattern("d. MMMM", java.util.Locale.GERMAN).format(tag)
         compose.onAllNodes(hasContentDescription(text, substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
         foto("h_4_monat_getippt")
+    }
+
+    /**
+     * Volle Woche mit langen Titeln, gleichzeitigen Terminen und Urlaub über mehrere Tage: hier zeigt sich, ob etwas
+     * abgeschnitten wird. Heute muss beim Öffnen der Woche ganz zu sehen sein, auch wenn Termine erst später ankommen.
+     */
+    @Test fun volleWoche() {
+        val kalender = starten()
+        val heute = LocalDate.now()
+        val montag = heute.with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        fun um(h: Int, m: Int = 0) = java.time.LocalTime.of(h, m)
+        val alle = listOf("mama", "papa", "lena", "max")
+        var nr = 0
+        fun t(titel: String, tag: LocalDate, von: java.time.LocalTime? = null, wer: List<String>, ende: LocalDate = tag) =
+            de.gamingdoodz.familienzeit.daten.Termin("v${nr++}", titel, tag, ende, von, von?.plusMinutes(90), wer)
+        val neu = (-1L..2L).flatMap { w ->
+            val mo = montag.plusWeeks(w)
+            listOf(
+                t("Restmüll", mo, wer = emptyList()),
+                t("Elternsprechtag Grundschule", mo, um(8), listOf("mama", "papa")),
+                t("Musikschule", mo.plusDays(1), um(14, 30), listOf("lena")),
+                t("Fußballtraining", mo.plusDays(1), um(14, 30), listOf("max")),
+                t("Kieferorthopäde Kontrolle", mo.plusDays(1), um(16), listOf("max", "mama")),
+                t("Spätschicht", mo.plusDays(1), um(18), listOf("papa")),
+                t("Physio", mo.plusDays(2), um(9), listOf("mama")),
+                t("Schwimmkurs", mo.plusDays(3), um(15), listOf("lena")),
+                t("Kindergeburtstag bei Jonas", mo.plusDays(3), um(15), listOf("max")),
+                t("Urlaub Ostsee", mo.plusDays(4), wer = alle, ende = mo.plusDays(6)),
+                t("Grillen mit Nachbarn", mo.plusDays(5), um(17), alle),
+                t("Familienessen bei Oma und Opa", mo.plusDays(6), um(12), alle),
+            )
+        }
+        Kalender::class.java.getDeclaredMethod("setDaten", Kalenderdaten::class.java).apply { isAccessible = true }
+            .invoke(kalender, Kalenderdaten(kalender.daten.personen, neu, beispiel = true, besondere = kalender.daten.besondere))
+        warten(1500); warten(1500)
+        foto("h_40_voll_woche")
+        // Handy hoch: die Karte von heute steht ganz im Bild (über der unteren Leiste)
+        if (compose.activity.resources.configuration.screenWidthDp < 600) {
+            val karte = compose.onAllNodes(hasContentDescription("Heute · ", substring = true) and hasClickAction()).onFirst().fetchSemanticsNode()
+            org.junit.Assert.assertEquals("Heute ist nicht ganz zu sehen", karte.size.height.toFloat(), karte.boundsInRoot.height, 2f)
+        }
+        listOf("Tag" to "h_41_voll_tag", "Monat" to "h_42_voll_monat").forEach { (r, n) ->
+            compose.onNode(hasText(r) and isSelectable()).tippen(); warten(1500)
+            foto(n)
+        }
     }
 
     @Test fun termin() {
@@ -371,7 +417,7 @@ open class HandyBilder {
         foto("h_14_infos")
     }
 
-    protected fun starten(willkommenFertig: Boolean = true) {
+    protected fun starten(willkommenFertig: Boolean = true): Kalender {
         val konto = Konto(compose.activity)
         if (willkommenFertig) konto.willkommenFertig()
         val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
@@ -392,6 +438,7 @@ open class HandyBilder {
         }
         warten(1500)
         leistenSetzen()
+        return kalender
     }
 
     protected fun SemanticsNodeInteraction.tippen() {
