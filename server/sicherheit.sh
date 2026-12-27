@@ -86,10 +86,11 @@ pruefen() {
   done
   ! command -v docker >/dev/null || docker ps -q 2>/dev/null | xargs -r docker inspect -f '   Docker: {{.Name}} Neustart: {{.HostConfig.RestartPolicy.Name}}, läuft seit {{.State.StartedAt}}' 2>/dev/null
   echo "   seit dem letzten Start: $(uptime -s)"
-  # So kündigt das Spiel seine eigenen Neustarts an (nur lesen)
-  find /opt /srv /home /root -maxdepth 7 -name neustart-tor.sh -type f 2>/dev/null | head -3 | while read -r d; do
-    echo "   Neustart-Tor: $(ls -l "$d")"; head -c 8000 "$d" | sed 's/^/   | /'
-  done
+  echo "   Dienste einzelner Benutzer: $(ls /var/lib/systemd/linger 2>/dev/null | xargs)"
+  systemctl list-units 'user@*' --no-legend --plain | awk '{print "   " $1, $3, $4}'
+  ps -eo user:14,etimes,args --no-headers 2>/dev/null | grep -iE 'broker|radar|hitradar|runsvc|Runner.Listener' | grep -v grep | cut -c1-160 | sed 's/^/   /'
+  echo "   Geplanter Neustart: $(systemctl show -p NextElapseUSecRealtime --value familienzeit-neustart.timer 2>/dev/null)"
+  journalctl -u familienzeit-neustart -n 5 --no-pager -o cat 2>/dev/null | sed 's/^/   /'
   echo "   Serverabsprache: $(head -c 1500 /run/serverabsprache/lage.json 2>/dev/null)"
 
   echo "== FamilienZeit"

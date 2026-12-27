@@ -73,6 +73,15 @@ if [ -z "$(find "$D/bericht/sicherheit.json" -mmin -1200 2>/dev/null)" ] || [ "$
   nice -n 15 bash "$R/server/sicherheit.sh" || echo "Sicherheitsprüfung fehlgeschlagen"
 fi
 
+# Vereinbarter Neustart des ganzen Servers (server/neustart.sh): einmal einplanen, solange der Termin in der Zukunft liegt
+TERMIN=$(head -1 "$R/server/neustart-termin.txt" 2>/dev/null)
+if [ -n "$TERMIN" ] && Z=$(date -d "TZ=\"${TERMIN##* }\" ${TERMIN% *}" +%s) && [ "$Z" -gt "$(date +%s)" ]; then
+  systemctl is-active -q familienzeit-neustart.timer || { systemd-run --quiet --unit=familienzeit-neustart --on-calendar="$TERMIN" --timer-property=AccuracySec=1s \
+    bash "$R/server/neustart.sh" "$TERMIN" && echo "Neustart eingeplant: $TERMIN"; }
+elif systemctl is-active -q familienzeit-neustart.timer; then
+  systemctl stop familienzeit-neustart.timer; echo "Neustart abgesagt"   # Datei gelöscht = Termin abgesagt
+fi
+
 [ -f "$OFFEN" ] || exit 0
 
 $AB melde update 1800

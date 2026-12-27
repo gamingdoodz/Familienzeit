@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Skripte prüfen
-        run: bash -n server/einrichten.sh server/aktualisieren.sh server/zurueckspielen.sh server/sicherheit.sh server/test/einrichtung_test.sh && python3 -m py_compile server/absprache.py
+        run: bash -n server/einrichten.sh server/aktualisieren.sh server/zurueckspielen.sh server/sicherheit.sh server/neustart.sh server/test/einrichtung_test.sh && python3 -m py_compile server/absprache.py
       - name: PocketBase starten
         run: |
           PB_VER=$(sed -n 's/^PB_VER=//p' server/einrichten.sh)  # Version steht nur dort
