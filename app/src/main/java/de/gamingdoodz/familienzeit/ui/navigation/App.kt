@@ -487,6 +487,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                     androidx.compose.foundation.layout.Column {
                                         de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen) { geschuetzt(Ziel.FUEHRUNG) }
                                         de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto)
+                                        de.gamingdoodz.familienzeit.ui.einstellungen.SperreHinweis(einstellungen, konto.hatFamilie)
                                     }
                                 },
                                 fremde = fremde(),

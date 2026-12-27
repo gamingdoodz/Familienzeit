@@ -120,6 +120,8 @@ internal fun KontoSeite(
         onLoeschen = onLoeschen,
         gruppe = gruppe,
         ueberschrift = ueberschrift,
+        sperreFehlt = sperreFehlt(),
+        onSperre = { sperreEinrichten(context) },
     )
     abmelden?.let { g ->
         val a = rememberAktion()
@@ -227,6 +229,8 @@ internal fun KontoInhalt(
     onLoeschen: () -> Unit,
     gruppe: @Composable (@Composable ColumnScope.() -> Unit) -> Unit,
     ueberschrift: @Composable (String) -> Unit,
+    sperreFehlt: Boolean = false,
+    onSperre: () -> Unit = {},
 ) {
     val farblos = ListItemDefaults.colors(containerColor = Color.Transparent)
     val grau = MaterialTheme.colorScheme.onSurfaceVariant
@@ -283,6 +287,15 @@ internal fun KontoInhalt(
                 KontoZeile(KontoSymbole.Schluessel, "Neuen Code eingeben", "Dein Code wurde auf einem anderen Handy erneuert", onClick = onHolen)
             CodeLage.FEHLT ->
                 KontoZeile(KontoSymbole.Schluessel, "Code ansehen", "Wird angelegt, sobald Internet da ist", an = false, onClick = onCode)
+        }
+        // Auch auf Handys ohne Google richtig: dort gibt es nie eine Android-Sicherung, der Code ist der einzige Weg zurück
+        if (sperreFehlt) {
+            KontoZeile(
+                Symbole.Schloss,
+                "Keine Bildschirmsperre gefunden",
+                "Ohne sie sichert Android die App nicht mit. Dann hilft auf einem neuen Handy nur dieser Code.",
+                onClick = onSperre,
+            )
         }
         codeFehler?.let { Column(Modifier.padding(horizontal = 16.dp)) { FehlerText(it) } }
     }
