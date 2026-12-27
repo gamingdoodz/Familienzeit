@@ -152,8 +152,10 @@ open class HandyBilder {
         starten()
         compose.onNodeWithContentDescription("Neuer Termin").tippen(); warten()
         foto("h_6_neuer_termin")
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Jährlich")); warten()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Countdown")); warten()
         foto("h_6_neuer_termin_2")
+        compose.onNode(hasText("Wiederholen") and hasClickAction()).tippen(); warten()
+        foto("h_6_neuer_termin_3")
     }
 
     @Test fun einstellungen() {

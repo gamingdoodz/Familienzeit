@@ -34,6 +34,14 @@ import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 
+/** Eine Zeile für den zugeklappten Zustand. */
+fun sichtKurz(t: Termin): String = when (t.sicht) {
+    Sicht.ALLE -> "Alle"
+    Sicht.NUR_ICH -> "Nur ich"
+    Sicht.NUR_FUER -> "Nur für …"
+    Sicht.OHNE -> "Alle außer …"
+}
+
 /**
  * „Wer sieht das?“: Alle, Nur ich, Nur für … (nur gewählte Personen) oder Alle außer … (z. B. das Geburtstagskind
  * beim Geschenk). [andere] sind die Personen der Familie ohne die eigene (wer es einstellt, sieht es immer).

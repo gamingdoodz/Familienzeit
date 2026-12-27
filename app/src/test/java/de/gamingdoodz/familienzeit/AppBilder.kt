@@ -622,6 +622,7 @@ class AppBilder {
         compose.onNodeWithContentDescription("Neuer Termin").tippen(); warten()
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Schwimmkurs")
         compose.onAllNodes(hasText("Lena") and hasClickAction()).onFirst().tippen()
+        compose.onNode(hasText("Wiederholen") and hasClickAction()).tippen(); warten()
         compose.onAllNodes(hasText("Wöchentlich") and hasClickAction()).onFirst().tippen(); warten()
         foto("10_neuer_termin_${modus(dunkel)}")
     }
