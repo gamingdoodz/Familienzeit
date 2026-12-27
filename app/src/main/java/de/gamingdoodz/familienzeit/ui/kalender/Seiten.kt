@@ -3,6 +3,7 @@ package de.gamingdoodz.familienzeit.ui.kalender
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -284,8 +285,12 @@ fun WochenSeite(
     // Tablet und Foldable: Tage nebeneinander in Spalten (Mo Di / Mi Do …), so passt die ganze Woche auf einen Blick
     if (fenster().gross) {
         val raster = rememberLazyGridState(initialFirstVisibleItemIndex = if (heuteNr > 3) heuteNr - 2 else 0)
+        HeuteZeigen(heuteNr, raster, bildEnde = { raster.layoutInfo.run { viewportEndOffset - afterContentPadding } }, zuHeute = { raster.scrollToItem(heuteNr) }) {
+            raster.layoutInfo.visibleItemsInfo.map { Triple(it.index, it.offset.y, it.size.height) }
+        }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(330.dp),
+            // 310 dp: so stehen auch auf einem großen Handy quer zwei Tage nebeneinander
+            columns = GridCells.Adaptive(310.dp),
             state = raster,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = PlatzFuerKnopf),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -299,37 +304,8 @@ fun WochenSeite(
         return
     }
     val liste = rememberLazyListState(initialFirstVisibleItemIndex = if (heuteNr > 2) heuteNr - 2 else 0)
-    // Heute ganz zeigen: Ragt die Karte von heute unten aus dem Bild, rutscht die Liste so weit hoch,
-    // dass sie ganz zu sehen ist (höchstens bis heute oben steht). Kommen Ferien, Termine oder Countdowns erst
-    // danach an, werden die Karten höher: dann noch einmal, aber nur solange niemand selbst gescrollt hat.
-    if (heuteNr >= 0) {
-        val dichte = LocalDensity.current
-        LaunchedEffect(heuteNr) {
-            val key = heute.toEpochDay()
-            val luft = with(dichte) { 8.dp.toPx() }
-            // Scrollt jemand selbst (Finger oder Bildschirmleser), bleibt die Liste ab da in Ruhe
-            var eigenes = false
-            var fremdes = false
-            launch { snapshotFlow { liste.isScrollInProgress }.collect { if (it && !eigenes) fremdes = true } }
-            snapshotFlow { liste.layoutInfo.let { i -> i.viewportEndOffset to i.visibleItemsInfo.map { it.index to it.size } } }
-                .distinctUntilChanged()
-                .takeWhile { !fremdes }
-                .collect { (_, karten) ->
-                    if (karten.isEmpty()) return@collect
-                    // Erst nach dem Messen scrollen (sonst kann der Sprung mitten im Messen landen)
-                    withFrameNanos { }
-                    if (fremdes || liste.isScrollInProgress) return@collect
-                    eigenes = true
-                    if (liste.layoutInfo.visibleItemsInfo.none { it.key == key }) liste.scrollToItem(heuteNr)
-                    val info = liste.layoutInfo
-                    info.visibleItemsInfo.firstOrNull { it.key == key }?.let { karte ->
-                        val noetig = karte.offset + karte.size - (info.viewportEndOffset - info.afterContentPadding) + luft
-                        val weg = minOf(noetig, karte.offset.toFloat())
-                        if (weg > 1f) liste.scrollBy(weg)
-                    }
-                    eigenes = false
-                }
-        }
+    HeuteZeigen(heuteNr, liste, bildEnde = { liste.layoutInfo.run { viewportEndOffset - afterContentPadding } }, zuHeute = { liste.scrollToItem(heuteNr) }) {
+        liste.layoutInfo.visibleItemsInfo.map { Triple(it.index, it.offset, it.size) }
     }
     LazyColumn(
         state = liste,
@@ -340,6 +316,46 @@ fun WochenSeite(
         itemsIndexed(tage, key = { _, t -> t.toEpochDay() }) { i, tag ->
             TagKarte(tag, heute, jetzt, daten, onTag, onTermin, Modifier.erscheinen(i))
         }
+    }
+}
+
+/**
+ * Heute ganz zeigen: Ragt die Karte von heute unten aus dem Bild, rutscht die Liste so weit hoch, dass sie ganz zu
+ * sehen ist (höchstens bis heute oben steht). Kommen Ferien, Termine oder Countdowns erst nach dem Öffnen an, werden
+ * die Karten höher: dann noch einmal, aber nur solange niemand selbst gescrollt hat.
+ * [karten]: Nummer, Oberkante und Höhe der sichtbaren Karten.
+ */
+@Composable
+private fun HeuteZeigen(
+    heuteNr: Int,
+    liste: ScrollableState,
+    bildEnde: () -> Int,
+    zuHeute: suspend () -> Unit,
+    karten: () -> List<Triple<Int, Int, Int>>,
+) {
+    if (heuteNr < 0) return
+    val dichte = LocalDensity.current
+    LaunchedEffect(heuteNr) {
+        val luft = with(dichte) { 8.dp.toPx() }
+        // Scrollt jemand selbst (Finger oder Bildschirmleser), bleibt die Liste ab da in Ruhe
+        var eigenes = false
+        var fremdes = false
+        launch { snapshotFlow { liste.isScrollInProgress }.collect { if (it && !eigenes) fremdes = true } }
+        snapshotFlow { bildEnde() to karten().map { it.first to it.third } }
+            .distinctUntilChanged()
+            .collect { (_, sichtbar) ->
+                if (sichtbar.isEmpty()) return@collect
+                // Erst nach dem Messen scrollen (sonst kann der Sprung mitten im Messen landen)
+                withFrameNanos { }
+                if (fremdes || liste.isScrollInProgress) return@collect
+                eigenes = true
+                if (karten().none { it.first == heuteNr }) zuHeute()
+                karten().firstOrNull { it.first == heuteNr }?.let { (_, oben, hoehe) ->
+                    val weg = minOf(oben + hoehe - bildEnde() + luft, oben.toFloat())
+                    if (weg > 1f) liste.scrollBy(weg)
+                }
+                eigenes = false
+            }
     }
 }
 
@@ -487,7 +503,7 @@ private fun TagKarte(
     onTermin: (Termin) -> Unit,
     modifier: Modifier = Modifier,
     // Lange Titel dürfen umbrechen, statt mit „…“ zu enden
-    zeilen: Int = 2,
+    zeilen: Int = 3,
 ) {
     val farben = MaterialTheme.colorScheme
     val istHeute = tag == heute

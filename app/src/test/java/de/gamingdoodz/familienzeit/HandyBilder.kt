@@ -138,11 +138,10 @@ open class HandyBilder {
             .invoke(kalender, Kalenderdaten(kalender.daten.personen, neu, beispiel = true, besondere = kalender.daten.besondere))
         warten(1500); warten(1500)
         foto("h_40_voll_woche")
-        // Handy hoch: die Karte von heute steht ganz im Bild (über der unteren Leiste)
-        if (compose.activity.resources.configuration.screenWidthDp < 600) {
-            val karte = compose.onAllNodes(hasContentDescription("Heute · ", substring = true) and hasClickAction()).onFirst().fetchSemanticsNode()
-            org.junit.Assert.assertEquals("Heute ist nicht ganz zu sehen", karte.size.height.toFloat(), karte.boundsInRoot.height, 2f)
-        }
+        // Die Karte von heute steht im Bild, hochkant ganz (quer ist sie höher als der Bildschirm)
+        val karte = compose.onAllNodes(hasContentDescription("Heute · ", substring = true) and hasClickAction()).onFirst().fetchSemanticsNode()
+        val soll = if (compose.activity.resources.configuration.screenWidthDp < 600) karte.size.height.toFloat() else 1f
+        org.junit.Assert.assertTrue("Heute ist nicht ganz zu sehen: ${karte.boundsInRoot}", karte.boundsInRoot.height >= soll - 2f)
         listOf("Tag" to "h_41_voll_tag", "Monat" to "h_42_voll_monat").forEach { (r, n) ->
             compose.onNode(hasText(r) and isSelectable()).tippen(); warten(1500)
             foto(n)
