@@ -190,7 +190,10 @@
   }
 
   async function zu(coll, id, felder, neu) {
-    if (!S.tresorId) return felder
+    if (!S.tresorId) {
+      if (S.schluessel.length) throw new Fehler(423, "Schlüssel fehlt noch") // war verschlüsselt: nie lesbar senden
+      return felder
+    }
     const k = S.schluessel.find((s) => s.id === S.tresorId)
     if (!k) throw new Fehler(423, "Schlüssel fehlt noch")
     const aus = { ...felder }
@@ -229,7 +232,13 @@
 
   // ---------- Verschlüsselung: Schlüssel holen ----------
   async function tresor(t) {
-    if (!t) { S.tresorId = ""; return true }
+    // War die Familie schon verschlüsselt, bleibt sie es: Meldet der Server plötzlich etwas anderes, warten statt lesbar senden
+    if (!t || !t.id) {
+      S.tresorId = ""
+      if (S.familie) S.schluessel = await K.familienSchluessel(S.familie)
+      if (S.schluessel.length) return false
+    }
+    if (!t) return true
     const { pub } = await K.schluesselpaar()
     if (t.pub !== pub) { try { await api("PATCH", "/api/collections/users/records/" + S.ich.id, { pub }) } catch (_) {} }
     S.tresorId = t.id || ""

@@ -72,7 +72,7 @@ class SpiegelBilder {
                         aboFehler = null,
                         aboLaeuft = false,
                         onZurueck = {}, onSchalter = {}, onZiel = {}, onPersonen = {}, onGeburtstage = {},
-                        onEinstellungen = {}, onKalenderAnlegen = {}, onAbo = { _, _ -> }, onKopieren = {}, onTeilen = {}, onBeiGoogle = {},
+                        onEinstellungen = {}, onKalenderAnlegen = {}, onKopieren = {}, onTeilen = {}, onBeiGoogle = {},
                     )
                 }
             }
@@ -82,7 +82,10 @@ class SpiegelBilder {
         if (!dunkel) pruefeBedienbar("Google Kalender aus")
 
         ansicht = ansicht.copy(an = true, kalenderId = 1, kalenderName = "Familie", anzahl = 142, zuletzt = Instant.now().minus(Duration.ofMinutes(3)))
-        abos = listOf(Abo.Link("", "https://familienzeit-app.duckdns.org/abo/k3x9q2m7v8w1z5n4b6c0d2f8g7h1j3l5.ics", java.time.Instant.now().minusSeconds(1800)))
+        abos = listOf(
+            Abo.Link("", "https://familienzeit-app.duckdns.org/abo/k3x9q2m7v8w1z5n4b6c0d2f8g7h1j3l5.ics", Instant.now().minusSeconds(1800), "a1"),
+            Abo.Link(bsp.personen.first().id, "https://familienzeit-app.duckdns.org/abo/m4x9q2m7v8w1z5n4b6c0d2f8g7h1j3l5.ics", null, "a2", "Oma", Instant.now().plus(Duration.ofDays(365))),
+        )
         warten(1500)
         foto("18_google_an_$m")
         if (!dunkel) {

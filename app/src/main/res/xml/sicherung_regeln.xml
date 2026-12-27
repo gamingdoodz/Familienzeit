@@ -2,7 +2,9 @@
 <!-- Android-Sicherung und Umzug ab Android 12. Der eigene Gerätezugang (Meine Geräte) bleibt auf diesem Handy:
      ein neues Handy bekommt einen eigenen, das alte behält seinen (und lässt sich einzeln abmelden). -->
 <data-extraction-rules>
-    <cloud-backup>
+    <!-- In die Google-Sicherung nur, wenn sie Ende-zu-Ende verschlüsselt ist (Handy mit Bildschirmsperre): darin steckt der
+         Familienschlüssel. -->
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
         <exclude domain="sharedpref" path="geraet.xml" />
     </cloud-backup>
     <device-transfer>

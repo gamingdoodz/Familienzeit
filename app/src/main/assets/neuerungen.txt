@@ -4,6 +4,12 @@
 # Der Workflow „Play“ macht daraus die Versionshinweise (neueste Punkte, höchstens 500 Zeichen).
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
+== 27.12.2026
+Abo-Links sicherer | Auch für Outlook, iPhone und Co. liegen eure Termine jetzt nur noch verschlüsselt auf dem Server. Der Schlüssel steckt im Link. Bisherige Links laufen einfach weiter.
+Mehrere Abo-Links | Gib Oma und Opa je einen eigenen Link, mit Namen und Ablaufdatum. Jeder lässt sich einzeln abschalten: Einstellungen → Andere Kalender.
+Neu dabei | Kommt jemand in eure Familie, sagt euch das Handy Bescheid. So fällt auf, wenn jemand dabei ist, den ihr nicht kennt.
+Was sieht der Server? | Die Seite erklärt jetzt einfacher, wo eure Daten liegen und wer sie lesen kann: Einstellungen → Familie.
+
 == 25.12.2026
 Menü oben rechts | Geburtstagskalender, Grußkarten, Wichtige Infos und Einstellungen stehen jetzt mit Namen in einem Menü. Die Suche bleibt direkt daneben.
 Grußkarten ohne Herz | Vor dem Absender steht auf den Karten kein Herz mehr.
