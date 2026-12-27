@@ -388,7 +388,7 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                 color = tf.text,
                 // Breite wächst mit der Schrift, so stehen die Titel unter „8:00“ und „14:00“ gleich
-                modifier = Modifier.widthIn(min = with(LocalDensity.current) { 50.sp.toDp() }).padding(end = 6.dp),
+                modifier = Modifier.widthIn(min = with(LocalDensity.current) { 52.sp.toDp() }).padding(end = 8.dp),
             )
         }
         if (tonne != null) {

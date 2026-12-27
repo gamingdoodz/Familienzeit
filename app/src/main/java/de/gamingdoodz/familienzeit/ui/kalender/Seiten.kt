@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -306,16 +307,19 @@ fun WochenSeite(
         LaunchedEffect(heuteNr) {
             val key = heute.toEpochDay()
             val luft = with(dichte) { 8.dp.toPx() }
-            fun stelle() = liste.firstVisibleItemIndex to liste.firstVisibleItemScrollOffset
-            var verlassen: Pair<Int, Int>? = null
+            // Scrollt jemand selbst (Finger oder Bildschirmleser), bleibt die Liste ab da in Ruhe
+            var eigenes = false
+            var fremdes = false
+            launch { snapshotFlow { liste.isScrollInProgress }.collect { if (it && !eigenes) fremdes = true } }
             snapshotFlow { liste.layoutInfo.let { i -> i.viewportEndOffset to i.visibleItemsInfo.map { it.index to it.size } } }
                 .distinctUntilChanged()
-                .takeWhile { verlassen == null || verlassen == stelle() }
+                .takeWhile { !fremdes }
                 .collect { (_, karten) ->
                     if (karten.isEmpty()) return@collect
                     // Erst nach dem Messen scrollen (sonst kann der Sprung mitten im Messen landen)
                     withFrameNanos { }
-                    if (liste.isScrollInProgress) return@collect
+                    if (fremdes || liste.isScrollInProgress) return@collect
+                    eigenes = true
                     if (liste.layoutInfo.visibleItemsInfo.none { it.key == key }) liste.scrollToItem(heuteNr)
                     val info = liste.layoutInfo
                     info.visibleItemsInfo.firstOrNull { it.key == key }?.let { karte ->
@@ -323,7 +327,7 @@ fun WochenSeite(
                         val weg = minOf(noetig, karte.offset.toFloat())
                         if (weg > 1f) liste.scrollBy(weg)
                     }
-                    verlassen = stelle()
+                    eigenes = false
                 }
         }
     }
@@ -692,7 +696,7 @@ fun Blaettern(
 private val WOCHENTAG_KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
 /** Breite der schmalen Spalte mit den Kalenderwochen im Monat. */
-private val KW_BREITE = 26.dp
+private val KW_BREITE = 22.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -936,7 +940,7 @@ fun MonatsSeite(
 
     LazyColumn(
         state = liste,
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = PlatzFuerKnopf),
+        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = PlatzFuerKnopf),
         modifier = Modifier.fillMaxSize(),
     ) {
         // Wochentage bleiben oben stehen, auch wenn das Raster ein Stück hochrutscht
@@ -1036,7 +1040,7 @@ private fun MonatsZelle(
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = if (gewaehlt) 1.5.dp else 1.dp, vertical = 2.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = if (gewaehlt) 1.5.dp else 0.dp, vertical = 2.dp)
                 .graphicsLayer { alpha = if (imMonat) 1f else 0.45f },
         ) {
             // Je weniger Termine, desto mehr Zeilen (3, 2, 1), so ist der Titel meist ganz zu lesen
