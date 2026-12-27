@@ -44,7 +44,9 @@ pruefen() {
 
   echo "== SSH"
   if command -v sshd >/dev/null; then
-    sshd -T 2>/dev/null >"$T/ssh"
+    mkdir -p /run/sshd   # legt sshd sonst selbst an, fehlt aber, solange sich seit dem Start niemand angemeldet hat
+    sshd -T >"$T/ssh" 2>/dev/null
+    grep -q '^passwordauthentication ' "$T/ssh" || offen zugaenge "Einstellungen von SSH nicht lesbar"
     grep -E '^(port|listenaddress|passwordauthentication|kbdinteractiveauthentication|permitrootlogin|pubkeyauthentication|permitemptypasswords|maxauthtries|x11forwarding|allowusers) ' "$T/ssh"
     if grep -qE '^(passwordauthentication|kbdinteractiveauthentication|permitemptypasswords) yes' "$T/ssh"; then offen zugaenge "Anmeldung mit Kennwort ist an"; fi
     if grep -q '^permitrootlogin yes' "$T/ssh"; then offen zugaenge "root darf sich mit Kennwort anmelden"; fi
