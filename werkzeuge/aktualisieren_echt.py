@@ -248,9 +248,18 @@ while time.time() < ende and not hinweis():
     time.sleep(3)
 schritt("Hinweis zu Silvester kommt", hinweis())
 adb("shell", "input", "keyevent", "KEYCODE_HOME")
-adb("shell", "cmd", "statusbar", "expand-notifications")
 time.sleep(2)
-tippe(r"^Heute ist Silvester$")
+for versuch in range(3):
+    if versuch % 2 == 0:
+        adb("shell", "cmd", "statusbar", "expand-notifications")
+    else:
+        adb("shell", "input", "swipe", "540", "5", "540", "1600", "400")
+    n = warte(r"^Heute ist Silvester$", 6)
+    bild(f"leiste-{versuch + 1}")
+    if n is not None:
+        tippe_element(n)
+        break
+    print("   Leiste: " + " | ".join(t for k in baum().iter("node") for t in [k.get("text") or k.get("content-desc")] if t)[:900])
 schritt("Hinweis öffnet die Silvesterkarte", warte(r"^Gruß senden$", 15) is not None and warte(r"Vorschau der Karte: Frohes neues Jahr", 5) is not None)
 adb("shell", "cmd", "statusbar", "collapse")
 starten()
