@@ -178,6 +178,18 @@ fun FamilieBildschirm(
                         item {
                             EinladenKarte(onClick = onEinladen)
                         }
+                    } else if (konto.darfSchreiben) {
+                        // Sonst sucht man den Knopf vergeblich
+                        konto.mitglieder.firstOrNull { it.rolle == Rolle.ERSTELLER }?.name?.ifBlank { null }?.let { ersteller ->
+                            item {
+                                Text(
+                                    "Einladen kann $ersteller.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                )
+                            }
+                        }
                     }
                     item { Abschnitt("Personen im Kalender") }
                     // Jemand steht doppelt da (z. B. ohne Handy angelegt und beim Beitreten neu entstanden)
@@ -394,7 +406,7 @@ private fun EinladenKarte(onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("Jemanden einladen", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Per Link oder Code, gilt 48 Stunden",
+                    "Per WhatsApp, Link oder QR-Code",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

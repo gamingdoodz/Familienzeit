@@ -101,6 +101,8 @@ fun WillkommenBildschirm(
     weitere: Boolean = false,
     /** Neu gegründet oder beigetreten, vor [onFertig]: danach folgt die Führung „Das kann die App“. */
     onNeu: (() -> Unit)? = null,
+    /** Wer lädt ein? Von außen nur für die Bilder ohne Server. */
+    vorschauLaden: suspend (String) -> EinladungsVorschau? = konto::einladungsVorschau,
 ) {
     var schritt by rememberSaveable { mutableStateOf(start) }
     // Nach „Ja, das bin ich“: Das eben beigetretene Konto wird durch das eigene ersetzt (niemand doppelt).
@@ -194,7 +196,7 @@ fun WillkommenBildschirm(
                             hinweis = konto.hinweis.takeIf { !weitere },
                         )
                         Schritt.GRUENDEN -> Gruenden(konto) { geheZu(Schritt.FERTIG) }
-                        Schritt.BEITRETEN -> Beitreten(konto) {
+                        Schritt.BEITRETEN -> Beitreten(konto, vorschauLaden) {
                             // Gleicher Name schon in der Familie? Vielleicht dieselbe Person auf einem anderen Gerät.
                             // Nicht bei einer weiteren Familie: dort würde „Konto holen“ die erste ersetzen.
                             val doppelt = !weitere && GeraetVerbinden.namensgleiche(konto.mitglieder, konto.nutzerId, konto.name).isNotEmpty()
@@ -299,13 +301,14 @@ private fun ColumnScope.Gruenden(konto: Konto, onErfolg: () -> Unit) {
     val aktion = rememberAktion()
     val fokus = remember { FocusRequester() }
     LaunchedEffect(Unit) { fokus.requestFocus() }
-    val bereit = name.isNotBlank() && familie.isNotBlank()
-    val los = { if (bereit) aktion.starte(onErfolg) { konto.familieGruenden(familie, name) } }
+    // Der Name der Familie ist kein Muss: er lässt sich später ändern
+    val bereit = name.isNotBlank()
+    val los = { if (bereit) aktion.starte(onErfolg) { konto.familieGruenden(familie.ifBlank { FAMILIE_OHNE_NAMEN }, name) } }
 
     Kopf("Familie gründen", "Du bist dann Ersteller und kannst die anderen einladen.")
     Feld(name, { name = it }, "Wie heißt du?", "z. B. Kev", Modifier.focusRequester(fokus))
     Spacer(Modifier.height(16.dp))
-    Feld(familie, { familie = it }, "Wie heißt eure Familie?", "z. B. Familie Sonnenschein", fertig = los)
+    Feld(familie, { familie = it }, "Wie heißt eure Familie?", "z. B. Familie Sonnenschein", fertig = los, zusatz = "Kann leer bleiben, später änderbar")
     AnimatedVisibility(familie.isNotBlank()) {
         Vorschau(familie.trim(), name.trim())
     }
@@ -313,6 +316,9 @@ private fun ColumnScope.Gruenden(konto: Konto, onErfolg: () -> Unit) {
     Spacer(Modifier.height(24.dp))
     GrosserKnopf("Familie gründen", aktiv = bereit, laeuft = aktion.laeuft, onClick = los)
 }
+
+/** So heißt die Familie, wenn beim Gründen kein Name eingetragen ist. */
+internal const val FAMILIE_OHNE_NAMEN = "Unsere Familie"
 
 /** Kleine Vorschau, wie die Familie gleich aussieht. */
 @Composable
@@ -340,7 +346,7 @@ private fun Vorschau(familie: String, name: String) {
 // ---------------- Beitreten ----------------
 
 @Composable
-private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
+private fun ColumnScope.Beitreten(konto: Konto, vorschauLaden: suspend (String) -> EinladungsVorschau?, onErfolg: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(konto.name) }
     var code by rememberSaveable { mutableStateOf(konto.offeneEinladung.orEmpty()) }
     val aktion = rememberAktion()
@@ -357,7 +363,7 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
         ungueltig = false
         if (code.length != EinladungsCode.LAENGE) return@LaunchedEffect
         delay(200)
-        runCatching { konto.einladungsVorschau(code) }
+        runCatching { vorschauLaden(code) }
             .onSuccess { vorschau = it; ungueltig = it == null }
     }
     val bereit = name.isNotBlank() && code.length == EinladungsCode.LAENGE && !ungueltig
@@ -375,9 +381,18 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
         }
     }
 
+    // Einladung erkannt (Link, QR-Code oder eingetippt): der Code ist erledigt, es fehlt höchstens noch der Name
+    val erkannt = vorschau != null
+    val nameFokus = remember { FocusRequester() }
+    LaunchedEffect(erkannt) { if (erkannt && name.isBlank()) runCatching { nameFokus.requestFocus() } }
+
     Kopf(
         vorschau?.let { "${it.familie} beitreten" } ?: "Familie beitreten",
-        "Scanne den QR-Code oder gib den Code ein, den du bekommen hast. Er gilt 48 Stunden.",
+        when {
+            !erkannt -> "Scanne den QR-Code oder gib den Code ein, den du bekommen hast."
+            konto.name.isBlank() -> "Sag nur noch, wie du heißt."
+            else -> "Tippe nur noch auf „Beitreten“."
+        },
     )
     AnimatedVisibility(code.isEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         FilledTonalButton(onClick = scannen, modifier = Modifier.padding(bottom = 16.dp).fillMaxWidth().heightIn(min = 60.dp)) {
@@ -386,7 +401,9 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
             KnopfText("QR-Code scannen", style = MaterialTheme.typography.titleSmall)
         }
     }
-    CodeKaestchen(code, { code = it; aktion.fehler = null }, onFertig = los, modifier = Modifier.fillMaxWidth())
+    AnimatedVisibility(!erkannt, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        CodeKaestchen(code, { code = it; aktion.fehler = null }, onFertig = los, modifier = Modifier.fillMaxWidth())
+    }
     AnimatedVisibility(code.isEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         TextButton(onClick = { einfuegen(context)?.let { code = EinladungsCode.aus(it) } }, modifier = Modifier.padding(top = 8.dp)) {
             Icon(KontoSymbole.Einfuegen, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -400,13 +417,16 @@ private fun ColumnScope.Beitreten(konto: Konto, onErfolg: () -> Unit) {
         exit = shrinkVertically(Bewegung.weich()) + fadeOut(Bewegung.weich()),
     ) {
         val v = vorschau
-        if (v != null) EinladungsVorschauKarte(v) else FehlerText("Diese Einladung ist abgelaufen oder wurde schon benutzt. Bitte um eine neue.")
+        if (v != null) EinladungsVorschauKarte(v) else if (ungueltig) FehlerText("Diese Einladung ist abgelaufen oder wurde schon benutzt. Bitte um eine neue.")
     }
     Spacer(Modifier.height(24.dp))
-    Feld(name, { name = it }, "Wie heißt du?", "So sehen dich die anderen", fertig = los)
+    Feld(name, { name = it }, "Wie heißt du?", "So sehen dich die anderen", Modifier.focusRequester(nameFokus), fertig = los)
     FehlerText(aktion.fehler)
     Spacer(Modifier.height(24.dp))
     GrosserKnopf("Beitreten", aktiv = bereit, laeuft = aktion.laeuft, onClick = los)
+    AnimatedVisibility(erkannt && !aktion.laeuft, enter = fadeIn(), exit = fadeOut()) {
+        TextButton(onClick = { code = ""; aktion.fehler = null }, modifier = Modifier.padding(top = 8.dp)) { KnopfText("Anderer Code") }
+    }
 }
 
 /** „Kev lädt dich ein“: Familie, Rolle und wie viele schon dabei sind. */
@@ -697,6 +717,8 @@ fun Feld(
     hinweis: String,
     modifier: Modifier = Modifier,
     fertig: (() -> Unit)? = null,
+    /** Kleine Zeile unter dem Feld. */
+    zusatz: String? = null,
 ) {
     OutlinedTextField(
         value = wert,
@@ -704,6 +726,7 @@ fun Feld(
         modifier = modifier.fillMaxWidth(),
         label = { Text(titel) },
         placeholder = { Text(hinweis) },
+        supportingText = zusatz?.let { { Text(it) } },
         singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge,
         shape = MaterialTheme.shapes.medium,

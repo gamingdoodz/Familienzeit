@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.clickable
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
@@ -264,43 +267,12 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
             Spacer(Modifier.width(8.dp))
             Text("Wiederholen", style = MaterialTheme.typography.bodyLarge)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilterChip(
-                selected = t.wiederholung == null,
-                onClick = { onAendern(t.copy(wiederholung = null)) },
-                label = { KnopfText("Nie") },
-                shape = MaterialTheme.shapes.extraLarge,
-            )
-            Wiederholung.entries.forEach { w ->
-                FilterChip(
-                    selected = t.wiederholung == w,
-                    onClick = { onAendern(t.copy(wiederholung = w)) },
-                    label = { KnopfText(w.titel) },
-                    shape = MaterialTheme.shapes.extraLarge,
-                )
-            }
-        }
-        AnimatedVisibility(
-            visible = t.wiederholung != null,
-            enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),
-            exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("Bis", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Pille(t.wiederholenBis?.let(::datum) ?: "Ohne Ende", onClick = { dialog = Wahl.WIEDERHOLEN_BIS })
-                AnimatedVisibility(visible = t.wiederholenBis != null) {
-                    TextButton(onClick = { onAendern(t.copy(wiederholenBis = null)) }) { KnopfText("Kein Ende") }
-                }
-            }
-        }
+        WiederholungsWahl(t, onAendern)
     }
 
     when (val d = dialog) {
         Wahl.BEGINN_TAG -> TagDialog(t.beginn, null, { dialog = null }) { onAendern(Entwurf.beginnTag(t, it)) }
         Wahl.ENDE_TAG -> TagDialog(t.ende, t.beginn, { dialog = null }) { onAendern(Entwurf.endeTag(t, it)) }
-        Wahl.WIEDERHOLEN_BIS -> TagDialog(t.wiederholenBis ?: t.beginn.plusMonths(3), t.beginn, { dialog = null }) {
-            onAendern(t.copy(wiederholenBis = it))
-        }
         Wahl.BEGINN_ZEIT, Wahl.ENDE_ZEIT -> {
             val start = (if (d == Wahl.BEGINN_ZEIT) t.von else t.bis) ?: LocalTime.of(10, 0)
             ZeitDialog(start, if (d == Wahl.BEGINN_ZEIT) "Beginn" else "Ende", { dialog = null }) { z ->
@@ -311,7 +283,46 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
     }
 }
 
-private enum class Wahl { BEGINN_TAG, BEGINN_ZEIT, ENDE_TAG, ENDE_ZEIT, WIEDERHOLEN_BIS }
+/** Wie oft und bis wann sich der Termin wiederholt. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WiederholungsWahl(t: Termin, onAendern: (Termin) -> Unit) {
+    var bisWaehlen by remember { mutableStateOf(false) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FilterChip(
+            selected = t.wiederholung == null,
+            onClick = { onAendern(t.copy(wiederholung = null)) },
+            label = { KnopfText("Nie") },
+            shape = MaterialTheme.shapes.extraLarge,
+        )
+        Wiederholung.entries.forEach { w ->
+            FilterChip(
+                selected = t.wiederholung == w,
+                onClick = { onAendern(t.copy(wiederholung = w)) },
+                label = { KnopfText(w.titel) },
+                shape = MaterialTheme.shapes.extraLarge,
+            )
+        }
+    }
+    AnimatedVisibility(
+        visible = t.wiederholung != null,
+        enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),
+        exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("Bis", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Pille(t.wiederholenBis?.let(::datum) ?: "Ohne Ende", onClick = { bisWaehlen = true })
+            AnimatedVisibility(visible = t.wiederholenBis != null) {
+                TextButton(onClick = { onAendern(t.copy(wiederholenBis = null)) }) { KnopfText("Kein Ende") }
+            }
+        }
+    }
+    if (bisWaehlen) {
+        TagDialog(t.wiederholenBis ?: t.beginn.plusMonths(3), t.beginn, { bisWaehlen = false }) { onAendern(t.copy(wiederholenBis = it)) }
+    }
+}
+
+private enum class Wahl { BEGINN_TAG, BEGINN_ZEIT, ENDE_TAG, ENDE_ZEIT }
 
 @Composable
 private fun ZeitZeile(name: String, tag: String, zeit: String?, onDatum: () -> Unit, onZeit: () -> Unit) {
@@ -417,55 +428,79 @@ fun UeberschneidungsKarte(liste: List<Ueberschneidung>) {
     }
 }
 
-// ---------------- Bringen und Abholen ----------------
+// ---------------- Weitere Angaben: je eine Zeile, Antippen klappt auf ----------------
+
+/** Karte für alles, was man nur manchmal braucht. Jede Zeile zeigt, was gerade gilt. */
+@Composable
+fun MehrKarte(inhalt: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = kartenFarbe(),
+        modifier = Modifier.weicherSchatten(MaterialTheme.shapes.large, 3.dp).fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(vertical = 4.dp), content = inhalt)
+    }
+}
+
+@Composable
+fun KlappZeile(symbol: ImageVector, titel: String, wert: String, inhalt: @Composable ColumnScope.() -> Unit) {
+    var offen by rememberSaveable(titel) { mutableStateOf(false) }
+    val schema = MaterialTheme.colorScheme
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClickLabel = if (offen) "Zuklappen" else "Aufklappen") { offen = !offen }
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(symbol, contentDescription = null, tint = schema.primary, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(titel, style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (offen) "" else wert,
+                style = MaterialTheme.typography.bodyMedium,
+                color = schema.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+            )
+            val drehung by animateFloatAsState(if (offen) 90f else 0f, Bewegung.weich(), label = "Pfeil")
+            Icon(Symbole.Weiter, contentDescription = null, modifier = Modifier.size(20.dp).rotate(drehung))
+        }
+        AnimatedVisibility(
+            visible = offen,
+            enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),
+            exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
+        ) {
+            Column(
+                Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = inhalt,
+            )
+        }
+    }
+}
+
+fun wiederholungKurz(t: Termin): String =
+    t.wiederholung?.let { w -> w.titel + t.wiederholenBis?.let { " bis ${datum(it)}" }.orEmpty() } ?: "Nie"
+
+fun fahrtKurz(t: Termin, personen: List<Person>): String = listOfNotNull(
+    personen.firstOrNull { it.id == t.bringt }?.let { "${it.name} bringt" },
+    personen.firstOrNull { it.id == t.holtAb }?.let { "${it.name} holt ab" },
+).joinToString(", ")
+
+fun erinnerungKurz(t: Termin): String {
+    val namen = if (t.ganztaegig) ganztags else mitUhrzeit
+    return t.erinnerungen.sorted().joinToString(", ") { min -> namen.firstOrNull { it.first == min }?.second ?: "$min Min." }.ifEmpty { "Keine" }
+}
 
 @Composable
 fun BringtHoltTeil(t: Termin, personen: List<Person>, onAendern: (Termin) -> Unit) {
-    var offen by remember { mutableStateOf(t.bringt != null || t.holtAb != null) }
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column {
-            Surface(onClick = { offen = !offen }, color = Color.Transparent, shape = MaterialTheme.shapes.large) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Symbole.Auto, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Bringen und abholen", style = MaterialTheme.typography.titleMedium)
-                        val kurz = listOfNotNull(
-                            t.bringt?.let { id -> personen.firstOrNull { it.id == id } }?.let { "${it.name} bringt" },
-                            t.holtAb?.let { id -> personen.firstOrNull { it.id == id } }?.let { "${it.name} holt ab" },
-                        ).joinToString(", ")
-                        if (!offen) {
-                            Text(
-                                kurz.ifBlank { "Wer fährt hin, wer holt ab?" },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    val drehung by animateFloatAsState(if (offen) 90f else 0f, Bewegung.weich(), label = "Pfeil")
-                    Icon(
-                        Symbole.Weiter,
-                        contentDescription = if (offen) "Zuklappen" else "Aufklappen",
-                        modifier = Modifier.size(24.dp).rotate(drehung),
-                    )
-                }
-            }
-            AnimatedVisibility(
-                visible = offen,
-                enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),
-                exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
-            ) {
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    EinePerson("Bringt", personen, t.bringt) { onAendern(t.copy(bringt = it)) }
-                    EinePerson("Holt ab", personen, t.holtAb) { onAendern(t.copy(holtAb = it)) }
-                }
-            }
-        }
-    }
+    EinePerson("Bringt", personen, t.bringt) { onAendern(t.copy(bringt = it)) }
+    EinePerson("Holt ab", personen, t.holtAb) { onAendern(t.copy(holtAb = it)) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -7,12 +7,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.konto.Einladung
+import de.gamingdoodz.familienzeit.konto.EinladungsVorschau
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.Rolle
+import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.EinladungsKarte
 import de.gamingdoodz.familienzeit.ui.familie.QrGross
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
@@ -88,6 +99,61 @@ class QrBilder {
         }
         warten(1500)
         foto("q3_beitreten_${if (dunkel) "dunkel" else "hell"}")
+    }
+
+    /** Einladung aus dem Link erkannt: kein Code mehr, nur noch der Name. */
+    @Test fun beitretenErkannt() {
+        val konto = Konto(compose.activity)
+        konto.offeneEinladung = "K7PM3QXR"
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                WillkommenBildschirm(
+                    konto, start = Schritt.BEITRETEN, onFertig = {}, onAbbrechen = {},
+                    vorschauLaden = { EinladungsVorschau("Familie Sonnenschein", "Papa", Rolle.ERWACHSENER, 2, null) },
+                )
+            }
+        }
+        warten(1500)
+        warten(1500)
+        foto("q6_beitreten_erkannt")
+        compose.onNodeWithText("Familie Sonnenschein beitreten").assertExists()
+        compose.onNodeWithText("Code oder Link einfügen").assertDoesNotExist()
+        compose.onNodeWithText("Beitreten").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("Lena")
+        warten()
+        compose.onNodeWithText("Beitreten").assertIsEnabled()
+        // Zurück zur Code-Eingabe
+        compose.onNodeWithText("Anderer Code").performScrollTo().performClick()
+        warten()
+        compose.onNodeWithText("Code oder Link einfügen").assertExists()
+    }
+
+    /** Gründen: der eigene Name reicht, die Familie braucht noch keinen. */
+    @Test fun gruendenNurMitName() {
+        val konto = Konto(compose.activity)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                WillkommenBildschirm(konto, start = Schritt.GRUENDEN, onFertig = {}, onAbbrechen = {})
+            }
+        }
+        warten(1500)
+        val knopf = compose.onNode(hasText("Familie gründen") and hasClickAction())
+        knopf.assertIsNotEnabled()
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Lena")
+        warten()
+        knopf.assertIsEnabled()
+        foto("q7_gruenden")
+    }
+
+    @Test fun einladen() {
+        val konto = Konto(compose.activity)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                EinladenBildschirm(konto, onZurueck = {}, einladungenLaden = { listOf(einladung) })
+            }
+        }
+        warten(2000)
+        foto("q8_einladen")
     }
 
     /** Eigener Scanner ohne Google-Dienste (z. B. Jolla): Kamera läuft, Code im Rahmen. */

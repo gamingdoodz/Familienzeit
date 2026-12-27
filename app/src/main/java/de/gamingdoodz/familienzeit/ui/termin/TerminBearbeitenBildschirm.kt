@@ -216,7 +216,7 @@ fun TerminBearbeitenBildschirm(
                 if (daten.beispiel) {
                     HinweisKarte(
                         Symbole.Familie,
-                        "Du siehst gerade die Beispielfamilie. Termine kannst du schon anlegen, Personen kommen dazu, sobald du eine Familie hast.",
+                        "Zum Ausprobieren: Personen werden erst gespeichert, wenn du eine Familie hast.",
                     )
                 }
 
@@ -230,7 +230,7 @@ fun TerminBearbeitenBildschirm(
                 }
 
                 Abschnitt(Symbole.Uhr, "Wann?") {
-                    WannTeil(entwurf, ohneWiederholung = lage.serie && auftrag.nurDieses) { entwurf = it }
+                    WannTeil(entwurf, ohneWiederholung = true) { entwurf = it }
                     if (mitGeburtsjahr) {
                         OutlinedTextField(
                             value = geburtsjahr,
@@ -264,56 +264,61 @@ fun TerminBearbeitenBildschirm(
                 }
 
                 }, rechts = {
-                if (daten.personen.isNotEmpty() && !auftrag.geburtstag) {
-                    BringtHoltTeil(entwurf, daten.personen) { entwurf = it }
-                }
-
-                Abschnitt(Symbole.Ort, "Wo?") {
-                    OutlinedTextField(
-                        value = entwurf.ort.orEmpty(),
-                        onValueChange = { entwurf = entwurf.copy(ort = it.take(200)) },
-                        placeholder = { Text("Ort oder Adresse") },
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.medium,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                        trailingIcon = {
-                            AnimatedVisibility(visible = !entwurf.ort.isNullOrBlank(), enter = fadeIn(), exit = fadeOut()) {
-                                TextButton(onClick = { karteOeffnen(context, entwurf.ort.orEmpty().trim()) }) { KnopfText("Karte") }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                Abschnitt(Symbole.Notiz, "Notiz") {
-                    OutlinedTextField(
-                        value = if (mitGeburtsjahr) Geburtstage.ohneJahr(entwurf.notiz) else entwurf.notiz.orEmpty(),
-                        onValueChange = {
-                            val text = it.take(980)
-                            entwurf = entwurf.copy(notiz = if (mitGeburtsjahr) Geburtstage.mitJahr(text, geburtsjahr) else text)
-                        },
-                        placeholder = { Text("Zum Beispiel: Turnbeutel mitnehmen") },
-                        minLines = 2,
-                        shape = MaterialTheme.shapes.medium,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                // Wer sieht das? (erst, wenn der Server verborgene Termine wirklich zurückhält)
-                if ((kalender.sichtMoeglich && !daten.beispiel) || entwurf.privat) {
-                    val ich = remember(daten) { kalender.eigenePerson() }
-                    Abschnitt(Symbole.Schloss, "Wer sieht das?") {
-                        SichtWahl(entwurf, daten.personen.filter { it.id != ich }, mitMoeglich = kalender.sichtMitMoeglich) { entwurf = it }
+                // Was man nur manchmal braucht: je eine Zeile mit dem, was gerade gilt
+                MehrKarte {
+                    if (!(lage.serie && auftrag.nurDieses)) {
+                        KlappZeile(Symbole.Wiederholen, "Wiederholen", wiederholungKurz(entwurf)) {
+                            WiederholungsWahl(entwurf) { entwurf = it }
+                        }
                     }
-                }
-
-                Abschnitt(Symbole.Glocke, "Erinnern") {
-                    ErinnerungsWahl(entwurf) { entwurf = entwurf.copy(erinnerungen = it) }
-                }
-
-                Abschnitt(Symbole.Sanduhr, "Countdown") {
-                    CountdownWahl(entwurf, LocalDate.now()) { entwurf = entwurf.copy(countdown = it) }
+                    KlappZeile(Symbole.Glocke, "Erinnern", erinnerungKurz(entwurf)) {
+                        ErinnerungsWahl(entwurf) { entwurf = entwurf.copy(erinnerungen = it) }
+                    }
+                    KlappZeile(Symbole.Ort, "Ort", entwurf.ort.orEmpty()) {
+                        OutlinedTextField(
+                            value = entwurf.ort.orEmpty(),
+                            onValueChange = { entwurf = entwurf.copy(ort = it.take(200)) },
+                            placeholder = { Text("Ort oder Adresse") },
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.medium,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                            trailingIcon = {
+                                AnimatedVisibility(visible = !entwurf.ort.isNullOrBlank(), enter = fadeIn(), exit = fadeOut()) {
+                                    TextButton(onClick = { karteOeffnen(context, entwurf.ort.orEmpty().trim()) }) { KnopfText("Karte") }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    KlappZeile(Symbole.Notiz, "Notiz", (if (mitGeburtsjahr) Geburtstage.ohneJahr(entwurf.notiz) else entwurf.notiz).orEmpty().lineSequence().first()) {
+                        OutlinedTextField(
+                            value = if (mitGeburtsjahr) Geburtstage.ohneJahr(entwurf.notiz) else entwurf.notiz.orEmpty(),
+                            onValueChange = {
+                                val text = it.take(980)
+                                entwurf = entwurf.copy(notiz = if (mitGeburtsjahr) Geburtstage.mitJahr(text, geburtsjahr) else text)
+                            },
+                            placeholder = { Text("Zum Beispiel: Turnbeutel mitnehmen") },
+                            minLines = 2,
+                            shape = MaterialTheme.shapes.medium,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (daten.personen.isNotEmpty() && !auftrag.geburtstag) {
+                        KlappZeile(Symbole.Auto, "Bringen und abholen", fahrtKurz(entwurf, daten.personen)) {
+                            BringtHoltTeil(entwurf, daten.personen) { entwurf = it }
+                        }
+                    }
+                    // Wer sieht das? (erst, wenn der Server verborgene Termine wirklich zurückhält)
+                    if ((kalender.sichtMoeglich && !daten.beispiel) || entwurf.privat) {
+                        val ich = remember(daten) { kalender.eigenePerson() }
+                        KlappZeile(Symbole.Schloss, "Wer sieht das?", sichtKurz(entwurf)) {
+                            SichtWahl(entwurf, daten.personen.filter { it.id != ich }, mitMoeglich = kalender.sichtMitMoeglich) { entwurf = it }
+                        }
+                    }
+                    KlappZeile(Symbole.Sanduhr, "Countdown", if (entwurf.countdown) "An" else "Aus") {
+                        CountdownWahl(entwurf, LocalDate.now()) { entwurf = entwurf.copy(countdown = it) }
+                    }
                 }
                 })
 
