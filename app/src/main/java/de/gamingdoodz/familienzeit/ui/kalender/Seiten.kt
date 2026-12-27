@@ -1039,8 +1039,8 @@ private fun MonatsZelle(
             modifier = Modifier.fillMaxWidth().padding(horizontal = if (gewaehlt) 1.5.dp else 1.dp, vertical = 2.dp)
                 .graphicsLayer { alpha = if (imMonat) 1f else 0.45f },
         ) {
-            // Ein oder zwei Termine: Platz für zwei Zeilen, so ist der Titel meist ganz zu lesen
-            termine.take(zeigen).forEach { t -> MiniTermin(t, daten, zeilen = if (termine.size <= 2) 2 else 1) }
+            // Je weniger Termine, desto mehr Zeilen (3, 2, 1), so ist der Titel meist ganz zu lesen
+            termine.take(zeigen).forEach { t -> MiniTermin(t, daten, zeilen = (4 - termine.size).coerceAtLeast(1)) }
             if (termine.size > zeigen) {
                 Text(
                     "+${termine.size - zeigen}",
@@ -1087,15 +1087,15 @@ private fun MiniTermin(t: Termin, daten: Kalenderdaten, zeilen: Int) {
                 text,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    lineHeight = 13.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
                     letterSpacing = 0.sp,
                     hyphens = Hyphens.Auto,
                     lineBreak = LineBreak.Paragraph,
                 ),
                 color = tf.text,
                 maxLines = zeilen,
-                overflow = TextOverflow.Clip,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
