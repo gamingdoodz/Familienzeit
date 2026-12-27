@@ -68,6 +68,7 @@ class Benachrichtigungen(
         kalender = k
         weitere = andere
         runCatching { kanaeleAnlegen() }
+        for (q in alle) q.neuDabei = { namen -> runCatching { neuDabeiZeigen(namen, q) } }
         // Vorher holen, nicht erst im snapshotFlow (dort angelegte Zustände wären danach ungültig)
         val spiegel = (context.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit)?.spiegel
         scope.launch {
@@ -572,6 +573,27 @@ class Benachrichtigungen(
 
     // ---------------- Kanäle ----------------
 
+    /**
+     * Jemand kann ab jetzt euren Kalender lesen (neues Mitglied oder Bildschirm). Das sagt die App immer, auch wenn Hinweise
+     * auf Änderungen aus sind: So fällt auf, wenn jemand dabei ist, den niemand eingeladen hat.
+     */
+    @SuppressLint("MissingPermission")
+    private fun neuDabeiZeigen(namen: List<String>, q: Kalender) {
+        if (!erlaubt()) return
+        val wer = namen.distinct().joinToString(", ")
+        val text = "Liest und nutzt jetzt euren Kalender. Unbekannt? Unter Einstellungen → Familie entfernen."
+        val b = NotificationCompat.Builder(context, KANAL_AENDERUNG)
+            .setSilent(einstellungen.istRuhezeit())
+            .setSmallIcon(R.drawable.ic_benachrichtigung)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setContentTitle(familieVon(q)?.let { "$it: $wer ist neu dabei" } ?: "$wer ist neu dabei")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(oeffnen(null, null, ID_NEU_DABEI))
+        NotificationManagerCompat.from(context).notify(ID_NEU_DABEI, b.build())
+    }
+
     private fun kanaeleAnlegen() {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannels(
@@ -602,6 +624,7 @@ class Benachrichtigungen(
         private const val GEBURTSTAG_GEZEIGT = "geburtstag_gezeigt"
         private const val ID_AENDERUNGEN = 2
         private const val ID_MORGEN = 3
+        private const val ID_NEU_DABEI = 8
         private const val ID_ABEND = 4
         private const val ABEND_GEZEIGT = "abend_gezeigt"
 

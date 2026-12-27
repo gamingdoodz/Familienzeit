@@ -108,24 +108,21 @@ onRecordCreateRequest((e) => {
   e.next()
 }, "task_log")
 
-// Personen: verknüpftes Konto muss in derselben Familie sein
+// Personen: Welches Konto zu welcher Person gehört, legt nur der Server fest (beim Beitreten und Verlassen). Sonst könnte
+// sich jemand mit einer anderen Person verknüpfen (oder von der eigenen lösen) und „Wer sieht das?“ umgehen.
 onRecordCreateRequest((e) => {
-  const uid = e.record.getString("user")
-  if (uid) {
-    let u = null
-    try { u = e.app.findRecordById("users", uid) } catch (_) {}
-    if (!u || u.getString("family") !== e.record.getString("family")) throw new BadRequestError("Konto gehört nicht zu dieser Familie.")
-  }
+  e.record.set("user", "")
   e.next()
 }, "persons")
 
 onRecordUpdateRequest((e) => {
-  const uid = e.record.getString("user")
-  if (uid && uid !== e.record.original().getString("user")) {
-    let u = null
-    try { u = e.app.findRecordById("users", uid) } catch (_) {}
-    if (!u || u.getString("family") !== e.record.getString("family")) throw new BadRequestError("Konto gehört nicht zu dieser Familie.")
-  }
+  e.record.set("user", e.record.original().getString("user"))
+  e.next()
+}, "persons")
+
+// Aus demselben Grund löscht niemand die Person eines Mitglieds (die App bietet es auch nicht an)
+onRecordDeleteRequest((e) => {
+  if (e.record.getString("user")) throw new BadRequestError("Diese Person gehört zu einem Mitglied.")
   e.next()
 }, "persons")
 

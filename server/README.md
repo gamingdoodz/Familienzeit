@@ -39,10 +39,10 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `POST /api/familienzeit/verlassen`
 - `GET /datenschutz` Datenschutzerklärung (Link für Google Play), Text in `pb_hooks/datenschutz.js`, Kontakt in `lib.js`
 - `GET /konto-loeschen` Webseite zum Löschen von Konto und Daten (Link für Google Play), mit Wiederherstellungscode
-- `POST /api/familienzeit/konto-loeschen` `{code, pruefen}` mit `pruefen` nur Vorschau, sonst löschen (10 Versuche/Minute)
+- `POST /api/familienzeit/konto-loeschen` `{kennung, passwort, weitere, pruefen}` (im Browser aus dem Code abgeleitet, `{code}` nur für sehr alte Konten), mit `pruefen` nur Vorschau, sonst löschen (10 Versuche/Minute)
 - `GET /api/familienzeit/sicherung` verschlüsselte Sicherung, nur mit Header `X-Abruf` (Workflow „Sicherung“)
 - `GET /api/familienzeit/ferien?stand=` Schulferien aller Bundesländer (`daten/ferien.json`, ohne Konto), 204 wenn die App den Stand schon hat
-- `GET /api/familienzeit/abo` eigene Abo-Links, `POST /api/familienzeit/abo` `{person, aktion: holen|neu|aus}` (person leer = ganze Familie)
+- `GET /api/familienzeit/abo?v=2` eigene Abo-Links, `POST /api/familienzeit/abo` `{aktion: anlegen|inhalt|erneuern|umstellen|merken|ablauf|sperren, …}` (Beschreibung oben in `pb_hooks/abo.pb.js`). Der Server speichert vom Geheimnis des Links nur eine Prüfsumme (`kennung`), die Termine liegen damit verschlossen in `inhalt`, die Adresse mit dem Familienschlüssel verschlossen in `link` (`pb_hooks/abogeheimnis.js`, App: `daten/AboGeheimnis.kt`). Ältere Apps: `holen|neu|aus|kopie`
 - `GET /abo/{token}.ics` ICS-Feed für andere Kalender-Apps, ohne Konto, nur solange das Konto in der Familie ist (immer die ganze Antwort, kein ETag/304, `pb_hooks/ics.js`)
 - `GET /api/familienzeit/lage` → `{level: frei|sparsam|pause, platz: ok|knapp|voll}`: bei sparsam/pause gleicht die App seltener ab
 

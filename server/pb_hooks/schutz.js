@@ -6,7 +6,7 @@ const GB = 1024 * MB
 const GRENZEN = {
   GAST: 64 * KB, // Anfrage ohne Anmeldung
   KONTO: 3 * MB, // Anfrage mit Anmeldung (Foto bis 2 MB, 50 Termine auf einmal unter 1 MB)
-  ABO: 5 * MB, // lesbare Kopie für einen Abo-Link (bis gut 3,5 MB)
+  ABO: 6 * MB, // Kopie für einen Abo-Link (verschlüsselt bis 5 MB)
   GROSS: 512 * KB, GLEICHZEITIG: 3, // große Anfragen brauchen viel Speicher: nur wenige zugleich, der Rest kommt gleich noch mal
   TAG: 300 * MB, // so viel darf ein Internet-Anschluss am Tag hochladen
   FAMILIE: 50 * MB, // Text einer Familie; üblich sind 1 bis 5 MB
@@ -89,6 +89,12 @@ module.exports = {
   // Jede Anfrage: nur offene Wege, Größe begrenzen, hochgeladene Menge je Anschluss und Tag zählen
   anfrage(e) {
     const r = e.request
+    // Browser: immer HTTPS, nichts erraten, nicht in fremde Seiten einbetten, keine Adressen (Abo, Einladung) weitergeben
+    const h = e.response.header()
+    h.set("Strict-Transport-Security", "max-age=31536000")
+    h.set("X-Content-Type-Options", "nosniff")
+    h.set("X-Frame-Options", "DENY")
+    h.set("Referrer-Policy", "no-referrer")
     // Ohne X-Forwarded-For kommt die Anfrage vom Server selbst (Caddy setzt den Eintrag immer)
     if (r.header.get("X-Forwarded-For") && !pfadErlaubt(r.url.path)) throw new NotFoundError("Nicht gefunden.")
     const laenge = r.contentLength

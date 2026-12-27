@@ -8,6 +8,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import de.gamingdoodz.familienzeit.daten.AbgleichZustand
+import de.gamingdoodz.familienzeit.daten.Abo
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
@@ -40,6 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -75,7 +77,7 @@ class AbgleichTest {
     }
 
     /** Ein Handy: eigene Einstellungen, Datenbank und Dateien. */
-    inner class Geraet(val name: String) {
+    inner class Geraet(val name: String, vorher: (suspend (Konto) -> Unit)? = null) {
         private val basis = ApplicationProvider.getApplicationContext<Application>()
         val ctx: Context = object : ContextWrapper(basis) {
             override fun getSharedPreferences(n: String, mode: Int): SharedPreferences = basis.getSharedPreferences("$name-$n", mode)
@@ -84,12 +86,20 @@ class AbgleichTest {
         }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val konto = Konto(ctx)
+
+        init {
+            // [vorher]: was mit dem Konto passiert ist, bevor diese App-Version zum ersten Mal abgleicht
+            if (vorher != null) runBlocking { Thread.sleep(3_300); konto.start(); vorher(konto) }
+        }
+
         val kalender = Kalender(ctx, konto, scope)
 
         init {
             // Anmelden ist auf dem Server gebremst (2 in 3 Sekunden)
-            Thread.sleep(3_300)
-            runBlocking { konto.start() }
+            if (vorher == null) {
+                Thread.sleep(3_300)
+                runBlocking { konto.start() }
+            }
             assertNotNull("$name hat kein Konto", konto.nutzerId)
             geraete += this
         }
@@ -211,6 +221,92 @@ class AbgleichTest {
         } catch (e: ServerFehler) {
             assertEquals(423, e.status)
         }
+    }
+
+    private fun feed(url: String): String = java.net.URL(Server.ADRESSE + "/abo/" + url.substringAfter("/abo/")).readText()
+
+    private fun nichtsMehr(url: String) {
+        val v = java.net.URL(Server.ADRESSE + "/abo/" + url.substringAfter("/abo/")).openConnection() as java.net.HttpURLConnection
+        assertEquals(404, v.responseCode)
+        v.disconnect()
+    }
+
+    /** Abo-Links: der Server kennt weder Adresse noch Inhalt, der Link zeigt trotzdem alles. Einzeln befristen und sperren. */
+    @Test fun aboLinkNurMitDemLinkLesbar() {
+        val (a, b) = familie()
+        val t = a.kalender.tresor
+        speichern(a, Termin("", "Turnen", tag, von = LocalTime.of(8, 30), bis = LocalTime.of(9, 0), ort = "Halle Süd"))
+        assertTrue(a.abgleichen())
+        runBlocking {
+            Abo.anlegen(a.konto, t, "", "Oma", Instant.now().plusSeconds(86_400))
+            assertTrue(a.kalender.aboFuellen())
+            Abo.anlegen(a.konto, t, "", "", null)
+            assertTrue(a.kalender.aboFuellen())
+        }
+        val roh = runBlocking { a.konto.anfrage("GET", "/api/familienzeit/abo?v=2") }.toString()
+        val links = runBlocking { Abo.laden(a.konto, t) }
+        assertEquals(2, links.size)
+        val oma = links.first { it.name == "Oma" }
+        val andere = links.first { it.name == "" }
+        assertNotNull(oma.bis)
+        assertNull(andere.bis)
+        for (l in links) {
+            assertTrue(feed(l.url!!).contains("Turnen"))
+            assertFalse(roh.contains(l.url!!.substringAfter("/abo/").removeSuffix(".ics")))
+        }
+        assertFalse(roh.contains("Oma"))
+        // Fremde Links sieht niemand, auch nicht in der Familie
+        assertTrue(runBlocking { Abo.laden(b.konto, b.kalender.tresor) }.isEmpty())
+        // Änderungen kommen mit dem nächsten Abgleich an
+        speichern(a, Termin("", "Zahnarzt", tag))
+        warte("Neuer Termin im Abo") { a.abgleichen() && feed(oma.url!!).contains("Zahnarzt") }
+        // Abgelaufen: keine Termine mehr. Verlängern: wieder da, gleiche Adresse
+        runBlocking { Abo.ablauf(a.konto, oma, Instant.now().plusSeconds(3)) }
+        Thread.sleep(4_500)
+        assertFalse(feed(oma.url!!).contains("Turnen"))
+        assertTrue(feed(andere.url!!).contains("Turnen"))
+        runBlocking { Abo.ablauf(a.konto, oma, null); a.kalender.aboFuellen() }
+        assertTrue(feed(oma.url!!).contains("Turnen"))
+        // Neue Adresse, dann nur diesen sperren
+        runBlocking { Abo.erneuern(a.konto, t, oma); a.kalender.aboFuellen() }
+        nichtsMehr(oma.url!!)
+        val neu = runBlocking { Abo.laden(a.konto, t) }.first { it.name == "Oma" }
+        assertTrue(feed(neu.url!!).contains("Turnen"))
+        runBlocking { Abo.sperren(a.konto, neu) }
+        nichtsMehr(neu.url!!)
+        assertTrue(feed(andere.url!!).contains("Turnen"))
+    }
+
+    /** Ein Link von früher läuft unter derselben Adresse weiter, nur kennt der Server sie danach nicht mehr. */
+    @Test fun alterAboLinkBleibtUndWirdVerschlossen() {
+        var url = ""
+        val a = Geraet("abo${System.nanoTime()}") { k ->
+            k.familieGruenden("Familie Test", "Anna")
+            url = k.anfrage("POST", "/api/familienzeit/abo", JSONObject().put("person", "").put("aktion", "holen")).getString("url")
+        }
+        warte("Familie verschlüsselt") { a.abgleichen() && a.kalender.tresor.stand(a.konto.familieId!!) == Tresor.Stand.BEREIT }
+        speichern(a, Termin("", "Turnen", tag, von = LocalTime.of(8, 30), bis = LocalTime.of(9, 0)))
+        warte("Link umgestellt") { a.abgleichen() && runBlocking { Abo.laden(a.konto, a.kalender.tresor) }.single().umgestellt }
+        val link = runBlocking { Abo.laden(a.konto, a.kalender.tresor) }.single()
+        assertEquals(url, link.url)
+        assertNull("Bisherige Links laufen ohne Ende weiter", link.bis)
+        warte("Termin im alten Link") { a.abgleichen() && feed(url).contains("Turnen") }
+        assertFalse(runBlocking { a.konto.anfrage("GET", "/api/familienzeit/abo?v=2") }.toString().contains(url.substringAfter("/abo/").removeSuffix(".ics")))
+    }
+
+    /** Behauptet der Server, die Familie sei nicht verschlüsselt, schickt das Handy trotzdem nichts Lesbares. */
+    @Test fun serverKannVerschluesselungNichtAbschalten() {
+        val (a, _) = familie()
+        val fam = a.konto.familieId!!
+        val k = a.kalender.tresor.schluessel(fam)!!
+        val gelogen = JSONObject().put("id", "").put("pub", a.konto.schluesselpaar().second).put("alle", false)
+        assertEquals(Tresor.Stand.WARTET, runBlocking { a.kalender.tresor.nachAbgleich(fam, gelogen) }.stand)
+        assertEquals(Tresor.Stand.BEREIT, a.kalender.tresor.stand(fam))
+        org.junit.Assert.assertArrayEquals(k, a.kalender.tresor.schluessel(fam))
+        // Schlüssel nur an Mitglieder: ein untergeschobenes Konto bekommt keinen
+        val fremd = JSONObject().put("id", Verschluesselung.schluesselId(k)).put("pub", a.konto.schluesselpaar().second).put("alle", true)
+            .put("fehlen", org.json.JSONArray().put(JSONObject().put("user", "fremd0000000000").put("pub", Verschluesselung.schluesselpaar().second)))
+        assertTrue(runBlocking { a.kalender.tresor.nachAbgleich(fam, fremd) }.neuDabei.isEmpty())
     }
 
     /** Stufe 2: auch Personen, Fälligkeit und wer eingetragen hat sind verschlüsselt, eine ältere App stört nicht. */

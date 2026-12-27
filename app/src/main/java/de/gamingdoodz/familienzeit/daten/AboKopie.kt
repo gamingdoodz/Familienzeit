@@ -1,33 +1,46 @@
 package de.gamingdoodz.familienzeit.daten
 
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.konto.Tresor
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
 
 /**
  * Abo-Link in einer verschlüsselten Familie: Kalender-Apps (Outlook, iPhone …) können nichts entschlüsseln.
- * Wer einen Abo-Link eingeschaltet hat, legt darum eine lesbare Kopie genau der Termine auf den Server, die der Link
- * zeigt (ganze Familie oder eine Person, Vergangenes bis ein Jahr zurück). Ohne Abo-Link gibt es keine Kopie.
- * Die Kopie wird nur geschickt, wenn sich etwas geändert hat (Prüfwert).
+ * Wer einen Abo-Link eingeschaltet hat, legt darum eine Kopie genau der Termine auf den Server, die der Link
+ * zeigt (ganze Familie oder eine Person, Vergangenes bis ein Jahr zurück), verschlossen mit dem Geheimnis des Links
+ * ([AboGeheimnis]). Ohne Abo-Link gibt es keine Kopie. Geschickt wird sie nur, wenn sich etwas geändert hat (Prüfwert).
  */
 object AboKopie {
-    /** [abos]: eigene Abo-Links vom Server, Person ("" = alle) und Stand der Kopie dort. */
-    suspend fun auffrischen(konto: Konto, db: Datenbank, abos: List<Pair<String, String>>) {
-        if (abos.isEmpty()) return
+    /** Eigener Abo-Link aus der Lage vom Server: [stand] der Kopie dort, [link] = verschlossene Adresse. */
+    data class Lage(val id: String, val stand: String, val link: String)
+
+    /** [abos]: umgestellte eigene Links. [alte]: gibt es noch Links von früher, deren Adresse der Server kennt? (null = nicht bekannt) */
+    suspend fun auffrischen(konto: Konto, db: Datenbank, tresor: Tresor, abos: List<Lage>, alte: Boolean?) {
+        val fam = konto.familieId ?: return
+        if (alte == false) tresor.aboUmstellungFertig(fam)
+        if (abos.isEmpty() && alte != true) return
         val personen = db.alle(Abgleich.PERSONEN)
         val termine = db.alle(Abgleich.TERMINE)
-        for ((person, stand) in abos) {
-            val kopie = kopie(personen, termine, person, Instant.now())
-            val neu = pruefwert(kopie)
-            if (neu == stand) continue
-            konto.anfrage(
-                "POST", "/api/familienzeit/abo",
-                JSONObject().put("person", person).put("aktion", "kopie").put("kopie", kopie).put("stand", neu),
-            )
+        val kopien = mutableMapOf<String, String>()
+        fun kopieFuer(person: String) = kopien.getOrPut(person) { kopie(personen, termine, person, Instant.now()).toString() }
+        var fehler: Throwable? = null
+        for (a in abos) runCatching {
+            // Für wen der Link ist, sagt der verschlossene Teil, nicht der Server
+            val innen = Abo.oeffnen(konto, tresor, fam, a.link) ?: return@runCatching
+            if (Abo.veraltet(konto, tresor, fam, a.link)) Abo.merken(konto, tresor, a.id, innen)
+            val g = AboGeheimnis.ausAdresse(innen.url) ?: return@runCatching
+            val k = kopieFuer(innen.person)
+            if (AboGeheimnis.pruefwert(g, k) != a.stand) Abo.ablegen(konto, a.id, g, k)
+        }.onFailure { fehler = it }
+        // Links von früher einmal umstellen. Danach nie wieder: neue solche Links gibt es nicht mehr.
+        if (alte == true && !tresor.aboUmgestellt(fam)) {
+            Abo.laden(konto, tresor).filter { !it.umgestellt }.forEach { Abo.umstellen(konto, tresor, it, ::kopieFuer) }
+            tresor.aboUmstellungFertig(fam)
         }
+        fehler?.let { throw it }
     }
 
     /** Kopie im Format, das der Server in einen Kalender (ICS) verwandelt. */
@@ -88,7 +101,4 @@ object AboKopie {
         val ids = (0 until (p?.length() ?: 0)).map { p!!.optString(it) }
         return ids.isEmpty() || person in ids || t.optString("brings") == person || t.optString("picks_up") == person
     }
-
-    fun pruefwert(kopie: JSONObject): String =
-        MessageDigest.getInstance("SHA-256").digest(kopie.toString().toByteArray()).joinToString("") { "%02x".format(it) }.take(32)
 }

@@ -48,20 +48,36 @@ routerAdd("GET", "/impressum", (e) => {
 })
 
 // ---------- Löschen mit Wiederherstellungscode ----------
-// {code, pruefen: true} zeigt nur, was gelöscht würde. {code} löscht (Ersteller: ganze Familie, siehe familie.pb.js).
+// Die Seite rechnet im Browser und schickt nur Abgeleitetes: {kennung, passwort, weitere: [{kennung, passwort}]}
+// (gleiche Rechnung wie anmeldePasswort und weitererZugang in lib.js). Der Code selbst könnte den Familienschlüssel öffnen.
+// Mit pruefen: true zeigt sie nur, was gelöscht würde, sonst löscht sie (Ersteller: ganze Familie, siehe familie.pb.js).
 routerAdd("POST", "/api/familienzeit/konto-loeschen", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const body = e.requestInfo().body || {}
-  const code = String(body.code || "").toUpperCase().split("").filter((c) => lib.CODE_ZEICHEN.indexOf(c) >= 0).join("")
   const unbekannt = "Diesen Code kennen wir nicht. Bitte genau prüfen."
-  if (code.length !== 24) throw new BadRequestError("Der Code hat 24 Zeichen. Bitte genau prüfen.")
-  let u = null
-  try { u = e.app.findAuthRecordByEmail("users", code.slice(0, 8).toLowerCase() + "@geraet.invalid") } catch (_) {}
-  if (!lib.passwortStimmt(u, code.slice(8))) throw new BadRequestError(unbekannt)
+  const konto = (kennung) => {
+    const k = String(kennung || "").toLowerCase()
+    if (!/^[a-z0-9]{8}$/.test(k)) return null
+    try { return e.app.findAuthRecordByEmail("users", k + "@geraet.invalid") } catch (_) { return null }
+  }
   e.response.header().set("Cache-Control", "no-store")
-
-  // Weitere Familien auf demselben Handy (abgeleitete Konten) gehören dazu
-  const weitere = lib.weitereKonten(e.app, code.slice(8))
+  let u = null
+  let weitere = [] // Weitere Familien auf demselben Handy (abgeleitete Konten) gehören dazu
+  if (body.kennung) {
+    u = konto(body.kennung)
+    if (!u || !u.validatePassword(String(body.passwort || ""))) throw new BadRequestError(unbekannt)
+    for (const w of (Array.isArray(body.weitere) ? body.weitere : []).slice(0, lib.WEITERE_PLAETZE)) {
+      const k = konto(w && w.kennung)
+      if (k && k.id !== u.id && k.validatePassword(String((w && w.passwort) || ""))) weitere.push(k)
+    }
+  } else {
+    // Ältere Browser und Konten, deren App noch nicht umgestellt hat
+    const code = String(body.code || "").toUpperCase().split("").filter((c) => lib.CODE_ZEICHEN.indexOf(c) >= 0).join("")
+    if (code.length !== 24) throw new BadRequestError("Der Code hat 24 Zeichen. Bitte genau prüfen.")
+    u = konto(code.slice(0, 8))
+    if (!lib.passwortStimmt(u, code.slice(8))) throw new BadRequestError(unbekannt)
+    weitere = lib.weitereKonten(e.app, code.slice(8))
+  }
   if (body.pruefen) {
     const familieVon = (k) => {
       try { if (k.getString("family")) return e.app.findRecordById("families", k.getString("family")) } catch (_) {}

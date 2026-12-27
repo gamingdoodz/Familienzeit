@@ -36,8 +36,12 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         val abgelehnt: Int,
         val familieGeaendert: Boolean,
         val wartetAufSchluessel: Boolean = false,
-        /** Eigene Abo-Links einer verschlüsselten Familie: Person ("" = alle) und Stand der lesbaren Kopie. */
-        val abos: List<Pair<String, String>> = emptyList(),
+        /** Eigene Abo-Links einer verschlüsselten Familie (für die Kopie der Termine). */
+        val abos: List<AboKopie.Lage> = emptyList(),
+        /** Gibt es noch Abo-Links von früher (Adresse und Kopie für den Server lesbar)? null = nicht bekannt. */
+        val alteAbos: Boolean? = null,
+        /** Wer gerade neu dazugekommen ist und von diesem Handy den Schlüssel bekommen hat (Namen). */
+        val neuDabei: List<String> = emptyList(),
         /** Server kann „Wer sieht das?“ (verborgene Termine gibt er Ausgeschlossenen nicht heraus). null = unbekannt. */
         val sicht: Boolean? = null,
         /** Server kann „Nur für …“ (sicht "mit"). */
@@ -78,7 +82,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
 
     /** Nur die Lage der Verschlüsselung holen (ohne Daten). */
     suspend fun tresorAuffrischen(familie: String): Tresor.Stand {
-        val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=3&nur=tresor")
+        val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=4&nur=tresor")
         if (antwort.optJSONObject("ich")?.optString("family") != familie) return tresor.stand(familie)
         val e = tresor.nachAbgleich(familie, antwort.optJSONObject("tresor"))
         if (e.allesNeuHolen) db.staendeZuruecksetzen()
@@ -107,12 +111,14 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
     suspend fun holen(familie: String): Ergebnis = withContext(Dispatchers.IO) {
         var lage = Lage.SPARSAM
         var runde = 0
-        var abos = emptyList<Pair<String, String>>()
+        var abos = emptyList<AboKopie.Lage>()
+        var alteAbos: Boolean? = null
+        val neuDabei = mutableListOf<String>()
         var sicht: Boolean? = null
         var sichtMit: Boolean? = null
         while (true) {
             val q = SAMMLUNGEN.joinToString("&") { (coll, k) -> "$k=" + Server.kodiert(db.stand(coll)) }
-            val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=3&$q")
+            val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=4&$q")
             lage = Lage.aus(antwort.optString("lage"))
             val kann = antwort.optJSONArray("kann")?.let { k -> (0 until k.length()).map { k.optString(it) } }.orEmpty()
             sicht = "sicht" in kann
@@ -130,6 +136,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
 
             // Verschlüsselung: Schlüssel holen oder weitergeben. Ohne Schlüssel nichts speichern (später alles holen).
             val t = tresor.nachAbgleich(familie, antwort.optJSONObject("tresor"))
+            neuDabei += t.neuDabei
             if (t.stand == Tresor.Stand.WARTET) return@withContext Ergebnis(lage, 0, familieGeaendert = false, wartetAufSchluessel = true)
             if (t.allesNeuHolen) {
                 db.staendeZuruecksetzen()
@@ -139,8 +146,9 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
             val stufe = tresor.stufe(familie)
             val umstellen = k != null && konto.rolle != Rolle.KIND && konto.rolle != null
             val alte = if (k != null) tresor.alteSchluessel(familie) else emptyList()
-            if (k != null) antwort.optJSONObject("tresor")?.optJSONArray("abos")?.let { a ->
-                abos = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { it.optString("person") to it.optString("stand") }
+            if (k != null) antwort.optJSONObject("tresor")?.let { r ->
+                alteAbos = if (r.has("abosNeu")) (r.optJSONArray("abos")?.length() ?: 0) > 0 else null
+                abos = r.optJSONArray("abosNeu")?.let(::objekte).orEmpty().map { AboKopie.Lage(it.optString("id"), it.optString("stand"), it.optString("link")) }
             }
 
             for ((coll, _) in SAMMLUNGEN) {
@@ -174,7 +182,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
 
             if (!antwort.optBoolean("mehr") || ++runde >= 20) break
         }
-        Ergebnis(lage, 0, familieGeaendert = false, abos = abos, sicht = sicht, sichtMit = sichtMit)
+        Ergebnis(lage, 0, familieGeaendert = false, abos = abos, alteAbos = alteAbos, neuDabei = neuDabei, sicht = sicht, sichtMit = sichtMit)
     }
 
     // ---------------- Senden ----------------

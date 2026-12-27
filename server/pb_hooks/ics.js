@@ -115,7 +115,7 @@ module.exports = {
   //       repeat_until, skip_dates[], updated }, personen: { id: {name, birthday} }
   // link: Kennung des Abo-Links, gehört in jede UID. Der Sailfish-Kalender erlaubt jede UID nur einmal auf dem Handy:
   // Familien- und Personen-Link nebeneinander oder ein vorher geöffneter Export ließen sich sonst nicht speichern.
-  kalender({ name, termine, personen, geburtstage, ttl, jetzt, wartet, link }) {
+  kalender({ name, termine, personen, geburtstage, ttl, jetzt, wartet, link, endet, abgelaufen }) {
     const uid = (id) => "UID:" + id + (link ? "-" + link : "") + "@familienzeit"
     const z = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//gamingdoodz//FamilienZeit//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
       "X-WR-CALNAME:" + escape(name), "X-WR-TIMEZONE:Europe/Berlin",
@@ -185,19 +185,22 @@ module.exports = {
         "DTSTART;VALUE=DATE:" + tagText(d), "DTEND;VALUE=DATE:" + tagText(new Date(g + 86400000)),
         schalt ? "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1" : "RRULE:FREQ=YEARLY", "TRANSP:TRANSPARENT", "END:VEVENT")
     }
-    // Verschlüsselte Familie, das Handy hat noch keine Kopie abgelegt: ein Hinweis statt eines leeren Kalenders
-    if (wartet) {
-      const heute = lokal(jetzt, "Europe/Berlin")
-      z.push("BEGIN:VEVENT", uid("wartet"), "DTSTAMP:" + stempel,
-        "SUMMARY:" + escape("FamilienZeit einmal öffnen, dann kommen die Termine"),
-        "DTSTART;VALUE=DATE:" + tagText(heute), "DTEND;VALUE=DATE:" + tagText(new Date(heute.getTime() + 86400000)),
+    // Ganztägiger Hinweis im Kalender (Zeitpunkt in ms)
+    const hinweis = (id, titel, wann) => {
+      const tag = lokal(wann, "Europe/Berlin")
+      z.push("BEGIN:VEVENT", uid(id), "DTSTAMP:" + stempel, "SUMMARY:" + escape(titel),
+        "DTSTART;VALUE=DATE:" + tagText(tag), "DTEND;VALUE=DATE:" + tagText(new Date(tag.getTime() + 86400000)),
         "TRANSP:TRANSPARENT", "END:VEVENT")
     }
+    // Verschlüsselte Familie, das Handy hat noch keine Kopie abgelegt: ein Hinweis statt eines leeren Kalenders
+    if (wartet) hinweis("wartet", "FamilienZeit einmal öffnen, dann kommen die Termine", jetzt)
+    if (endet) hinweis("endet", "Abo-Link läuft ab (in FamilienZeit unter „Andere Kalender“ verlängern)", endet)
+    if (abgelaufen) hinweis("abgelaufen", "Abo-Link abgelaufen (in FamilienZeit unter „Andere Kalender“ verlängern)", jetzt)
     z.push("END:VCALENDAR")
     return z.map(falten).join("\r\n") + "\r\n"
   },
   // Feed aus der Datenbank (Familie ohne Verschlüsselung). null = Person gibt es nicht.
-  feedAusDatenbank(e, lib, fam, person, familie, ttl, link) {
+  feedAusDatenbank(e, lib, fam, person, familie, ttl, link, endet) {
     const pRecs = e.app.findRecordsByFilter("persons", "family = {:f}", "", 0, 0, { f: fam })
     const personen = {}
     for (const p of pRecs) personen[p.id] = { id: p.id, name: p.getString("name"), birthday: p.getString("birthday") }
@@ -225,7 +228,7 @@ module.exports = {
     }
     const geburtstage = Object.keys(personen).map((id) => personen[id]).filter((p) => p.birthday && (!person || p.id === person))
     const name = "FamilienZeit – " + (person ? personen[person].name : familie.getString("name"))
-    return this.kalender({ name, termine, personen, geburtstage, ttl, jetzt: Date.now(), link })
+    return this.kalender({ name, termine, personen, geburtstage, ttl, jetzt: Date.now(), link, endet })
   },
 
   abliefern(e, lib, abo, text) {

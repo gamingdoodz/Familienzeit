@@ -17,6 +17,10 @@ import org.json.JSONObject
  *    Handy (kein Kind) erzeugt einen neuen Familienschlüssel und gibt ihn an alle weiter. Alte Schlüssel bleiben auf dem
  *    Handy ([alteSchluessel]), bis alles mit dem neuen Schlüssel neu verschlüsselt ist.
  *
+ * Dem Server vertraut das Handy dabei möglichst wenig: War die Familie einmal verschlüsselt, bleibt sie es, auch wenn der
+ * Server etwas anderes meldet. Den Schlüssel bekommt nur, wer sichtbar in der Mitgliederliste steht, und kommt jemand dazu,
+ * sagt die App es ([Ergebnis.neuDabei]).
+ *
  * Ein gerade erzeugter Schlüssel wird vor der Anfrage beim Server zurückgelegt ([NEU]): geht die Antwort verloren,
  * obwohl der Server ihn übernommen hat, findet das Handy ihn beim nächsten Mal wieder.
  */
@@ -32,7 +36,8 @@ class Tresor(context: Context, private val konto: Konto) {
         WARTET,
     }
 
-    data class Ergebnis(val stand: Stand, val allesNeuHolen: Boolean = false)
+    /** [neuDabei]: Namen, denen dieses Handy gerade zum ersten Mal den Schlüssel gegeben hat (neue Mitglieder, Bildschirme). */
+    data class Ergebnis(val stand: Stand, val allesNeuHolen: Boolean = false, val neuDabei: List<String> = emptyList())
 
     /** Ist die Familie (laut letztem Abgleich) verschlüsselt? */
     fun verschluesselt(familie: String): Boolean = speicher.getString(ID + familie, "").orEmpty().isNotEmpty()
@@ -59,6 +64,31 @@ class Tresor(context: Context, private val konto: Konto) {
     /** Frühere Schlüssel der Familie (vor einem Schlüsselwechsel), neuester zuerst. Zum Lesen von noch nicht neu Verschlüsseltem. */
     fun alteSchluessel(familie: String): List<ByteArray> =
         speicher.getString(ALT + familie, "").orEmpty().split(",").filter { it.isNotEmpty() }.mapNotNull { runCatching { Verschluesselung.ausBase64(it) }.getOrNull() }
+
+    // ---------------- Einzelne Texte (Abo-Links) ----------------
+
+    /** Text mit dem Familienschlüssel verschließen. Noch unverschlüsselte Familie: lesbar, Schlüssel fehlt noch: null. */
+    fun textVerschliessen(familie: String, aad: String, text: String): String? = when (stand(familie)) {
+        Stand.OFFEN -> text
+        Stand.BEREIT -> Verschluesselung.verschluesseln(schluessel(familie)!!, aad, text)
+        Stand.WARTET -> null
+    }
+
+    /** Text öffnen, auch wenn er noch mit einem früheren Schlüssel der Familie verschlossen ist. null = geht nicht. */
+    fun textOeffnen(familie: String, aad: String, wert: String): String? {
+        if (!Verschluesselung.istVerschluesselt(wert)) return wert
+        return (listOfNotNull(schluessel(familie)) + alteSchluessel(familie)).firstNotNullOfOrNull { Verschluesselung.entschluesseln(it, aad, wert) }
+    }
+
+    /** Ist der Text mit dem jetzigen Familienschlüssel verschlossen? */
+    fun mitJetzigem(familie: String, aad: String, wert: String): Boolean =
+        schluessel(familie)?.let { Verschluesselung.istVerschluesselt(wert) && Verschluesselung.entschluesseln(it, aad, wert) != null } == true
+
+    /** Abo-Links von früher sind umgestellt (einmal je Familie, siehe AboKopie). */
+    fun aboUmgestellt(familie: String): Boolean = speicher.getBoolean(ABO + familie, false)
+    fun aboUmstellungFertig(familie: String) {
+        if (!aboUmgestellt(familie)) speicher.edit().putBoolean(ABO + familie, true).apply()
+    }
 
     /** Schlüssel anderer Familien vergessen (Familie verlassen, entfernt, gewechselt). */
     fun nurBehalten(familie: String?) {
@@ -93,7 +123,8 @@ class Tresor(context: Context, private val konto: Konto) {
         }
         if (id.isEmpty()) {
             if (lage.optBoolean("alle") && pubDa && erwachsen) {
-                val k = Verschluesselung.neuerSchluessel()
+                // War die Familie schon verschlüsselt (z. B. alte Sicherung am Server zurückgespielt): gleicher Schlüssel weiter
+                val k = bisher ?: Verschluesselung.neuerSchluessel()
                 val kid = Verschluesselung.schluesselId(k)
                 zuruecklegen(familie, k)
                 val antwort = runCatching {
@@ -106,6 +137,7 @@ class Tresor(context: Context, private val konto: Konto) {
                 }
                 id = gilt
             }
+            if (id.isEmpty() && bisher != null) return Ergebnis(Stand.WARTET) // nie zurück zu lesbar
             if (id.isEmpty()) {
                 speicher.edit().putString(ID + familie, "").apply()
                 return Ergebnis(Stand.OFFEN)
@@ -155,10 +187,18 @@ class Tresor(context: Context, private val konto: Konto) {
 
         // Weitergeben an Handys der Familie, die noch keinen Schlüssel haben
         val fehlen = lage.optJSONArray("fehlen")
+        val neuDabei = mutableListOf<String>()
+        // Wer beim letzten Mal schon dabei war (null = dieses Handy merkt es sich erst ab jetzt)
+        val bekannt = speicher.getStringSet(BEKANNT + familie, null)
+        fun name(user: String): String? =
+            konto.mitglieder.firstOrNull { it.id == user }?.name ?: konto.bildschirme.firstOrNull { it.id == user }?.let { "Bildschirm ${it.name}" }
         if (fehlen != null) for (i in 0 until fehlen.length()) {
             val f = fehlen.optJSONObject(i) ?: continue
             val user = f.optString("user").ifEmpty { continue }
             val pub = f.optString("pub").ifEmpty { continue }
+            // Nur an sichtbare Mitglieder: steht jemand auch nach dem Auffrischen nicht in der Liste, gibt es keinen Schlüssel
+            if (user != ich && name(user) == null) runCatching { konto.mitgliederLaden() }
+            if (user != ich && name(user) == null) continue
             runCatching {
                 konto.anfrage(
                     "POST", "/api/collections/schluessel/records",
@@ -166,8 +206,10 @@ class Tresor(context: Context, private val konto: Konto) {
                         .put("fuer", Verschluesselung.fingerabdruck(pub))
                         .put("inhalt", Verschluesselung.einpacken(k, pub, "$familie/$user")),
                 )
-            }
+            }.onSuccess { if (bekannt != null && user != ich && user !in bekannt) neuDabei += name(user)?.ifBlank { null } ?: "Jemand" }
         }
+        val alleBekannt = (konto.mitglieder.map { it.id } + konto.bildschirme.map { it.id }).toSet()
+        if (alleBekannt.isNotEmpty() && alleBekannt != bekannt) speicher.edit().putStringSet(BEKANNT + familie, alleBekannt).apply()
         // Kopie für den Wiederherstellungscode
         val codeDa = meine != null && (0 until meine.length()).any { meine.optJSONObject(it)?.let { m -> m.optString("art") == "code" && m.optString("fuer") == id } == true }
         if (!codeDa) {
@@ -181,7 +223,7 @@ class Tresor(context: Context, private val konto: Konto) {
                 }
             }
         }
-        return Ergebnis(Stand.BEREIT, allesNeuHolen = neu)
+        return Ergebnis(Stand.BEREIT, allesNeuHolen = neu, neuDabei = neuDabei)
     }
 
     private fun merken(familie: String, k: ByteArray) {
@@ -224,6 +266,8 @@ class Tresor(context: Context, private val konto: Konto) {
         const val ALT = "alt_"
         const val NEU = "neu_"
         const val STUFE = "stufe_"
-        val PRO_FAMILIE = listOf(ID, SCHLUESSEL, ALT, NEU, STUFE)
+        const val ABO = "abo_"
+        const val BEKANNT = "bekannt_"
+        val PRO_FAMILIE = listOf(ID, SCHLUESSEL, ALT, NEU, STUFE, ABO, BEKANNT)
     }
 }

@@ -273,7 +273,7 @@ for _ in range(5):
     wische_hoch()
 bild("07-abo-vorher")
 tippe(r"^Abo-Link für .* erstellen$")
-# Vor dem Einschalten fragt die App nach (lesbare Kopie für den Link, Warnhinweis)
+# Vor dem Einschalten fragt die App nach (wer den Link hat, kann mitlesen)
 schritt("Abo-Link fragt vorher nach", da(r"^Abo-Link einschalten\?$", 6))
 tippe(r"^Einschalten$")
 time.sleep(4)

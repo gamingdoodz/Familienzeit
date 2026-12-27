@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,14 +32,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -60,16 +55,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import de.gamingdoodz.familienzeit.daten.Abo
@@ -78,11 +70,9 @@ import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Spiegel
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.daten.wann
-import de.gamingdoodz.familienzeit.ui.konto.KontoSymbole
 import de.gamingdoodz.familienzeit.ui.konto.kopieren
 import de.gamingdoodz.familienzeit.ui.konto.teilen
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
-import de.gamingdoodz.familienzeit.ui.termin.PersonChip
 import de.gamingdoodz.familienzeit.ui.termin.PersonenWahl
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -132,7 +122,7 @@ fun GoogleKalenderBildschirm(kalender: Kalender, spiegel: Spiegel, konto: Konto,
     }
     LaunchedEffect(konto.familieId) {
         if (konto.familieId == null) return@LaunchedEffect
-        runCatching { Abo.laden(konto) }
+        runCatching { Abo.laden(konto, kalender.tresor) }
             .onSuccess { abos = it; aboFehler = null }
             .onFailure { aboFehler = "Abo-Links gerade nicht erreichbar." }
     }
@@ -147,34 +137,28 @@ fun GoogleKalenderBildschirm(kalender: Kalender, spiegel: Spiegel, konto: Konto,
         }
     }
 
-    fun aboAktion(person: String, aktion: String) {
+    fun aboAktion(fertig: String, fuellen: Boolean = false, tun: suspend () -> Unit) {
         aboLaeuft = true
         scope.launch {
             var gefuellt = true
             runCatching {
-                when (aktion) {
-                    "aus" -> Abo.beenden(konto, person)
-                    else -> {
-                        Abo.holen(konto, person, neu = aktion == "neu")
-                        gefuellt = kalender.aboFuellen()
-                    }
-                }
-                Abo.laden(konto)
+                tun()
+                if (fuellen) gefuellt = kalender.aboFuellen()
+                Abo.laden(konto, kalender.tresor)
             }.onSuccess {
                 abos = it
                 aboFehler = null
-                melden(
-                    when {
-                        aktion == "aus" -> "Abo-Link abgeschaltet"
-                        !gefuellt -> "Link ist da, die Termine folgen. Bitte FamilienZeit kurz offen lassen."
-                        aktion == "neu" -> "Neuer Link. Der alte gilt nicht mehr."
-                        else -> "Abo-Link ist fertig"
-                    },
-                )
+                melden(if (gefuellt) fertig else "Link ist da, die Termine folgen. Bitte FamilienZeit kurz offen lassen.")
             }.onFailure { melden(it.message ?: "Das hat nicht geklappt.") }
             aboLaeuft = false
         }
     }
+    val aboAktionen = AboAktionen(
+        anlegen = { person, name, bis -> aboAktion("Abo-Link ist fertig", fuellen = true) { Abo.anlegen(konto, kalender.tresor, person, name, bis) } },
+        erneuern = { link -> aboAktion("Neuer Link. Der alte gilt nicht mehr.", fuellen = true) { Abo.erneuern(konto, kalender.tresor, link) } },
+        ablauf = { link, bis -> aboAktion("Gespeichert", fuellen = true) { Abo.ablauf(konto, link, bis) } },
+        sperren = { link -> aboAktion("Abo-Link abgeschaltet") { Abo.sperren(konto, link) } },
+    )
 
     GoogleKalenderInhalt(
         ansicht = SpiegelAnsicht(
@@ -239,7 +223,7 @@ fun GoogleKalenderBildschirm(kalender: Kalender, spiegel: Spiegel, konto: Konto,
                 }
             }
         },
-        onAbo = ::aboAktion,
+        aboAktionen = aboAktionen,
         onKopieren = { url ->
             kopieren(context, url)
             melden("Link kopiert")
@@ -274,10 +258,10 @@ fun GoogleKalenderInhalt(
     onGeburtstage: (Boolean) -> Unit,
     onEinstellungen: () -> Unit,
     onKalenderAnlegen: () -> Unit,
-    onAbo: (person: String, aktion: String) -> Unit,
     onKopieren: (String) -> Unit,
     onTeilen: (String) -> Unit,
     onBeiGoogle: (String) -> Unit,
+    aboAktionen: AboAktionen = AboAktionen(),
     onEigener: () -> Unit = {},
     leiste: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -303,7 +287,7 @@ fun GoogleKalenderInhalt(
             Ueberschrift("Im Kalender des Handys")
             SpiegelTeil(ansicht, personenListe, mitFamilie, waehlen, abgelehnt, onSchalter, onZiel, onPersonen, onGeburtstage, onEinstellungen, onKalenderAnlegen, onEigener)
             Ueberschrift("Abo-Link für andere Kalender")
-            AboTeil(personenListe, mitFamilie, abos, aboFehler, aboLaeuft, onAbo, onKopieren, onTeilen, onBeiGoogle)
+            AboTeil(personenListe, mitFamilie, abos, aboFehler, aboLaeuft, aboAktionen, onKopieren, onTeilen, onBeiGoogle)
         }
     }
 }
@@ -522,264 +506,8 @@ private fun ZielZeile(z: Spiegel.Ziel, gewaehlt: Boolean, onClick: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AboTeil(
-    personenListe: List<Person>,
-    mitFamilie: Boolean,
-    abos: List<Abo.Link>?,
-    fehler: String?,
-    laeuft: Boolean,
-    onAbo: (String, String) -> Unit,
-    onKopieren: (String) -> Unit,
-    onTeilen: (String) -> Unit,
-    onBeiGoogle: (String) -> Unit,
-) {
-    val schema = MaterialTheme.colorScheme
-    var wer by remember { mutableStateOf("") }
-    var neuFragen by remember { mutableStateOf(false) }
-    // Abo-Link gibt Termine lesbar heraus: vor Einschalten und Weitergeben deutlich nachfragen
-    var einschaltenFragen by remember { mutableStateOf(false) }
-    var weitergeben by remember { mutableStateOf<(() -> Unit)?>(null) }
-    Text(
-        "Für iPhone, Outlook, Jolla und andere. Der andere Kalender holt sich Änderungen selbst, meist alle paar Stunden.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = schema.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 4.dp),
-    )
-    if (!mitFamilie) {
-        Hinweis("Abo-Links gibt es, sobald du in einer Familie bist.")
-        return
-    }
-    if (personenListe.isNotEmpty()) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FamilieChip(an = wer == "") { wer = "" }
-            personenListe.forEach { p -> PersonChip(p, wer == p.id) { wer = p.id } }
-        }
-    }
-    val link = abos?.firstOrNull { it.person == wer }
-    val name = if (wer == "") "die ganze Familie" else personenListe.firstOrNull { it.id == wer }?.name ?: "diese Person"
-    when {
-        abos == null && fehler != null -> Hinweis(fehler)
-        abos == null -> Box(Modifier.fillMaxWidth().heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(Modifier.size(28.dp))
-        }
-        link == null -> Button(
-            onClick = { einschaltenFragen = true },
-            enabled = !laeuft,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-        ) {
-            Icon(KontoSymbole.Link, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            KnopfText("Abo-Link für $name erstellen", textAlign = TextAlign.Center)
-        }
-        else -> Surface(shape = MaterialTheme.shapes.large, color = schema.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Abo-Link für $name", style = MaterialTheme.typography.titleMedium)
-                Surface(shape = MaterialTheme.shapes.medium, color = schema.surfaceContainerHighest, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        link.url,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(12.dp),
-                    )
-                }
-                Text(
-                    link.abgerufen?.let { "Zuletzt von einem Kalender geholt: ${wann(it)}" } ?: "Noch von keinem Kalender geholt",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = schema.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = { weitergeben = { onKopieren(link.url) } }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
-                        Icon(KontoSymbole.Kopieren, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        KnopfText("Kopieren", maxLines = 1)
-                    }
-                    Button(onClick = { weitergeben = { onTeilen(link.url) } }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
-                        Icon(KontoSymbole.Teilen, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        KnopfText("Teilen", maxLines = 1)
-                    }
-                }
-                OutlinedButton(onClick = { onBeiGoogle(link.url) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    KnopfText("Im Google Kalender (Web) abonnieren", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-                    TextButton(onClick = { neuFragen = true }, enabled = !laeuft, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { KnopfText("Neuer Link", maxLines = 1) }
-                    TextButton(onClick = { onAbo(wer, "aus") }, enabled = !laeuft, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                        KnopfText("Abschalten", color = schema.error, maxLines = 1)
-                    }
-                }
-            }
-        }
-    }
-    Anleitungen()
-    Surface(shape = MaterialTheme.shapes.large, color = schema.errorContainer, modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(14.dp)) {
-            Icon(KontoSymbole.Schluessel, contentDescription = null, tint = schema.onErrorContainer, modifier = Modifier.size(20.dp).padding(top = 2.dp))
-            Spacer(Modifier.width(10.dp))
-            Text(
-                ABO_WARNUNG + " Verlässt du die Familie, gilt der Link nicht mehr.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = schema.onErrorContainer,
-            )
-        }
-    }
-    if (einschaltenFragen) {
-        AlertDialog(
-            onDismissRequest = { einschaltenFragen = false },
-            icon = { Icon(KontoSymbole.Schluessel, contentDescription = null) },
-            title = { Text("Abo-Link einschalten?") },
-            text = {
-                Text(
-                    "Eure Termine sind verschlüsselt, nur eure Handys können sie lesen. Kalender-Apps wie Outlook oder das iPhone können " +
-                        "das nicht. Für den Abo-Link legt FamilienZeit darum eine lesbare Kopie der Termine von $name auf den Server.\n\n" +
-                        "Jeder, der den Link hat, kann diese Termine lesen. Alles andere bleibt verschlüsselt.",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    einschaltenFragen = false
-                    onAbo(wer, "holen")
-                }) { KnopfText("Einschalten") }
-            },
-            dismissButton = { TextButton(onClick = { einschaltenFragen = false }) { KnopfText("Abbrechen") } },
-        )
-    }
-    weitergeben?.let { aktion ->
-        AlertDialog(
-            onDismissRequest = { weitergeben = null },
-            icon = { Icon(KontoSymbole.Schluessel, contentDescription = null) },
-            title = { Text("Nur an Menschen, denen du vertraust") },
-            text = { Text(ABO_WARNUNG, style = MaterialTheme.typography.bodyLarge) },
-            confirmButton = {
-                TextButton(onClick = {
-                    weitergeben = null
-                    aktion()
-                }) { KnopfText("Verstanden") }
-            },
-            dismissButton = { TextButton(onClick = { weitergeben = null }) { KnopfText("Abbrechen") } },
-        )
-    }
-    if (neuFragen) {
-        AlertDialog(
-            onDismissRequest = { neuFragen = false },
-            icon = { Icon(KontoSymbole.Neu, contentDescription = null) },
-            title = { Text("Neuen Link machen?") },
-            text = { Text("Der alte Link hört sofort auf zu gehen. Kalender, die ihn abonniert haben, brauchen dann den neuen.", style = MaterialTheme.typography.bodyLarge) },
-            confirmButton = {
-                TextButton(onClick = {
-                    neuFragen = false
-                    onAbo(wer, "neu")
-                }) { KnopfText("Neuer Link") }
-            },
-            dismissButton = { TextButton(onClick = { neuFragen = false }) { KnopfText("Abbrechen") } },
-        )
-    }
-}
-
-/** Wo der Abo-Link hin muss, je Gerät. Sailfish sieht keine Android-Kalender, darum dort der Link. */
-internal val ABO_ANLEITUNGEN = listOf(
-    "Jolla / Sailfish" to listOf(
-        "Oben „Kopieren“ antippen. Der Link muss mit https:// anfangen und mit .ics enden.",
-        "In Sailfish: Einstellungen → Konten → Konto hinzufügen → Webkalender.",
-        "Link einfügen und speichern. Fehlt etwas vom Link, meldet Sailfish, dass es keinen Kalender findet.",
-        "Noch keine Termine da? In den Sailfish-Einstellungen das Webkalender-Konto öffnen und von Hand synchronisieren. Im Sailfish-Kalender muss FamilienZeit unter „Kalender verwalten“ eingeschaltet sein.",
-        "Hier in der App steht unter dem Link, ob ihn schon ein Kalender geholt hat.",
-        "Der Sailfish-Kalender sieht keine Android-Kalender, darum hier der Link und nicht die Spiegelung oben. Braucht Sailfish OS 3.3 oder neuer.",
-    ),
-    "iPhone und iPad" to listOf(
-        "Link kopieren und aufs iPhone schicken.",
-        "Einstellungen → Kalender → Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen.",
-        "Link einfügen, Weiter, Sichern.",
-    ),
-    "Outlook" to listOf(
-        "Im Outlook-Kalender: Kalender hinzufügen → Aus dem Internet abonnieren.",
-        "Link einfügen, Namen „FamilienZeit“ geben, Importieren.",
-    ),
-    "Thunderbird" to listOf(
-        "Kalender → Neuer Kalender → Im Netzwerk.",
-        "Link einfügen, Weiter, Abonnieren.",
-    ),
-    "Android ohne Google" to listOf(
-        "Am einfachsten oben „Termine spiegeln“ mit dem eigenen Kalender „FamilienZeit“: sofort aktuell, ohne Link.",
-    ),
-)
-
-@Composable
-private fun Anleitungen() {
-    val schema = MaterialTheme.colorScheme
-    var offen by remember { mutableStateOf<String?>(null) }
-    Text("So abonnierst du den Link", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 6.dp))
-    Surface(shape = MaterialTheme.shapes.large, color = schema.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-        Column {
-            ABO_ANLEITUNGEN.forEach { (geraet, schritte) ->
-                val auf = offen == geraet
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(value = auf, role = Role.Button) { offen = if (auf) null else geraet }
-                        .heightIn(min = 52.dp)
-                        .padding(horizontal = 16.dp),
-                ) {
-                    Text(geraet, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Icon(
-                        Symbole.Weiter,
-                        contentDescription = null,
-                        tint = schema.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp).rotate(if (auf) -90f else 90f),
-                    )
-                }
-                AnimatedVisibility(visible = auf, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        schritte.forEachIndexed { i, schritt ->
-                            Row {
-                                Text(
-                                    if (schritte.size > 1) "${i + 1}." else "•",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = schema.primary,
-                                    modifier = Modifier.width(22.dp),
-                                )
-                                Text(schritt, style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Warnhinweis zum Abo-Link (Kevs Wunsch): Weitergeben gibt private Termine frei. */
-private const val ABO_WARNUNG =
-    "Jeder, der diesen Link hat, kann diese Termine lesen, ohne App und ohne Anmeldung. Gib ihn nur an Menschen, denen du vertraust. " +
-        "Zu weit weitergegeben? „Neuer Link“ macht den alten sofort ungültig."
-
-@Composable
-private fun FamilieChip(an: Boolean, onClick: () -> Unit) {
-    val schema = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = if (an) schema.primary.copy(alpha = 0.18f) else Color.Transparent,
-        border = BorderStroke(if (an) 2.dp else 1.dp, if (an) schema.primary else schema.outlineVariant),
-        modifier = Modifier.heightIn(min = 48.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 4.dp)) {
-            Box(Modifier.size(40.dp).background(schema.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Symbole.Familie, contentDescription = null, tint = schema.onPrimaryContainer, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.width(8.dp))
-            Text("Ganze Familie", style = MaterialTheme.typography.titleSmall)
-        }
-    }
-}
-
-@Composable
-private fun Hinweis(text: String, knopf: String? = null, onKnopf: () -> Unit = {}) {
+internal fun Hinweis(text: String, knopf: String? = null, onKnopf: () -> Unit = {}) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(text, style = MaterialTheme.typography.bodyMedium)
