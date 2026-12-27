@@ -13,6 +13,7 @@ Die frühere Adresse https://familienzeit.valdrakor.duckdns.org bleibt dauerhaft
 - `einrichten.sh` einmalige Einrichtung (Benutzer `familienzeit`, Dienst, Caddy, Timer), darf erneut laufen
 - `aktualisieren.sh` spielt alle 10 Minuten ein, was der Workflow „Lieferung“ gebracht hat, Neustart nur nach Serverabsprache
 - `sicherheit.sh` prüft den ganzen Server einmal am Tag auf Sicherheitslücken (nur lesen)
+- `neustart.sh` startet den ganzen Server zu einem vereinbarten Termin neu (`neustart-termin.txt`, löschen = absagen), über das Neustart-Tor des Spiels
 - `zurueckspielen.sh` Sicherung zurückspielen (siehe unten)
 - `aussensicherung/` öffentlicher Schlüssel und Abruf-Prüfwert für die Sicherung am zweiten Ort
 - `absprache.py` Anmeldung bei der Serverabsprache (Gruppe `neu`)

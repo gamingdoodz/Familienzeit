@@ -60,6 +60,25 @@ als mkdir -p $D/pb_data/backups; rm -f $D/aussen/sicherung.p7m
 familienzeit-update
 muss "Sicherung lesbar" sh -c "openssl cms -decrypt -binary -inform DER -inkey /tmp/s.pem -in $D/aussen/sicherung.p7m -out /tmp/s.zip && unzip -l /tmp/s.zip | grep data.db"
 
+echo "== Neustart des ganzen Servers (nur gespielt)"
+cat >/tmp/tor.sh <<'TOR'
+neustart_tor() { exec 9>>/tmp/tor.lock; flock -w "$NEUSTART_SPERRE_S" 9 || return 1; echo "Tor frei"; }
+neustart_vorwarnung() { return 0; }
+TOR
+rm -f /tmp/neu.txt; touch /tmp/noetig; install -m 666 /dev/null /tmp/tor.lock; echo '{"updateDran": null, "brokerFenster": false}' >/tmp/lage.json; chmod 644 /tmp/tor.sh /tmp/lage.json
+printf '#!/bin/sh\necho neu >/tmp/neu.txt\n' >/tmp/neustarten; chmod 755 /tmp/neustarten
+spiel() { rm -f /tmp/neu.txt; env FZ_TOR=/tmp/tor.sh FZ_TOR_BENUTZER=runner FZ_NEUSTART_BEFEHL=/tmp/neustarten FZ_LAGE=/tmp/lage.json FZ_NOETIG=/tmp/noetig FZ_HALTEN=0 "${@:2}" bash server/neustart.sh "$1"; }
+um() { TZ=Europe/Berlin date -d "$1" '+%F %T Europe/Berlin'; }
+muss "Neustart zum Termin" spiel "$(um '1 minute ago')"; muss "wurde ausgelöst" test -s /tmp/neu.txt
+darfnicht "Neustart zu spät" spiel "$(um '20 minutes ago')"
+darfnicht "Neustart zu früh" spiel "$(um '1 hour')"
+darfnicht "Neustart ohne Anlass" spiel "$(um now)" FZ_NOETIG=/tmp/gibtsnicht
+echo '{"updateDran": "hitradar"}' >/tmp/lage.json; darfnicht "Neustart während fremdem Update" spiel "$(um now)"
+muss "dabei nichts ausgelöst" test ! -e /tmp/neu.txt
+um '1 day' >$D/repo/server/neustart-termin.txt; familienzeit-update; muss "Termin eingeplant" systemctl is-active familienzeit-neustart.timer
+systemctl list-timers familienzeit-neustart.timer --no-pager | head -2
+rm $D/repo/server/neustart-termin.txt; familienzeit-update; darfnicht "Termin abgesagt" systemctl is-active familienzeit-neustart.timer
+
 echo "== Kaputtes Update"
 mkdir -p /tmp/shim /tmp/kaputt; printf '#!/bin/sh\n[ "$1" = --version ] && echo "pocketbase version 9.9.9"\nexit 1\n' >/tmp/kaputt/pocketbase; chmod 755 /tmp/kaputt/pocketbase
 (cd /tmp/kaputt && python3 -c "
