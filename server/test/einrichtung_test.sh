@@ -21,10 +21,6 @@ bash $W/server/einrichten.sh
 systemctl stop familienzeit-update.timer
 muss "Server läuft" lebt
 
-echo "== Alle Regeln mit abgeschottetem Dienst"
-regeln() { echo verschluesselt >$D/aussen/sicherung.p7m; ABRUF_TEST=test-abruf PB_DATEN=$D/pb_data PB_URL=http://127.0.0.1:8300 python3 server/test/regeln_test.py >/tmp/regeln 2>&1 || { grep -v '^OK' /tmp/regeln; schlecht "Regeln"; }; gut "Regeln ($(grep -c '^OK' /tmp/regeln) Prüfungen)"; }
-regeln
-
 echo "== Gehackter Dienst darf nichts Fremdes ändern"
 als() { sudo -u $U "$@"; }
 darfnicht "Code ändern" als sh -c "echo x >>$D/repo/server/einrichten.sh"
@@ -63,6 +59,10 @@ als mkdir -p $D/pb_data/backups; rm -f $D/aussen/sicherung.p7m
 (cd $D/pb_data && als python3 -m zipfile -c backups/probe.zip data.db); touch -d '10 minutes ago' $D/pb_data/backups/probe.zip
 familienzeit-update
 muss "Sicherung lesbar" sh -c "openssl cms -decrypt -binary -inform DER -inkey /tmp/s.pem -in $D/aussen/sicherung.p7m -out /tmp/s.zip && unzip -l /tmp/s.zip | grep data.db"
+
+echo "== Alle Regeln mit abgeschottetem Dienst"
+regeln() { echo verschluesselt >$D/aussen/sicherung.p7m; ABRUF_TEST=test-abruf PB_DATEN=$D/pb_data PB_URL=http://127.0.0.1:8300 python3 server/test/regeln_test.py >/tmp/regeln 2>&1 || { grep -v '^OK' /tmp/regeln; schlecht "Regeln"; }; gut "Regeln ($(grep -c '^OK' /tmp/regeln) Prüfungen)"; }
+regeln
 
 echo "== Kaputtes Update"
 mkdir -p /tmp/shim /tmp/kaputt; printf '#!/bin/sh\n[ "$1" = --version ] && echo "pocketbase version 9.9.9"\nexit 1\n' >/tmp/kaputt/pocketbase; chmod 755 /tmp/kaputt/pocketbase

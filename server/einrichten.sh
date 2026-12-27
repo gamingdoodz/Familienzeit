@@ -162,7 +162,7 @@ if [ ! -s "$D/verwalter.txt" ]; then
   PW=$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)
   printf 'E-Mail: verwalter@familienzeit.local\nPasswort: %s\n' "$PW" > "$D/verwalter.txt"   # geheimnis-ok: nur in die Datei
   # erst Migrationen anlegen lassen, dann Verwalter setzen
-  sudo -u "$U" "$D/pocketbase" migrate up --dir="$D/pb_data" --migrationsDir="$D/repo/server/pb_migrations" >/dev/null
+  sudo -u "$U" "$D/pocketbase" migrate up --dir="$D/pb_data" --hooksDir="$D/repo/server/pb_hooks" --migrationsDir="$D/repo/server/pb_migrations" >/dev/null
   sudo -u "$U" "$D/pocketbase" superuser upsert verwalter@familienzeit.local "$PW" --dir="$D/pb_data" >/dev/null
   unset PW
 fi
