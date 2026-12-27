@@ -88,6 +88,12 @@ pruefen() {
   echo "   seit dem letzten Start: $(uptime -s)"
   echo "   Dienste einzelner Benutzer: $(ls /var/lib/systemd/linger 2>/dev/null | xargs)"
   systemctl list-units 'user@*' --no-legend --plain | awk '{print "   " $1, $3, $4}'
+  for b in $(ls /var/lib/systemd/linger 2>/dev/null); do
+    systemctl --user -M "$b@" list-units --type=service,timer --state=active --no-legend --plain 2>/dev/null | awk '{print $1}' | while read -r d; do
+      echo "   $b: $d ($(systemctl --user -M "$b@" is-enabled "$d" 2>/dev/null))"
+    done
+  done
+  echo "   Nur auf dem Server selbst erreichbar: $(ss -H -ltn | awk '$4 ~ /^(127\.|\[::1\])/ {print $4}' | sort -u | xargs)"
   ps -eo user:14,etimes,args --no-headers 2>/dev/null | grep -iE 'broker|radar|hitradar|runsvc|Runner.Listener' | grep -v grep | cut -c1-160 | sed 's/^/   /'
   echo "   Geplanter Neustart: $(systemctl show -p NextElapseUSecRealtime --value familienzeit-neustart.timer 2>/dev/null)"
   journalctl -u familienzeit-neustart -n 5 --no-pager -o cat 2>/dev/null | sed 's/^/   /'

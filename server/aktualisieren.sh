@@ -68,8 +68,9 @@ if [ -s "$EMPF" ] && [ -n "$NEUSTE" ] && [ -z "$(find "$NEUSTE" -mmin -3)" ] \
   fi
 fi
 
-# Einmal am Tag den ganzen Server prüfen (nur lesen), der Workflow „Sicherheit“ holt das Ergebnis ab
-if [ -z "$(find "$D/bericht/sicherheit.json" -mmin -1200 2>/dev/null)" ] || [ "$R/server/sicherheit.sh" -nt "$D/bericht/sicherheit.json" ]; then
+# Einmal am Tag und nach jedem Neustart den ganzen Server prüfen (nur lesen), der Workflow „Sicherheit“ holt das Ergebnis ab
+if [ -z "$(find "$D/bericht/sicherheit.json" -mmin -1200 2>/dev/null)" ] || [ "$R/server/sicherheit.sh" -nt "$D/bericht/sicherheit.json" ] \
+   || [ "$(stat -c %Y "$D/bericht/sicherheit.json")" -lt "$(date -d "$(uptime -s)" +%s)" ]; then
   nice -n 15 bash "$R/server/sicherheit.sh" || echo "Sicherheitsprüfung fehlgeschlagen"
 fi
 
