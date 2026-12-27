@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Richtet FamilienZeit auf einer frischen Wegwerf-Maschine ein (nur GitHub Actions, ARM) und prüft Abschottung, Lieferung,
+# Rückweg bei kaputtem Update und Sicherheitsprüfung. Mit sudo starten.
+# NEU=<Skript>: danach mit diesem einrichten.sh auf eine neue PocketBase-Version umsteigen und alles noch einmal prüfen.
+set -euo pipefail
+[ -n "${GITHUB_ACTIONS:-}" ] || { echo "Nur für GitHub Actions: legt Dienste und Benutzer an."; exit 1; }
+cd "$(dirname "$0")/../.."
+export FZ_HOSTS=localhost
+D=/opt/familienzeit; U=familienzeit
+gut() { echo "OK  $1"; }
+schlecht() { echo "FEHLER $1"; journalctl -u familienzeit -n 30 --no-pager; exit 1; }
+muss() { local n=$1; shift; if "$@" >/tmp/aus 2>&1; then gut "$n"; else cat /tmp/aus; schlecht "$n"; fi; }
+darfnicht() { local n=$1; shift; if "$@" >/tmp/aus 2>&1; then schlecht "$n"; else gut "$n"; fi; }
+lebt() { curl -sf -m 5 http://127.0.0.1:8300/api/health; }
+
+echo "== Einrichten mit Test-Schlüsseln"
+W=/tmp/wurzel; mkdir -p $W/app/src/main/resources; cp -r server $W/; cp app/src/main/resources/rezepte.json $W/app/src/main/resources/
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=test -keyout /tmp/s.pem -out $W/server/aussensicherung/empfaenger.pem 2>/dev/null
+printf %s test-abruf | sha256sum | cut -d' ' -f1 >$W/server/aussensicherung/abruf.sha256
+bash $W/server/einrichten.sh
+systemctl stop familienzeit-update.timer
+muss "Server läuft" lebt
+
+echo "== Alle Regeln mit abgeschottetem Dienst"
+regeln() { echo verschluesselt >$D/aussen/sicherung.p7m; ABRUF_TEST=test-abruf PB_DATEN=$D/pb_data PB_URL=http://127.0.0.1:8300 python3 server/test/regeln_test.py >/tmp/regeln 2>&1 || { grep -v '^OK' /tmp/regeln; schlecht "Regeln"; }; gut "Regeln ($(grep -c '^OK' /tmp/regeln) Prüfungen)"; }
+regeln
+
+echo "== Gehackter Dienst darf nichts Fremdes ändern"
+als() { sudo -u $U "$@"; }
+darfnicht "Code ändern" als sh -c "echo x >>$D/repo/server/einrichten.sh"
+darfnicht "Code austauschen" als mv $D/repo $D/repo2
+darfnicht "Programm ändern" als sh -c "echo x >>$D/pocketbase"
+darfnicht "Datei neben dem Code anlegen" als touch $D/.einrichten-offen
+darfnicht "Verwalter-Kennwort lesen" als cat $D/verwalter.txt
+muss "Daten schreiben" als touch $D/pb_data/probe
+# aus der Sicht des laufenden Dienstes
+P=$(systemctl show -p MainPID --value familienzeit)
+muss "Dienst ohne Sonderrechte" grep -q '^CapBnd:.0000000000000000$' /proc/$P/status
+muss "Dienst mit Aufruf-Filter" grep -q '^Seccomp:.2$' /proc/$P/status
+systemd-analyze security familienzeit.service --no-pager | tail -1
+
+echo "== Lieferung"
+paket() {   # $1 = Zeit, $2 = Schlüssel
+  local t; t=$(mktemp -d); cp -r $W/. "$t/"; echo "test$1 $1" >"$t/LIEFERUNG"; echo "// $1" >>"$t/server/pb_hooks/lib.js"
+  tar -czf /tmp/p.tar.gz -C "$t" LIEFERUNG server app; rm -rf "$t"
+  openssl dgst -sha256 -sigopt rsa_padding_mode:pss -sign "$2" -out /tmp/p.sig /tmp/p.tar.gz
+  install -o $U -g $U -m 640 /tmp/p.tar.gz $D/eingang/server.tar.gz
+  base64 -w0 /tmp/p.sig | als sh -c "cat >$D/eingang/server.tar.gz.unterschrift"
+}
+stand() { cut -d' ' -f2 $D/repo/LIEFERUNG; }
+openssl genrsa -out /tmp/fremd.pem 2048 2>/dev/null
+paket 2000 /tmp/fremd.pem; familienzeit-update; muss "Fremde Unterschrift abgelehnt" [ "$(stand)" = 0 ]
+paket 2000 /tmp/s.pem; familienzeit-update; muss "Neue Fassung eingespielt" [ "$(stand)" = 2000 ]
+muss "Server läuft nach Lieferung" lebt
+muss "Code gehört root" [ -z "$(find $D/repo ! -user root)" ]
+paket 1000 /tmp/s.pem; familienzeit-update; muss "Alte Fassung abgelehnt" [ "$(stand)" = 2000 ]
+echo geheim >/root/geheim; chmod 600 /root/geheim
+als ln -s /root/geheim $D/eingang/server.tar.gz; als sh -c "echo x >$D/eingang/server.tar.gz.unterschrift"
+familienzeit-update; muss "Verknüpfung auf fremde Datei wirkungslos" [ "$(cat /root/geheim)" = geheim ]
+
+echo "== Sicherung"
+als mkdir -p $D/pb_data/backups; rm -f $D/aussen/sicherung.p7m
+(cd $D/pb_data && als python3 -m zipfile -c backups/probe.zip data.db); touch -d '10 minutes ago' $D/pb_data/backups/probe.zip
+familienzeit-update
+muss "Sicherung lesbar" sh -c "openssl cms -decrypt -binary -inform DER -inkey /tmp/s.pem -in $D/aussen/sicherung.p7m -out /tmp/s.zip && unzip -l /tmp/s.zip | grep data.db"
+
+echo "== Kaputtes Update"
+mkdir -p /tmp/shim /tmp/kaputt; printf '#!/bin/sh\n[ "$1" = --version ] && echo "pocketbase version 9.9.9"\nexit 1\n' >/tmp/kaputt/pocketbase; chmod 755 /tmp/kaputt/pocketbase
+(cd /tmp/kaputt && python3 -c "
+import zipfile
+i=zipfile.ZipInfo('pocketbase'); i.external_attr=0o755<<16
+zipfile.ZipFile('pb.zip','w').writestr(i,open('pocketbase').read())")
+printf '#!/bin/sh\ncase "$*" in *pocketbase_*) cp /tmp/kaputt/pb.zip "$3" ;; *) exec /usr/bin/curl "$@" ;; esac\n' >/tmp/shim/curl; chmod 755 /tmp/shim/curl
+sed "s/^PB_VER=.*/PB_VER=9.9.9/; s/^PB_SHA=[0-9a-f]*/PB_SHA=$(sha256sum </tmp/kaputt/pb.zip | cut -c1-64)/" $D/repo/server/einrichten.sh >/tmp/kaputt/einrichten.sh
+vorher=$(python3 -c "import sqlite3; print(sqlite3.connect('$D/pb_data/data.db').execute('select count(*) from users').fetchone()[0])")
+PATH=/tmp/shim:$PATH bash /tmp/kaputt/einrichten.sh | grep "zurück zur vorigen"
+muss "Vorige Version läuft wieder" lebt
+konten() { python3 -c "import sqlite3; print(sqlite3.connect('$D/pb_data/data.db').execute('select count(*) from users').fetchone()[0])"; }
+muss "Alle Konten noch da ($vorher)" [ "$(konten)" = "$vorher" ]
+
+if [ -n "${NEU:-}" ]; then
+  echo "== Umstieg auf PocketBase $(sed -n 's/^PB_VER=//p' "$NEU")"
+  cp "$NEU" $D/repo/server/einrichten.sh; bash $D/repo/server/einrichten.sh
+  muss "Neue Version läuft" lebt
+  muss "Neue Version ist aktiv" [ "$($D/pocketbase --version | awk '{print $3}')" = "$(sed -n 's/^PB_VER=//p' "$NEU")" ]
+  muss "Alle Konten noch da" [ "$(konten)" = "$vorher" ]
+  systemctl stop familienzeit; rm -rf $D/pb_data; install -d -o $U -g $U -m 750 $D/pb_data; systemctl start familienzeit
+  for _ in $(seq 30); do lebt >/dev/null && break; sleep 1; done
+  regeln
+fi
+
+echo "== Sicherheitsprüfung"
+rm -f $D/bericht/sicherheit.json; familienzeit-update
+curl -s -H 'X-Abruf: test-abruf' http://127.0.0.1:8300/api/familienzeit/sicherheit >/tmp/b.json
+darfnicht "Bericht ohne Schlüssel" curl -sf http://127.0.0.1:8300/api/familienzeit/sicherheit
+python3 -c "import json; d=json.load(open('/tmp/b.json')); print('Offen auf dieser Testmaschine:', d['offen']); assert 'familienzeit' not in d['offen']; open('/tmp/b.pem','w').write(d['bericht'])" || { openssl cms -decrypt -inform PEM -inkey /tmp/s.pem -in $D/bericht/sicherheit.pem; schlecht "Bericht"; }
+openssl cms -decrypt -inform PEM -inkey /tmp/s.pem -in /tmp/b.pem
+echo "Alles gut."

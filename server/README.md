@@ -1,6 +1,6 @@
 # FamilienZeit Server
 
-PocketBase 0.40.6 auf dem Oracle-Server, nur lokal auf `127.0.0.1:8300`, nach außen über Caddy:
+PocketBase (Version in `einrichten.sh`) auf dem Oracle-Server, nur lokal auf `127.0.0.1:8300`, nach außen über Caddy:
 **https://familienzeit-app.duckdns.org** (eigener Name in Kevs DuckDNS-Konto).
 Die frühere Adresse https://familienzeit.valdrakor.duckdns.org bleibt dauerhaft gültig (ältere Apps, Einladungen, Abo-Links, verbundene Bildschirme).
 

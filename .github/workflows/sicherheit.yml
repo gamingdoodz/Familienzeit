@@ -1,0 +1,72 @@
+name: Sicherheit
+
+# Holt jeden Montag das Ergebnis der Sicherheitsprüfung, die der Server jeden Tag selbst macht (server/sicherheit.sh):
+# Updates, Zugänge, Firewall, Dienste. Ist etwas offen, schlägt der Lauf fehl und GitHub schickt eine E-Mail.
+# Im Protokoll stehen nur die Bereiche. Einzelheiten nur bei privatem Repository oder für einen angegebenen Schlüssel.
+on:
+  schedule:
+    - cron: "11 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      zertifikat:
+        description: "Einzelheiten verschlüsselt ausgeben für dieses Zertifikat (PEM in base64)"
+        default: ""
+
+permissions:
+  contents: read
+  actions: write # Zeitpläne wach halten
+
+env:
+  FZ_HOST: familienzeit-app.duckdns.org
+
+jobs:
+  # GitHub schaltet Zeitpläne in öffentlichen Repositories ab, wenn 60 Tage nichts passiert.
+  # Sicherung, Lieferung und Prüfungen sollen auch dann weiterlaufen.
+  wach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" --jq '.workflows[] | select(.state == "active" or .state == "disabled_inactivity") | "\(.id) \(.name)"' |
+            while read -r id name; do gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$id/enable" && echo "wach: $name"; done
+
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ergebnis holen
+        env:
+          ABRUF: ${{ secrets.SICHERUNG_ABRUF }}
+          SCHLUESSEL: ${{ secrets.SICHERUNG_SCHLUESSEL }}
+          ZERTIFIKAT: ${{ inputs.zertifikat }}
+          PRIVAT: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          umask 077; cd "$RUNNER_TEMP"
+          curl -fsS -m 60 --retry 3 --retry-all-errors -H "X-Abruf: $ABRUF" -o b.json "https://$FZ_HOST/api/familienzeit/sicherheit"
+          jq -r .bericht b.json > b.pem
+          printf '%s\n' "$SCHLUESSEL" > s.pem
+          openssl cms -decrypt -binary -inform PEM -inkey s.pem -in b.pem -out bericht.txt; rm -f s.pem
+          if [ "$PRIVAT" = true ]; then cat bericht.txt
+          elif [ -n "$ZERTIFIKAT" ]; then
+            printf %s "$ZERTIFIKAT" | base64 -d > z.pem
+            openssl cms -encrypt -binary -aes256 -outform PEM -in bericht.txt -recip z.pem -keyopt rsa_padding_mode:oaep
+          fi
+          rm -f bericht.txt
+          alter=$(( ($(date +%s) - $(jq .zeit b.json)) / 3600 )); echo "Geprüft vor $alter Stunden"
+          if [ "$alter" -gt 48 ]; then echo "::error::Der Server prüft sich nicht mehr selbst."; exit 1; fi
+          jq -r '.offen[]' b.json | while read -r b; do
+            case "$b" in
+              betriebssystem) t="Das Betriebssystem bekommt bald keine Sicherheitsupdates mehr, es muss erneuert werden" ;;
+              updates) t="Sicherheitsupdates werden nicht eingespielt" ;;
+              neustart) t="Der Server braucht einen Neustart, damit Updates wirken" ;;
+              zugaenge) t="Die Anmeldung am Server ist nicht streng genug" ;;
+              firewall) t="Die Firewall schützt nicht richtig" ;;
+              platz) t="Die Platte ist fast voll" ;;
+              *) t="Beim Dienst FamilienZeit stimmt etwas nicht" ;;
+            esac
+            echo "::error::$t"
+          done
+          [ "$(jq '.offen | length' b.json)" = 0 ] && echo "Alles in Ordnung."
