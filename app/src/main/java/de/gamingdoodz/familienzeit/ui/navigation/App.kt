@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -584,11 +585,14 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Ziel.GRUSS -> {
                 // Absender: eigene Person in der Familie, sonst der Name im Konto
                 val ich = kalender.daten.personen.firstOrNull { it.nutzer != null && it.nutzer == konto.nutzerId }?.name
-                GrussBildschirm(
-                    GrussAuftrag(grussName, grussAlter.takeIf { it > 0 }, grussAnlass),
-                    von = ich ?: konto.name,
-                    onZurueck = navigator::zurueck,
-                )
+                // Kommt ein neuer Gruß, während schon eine Karte offen ist, fängt sie von vorn an
+                key(grussName, grussAnlass) {
+                    GrussBildschirm(
+                        GrussAuftrag(grussName, grussAlter.takeIf { it > 0 }, grussAnlass),
+                        von = ich ?: konto.name,
+                        onZurueck = navigator::zurueck,
+                    )
+                }
             }
             Ziel.PERSON -> PersonBildschirm(kalender, konto, personId, onZurueck = navigator::zurueck)
             Ziel.EINLADEN -> EinladenBildschirm(konto, onZurueck = navigator::zurueck)

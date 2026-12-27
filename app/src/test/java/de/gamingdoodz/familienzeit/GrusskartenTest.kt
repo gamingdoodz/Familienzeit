@@ -40,8 +40,26 @@ class GrusskartenTest {
     }
 
     @Test fun jedesDesignWirdGebraucht() {
-        assertEquals(Design.entries.toSet(), Anlass.entries.flatMap { it.designs }.toSet())
-        Anlass.entries.forEach { a -> assertTrue(a.name, a.designs.size in 1..6 && a.texte.isNotEmpty() && a.texte.all { it.length <= 200 }) }
+        assertEquals(Design.entries.filter { !it.mitFoto }.toSet(), Anlass.entries.flatMap { it.designs }.toSet())
+        Anlass.entries.forEach { a -> assertTrue(a.name, a.designs.size >= 5 && a.designs.toSet().size == a.designs.size && a.designs.containsAll(listOf(Design.GOLD, Design.SCHLICHT)) && a.texte.isNotEmpty() && a.texte.all { it.length <= 200 }) }
+    }
+
+    /** Erinnert wird nur an die großen Feste und nur genau am Tag. */
+    @Test fun hinweisNurAmFesttag() {
+        fun fest(tag: String) = Anlass.festAm(LocalDate.parse(tag), Feiertage::ostern)
+        assertEquals(Anlass.WEIHNACHTEN, fest("2026-12-24"))
+        assertEquals(null, fest("2026-12-25"))
+        assertEquals(Anlass.NEUJAHR, fest("2026-12-31"))
+        assertEquals(null, fest("2027-01-01"))
+        assertEquals(Anlass.VALENTINSTAG, fest("2027-02-14"))
+        assertEquals(Anlass.OSTERN, fest("2027-03-28"))
+        assertEquals(Anlass.VATERTAG, fest("2027-05-06"))
+        assertEquals(Anlass.MUTTERTAG, fest("2027-05-09"))
+        assertEquals(null, fest("2026-10-31")) // Halloween: Karte ja, Hinweis nein
+        // Höchstens einer pro Fest, übers ganze Jahr
+        val tage = (0L..364L).mapNotNull { Anlass.festAm(LocalDate.of(2027, 1, 1).plusDays(it), Feiertage::ostern) }
+        assertEquals(Anlass.ERINNERT.toSet(), tage.toSet())
+        assertEquals(Anlass.ERINNERT.size, tage.size)
     }
 
     /** Was geschrieben wird, kommt beim Lesen wieder heraus, auch über das volle Wörterbuch hinaus und bei wenig Änderung. */

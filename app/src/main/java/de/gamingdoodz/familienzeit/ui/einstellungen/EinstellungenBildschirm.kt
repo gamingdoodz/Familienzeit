@@ -172,6 +172,7 @@ private val SUCHE = listOf(
     Treffer("Nur meine Termine", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN),
     Treffer("Wenn jemand etwas ändert", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "hinweis neu geändert gelöscht"),
     Treffer("Geburtstage", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "gruß karte"),
+    Treffer("Grüße zu Festen", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "gruß karte weihnachten silvester valentinstag ostern muttertag vatertag hinweis"),
     Treffer("Abends: was morgen ansteht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "müll aufgaben"),
     Treffer("Morgens: was heute ansteht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "morgenübersicht tag"),
     Treffer("Ruhezeit", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "nacht still leise lautlos"),

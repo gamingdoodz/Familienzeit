@@ -97,7 +97,10 @@ fun KartenBildschirm(
                             .weicherSchatten(form, 4.dp)
                             .clip(form),
                     ) { Canvas(Modifier.fillMaxSize()) { grusskarteZeichnen(karte, messer) } }
-                    KnopfText(a.titel, style = MaterialTheme.typography.titleMedium)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        KnopfText(a.titel, style = MaterialTheme.typography.titleMedium)
+                        KnopfText("${a.designs.size} Karten", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }

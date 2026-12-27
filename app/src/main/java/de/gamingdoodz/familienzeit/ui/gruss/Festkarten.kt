@@ -46,7 +46,7 @@ internal fun welle(t: Float, versatz: Float = 0f, n: Int = 1): Float = sin(KREIS
 /** Größe eines Funkelns zwischen 0,5 und 1. */
 internal fun blinken(t: Float, versatz: Float): Float = 0.75f + 0.25f * welle(t, versatz + 0.25f, 2)
 
-internal fun DrawScope.festbild(d: Design, t: Float): Feld = when (d) {
+internal fun DrawScope.festbild(k: Karte, t: Float): Feld = when (k.design) {
     Design.WINTERDORF -> winterdorf(t)
     Design.BAUM -> weihnachtsbaum(t)
     Design.SCHNEEMANN -> schneemann(t)
@@ -67,6 +67,33 @@ internal fun DrawScope.festbild(d: Design, t: Float): Feld = when (d) {
     Design.TEE -> teetasse(t)
     Design.KLEEBLATT -> kleeblatt(t)
     Design.STRAND -> strand(t)
+    Design.RENTIER -> rentier(t)
+    Design.PINGUINE -> pinguine(t)
+    Design.PLAETZCHEN -> plaetzchen(t)
+    Design.NIKOLAUSMANN -> nikolaus(t)
+    Design.SCHWEIN -> glueckschwein(t)
+    Design.UHR -> mitternacht(t)
+    Design.KATER -> partykater(t)
+    Design.DINO -> dino(t, schule = k.anlass == Anlass.EINSCHULUNG)
+    Design.RAKETE -> weltraum(t)
+    Design.BAER -> baer(t, k.anlass)
+    Design.VOEGEL -> voegel(t)
+    Design.HUHN -> huhn(t)
+    Design.KUEKEN -> kueken(t)
+    Design.GRILL -> grill(t)
+    Design.FAULTIER -> faultier(t)
+    Design.REGENBOGEN -> regenbogen(t)
+    Design.WAL -> wal(t)
+    Design.BALLONFAHRT -> ballonfahrt(t)
+    Design.STORCH -> storch(t)
+    Design.EULE -> eule(t)
+    Design.FLAMINGO -> flamingo(t)
+    Design.GESPENSTER -> gespenster(t)
+    Design.MONDKATZE -> mondkatze(t)
+    Design.GOLD -> gold(t, k.anlass)
+    Design.SCHLICHT -> schlicht(t, k.anlass)
+    Design.FOTO -> fotoAbzug(t, k.anlass, k.foto)
+    Design.FOTO_GROSS -> fotoGross(t, k.anlass, k.foto)
     else -> sonne(t)
 }
 
@@ -152,7 +179,7 @@ internal fun DrawScope.sternenhimmel(t: Float, n: Int, bis: Float, seed: Int, de
  * Ruhiger, nahtloser Schneefall: Jede Flocke hat Doppelgänger in gleichem Abstand über und unter sich,
  * pro Durchlauf rückt sie nur um einen Abstand weiter. In [ruhe] steht Text, dort ist der Schnee ganz blass.
  */
-private fun DrawScope.schnee(t: Float, n: Int, seed: Int, farbe: Color = Color.White, ruhe: ClosedFloatingPointRange<Float>? = null) {
+internal fun DrawScope.schnee(t: Float, n: Int, seed: Int, farbe: Color = Color.White, ruhe: ClosedFloatingPointRange<Float>? = null) {
     val r = Random(seed)
     repeat(n) {
         val gross = it % 3 == 0
@@ -631,7 +658,7 @@ private fun DrawScope.stiefel(t: Float): Feld {
 
 // ---------------- Silvester ----------------
 
-private fun DrawScope.rakete(m: Offset, radius: Float, farbe: Color, zweite: Color, t: Float, versatz: Float, seed: Int) {
+internal fun DrawScope.rakete(m: Offset, radius: Float, farbe: Color, zweite: Color, t: Float, versatz: Float, seed: Int) {
     val p = (t + versatz) % 1f
     val start = 0.22f
     if (p < start) {
