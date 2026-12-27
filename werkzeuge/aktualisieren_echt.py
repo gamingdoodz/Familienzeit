@@ -95,22 +95,28 @@ def eingabefelder():
 
 def schreibe(feld, text):
     """Schreibt in das Feld und sieht nach, ob es ankam: Der langsame Emulator verschluckt manchmal Eingaben."""
-    for versuch in range(4):
+    for versuch in range(8):
         ende = time.time() + 10
         while len(felder := eingabefelder()) <= feld and time.time() < ende:
             time.sleep(0.7)
         if len(felder) <= feld:
             return False
         tippe_element(felder[feld])
+        # Gleich nach dem Start braucht die Tastatur des Emulators lange; vorher gehen Eingaben verloren
+        ende = time.time() + 15
+        while "mInputShown=true" not in adb("shell", "dumpsys", "input_method") and time.time() < ende:
+            time.sleep(1)
+        time.sleep(1 + versuch)
         rest = len(felder[feld].get("text") or "") if versuch else 0
         if rest:
             adb("shell", "input", "keyevent", "KEYCODE_MOVE_END", *["KEYCODE_DEL"] * rest)
         adb("shell", "input", "text", text.replace(" ", "%s"))
-        time.sleep(1.5)
+        time.sleep(2 + versuch)
         felder = eingabefelder()
         if len(felder) > feld and (felder[feld].get("text") or "").strip().lower() == text.lower():
             return True
         print(f"   Eingabe „{text}“ kam nicht an (Versuch {versuch + 1}): {[f.get('text') for f in felder]}")
+        print("   Vorn: " + " ".join(z.strip() for z in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in z))
         bild(f"eingabe-{versuch + 1}")
     return False
 
@@ -155,6 +161,7 @@ def version():
 
 
 # ---------- 1. Alte Version mit Daten ----------
+time.sleep(60)  # Der frisch gestartete Emulator richtet sich noch ein und verschluckt so lange Eingaben
 adb("uninstall", PAKET)
 schritt("Alte Version installiert", installieren(ALT))
 print("Alt:", version())
