@@ -261,7 +261,8 @@ class AbgleichTest {
         speichern(a, Termin("", "Zahnarzt", tag))
         warte("Neuer Termin im Abo") { a.abgleichen() && feed(oma.url!!).contains("Zahnarzt") }
         // Abgelaufen: keine Termine mehr. Verlängern: wieder da, gleiche Adresse
-        runBlocking { Abo.ablauf(a.konto, oma, Instant.now().minusSeconds(60)) }
+        runBlocking { Abo.ablauf(a.konto, oma, Instant.now().plusSeconds(3)) }
+        Thread.sleep(4_500)
         assertFalse(feed(oma.url!!).contains("Turnen"))
         assertTrue(feed(andere.url!!).contains("Turnen"))
         runBlocking { Abo.ablauf(a.konto, oma, null); a.kalender.aboFuellen() }
