@@ -101,9 +101,11 @@ def schreibe(feld, text):
             time.sleep(0.7)
         if len(felder) <= feld:
             return False
+        if versuch and len(felder) > 1:  # Erst ein anderes Feld: der Wechsel verbindet die Tastatur neu
+            tippe_element(felder[feld - 1])
         tippe_element(felder[feld])
         # Gleich nach dem Start braucht die Tastatur des Emulators lange; vorher gehen Eingaben verloren
-        ende = time.time() + 15
+        ende = time.time() + 8
         while "mInputShown=true" not in adb("shell", "dumpsys", "input_method") and time.time() < ende:
             time.sleep(1)
         time.sleep(1 + versuch)
@@ -117,6 +119,8 @@ def schreibe(feld, text):
             return True
         print(f"   Eingabe „{text}“ kam nicht an (Versuch {versuch + 1}): {[f.get('text') for f in felder]}")
         print("   Vorn: " + " ".join(z.strip() for z in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in z))
+        print("   Tastatur: " + " ".join(z.strip() for z in adb("shell", "dumpsys", "input_method").splitlines() if re.search(r"mInputShown|mServedView=|mCurClient=|mShowRequested", z))[:600])
+        print("   ANR: " + " / ".join(z[:160] for z in adb("logcat", "-d", "-b", "events").splitlines() if "am_anr" in z)[:500])
         bild(f"eingabe-{versuch + 1}")
     return False
 

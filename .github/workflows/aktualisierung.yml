@@ -2,18 +2,19 @@ name: Aktualisierung
 
 # Vor dem Hochladen: Bleiben beim Update alle Daten erhalten? Baut die bisherige und die neue Fassung,
 # installiert sie nacheinander auf dem Emulator (werkzeuge/aktualisieren_echt.py). Nie gegen den echten Server.
-# Von Hand starten und bei „alt“ den Stand angeben, der gerade in Play liegt.
+# „alt“ ist ohne Angabe der Stand des letzten erfolgreichen Laufs von „Play“, also der letzte Upload.
 on:
   workflow_dispatch:
     inputs:
       alt:
-        description: "Stand der Version, die gerade in Play liegt (Commit oder Tag)"
-        required: true
+        description: "Bisherige Version (Commit), leer = letzter Upload in Play"
+        default: ""
   pull_request:
     paths: [".github/workflows/aktualisierung.yml", "werkzeuge/aktualisieren_echt.py"]
 
 permissions:
-  contents: read
+  contents: write  # Bildschirmfotos in den Zweig aktualisierung-…
+  actions: read  # letzter Upload in Play
 
 concurrency:
   group: aktualisierung-${{ github.ref }}
@@ -25,7 +26,7 @@ jobs:
     timeout-minutes: 60
     env:
       SERVER: http://10.0.2.2:8399
-      ALT: ${{ inputs.alt || github.event.pull_request.base.sha }}
+      ALT: ${{ inputs.alt }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -53,7 +54,11 @@ jobs:
           for i in $(seq 30); do curl -sf http://127.0.0.1:8399/api/health >/dev/null && break; sleep 1; done
 
       - name: Beide Fassungen bauen
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          [ -n "$ALT" ] || ALT=$(gh api "repos/${{ github.repository }}/actions/workflows/play.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
+          echo "Bisherige Version: $ALT"
           git worktree add /tmp/alt "$ALT"
           SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           bauen() { # $1 = Ordner, $2 = Versionscode, $3 = Ziel
@@ -84,3 +89,17 @@ jobs:
           name: Aktualisierung-${{ github.run_number }}
           path: ausgabe-emulator/
           retention-days: 3
+
+      # Zum Ansehen auf GitHub, wie bei den Fingertipp-Prüfungen
+      - name: Bilder in Zweig ablegen
+        if: always()
+        run: |
+          ZIEL="aktualisierung"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then ZIEL="aktualisierung-pr-${{ github.event.number }}"; fi
+          mkdir -p /tmp/ab && cp ausgabe-emulator/*.png /tmp/ab/ 2>/dev/null || exit 0
+          cd /tmp/ab
+          git init -q -b "$ZIEL"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Update-Prüfung von ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$ZIEL"
