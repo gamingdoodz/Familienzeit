@@ -36,10 +36,21 @@ def baum():
     return ET.fromstring("<hierarchy/>")
 
 
-def finde(muster):
-    """Kleinstes Element, dessen Text oder Beschreibung passt."""
+def finde(muster, antippbar=False):
+    """Erstes Element, dessen Text oder Beschreibung passt. Eingabefelder zählen nicht: Was dort steht, ist noch nicht gespeichert.
+    antippbar=True: der Knopf darum herum (Überschriften mit gleichem Text wie der Knopf fallen damit weg)."""
     rx = re.compile(muster)
-    return next((n for n in baum().iter("node") if rx.search(n.get("text", "")) or rx.search(n.get("content-desc", ""))), None)
+    wurzel = baum()
+    eltern = {k: e for e in wurzel.iter() for k in e}
+    for n in wurzel.iter("node"):
+        if n.get("class") == "android.widget.EditText" or not (rx.search(n.get("text", "")) or rx.search(n.get("content-desc", ""))):
+            continue
+        k = n
+        while antippbar and k is not None and k.get("clickable") != "true":
+            k = eltern.get(k)
+        if k is not None:
+            return k
+    return None
 
 
 def tippe_element(n):
@@ -48,17 +59,17 @@ def tippe_element(n):
     time.sleep(1.5)
 
 
-def warte(muster, sek=10):
+def warte(muster, sek=10, antippbar=False):
     ende = time.time() + sek
     while True:
-        n = finde(muster)
+        n = finde(muster, antippbar)
         if n is not None or time.time() > ende:
             return n
         time.sleep(0.7)
 
 
 def tippe(muster, sek=10):
-    n = warte(muster, sek)
+    n = warte(muster, sek, antippbar=True)
     if n is not None:
         tippe_element(n)
     return n is not None
@@ -146,6 +157,8 @@ for _ in range(8):
     if not tippe(r"^(Weiter|Zum Kalender)$", 2):
         hoch()
 schritt("Alt: Familie gegründet", warte(r"^Neuer Termin$", 10) is not None)
+if fehler:  # ohne Familie sagt der Rest nichts aus
+    sys.exit(1)
 tippe(r"^Neuer Termin$")
 warte(r"^Speichern$")
 schreibe(0, "Zahnarzt Update")
