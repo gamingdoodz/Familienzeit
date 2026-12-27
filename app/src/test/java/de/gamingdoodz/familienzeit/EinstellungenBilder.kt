@@ -87,7 +87,7 @@ class EinstellungenBilder {
                             Geraet("g1", "Samsung SM-S938B", heute, true),
                             Geraet("g2", "Samsung Galaxy Tab S9", heute, false),
                         ),
-                        laedt = false, fehler = null, code = CodeLage.DA, codeFehler = null,
+                        laedt = false, fehler = null, code = CodeLage.DA, codeFehler = null, sperreFehlt = !dunkel,
                         onName = {}, onAbmelden = {}, onNochmal = {}, onVerbinden = {}, onHolen = {}, onVerloren = {},
                         onCode = {}, onNeuerCode = {}, onLoeschen = {},
                         gruppe = { Gruppe(it) },
