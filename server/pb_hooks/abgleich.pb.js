@@ -20,10 +20,10 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   e.response.header().set("Cache-Control", "no-store")
   if (!fam) return e.json(200, antwort)
   try { antwort.ich.state = e.app.findRecordById("families", fam).getString("state") } catch (_) {}
-  // v=2: App mit Verschlüsselung, sie bekommt die Lage dazu. v=3: kann auch Stufe 2. nur=tresor: nur das (ohne Daten).
+  // v=2: App mit Verschlüsselung, sie bekommt die Lage dazu. v=3: kann auch Stufe 2. v=4: auch Abo-Links ohne lesbare Kopie. nur=tresor: nur das (ohne Daten).
   const v = String(q.get("v") || "")
-  lib.appMerken(e.app, e.auth, v === "3")
-  if (v === "2" || v === "3") antwort.tresor = lib.tresorLage(e.app, e.auth, fam)
+  lib.appMerken(e.app, e.auth, v === "4" ? 3 : v === "3" ? 2 : 0)
+  if (v === "2" || v === "3" || v === "4") antwort.tresor = lib.tresorLage(e.app, e.auth, fam)
   if (String(q.get("nur") || "") === "tresor") return e.json(200, antwort)
   const sauber = (s) => /^[0-9TZ:. \-]{0,30}$/.test(s) ? s : ""
   for (const [coll, k] of [["persons", "p"], ["events", "e"], ["templates", "t"], ["shopping", "s"], ["tasks", "a"], ["task_log", "l"], ["meals", "m"], ["infos", "i"], ["tombstones", "g"]]) {

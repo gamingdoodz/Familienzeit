@@ -169,6 +169,11 @@ s,pl=req("POST","/api/collections/events/records",{"family":fid,"title":"Nur fü
 s,x=req("PATCH",f"/api/collections/events/records/{pm['id']}",{"sicht":"mit","sicht_mit":[mp[bid]["id"]]},A); check("Nur für umstellen auf B", s==200 and "Nur für Kind" in titel(Bt) and "Nur für Kind" not in titel(K))
 s,x=req("PATCH",f"/api/collections/events/records/{pm['id']}",{"title":"Nur für B geändert"},Bt); check("B (gewählt) darf ändern, Ersteller bleibt", s==200 and x.get("sicht_von")==aid and "Nur für B geändert" in titel(A))
 s,x=req("PATCH",f"/api/collections/events/records/{po['id']}",{"sicht":"ich"},A); check("auf Nur ich", s==200 and x.get("sicht_von")==aid and "Geschenk für Bea" not in titel(K))
+# Wer zu welcher Person gehört, setzt nur der Server: sonst ließe sich „Wer sieht das?“ umgehen
+s,x=req("PATCH",f"/api/collections/persons/records/{mp[kid]['id']}",{"user":bid},Bt); check("Person nicht auf sich umhängen", x.get("user")==kid)
+s,x=req("PATCH",f"/api/collections/persons/records/{mp[bid]['id']}",{"user":""},Bt); check("Sich nicht von der Person lösen", x.get("user")==bid)
+s,x=req("POST","/api/collections/persons/records",{"family":fid,"name":"Doppelt","user":aid},Bt); check("Neue Person ohne Konto", s==200 and x.get("user")=="")
+s,_=req("DELETE",f"/api/collections/persons/records/{x['id']}",None,Bt); s2,_=req("DELETE",f"/api/collections/persons/records/{mp[bid]['id']}",None,Bt); check("Person eines Mitglieds nicht löschen", s==204 and s2==400)
 # ---------- Abo-Links (ICS-Feed) ----------
 def feed(url, etag=None):
     r=urllib.request.Request(B+"/abo/"+url.split("/abo/")[1], headers={"If-None-Match":etag} if etag else {})
@@ -279,6 +284,9 @@ s,d=req("POST","/api/collections/users/auth-with-password",{"identity":z1[:8].lo
 s,fw=req("POST","/api/collections/families/records",{"name":"Freunde","owner":wid},W); check("weitere Familie mit abgeleitetem Konto", s==200)
 time.sleep(1)
 s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn+pw,"pruefen":True}); check("Löschen prüfen zeigt weitere Familie", s==200 and d.get("weitere")==[{"familie":"Freunde","ersteller":True}])
+import hmac
+def ableiten(p,text,n): return "".join("ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b%32] for b in hmac.new(p.encode(),text.encode(),hashlib.sha256).digest()[:n])
+s,d=req("POST","/api/familienzeit/konto-loeschen",{"kennung":kenn,"passwort":"X"*16,"pruefen":True}); check("Abgeleitet falsch: nichts", s==400)
 s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn+pw}); check("Löschen im Web", s==200 and d.get("geloescht") is True)
 s,_=req("GET",f"/api/collections/families/records/{fw['id']}",None,C); check("weitere Familie auch weg", s==404)
 time.sleep(3.2)
@@ -355,12 +363,63 @@ s,icv,_,_=feed(abp["url"]); check("Personen-Link vollständig", s==200 and "SUMM
 check("Personen-Link ohne Fremdes", "Skat" not in icv and "Opa" not in icv and "Geburtstag Oma" not in icv)
 s,icv,_,_=feed(abv["url"]); check("Familien-Link unverändert", s==200 and "SUMMARY:Turnen" in icv and "Geburtstag Lena" in icv)
 s,_=req("POST","/api/familienzeit/abo",{"person":pv["id"],"aktion":"aus"},V1); check("Personen-Link aus", s==200)
+# ---------- Abo-Links ohne lesbare Kopie (Migration 1700000021) ----------
+import sqlite3
+def geheimnis(g): return hashlib.sha256(("FamilienZeit-Abo-Kennung:"+g).encode()).hexdigest()
+def zu(g, daten): # wie Abo.kt: AES-256-GCM, Schlüssel aus dem Geheimnis, Base64(Nonce + Geheimtext)
+    js="""const c=require("crypto");const [g,t]=JSON.parse(require("fs").readFileSync(0,"utf8"));
+const k=c.createHash("sha256").update("FamilienZeit-Abo-Schluessel:"+g).digest("hex").slice(0,32),n=c.randomBytes(12),x=c.createCipheriv("aes-256-gcm",k,n);
+process.stdout.write(Buffer.concat([n,x.update(t,"utf8"),x.final(),x.getAuthTag()]).toString("base64"))"""
+    return subprocess.run(["node","-e",js],input=json.dumps([g,json.dumps(daten)]),capture_output=True,text=True,check=True).stdout
+def abos(tok): return req("GET","/api/familienzeit/abo?v=2",None,tok)[1]["abos"]
+def abo(tok,aktion,**k): return req("POST","/api/familienzeit/abo",{"aktion":aktion,**k},tok)
+def inDatei(text):
+    """Steht der Text irgendwo in den Abo-Einträgen der Datenbank?"""
+    if not os.environ.get("PB_DATEN"): return False
+    with sqlite3.connect(f"file:{os.environ['PB_DATEN']}/data.db?mode=ro",uri=True) as db:
+        return any(text in str(z) for z in db.execute("SELECT * FROM abos"))
+time.sleep(1)
+altG=abv["url"].split("/abo/")[1][:-4]; altId=abos(V1)[0]["id"]
+check("Vorher: Geheimnis und Kopie lesbar", not os.environ.get("PB_DATEN") or (inDatei(altG) and inDatei("Halle")))
+L1="fz1:"+"L"*60
+s,_=abo(V1,"umstellen",id=altId,kennung=geheimnis("falsch"),link=L1,inhalt=zu(altG,kopie),stand="n1"); check("Umstellen nur mit passendem Geheimnis", s==400)
+s,_=abo(V2,"umstellen",id=altId,kennung=geheimnis(altG),link=L1,inhalt=zu(altG,kopie),stand="n1"); check("Umstellen nur eigener Link", s==404)
+s,_=abo(V1,"umstellen",id=altId,kennung=geheimnis(altG),link="{}",inhalt=zu(altG,kopie),stand="n1"); check("Geheimnis nie lesbar ablegen", s==400)
+s,_=abo(V1,"umstellen",id=altId,kennung=geheimnis(altG),link=L1,inhalt=zu(altG,kopie),stand="n1"); check("Link umstellen", s==200)
+s,icv,_,_=feed(abv["url"]); check("Bisherige Adresse läuft weiter", s==200 and "SUMMARY:Turnen" in icv and "Geburtstag Lena" in icv)
+check("Datenbank: weder Geheimnis noch Termine", not inDatei(altG) and not inDatei("Turnen") and not inDatei("Halle") and not inDatei("Lena"))
+s,_=abo(V1,"umstellen",id=altId,kennung=geheimnis(altG),link=L1,inhalt="",stand=""); s2,icv,_,_=feed(abv["url"]); check("Zweites Umstellen ändert nichts", s==200 and "SUMMARY:Turnen" in icv)
+a=abos(V1); check("Liste ohne Adresse, mit verschlossenem Link", len(a)==1 and a[0].get("link")==L1 and "url" not in a[0] and a[0].get("bis")=="")
+s,l=req("GET","/api/familienzeit/abo",None,V1); check("Ältere App bekommt einen Hinweis", "aktualisieren" in l["abos"][0]["url"])
+s,d=req("GET","/api/familienzeit/abgleich?v=4&nur=tresor",None,V1); check("Lage: umgestellte getrennt", d["tresor"]["abos"]==[] and d["tresor"]["abosNeu"]==[{"id":altId,"person":"","stand":"n1","link":L1}])
+time.sleep(1)
+s,_=abo(V1,"kopie",person="",kopie=kopie); check("Keine lesbare Kopie mehr", s==404)
+s,_=abo(V1,"holen",person=""); check("Neue App im Konto: keine lesbaren Links mehr", s==400)
+kopie3=json.loads(json.dumps(kopie)); kopie3["termine"][0]["title"]="Klettern"
+s,_=abo(V2,"inhalt",id=altId,inhalt=zu(altG,kopie3),stand="n2"); check("Fremde Kopie nicht ändern", s==404)
+s,_=abo(V1,"inhalt",id=altId,inhalt=zu(altG,kopie3),stand="n2"); s2,icv,_,_=feed(abv["url"]); check("Kopie auffrischen", s==200 and "SUMMARY:Klettern" in icv)
+g1,g2,g3=("a1"*20,"b2"*20,"c3"*20); url=lambda g: "x/abo/"+g+".ics"
+bald=time.strftime("%Y-%m-%d %H:%M:%S.000Z",time.gmtime(time.time()+5*86400))
+s,n1=abo(V1,"anlegen",person="",kennung=geheimnis(g1),link=L1,inhalt=zu(g1,kopie),stand="x",bis=bald); s2,n2=abo(V1,"anlegen",person="",kennung=geheimnis(g2),link=L1,inhalt=zu(g2,kopie),stand="x")
+check("Zwei Links für dieselben Termine", s==200 and s2==200 and n1["id"]!=n2["id"])
+s,icv,_,_=feed(url(g1)); check("Hinweis vor dem Ablauf", s==200 and "SUMMARY:Turnen" in icv and "UID:endet-" in icv)
+s,icv,_,_=feed(url(g2)); check("Ohne Ablauf kein Hinweis", s==200 and "UID:endet-" not in icv)
+s,_=abo(V1,"sperren",id=n2["id"]); s2,_,_,_=feed(url(g2)); s3,_,_,_=feed(url(g1)); check("Einzeln sperren", s==200 and s2==404 and s3==200)
+time.sleep(1)
+s,_=abo(V1,"ablauf",id=n1["id"],bis="2020-01-01 00:00:00.000Z"); check("Ablauf in der Vergangenheit abgelehnt", s==400)
+s,_=abo(V1,"ablauf",id=n1["id"],bis=time.strftime("%Y-%m-%d %H:%M:%S.000Z",time.gmtime(time.time()+3))); time.sleep(4)
+s2,icv,_,_=feed(url(g1)); check("Abgelaufen: nur ein Hinweis", s==200 and s2==200 and icv.count("BEGIN:VEVENT")==1 and "UID:abgelaufen-" in icv and "Turnen" not in icv)
+s,d=req("GET","/api/familienzeit/abgleich?v=4&nur=tresor",None,V1); check("Abgelaufene bekommen keine Kopie", [x["id"] for x in d["tresor"]["abosNeu"]]==[altId])
+s,_=abo(V1,"ablauf",id=n1["id"],bis=""); s2,icv,_,_=feed(url(g1)); check("Verlängern", s==200 and "SUMMARY:Turnen" in icv)
+s,_=abo(V1,"erneuern",id=n1["id"],kennung=geheimnis(g3),link=L1,inhalt=zu(g3,kopie),stand="y"); s2,_,_,_=feed(url(g1)); s3,icv,_,_=feed(url(g3)); check("Neues Geheimnis, altes ungültig", s==200 and s2==404 and "SUMMARY:Turnen" in icv)
+s,_=abo(C,"sperren",id=n1["id"]); check("Fremder sperrt nicht", s==404)
+s,_=abo(V1,"sperren",id=n1["id"]); s2,_=abo(V1,"sperren",id=altId); check("Alle Links aus", s==200 and s2==200 and abos(V1)==[])
 # ---------- Stufe 2: auch Personen, Fälligkeit, Tage und wer eingetragen hat ----------
 fam2=lambda t: req("GET",f"/api/collections/families/records/{fvid}",None,t)[1].get("stufe")
 s,tk0=req("POST","/api/collections/tasks/records",{"family":fvid,"title":"fz1:muell","persons":[pv["id"]],"due":"2026-12-20","repeat":"weekly","stars":2},V2); check("Stufe 1: Aufgabe mit lesbarem Tag", s==200 and tk0["created_by"]==v2)
 s,d=req("GET","/api/familienzeit/abgleich?v=3&nur=tresor",None,V1); check("Stufe 2 wartet auf alle", d["tresor"].get("stufe")==1)
 req("GET","/api/familienzeit/abgleich?v=3&nur=tresor",None,V2); req("GET","/api/familienzeit/abgleich?v=3&nur=tresor",None,VK)
-s,d=req("GET","/api/familienzeit/abgleich?v=3&nur=tresor",None,V1); check("alte App (vor Kurzem) hält Stufe 2 auf", d["tresor"].get("stufe")==1 and me(V1).get("kann")==2 and me(V1).get("alt_zuletzt")!="")
+s,d=req("GET","/api/familienzeit/abgleich?v=3&nur=tresor",None,V1); check("alte App (vor Kurzem) hält Stufe 2 auf", d["tresor"].get("stufe")==1 and me(V1).get("kann")==3 and me(V1).get("alt_zuletzt")!="")
 s,_=req("PATCH",f"/api/collections/users/records/{v1}",{"alt_zuletzt":""},V1); check("alt_zuletzt setzt nur der Server", s!=200)
 s,_=req("PATCH",f"/api/collections/families/records/{fvid}",{"stufe":2},V1); check("Stufe setzt nur der Server", s!=200)
 if os.environ.get("PB_DATEN"): # zwei Tage vorspulen
@@ -414,6 +473,7 @@ kenn2="QRSTUVWX"; pw2="ABCDEFGHJKLMNPQR"
 time.sleep(3.2)
 s,_=req("POST","/api/collections/users/records",{"email":kenn2.lower()+"@geraet.invalid","password":anmelde(pw2),"passwordConfirm":anmelde(pw2),"name":"Neu"})
 s,d=req("POST","/api/familienzeit/konto-loeschen",{"code":kenn2+pw2,"pruefen":True}); check("Löschseite kennt abgeleitetes Passwort", s==200 and d.get("name")=="Neu")
+s,d=req("POST","/api/familienzeit/konto-loeschen",{"kennung":kenn2,"passwort":ableiten(pw2,"anmelden",16),"pruefen":True}); check("Löschseite ohne den Code selbst", s==200 and d.get("name")=="Neu")
 
 # ---------- Bildschirme (Web-Oberfläche) ----------
 BA,ba=user("ba"); BX,bx=user("bx")

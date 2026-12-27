@@ -76,15 +76,35 @@ var $=function(i){return document.getElementById(i)};
 var code="";
 function zeige(id,an){$(id).hidden=!an}
 function fehler(t){$("fehler").textContent=t;zeige("fehler",!!t)}
+// Der Code bleibt im Browser: daraus entstehen hier die Anmelde-Passwörter (HMAC-SHA256, je Byte ein Zeichen)
+var Z="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function ableiten(passwort,text,n){
+  var t=new TextEncoder();
+  return crypto.subtle.importKey("raw",t.encode(passwort),{name:"HMAC",hash:"SHA-256"},false,["sign"])
+    .then(function(k){return crypto.subtle.sign("HMAC",k,t.encode(text))})
+    .then(function(s){return Array.from(new Uint8Array(s)).slice(0,n).map(function(b){return Z[b%Z.length]}).join("")});
+}
+function anfrage(koerper){
+  return fetch("/api/familienzeit/konto-loeschen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(koerper)})
+    .then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok){var f=new Error(d.message||"Das hat nicht geklappt. Bitte später noch einmal.");f.status=r.status;throw f}return d})});
+}
+var alt=false;
 function senden(pruefen){
-  return fetch("/api/familienzeit/konto-loeschen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code,pruefen:pruefen})})
-    .then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok)throw new Error(d.message||"Das hat nicht geklappt. Bitte später noch einmal.");return d})});
+  if(alt||!window.crypto||!crypto.subtle)return anfrage({code:code,pruefen:pruefen});
+  var pw=code.slice(8);
+  return Promise.all([ableiten(pw,"anmelden",16)].concat([1,2,3,4].map(function(n){return ableiten(pw,"familie-"+n,24)}))).then(function(a){
+    return anfrage({kennung:code.slice(0,8),passwort:a[0],pruefen:pruefen,weitere:a.slice(1).map(function(z){return {kennung:z.slice(0,8),passwort:z.slice(8)}})});
+  }).catch(function(f){
+    // Sehr alte App, die sich noch mit dem Code selbst anmeldet: dann kennt der Server ihn ohnehin
+    if(f.status!==400||!pruefen)throw f;
+    return anfrage({code:code,pruefen:true}).then(function(d){alt=true;return d});
+  });
 }
 $("form").onsubmit=function(ev){
   ev.preventDefault();fehler("");
   code=$("code").value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g,"");
   if(code.length!==24){fehler("Der Code hat 24 Zeichen. Bitte genau prüfen.");return}
-  $("pruefen").disabled=true;
+  $("pruefen").disabled=true;alt=false;
   senden(true).then(function(d){
     var t="Konto „"+(d.name||"ohne Namen")+"“ wird gelöscht.";
     if(d.familie&&d.ersteller)t+=" Du hast die Familie „"+d.familie+"“ gegründet: Sie wird mit allen Terminen gelöscht"+(d.mitglieder>1?", auch für die anderen "+(d.mitglieder-1)+" Mitglieder":"")+".";

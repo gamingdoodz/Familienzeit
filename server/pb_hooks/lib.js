@@ -131,13 +131,14 @@ const GEHEIM2 = {
 const buendel2 = (coll) => (coll === "events" ? "geheim2" : "geheim")
 const STUNDE = 3600 * 1000
 
-// Merkt am Konto, was seine App kann (Abgleich mit v=3) oder dass eine ältere da war (höchstens alle 6 Stunden gespeichert).
-function appMerken(app, auth, neu) {
+// Merkt am Konto, was seine App kann (kann: 2 = Stufe 2, Abgleich mit v=3; 3 = Abo-Links ohne lesbare Kopie, v=4; 0 = ältere
+// App) oder dass eine ältere da war (höchstens alle 6 Stunden gespeichert).
+function appMerken(app, auth, kann) {
   try {
     const alt = Date.parse(auth.getString("alt_zuletzt").replace(" ", "T"))
-    if (neu ? auth.getInt("kann") >= 2 : Date.now() - alt < 6 * STUNDE) return
+    if (kann ? auth.getInt("kann") >= kann : Date.now() - alt < 6 * STUNDE) return
     const u = app.findRecordById("users", auth.id)
-    if (neu) u.set("kann", 2)
+    if (kann) u.set("kann", Math.max(u.getInt("kann"), kann))
     else u.set("alt_zuletzt", new DateTime())
     app.save(u)
   } catch (err) {
@@ -228,12 +229,13 @@ function nurUmstellung(e) {
 }
 
 // Lage der Verschlüsselung für den Abgleich: Kennung, mein öffentlicher Schlüssel, meine eingepackten Schlüssel,
-// wer noch einen braucht, ob alle Mitglieder die neue App haben, meine Abo-Links (für die lesbare Kopie).
+// wer noch einen braucht, ob alle Mitglieder die neue App haben, meine Abo-Links: abos = noch nicht umgestellt
+// (Person und Stand der lesbaren Kopie), abosNeu = Kopie nur mit dem Link zu öffnen (ohne abgelaufene).
 function tresorLage(app, auth, fam) {
   const famRec = app.findRecordById("families", fam)
   const id = famRec.getString("schluessel")
   const mitglieder = app.findRecordsByFilter("users", "family = {:f}", "", 0, 0, { f: fam })
-  const lage = { id, wechsel: !!id && famRec.getBool("wechsel"), pub: auth.getString("pub"), alle: mitglieder.every((m) => !!m.getString("pub")), meine: [], fehlen: [], abos: [] }
+  const lage = { id, wechsel: !!id && famRec.getBool("wechsel"), pub: auth.getString("pub"), alle: mitglieder.every((m) => !!m.getString("pub")), meine: [], fehlen: [], abos: [], abosNeu: [] }
   if (!id) return lage
   lage.stufe = stufePruefen(app, famRec, mitglieder)
   for (const r of app.findRecordsByFilter("schluessel", "family = {:f} && user = {:u}", "", 0, 0, { f: fam, u: auth.id })) {
@@ -248,7 +250,10 @@ function tresorLage(app, auth, fam) {
     if (!da) lage.fehlen.push({ user: m.id, pub })
   }
   for (const a of app.findRecordsByFilter("abos", "user = {:u} && family = {:f}", "", 20, 0, { u: auth.id, f: fam })) {
-    lage.abos.push({ person: a.getString("person"), stand: a.getString("kopie_stand") })
+    if (a.getString("token")) { lage.abos.push({ person: a.getString("person"), stand: a.getString("kopie_stand") }); continue }
+    const bis = Date.parse(a.getString("bis").replace(" ", "T"))
+    if (bis <= Date.now()) continue
+    lage.abosNeu.push({ id: a.id, person: a.getString("person"), stand: a.getString("kopie_stand"), link: a.getString("link") })
   }
   return lage
 }

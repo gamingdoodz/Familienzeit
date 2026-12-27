@@ -117,13 +117,22 @@ fun ServerSichtBildschirm(stand: Tresor.Stand?, stufe: Int = 1, onZurueck: () ->
                 Punkt("Sterne, was erledigt ist und welches Kind etwas abgehakt hat, aber nicht, was es war")
                 Punkt("Wann zuletzt etwas geändert wurde, aber nicht, was")
             }
-            Karte(Symbole.Link, "Ausnahme: Abo-Link", null) {
-                Text(
-                    "Nur wenn jemand von euch einen Abo-Link einschaltet, liegt eine lesbare Kopie der Termine auf dem Server, die er zeigt, " +
-                        "mit Namen und Geburtstagen. Termine, die nicht alle sehen dürfen, fehlen darin. Ausschalten löscht die Kopie.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
+            Karte(Symbole.Schluessel, "Wo wird auf- und zugeschlossen?", null) {
+                Punkt("Auf dem Handy: Hier werden eure Daten verschlüsselt, bevor sie losgehen, und hier wieder lesbar gemacht.")
+                Punkt("Auf dem Server: Dort liegen sie nur verschlüsselt. Der Server hat keinen Schlüssel dafür.")
+                Punkt("Im Browser und an der Wand: genauso wie auf dem Handy. Erst der Browser, den ihr selbst verbunden habt, macht sie lesbar.")
+            }
+            Karte(Symbole.Link, "Abo-Link für andere Kalender", null) {
+                Punkt("Gibt es nur, wenn jemand von euch einen einschaltet.")
+                Punkt("Auch dafür liegen die Termine verschlüsselt auf dem Server. Der Schlüssel steckt im Link, der Server speichert ihn nicht.")
+                Punkt("Holt ein Kalender die Termine ab, schließt der Server sie dafür kurz auf und vergisst sie gleich wieder.")
+                Punkt("Wer den Link hat, kann diese Termine lesen. Jeder Link lässt sich einzeln abschalten.")
+                Punkt("Links von früher stellt die App von selbst um.")
+            }
+            Karte(Symbole.Info, "Was niemand versprechen kann", null) {
+                Punkt("Wer ein entsperrtes Handy von euch in der Hand hat, sieht den Kalender.")
+                Punkt("Kommt jemand neu dazu, sagt euch die App Bescheid. Kennt ihr den Namen nicht, entfernt ihn unter Familie.")
+                Punkt("Ganz unangreifbar ist kein Server. Wer dort einbricht, findet aber nur Verschlüsseltes und das, was oben unter „Lesbar“ steht.")
             }
             TextButton(
                 onClick = {

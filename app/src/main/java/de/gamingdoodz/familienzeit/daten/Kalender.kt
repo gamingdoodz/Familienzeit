@@ -67,8 +67,10 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     /** Letzter erfolgreicher Abgleich. */
     var zuletzt by mutableStateOf(speicher.getLong(ZULETZT, 0L).takeIf { it > 0 }?.let(Instant::ofEpochMilli))
         private set
-    /** Die lesbare Kopie für einen Abo-Link ließ sich zuletzt nicht ablegen (der Link zeigt dann Altes oder nichts). */
+    /** Die Kopie der Termine für einen Abo-Link ließ sich zuletzt nicht ablegen (der Link zeigt dann Altes oder nichts). */
     private var aboKopieFehlt = false
+    /** Setzen die Benachrichtigungen: jemand ist neu dabei und hat gerade den Familienschlüssel bekommen (Namen). */
+    var neuDabei: ((List<String>) -> Unit)? = null
     /** Hinweis, wenn der Server eine Änderung abgelehnt hat. */
     var hinweis by mutableStateOf<String?>(null)
     /** Hinweisleiste "Beispielfamilie" zeigen (für die Bilder im Workflow ausgeschaltet). */
@@ -663,14 +665,15 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                 val e = abgleich.holen(fam)
                 lage = e.lage
                 wartet = e.wartetAufSchluessel
+                if (e.neuDabei.isNotEmpty()) neuDabei?.invoke(e.neuDabei)
                 e.sicht?.let { if (it != sichtMoeglich) { sichtMoeglich = it; speicher.edit().putBoolean(SICHT, it).apply() } }
                 e.sichtMit?.let { if (it != sichtMitMoeglich) { sichtMitMoeglich = it; speicher.edit().putBoolean(SICHT_MIT, it).apply() } }
                 if (!e.familieGeaendert && !wartet) {
                     // Beim Holen kann Neu-Verschlüsseln dazugekommen sein (Umstellung bestehender Daten): gleich los
                     if (withContext(Dispatchers.IO) { db.wartend() } > 0) abgleich.senden(fam)
                     fotos.holen(withContext(Dispatchers.IO) { db.alle(Abgleich.PERSONEN) })
-                    // Abo-Link in verschlüsselter Familie: lesbare Kopie auffrischen (nur wer einen Abo-Link hat)
-                    aboKopieFehlt = runCatching { AboKopie.auffrischen(konto, db, e.abos) }.isFailure
+                    // Abo-Link in verschlüsselter Familie: verschlossene Kopie auffrischen (nur wer einen Abo-Link hat)
+                    aboKopieFehlt = runCatching { AboKopie.auffrischen(konto, db, tresor, e.abos, e.alteAbos) }.isFailure
                     // Übernommene Geburtstage („Geburtstag von Nora Geburtstag 1992“) zu sauberen jährlichen machen
                     if (runCatching { geburtstageOrdnen() }.getOrDefault(false)) abgleich.senden(fam)
                 }

@@ -216,6 +216,11 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
                             "Öffne $webAdresseAnzeige am PC, Tablet oder Wandbildschirm. Scanne dort den QR-Code oder tippe den Code ein.",
                             style = MaterialTheme.typography.bodyLarge,
                         )
+                        Text(
+                            "Eure Daten bleiben auch dabei verschlüsselt. Lesbar macht sie erst der Browser, den du hier verbindest.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         OutlinedButton(
                             enabled = !aktion.laeuft,
                             onClick = {
