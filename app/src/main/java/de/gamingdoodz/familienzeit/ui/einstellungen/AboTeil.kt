@@ -54,7 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Abo
 import de.gamingdoodz.familienzeit.daten.Person
-import de.gamingdoodz.familienzeit.daten.Zeitraum
+import de.gamingdoodz.familienzeit.ui.kalender.Zeitraum
 import de.gamingdoodz.familienzeit.ui.daten.wann
 import de.gamingdoodz.familienzeit.ui.konto.KontoSymbole
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
