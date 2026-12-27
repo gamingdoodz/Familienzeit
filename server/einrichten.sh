@@ -4,6 +4,8 @@
 #
 #  - eigener Benutzer "familienzeit" ohne sudo und ohne docker
 #  - PocketBase nur lokal auf 127.0.0.1:8300, nach außen über Caddy mit HTTPS
+#  - Programm, Server-Code und Skripte gehören root: der Dienst darf nur seine Daten ändern. Wird er gehackt, kommt niemand
+#    darüber an root und damit an die anderen Dienste (alles, was root startet, kann er nicht verändern)
 #  - Speicherdeckel 300 MB, niedrige CPU-Priorität, wird bei Speichermangel vor allen anderen beendet
 #  - spielt alle 10 Minuten ein, was der Workflow „Lieferung“ gebracht hat (kein Zugang zu GitHub nötig)
 #  - meldet sich bei der Serverabsprache an
@@ -18,13 +20,21 @@ PORT=8300
 # Erste Adresse: die aktuelle. Zweite: die frühere (bis 23.12.2026), muss bleiben: ältere App-Versionen,
 # verschickte Einladungen, Abo-Links und verbundene Bildschirme benutzen sie weiter.
 HOSTS=${FZ_HOSTS:-familienzeit-app.duckdns.org familienzeit.valdrakor.duckdns.org}
-REPO_URL=https://github.com/gamingdoodz/familienzeit.git
 
 echo "== Benutzer und Ordner"
 id "$U" >/dev/null 2>&1 || useradd --system --home-dir "$D" --shell /usr/sbin/nologin --comment "FamilienZeit" "$U"
 for g in sudo docker adm; do gpasswd -d "$U" "$g" >/dev/null 2>&1 || true; done
 mkdir -p "$D"
-chown "$U:$U" "$D"; chmod 750 "$D"
+chown root:"$U" "$D"; chmod 750 "$D"
+eigen() {   # Ordner, die dem Dienst gehören. Verknüpfungen weg, damit root nie woandershin schreibt
+  for o in "$@"; do
+    if [ -L "$D/$o" ]; then rm -f "$D/$o"; fi
+    install -d -o "$U" -g "$U" -m 750 "$D/$o"
+  done
+}
+eigen pb_data eingang laden aussen
+if [ -L "$D/anbieter.txt" ]; then rm -f "$D/anbieter.txt"; fi
+touch "$D/anbieter.txt"; chown "$U:$U" "$D/anbieter.txt"; chmod 640 "$D/anbieter.txt"
 
 echo "== Port prüfen"
 if ss -ltnH "sport = :$PORT" | grep -q . && ! systemctl is-active -q familienzeit; then
@@ -32,15 +42,18 @@ if ss -ltnH "sport = :$PORT" | grep -q . && ! systemctl is-active -q familienzei
 fi
 
 echo "== PocketBase $PB_VER"
+rm -f "$D/pocketbase.alt"
 if [ "$(sudo -u "$U" "$D/pocketbase" --version 2>/dev/null | awk '{print $3}')" != "$PB_VER" ]; then
   command -v unzip >/dev/null || apt-get install -y -qq unzip
   T=$(mktemp -d)
   curl -fsSL -o "$T/pb.zip" "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VER}/pocketbase_${PB_VER}_linux_arm64.zip"
   echo "$PB_SHA  $T/pb.zip" | sha256sum -c --quiet
   unzip -oq "$T/pb.zip" pocketbase -d "$T"
-  install -o "$U" -g "$U" -m 755 "$T/pocketbase" "$D/pocketbase"
+  if [ -f "$D/pocketbase" ]; then mv "$D/pocketbase" "$D/pocketbase.alt"; fi
+  install -o root -g root -m 755 "$T/pocketbase" "$D/pocketbase"
   rm -rf "$T"
 fi
+chown root:root "$D/pocketbase"; chmod 755 "$D/pocketbase"
 
 echo "== Code aus dem Repo"
 SELBST=$(cd "$(dirname "$0")/.." && pwd)
@@ -51,10 +64,10 @@ elif [ -f "$SELBST/server/pb_hooks/lib.js" ]; then
   mkdir "$D/repo" && cp -r "$SELBST/server" "$D/repo/"
   mkdir -p "$D/repo/app/src/main/resources" && cp "$SELBST/app/src/main/resources/rezepte.json" "$D/repo/app/src/main/resources/"
   echo "einrichtung 0" > "$D/repo/LIEFERUNG"
-  chown -R "$U:$U" "$D/repo"
 else
-  sudo -u "$U" git clone -q --depth 1 "$REPO_URL" "$D/repo"
+  echo "Kein Server-Code: dieses Skript aus einer Kopie des Repositorys starten."; exit 1
 fi
+chown -hR root:root "$D/repo"; chmod -R u+rwX,go+rX,go-w "$D/repo"
 install -m 755 "$D/repo/server/aktualisieren.sh" /usr/local/bin/familienzeit-update
 
 echo "== Dienst"
@@ -86,8 +99,33 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
+# Ein Pfad statt vieler: sonst ginge das Verschieben von eingang nach laden nicht. Was root gehört, schützen die Dateirechte
 ReadWritePaths=$D
 ReadOnlyPaths=-/run/serverabsprache
+InaccessiblePaths=-$D/verwalter.txt
+UMask=0027
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RemoveIPC=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# kein Zugriff auf die Verwaltungsadresse der Oracle-Cloud
+IPAddressDeny=169.254.0.0/16
 LimitNOFILE=4096
 
 [Install]
@@ -124,20 +162,42 @@ echo "== Verwalter-Zugang (Passwort bleibt auf dem Server)"
 if [ ! -s "$D/verwalter.txt" ]; then
   PW=$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)
   printf 'E-Mail: verwalter@familienzeit.local\nPasswort: %s\n' "$PW" > "$D/verwalter.txt"   # geheimnis-ok: nur in die Datei
-  chown "$U:$U" "$D/verwalter.txt"; chmod 600 "$D/verwalter.txt"
   # erst Migrationen anlegen lassen, dann Verwalter setzen
-  sudo -u "$U" "$D/pocketbase" migrate up --dir="$D/pb_data" --migrationsDir="$D/repo/server/pb_migrations" >/dev/null
+  sudo -u "$U" "$D/pocketbase" migrate up --dir="$D/pb_data" --hooksDir="$D/repo/server/pb_hooks" --migrationsDir="$D/repo/server/pb_migrations" >/dev/null
   sudo -u "$U" "$D/pocketbase" superuser upsert verwalter@familienzeit.local "$PW" --dir="$D/pb_data" >/dev/null
   unset PW
 fi
+chown root:root "$D/verwalter.txt"; chmod 600 "$D/verwalter.txt"
+
+gesund() { for _ in $(seq 45); do curl -sf -m 3 "http://127.0.0.1:$PORT/api/health" >/dev/null && return 0; sleep 1; done; return 1; }
 
 echo "== Start"
 systemctl enable -q familienzeit.service familienzeit-update.timer
-systemctl restart familienzeit.service
+if [ -f "$D/pocketbase.alt" ]; then
+  # Neue PocketBase-Version: Daten vorher kopieren. Startet sie nicht, kommen alte Version und Daten zurück.
+  systemctl stop familienzeit.service
+  rm -rf "$D/pb_data.vor-update"; mkdir "$D/pb_data.vor-update"
+  (cd "$D/pb_data" && tar -c --exclude=./backups .) | tar -x -C "$D/pb_data.vor-update"
+  systemctl start familienzeit.service
+  if ! gesund; then
+    echo "PocketBase $PB_VER startet nicht: zurück zur vorigen Version"
+    systemctl stop familienzeit.service
+    find "$D/pb_data" -mindepth 1 -maxdepth 1 ! -name backups -exec rm -rf {} +
+    (cd "$D/pb_data.vor-update" && tar -c .) | tar -x -C "$D/pb_data"
+    chown -hR "$U:$U" "$D/pb_data"
+    mv "$D/pocketbase.alt" "$D/pocketbase"; chown root:root "$D/pocketbase"
+    systemctl start familienzeit.service
+  fi
+  rm -rf "$D/pb_data.vor-update" "$D/pocketbase.alt"
+else
+  systemctl restart familienzeit.service
+fi
+gesund || echo "PocketBase antwortet nicht"
 systemctl start familienzeit-update.timer
 python3 "$D/repo/server/absprache.py" melde leicht
-sleep 3
 curl -s -m 5 "http://127.0.0.1:$PORT/api/health"; echo
+
+rm -f "$D/bericht/sicherheit.json"   # Sicherheitsprüfung beim nächsten Mal neu
 
 echo "== Caddy ($HOSTS)"
 CF=/etc/caddy/Caddyfile
@@ -162,4 +222,4 @@ for HOST in $HOSTS; do
   curl -s -m 20 -o /dev/null -w "https://$HOST/api/health → HTTP %{http_code}\n" "https://$HOST/api/health" || echo "$HOST: HTTPS noch nicht erreichbar (Zertifikat braucht evtl. eine Minute)"
 done
 echo "== Fertig"
-systemctl --no-pager -n 0 status familienzeit.service | head -5
+systemctl --no-pager -n 0 status familienzeit.service | head -5 || true

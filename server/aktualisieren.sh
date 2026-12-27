@@ -8,7 +8,8 @@ D=/opt/familienzeit
 R=$D/repo
 OFFEN=$D/.neustart-offen
 AB="python3 $R/server/absprache.py"
-g() { sudo -u "$U" git -C "$R" "$@"; }
+# Was in den Ordnern des Dienstes liegt, fasst root nur mit dessen Rechten an (sonst könnte ein gehackter Dienst root austricksen)
+als() { sudo -u "$U" "$@"; }
 
 exec 9>/run/familienzeit-update.lock
 flock -n 9 || exit 0
@@ -26,18 +27,19 @@ vormerken() {   # $1 = Ordner mit dem bisherigen Server-Code: Neustart nur, wenn
 
 # Neue Fassung vom Workflow „Lieferung“: nur mit gültiger Unterschrift und nur, wenn sie neuer ist
 PAKET=$D/eingang/server.tar.gz
-if [ -s "$PAKET" ] && [ -s "$PAKET.unterschrift" ]; then
+if als test -s "$PAKET" && als test -s "$PAKET.unterschrift"; then
   T=$(mktemp -d)
-  mv "$PAKET" "$T/p.tar.gz"; mv "$PAKET.unterschrift" "$T/p.b64"
+  als head -c 60000000 "$PAKET" >"$T/p.tar.gz"; als head -c 10000 "$PAKET.unterschrift" >"$T/p.b64"
+  als rm -f "$PAKET" "$PAKET.unterschrift"
   if openssl x509 -in "$R/server/aussensicherung/empfaenger.pem" -pubkey -noout >"$T/pub.pem" \
      && base64 -d "$T/p.b64" >"$T/p.sig" \
      && openssl dgst -sha256 -sigopt rsa_padding_mode:pss -verify "$T/pub.pem" -signature "$T/p.sig" "$T/p.tar.gz" >/dev/null 2>&1 \
      && mkdir "$T/neu" && tar -xzf "$T/p.tar.gz" --no-same-owner -C "$T/neu" && [ -f "$T/neu/server/aktualisieren.sh" ]; then
     read -r NEU ZEIT <"$T/neu/LIEFERUNG"
-    if [ -f "$R/LIEFERUNG" ]; then read -r _ ALTZEIT <"$R/LIEFERUNG"; else ALTZEIT=$(g log -1 --format=%ct 2>/dev/null); fi
-    if [ "$ZEIT" -gt "${ALTZEIT:-0}" ] || { [ "$ZEIT" = "$ALTZEIT" ] && [ ! -f "$R/LIEFERUNG" ]; }; then
+    ALTZEIT=0; [ -f "$R/LIEFERUNG" ] && read -r _ ALTZEIT <"$R/LIEFERUNG"
+    if [ "$ZEIT" -gt "${ALTZEIT:-0}" ]; then
       rm -rf "$D/repo.neu" "$D/repo.alt"
-      if cp -r "$T/neu" "$D/repo.neu" && chown -R "$U:$U" "$D/repo.neu" && mv "$R" "$D/repo.alt" && mv "$D/repo.neu" "$R"; then
+      if cp -r "$T/neu" "$D/repo.neu" && chown -hR root:root "$D/repo.neu" && chmod -R u+rwX,go+rX,go-w "$D/repo.neu" && mv "$R" "$D/repo.alt" && mv "$D/repo.neu" "$R"; then
         echo "Neue Fassung $NEU"
         vormerken "$D/repo.alt/server"
       else
@@ -48,31 +50,27 @@ if [ -s "$PAKET" ] && [ -s "$PAKET.unterschrift" ]; then
     echo "Lieferung abgelehnt: Unterschrift oder Inhalt stimmt nicht"
   fi
   rm -rf "$T"
-elif [ -d "$R/.git" ]; then
-  # Bis zur ersten Lieferung: wie früher aus dem öffentlichen Repository
-  NEU=$(GIT_TERMINAL_PROMPT=0 timeout 30 git ls-remote -q https://github.com/gamingdoodz/familienzeit.git refs/heads/main 2>/dev/null | cut -f1)
-  if [ -n "$NEU" ] && [ "$NEU" != "$(g rev-parse HEAD)" ]; then
-    rm -rf "$D/repo.alt"; mkdir "$D/repo.alt"; cp -r "$R/server" "$D/repo.alt/"
-    g fetch -q --depth 1 origin main && g reset -q --hard origin/main || { echo "Holen fehlgeschlagen"; exit 0; }
-    vormerken "$D/repo.alt/server"
-  fi
 fi
 
 # Sicherung für den zweiten Ort: neueste PocketBase-Sicherung (täglich 03:47 UTC) verschlüsselt bereitlegen.
 # Nur der Workflow „Sicherung“ kann sie abholen (/api/familienzeit/sicherung) und nur er kann sie entschlüsseln.
 EMPF=$R/server/aussensicherung/empfaenger.pem
 AUS=$D/aussen/sicherung.p7m
-NEUSTE=$(ls -t "$D"/pb_data/backups/*.zip 2>/dev/null | head -1)
+NEUSTE=$(als sh -c 'ls -t "$1"/pb_data/backups/*.zip 2>/dev/null | head -1' sh "$D")
 if [ -s "$EMPF" ] && [ -n "$NEUSTE" ] && [ -z "$(find "$NEUSTE" -mmin -3)" ] \
    && { [ ! -f "$AUS" ] || [ "$NEUSTE" -nt "$AUS" ] || [ "$EMPF" -nt "$AUS" ]; }; then
-  install -d -o "$U" -g "$U" -m 750 "$D/aussen"
-  if unzip -tq "$NEUSTE" >/dev/null 2>&1 \
-     && sudo -u "$U" nice -n 15 openssl cms -encrypt -binary -aes256 -outform DER \
+  if als unzip -tq "$NEUSTE" >/dev/null 2>&1 \
+     && als nice -n 15 openssl cms -encrypt -binary -aes256 -outform DER \
           -in "$NEUSTE" -out "$AUS.neu" -recip "$EMPF" -keyopt rsa_padding_mode:oaep 2>/dev/null; then
-    sudo -u "$U" mv -f "$AUS.neu" "$AUS" && echo "Sicherung verschlüsselt: $(basename "$NEUSTE")"
+    als mv -f "$AUS.neu" "$AUS" && echo "Sicherung verschlüsselt: $(basename "$NEUSTE")"
   else
-    rm -f "$AUS.neu"; echo "Sicherung verschlüsseln fehlgeschlagen: $NEUSTE"
+    als rm -f "$AUS.neu"; echo "Sicherung verschlüsseln fehlgeschlagen: $NEUSTE"
   fi
+fi
+
+# Einmal am Tag den ganzen Server prüfen (nur lesen), der Workflow „Sicherheit“ holt das Ergebnis ab
+if [ -z "$(find "$D/bericht/sicherheit.json" -mmin -1200 2>/dev/null)" ] || [ "$R/server/sicherheit.sh" -nt "$D/bericht/sicherheit.json" ]; then
+  nice -n 15 bash "$R/server/sicherheit.sh" || echo "Sicherheitsprüfung fehlgeschlagen"
 fi
 
 [ -f "$OFFEN" ] || exit 0

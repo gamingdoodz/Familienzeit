@@ -1,6 +1,6 @@
 # FamilienZeit Server
 
-PocketBase 0.40.6 auf dem Oracle-Server, nur lokal auf `127.0.0.1:8300`, nach außen über Caddy:
+PocketBase (Version in `einrichten.sh`) auf dem Oracle-Server, nur lokal auf `127.0.0.1:8300`, nach außen über Caddy:
 **https://familienzeit-app.duckdns.org** (eigener Name in Kevs DuckDNS-Konto).
 Die frühere Adresse https://familienzeit.valdrakor.duckdns.org bleibt dauerhaft gültig (ältere Apps, Einladungen, Abo-Links, verbundene Bildschirme).
 
@@ -12,9 +12,11 @@ Die frühere Adresse https://familienzeit.valdrakor.duckdns.org bleibt dauerhaft
 - `pb_hooks/` Server-Logik: Familie gründen, Einladungen, Mitglieder, Konto löschen, nächtliches Aufräumen
 - `einrichten.sh` einmalige Einrichtung (Benutzer `familienzeit`, Dienst, Caddy, Timer), darf erneut laufen
 - `aktualisieren.sh` spielt alle 10 Minuten ein, was der Workflow „Lieferung“ gebracht hat, Neustart nur nach Serverabsprache
+- `sicherheit.sh` prüft den ganzen Server einmal am Tag auf Sicherheitslücken (nur lesen)
 - `zurueckspielen.sh` Sicherung zurückspielen (siehe unten)
 - `aussensicherung/` öffentlicher Schlüssel und Abruf-Prüfwert für die Sicherung am zweiten Ort
 - `absprache.py` Anmeldung bei der Serverabsprache (Gruppe `neu`)
+- `test/einrichtung_test.sh` richtet alles auf einer Wegwerf-Maschine ein und greift es an (Workflow „Server“)
 - `test/regeln_test.py` prüft die Zugriffsregeln (läuft im Workflow „Server“)
 
 ## Datenmodell
@@ -70,6 +72,19 @@ Nur eigene Familie sichtbar, Kinder nur lesen, Einladungen nur vom Ersteller (8 
 Konto löschen löscht beim Ersteller die ganze Familie. Papierkorb nach 30 Tagen endgültig (03:17 UTC).
 Speicherdeckel 300 MB, niedrige Priorität.
 Verwalter-Zugang liegt nur auf dem Server in `/opt/familienzeit/verwalter.txt`.
+
+## Abschottung
+- Programm, Server-Code, Skripte und Verwalter-Kennwort gehören root. Der Dienst (Benutzer `familienzeit`) darf nur in `pb_data`, `eingang`,
+  `laden`, `aussen` und `anbieter.txt` schreiben. Grund: `aktualisieren.sh` läuft als root und startet Skripte aus `repo`.
+- `aktualisieren.sh` fasst Dateien des Dienstes nur mit dessen Rechten an (`als …`). Neue Skripte für root ebenso schreiben.
+- Neuer Ordner zum Schreiben: in `einrichten.sh` bei `eigen` eintragen.
+
+## Läuft von allein (auch ohne dass jemand etwas tut)
+- Täglich: Sicherung, Erreichbarkeit, Lieferung, Selbstprüfung des Servers. Montags holt der Workflow „Sicherheit“ deren Ergebnis ab.
+  Schlägt etwas fehl, schickt GitHub eine E-Mail. Einzelheiten der Prüfung sind verschlüsselt, im öffentlichen Protokoll stehen nur Bereiche.
+- Mittwochs: Workflow „PocketBase“ prüft neue Versionen (0.40.x nach 7 Tagen, größere nach 30) und spielt sie ein. Startet eine auf dem
+  Server nicht, stellt `einrichten.sh` Version und Daten von vorher wieder her. Die Version steht nur in `einrichten.sh`.
+- Workflow „Sicherheit“ hält auch die Zeitpläne wach (GitHub schaltet sie in öffentlichen Repositories nach 60 ruhigen Tagen ab).
 
 ## Schutz vor Überlastung
 - Bremsen pro Internet-Anschluss (Anfragen pro Zeit): Migration `1700000020_schutz.js`. Neue eigene Endpunkte ohne Konto dort bedenken.
