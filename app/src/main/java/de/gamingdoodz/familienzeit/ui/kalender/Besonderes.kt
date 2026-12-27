@@ -23,7 +23,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
 import de.gamingdoodz.familienzeit.daten.Besonderes
+import de.gamingdoodz.familienzeit.daten.Ferien
+import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -73,6 +77,29 @@ fun BesondereSchilder(b: Besonderes, modifier: Modifier = Modifier, ferienBis: L
         b.ferien?.let {
             val text = if (ferienBis != null) "$it bis ${kurzDatum.format(ferienBis)}" else it
             Schild(text, "Schulferien: $text", feiertag = false)
+        }
+    }
+}
+
+/** Schulferien einer Woche als schmales Band: „Weihnachtsferien · 23. Dez. – 6. Jan.“ */
+@Composable
+fun FerienBand(ferien: List<Ferien>, modifier: Modifier = Modifier) {
+    val farben = MaterialTheme.colorScheme
+    val text = ferien.joinToString("   ") { f ->
+        f.name + " · " + if (f.von == f.bis) kurzDatum.format(f.von) else "${kurzDatum.format(f.von)} – ${kurzDatum.format(f.bis)}"
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = "Schulferien: $text" }
+            .background(ferienFarbe(), RoundedCornerShape(50))
+            .padding(horizontal = 14.dp, vertical = 3.dp),
+    ) {
+        Box(Modifier.size(6.dp).background(farben.tertiary, CircleShape))
+        Spacer(Modifier.width(8.dp))
+        BegrenzteSchrift(1.5f) {
+            KnopfText(text, style = MaterialTheme.typography.labelLarge, color = farben.onTertiaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
