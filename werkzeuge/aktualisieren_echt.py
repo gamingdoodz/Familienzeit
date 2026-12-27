@@ -89,14 +89,30 @@ def rolle_zu(muster, mal=6):
     return None
 
 
+def eingabefelder():
+    return [n for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
+
+
 def schreibe(feld, text):
-    felder = [n for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
-    if len(felder) <= feld:
-        return False
-    tippe_element(felder[feld])
-    adb("shell", "input", "text", text.replace(" ", "%s"))
-    time.sleep(1.5)
-    return True
+    """Schreibt in das Feld und sieht nach, ob es ankam: Der langsame Emulator verschluckt manchmal Eingaben."""
+    for versuch in range(4):
+        ende = time.time() + 10
+        while len(felder := eingabefelder()) <= feld and time.time() < ende:
+            time.sleep(0.7)
+        if len(felder) <= feld:
+            return False
+        tippe_element(felder[feld])
+        rest = len(felder[feld].get("text") or "") if versuch else 0
+        if rest:
+            adb("shell", "input", "keyevent", "KEYCODE_MOVE_END", *["KEYCODE_DEL"] * rest)
+        adb("shell", "input", "text", text.replace(" ", "%s"))
+        time.sleep(1.5)
+        felder = eingabefelder()
+        if len(felder) > feld and (felder[feld].get("text") or "").strip().lower() == text.lower():
+            return True
+        print(f"   Eingabe „{text}“ kam nicht an (Versuch {versuch + 1}): {[f.get('text') for f in felder]}")
+        bild(f"eingabe-{versuch + 1}")
+    return False
 
 
 def tastatur_weg():
