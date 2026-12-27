@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -146,7 +148,7 @@ fun EinladenBildschirm(
     // Keine offene Einladung für diese Rolle? Dann eine anlegen.
     LaunchedEffect(einladungen != null, rolle, aktuelle == null, anlegen.laeuft, anlegen.fehler) {
         val liste = einladungen ?: return@LaunchedEffect
-        if (aktuelle == null && !anlegen.laeuft && anlegen.fehler == null) {
+        if (liste.none { it.offen && it.rolle == rolle } && !anlegen.laeuft && anlegen.fehler == null) {
             anlegen.starte { einladungen = listOf(konto.einladen(rolle)) + liste }
         }
     }
@@ -200,9 +202,9 @@ fun EinladenBildschirm(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     listOf(Rolle.ERWACHSENER, Rolle.KIND).forEach { r ->
-                        RollenWahl(r, gewaehlt = r == rolle, modifier = Modifier.weight(1f)) {
+                        RollenWahl(r, gewaehlt = r == rolle, modifier = Modifier.weight(1f).fillMaxHeight()) {
                             rolleName = r.name
                             anlegen.fehler = null
                         }
@@ -221,6 +223,7 @@ fun EinladenBildschirm(
                     ) { KnopfText("Noch mal versuchen") }
                 }
 
+                AnimatedVisibility(anlegen.fehler != null || (laden.fehler != null && einladungen == null)) { Spacer(Modifier.height(14.dp)) }
                 val bereit = aktuelle != null
                 Button(
                     onClick = { aktuelle?.let { teilen(context, nachricht(it, konto.familienName)) } },
