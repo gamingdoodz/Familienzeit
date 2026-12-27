@@ -75,6 +75,23 @@ pruefen() {
   echo "Caddy $(caddy version 2>/dev/null | cut -d' ' -f1), $(systemctl show -p User --value caddy 2>/dev/null)"
   find /etc/caddy -maxdepth 1 -type f -printf '   %M %u %f\n' 2>/dev/null
 
+  echo "== Nach einem Neustart"
+  # Was läuft gerade, käme aber nach einem Neustart des Servers nicht von selbst wieder?
+  while read -r d; do
+    st=$(systemctl is-enabled "$d" 2>/dev/null)
+    case "$st" in enabled|enabled-runtime|static|alias|indirect|generated) ;; *) echo "   startet nicht von selbst: $d (${st:-unbekannt})" ;; esac
+  done <"$T/dienste"
+  systemctl list-units --type=timer --state=active --no-legend --plain | awk '{print $1}' | while read -r d; do
+    [ "$(systemctl is-enabled "$d" 2>/dev/null)" != disabled ] || echo "   startet nicht von selbst: $d"
+  done
+  ! command -v docker >/dev/null || docker ps -q 2>/dev/null | xargs -r docker inspect -f '   Docker: {{.Name}} Neustart: {{.HostConfig.RestartPolicy.Name}}, läuft seit {{.State.StartedAt}}' 2>/dev/null
+  echo "   seit dem letzten Start: $(uptime -s)"
+  # So kündigt das Spiel seine eigenen Neustarts an (nur lesen)
+  find /opt /srv /home /root -maxdepth 7 -name neustart-tor.sh -type f 2>/dev/null | head -3 | while read -r d; do
+    echo "   Neustart-Tor: $(ls -l "$d")"; head -c 8000 "$d" | sed 's/^/   | /'
+  done
+  echo "   Serverabsprache: $(head -c 1500 /run/serverabsprache/lage.json 2>/dev/null)"
+
   echo "== FamilienZeit"
   soll=$(sed -n 's/^PB_VER=//p' "$HIER/einrichten.sh"); ist=$(sudo -u "$U" "$D/pocketbase" --version 2>/dev/null | awk '{print $3}')
   echo "PocketBase $ist (soll $soll), Dienst $(systemctl is-active familienzeit), Zeitplan $(systemctl is-active familienzeit-update.timer)"
