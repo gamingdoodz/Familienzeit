@@ -18,6 +18,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import de.gamingdoodz.familienzeit.MainActivity
 import de.gamingdoodz.familienzeit.R
+import de.gamingdoodz.familienzeit.daten.Feiertage
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Muell
@@ -27,6 +28,7 @@ import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import de.gamingdoodz.familienzeit.konto.Familien
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.ui.gruss.Anlass
 import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -81,6 +83,7 @@ class Benachrichtigungen(
                     einstellungen.abend,
                     einstellungen.abendZeit,
                     einstellungen.geburtstage,
+                    einstellungen.feste,
                     andere.map { it.daten to it.konto.familieId },
                 )
             }.collect { s ->
@@ -101,6 +104,7 @@ class Benachrichtigungen(
         val abend: Boolean = false,
         val abendZeit: Int = 18 * 60,
         val geburtstage: Boolean = true,
+        val feste: Boolean = true,
         val weitere: List<Pair<Kalenderdaten, String?>> = emptyList(),
     )
 
@@ -156,6 +160,7 @@ class Benachrichtigungen(
         naechsterMorgen(jetzt)?.let(kandidaten::add)
         naechsterAbend(jetzt)?.let(kandidaten::add)
         naechsterGeburtstag(jetzt)?.let(kandidaten::add)
+        naechstesFest(jetzt)?.let(kandidaten::add)
         schlummern().minOfOrNull { it.zeit }?.let(kandidaten::add)
         // Sicherheitshalber zweimal am Tag nachrechnen (z. B. wenn Erinnerungen weiter als 14 Tage voraus liegen)
         kandidaten += jetzt.plus(Duration.ofHours(12))
@@ -208,6 +213,7 @@ class Benachrichtigungen(
 
             morgenPruefen(jetzt)
             runCatching { geburtstagPruefen(jetzt) }
+            runCatching { festPruefen(jetzt) }
             datenVon(k)?.let { d -> runCatching { abendPruefen(d, jetzt) } }
         }
         planen()
@@ -428,6 +434,54 @@ class Benachrichtigungen(
         NotificationManagerCompat.from(context).notify(id, b.build())
     }
 
+    // ---------------- Fest: Hinweis mit „Gruß senden“ ----------------
+
+    private fun festZeit(tag: LocalDate): Instant = tag.atTime(FEST_STUNDE, 0).atZone(zone).toInstant()
+
+    private fun naechstesFest(jetzt: Instant): Instant? {
+        // Wie beim Klingeln nur mit geladenen Terminen, sonst liefe der Wecker im Kreis
+        if (!einstellungen.feste || alle.none { datenVon(it) != null }) return null
+        val heute = jetzt.atZone(zone).toLocalDate()
+        if (Anlass.festAm(heute, Feiertage::ostern) != null && speicher.getString(FEST_GEZEIGT, null) != heute.toString()) {
+            // Handy war um 10 Uhr aus: gleich nachholen, aber nicht mehr am Abend
+            maxOf(festZeit(heute), jetzt.plusSeconds(5))
+                .takeIf { it.atZone(zone).hour < FEST_BIS }
+                ?.let { return it }
+        }
+        val morgen = heute.plusDays(1)
+        return if (Anlass.festAm(morgen, Feiertage::ostern) != null) festZeit(morgen) else null
+    }
+
+    private fun festPruefen(jetzt: Instant) {
+        if (!einstellungen.feste) return
+        val heute = jetzt.atZone(zone).toLocalDate()
+        if (speicher.getString(FEST_GEZEIGT, null) == heute.toString()) return
+        val stunde = jetzt.plusSeconds(30).atZone(zone).hour
+        if (stunde < FEST_STUNDE || stunde >= FEST_BIS) return
+        val fest = Anlass.festAm(heute, Feiertage::ostern) ?: return
+        speicher.edit().putString(FEST_GEZEIGT, heute.toString()).apply()
+        festZeigen(fest)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun festZeigen(fest: Anlass) {
+        if (!erlaubt()) return
+        val karte = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(MainActivity.GRUSS_ANLASS, fest.name)
+        val pi = PendingIntent.getActivity(context, ID_FEST, karte, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val b = NotificationCompat.Builder(context, KANAL_FESTE)
+            .setSilent(einstellungen.istRuhezeit())
+            .setSmallIcon(R.drawable.ic_benachrichtigung)
+            .setContentTitle("Heute ist ${if (fest == Anlass.WEIHNACHTEN) "Heiligabend" else fest.titel}")
+            .setContentText("Schick doch einen Gruß, die Karten liegen bereit.")
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .addAction(0, "Gruß senden", pi)
+        NotificationManagerCompat.from(context).notify(ID_FEST, b.build())
+    }
+
     // ---------------- Abends: was morgen wichtig ist ----------------
 
     private fun abendZeit(tag: LocalDate): Instant =
@@ -608,6 +662,8 @@ class Benachrichtigungen(
                     .apply { description = "Abends kurz, was morgen ansteht: Termine, Geburtstage, Aufgaben, Essen" },
                 NotificationChannel(KANAL_GEBURTSTAG, "Geburtstage", NotificationManager.IMPORTANCE_DEFAULT)
                     .apply { description = "Am Geburtstag morgens, mit Knopf „Gruß senden“" },
+                NotificationChannel(KANAL_FESTE, "Grüße zu Festen", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "An Weihnachten, Ostern, Muttertag und anderen Festen, mit Knopf „Gruß senden“" },
             ),
         )
     }
@@ -618,6 +674,11 @@ class Benachrichtigungen(
         const val KANAL_MORGEN = "morgen"
         const val KANAL_ABEND = "abend"
         const val KANAL_GEBURTSTAG = "geburtstage"
+        const val KANAL_FESTE = "feste"
+        private const val ID_FEST = 9
+        private const val FEST_STUNDE = 10
+        private const val FEST_BIS = 18
+        private const val FEST_GEZEIGT = "fest_gezeigt"
         private const val ID_GEBURTSTAG = 0x4000
         private const val GEBURTSTAG_STUNDE = 9
         private const val GEBURTSTAG_BIS = 20

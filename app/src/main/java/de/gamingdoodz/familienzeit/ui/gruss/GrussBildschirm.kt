@@ -1,5 +1,14 @@
 package de.gamingdoodz.familienzeit.ui.gruss
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import de.gamingdoodz.familienzeit.ui.personen.bildLaden
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
 import androidx.activity.compose.BackHandler
@@ -77,23 +86,38 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import de.gamingdoodz.familienzeit.ui.theme.Zweispaltig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 /**
  * Grußkarte für einen Anlass: Design antippen, Text steht schon da (änderbar), dann „Gruß senden“:
  * die Karte geht bewegt (GIF) oder als Bild über das Android-Teilen-Menü raus (WhatsApp, Signal, Mail …).
- * Alles auf dem Handy, ohne Netz.
+ * Auf Wunsch mit eigenem Foto. Alles auf dem Handy, ohne Netz, auch das Foto bleibt hier.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
+fun GrussBildschirm(
+    auftrag: GrussAuftrag,
+    von: String,
+    onZurueck: () -> Unit,
+    /** Schon gewähltes Foto (für die Bilder in den Tests). */
+    startFoto: ImageBitmap? = null,
+) {
     val context = LocalContext.current
     val haptik = rememberHaptik()
     val scope = rememberCoroutineScope()
     val messer = rememberTextMeasurer(cacheSize = 24)
     val schriften = LocalFontFamilyResolver.current
     val anlass = auftrag.anlass
-    var design by rememberSaveable { mutableStateOf(anlass.designs.first()) }
+    var gewaehlt by rememberSaveable { mutableStateOf(if (startFoto != null) Design.FOTO else anlass.designs.first()) }
+    var fotoUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var foto by remember { mutableStateOf(startFoto) }
+    var lage by rememberSaveable { mutableFloatStateOf(0.5f) }
+    var fotoFehler by remember { mutableStateOf(false) }
+    // Ohne Foto (z. B. seit dem Wählen gelöscht) gibt es auch die Fotokarten nicht
+    val design = if (gewaehlt.mitFoto && foto == null) anlass.designs.first() else gewaehlt
     var name by rememberSaveable { mutableStateOf(auftrag.name) }
     var textNr by rememberSaveable { mutableIntStateOf(0) }
     var text by rememberSaveable { mutableStateOf(anlass.texte[0]) }
@@ -103,7 +127,20 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
     var sendet by remember { mutableStateOf(false) }
     var fertig by remember { mutableFloatStateOf(0f) }
     var fehler by remember { mutableStateOf(false) }
-    val karte = Karte(design, name.trim(), text.trim(), absender.trim(), auftrag.alter?.takeIf { alterZeigen }, anlass)
+    val karte = Karte(design, name.trim(), text.trim(), absender.trim(), auftrag.alter?.takeIf { alterZeigen }, anlass, foto?.let { Kartenfoto(it, lage) })
+    LaunchedEffect(fotoUri) {
+        val uri = fotoUri ?: return@LaunchedEffect
+        val bild = withContext(Dispatchers.IO) { bildLaden(context, Uri.parse(uri), 1600) }
+        fotoFehler = bild == null
+        if (bild != null) foto = bild.asImageBitmap()
+    }
+    val galerie = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            fotoUri = uri.toString()
+            lage = 0.5f
+            if (!gewaehlt.mitFoto) gewaehlt = Design.FOTO
+        }
+    }
     val zeit = kartenZeit(laeuft = bewegt && !sendet)
     BackHandler(onBack = onZurueck)
 
@@ -181,16 +218,45 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
                 }
 
                 // Designs: alle auf einen Blick, kein Wischen nötig
-                if (anlass.designs.size > 1) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Nur wenn das Foto nicht ganz hineinpasst
+                    val bild = foto
+                    if (design.mitFoto && bild != null && abs(bild.width / bild.height.toFloat() / fotoFormat(design) - 1f) > 0.03f) {
+                        Text("Ausschnitt verschieben", style = MaterialTheme.typography.titleSmall)
+                        Slider(
+                            value = lage,
+                            onValueChange = { lage = it },
+                            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Ausschnitt des Fotos verschieben" },
+                        )
+                    }
                     Text("Design", style = MaterialTheme.typography.titleSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        anlass.designs.forEach { d ->
-                            DesignKnopf(d, karte.copy(design = d), gewaehlt = d == design, messer = messer, modifier = Modifier.weight(1f, fill = false)) {
-                                haptik.tippen()
-                                design = d
+                    val designs = (if (foto != null) listOf(Design.FOTO, Design.FOTO_GROSS) else emptyList()) + anlass.designs
+                    designs.chunked(DESIGNS_JE_REIHE).forEach { reihe ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            reihe.forEach { d ->
+                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                    DesignKnopf(d, karte.copy(design = d), gewaehlt = d == design, messer = messer) {
+                                        haptik.tippen()
+                                        gewaehlt = d
+                                    }
+                                }
                             }
+                            // Letzte Reihe: Karten bleiben so breit wie darüber
+                            repeat(DESIGNS_JE_REIHE - reihe.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
+                    OutlinedButton(
+                        onClick = {
+                            haptik.tippen()
+                            galerie.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Icon(Symbole.Galerie, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        KnopfText(if (foto == null) "Eigenes Foto" else "Anderes Foto")
+                    }
+                    if (fotoFehler) Text("Das Foto ließ sich nicht öffnen. Versuch es mit einem anderen.", color = MaterialTheme.colorScheme.error)
                 }
             }, rechts = {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().schalterZeile(bewegt) { bewegt = it }) {
@@ -248,6 +314,8 @@ fun GrussBildschirm(auftrag: GrussAuftrag, von: String, onZurueck: () -> Unit) {
         }
     }
 }
+
+private const val DESIGNS_JE_REIHE = 5
 
 /** Wo die Bewegung der Karte gerade steht (0 bis 1). Sind die Animationen aus, bleibt sie auf dem Standbild. */
 @Composable

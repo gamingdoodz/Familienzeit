@@ -47,6 +47,11 @@ object Grusskarte {
         auftrag = GrussAuftrag(name.trim(), alter?.takeIf { it in 1..120 })
     }
 
+    /** Karte zu einem Fest, ohne Namen (der geht oft an mehrere). */
+    fun oeffnen(anlass: Anlass) {
+        auftrag = GrussAuftrag("", null, anlass)
+    }
+
     /** Seitenverhältnis 4:5, wie ein Foto im Hochformat (sieht in WhatsApp groß und schön aus). */
     const val BREITE = 1080
     const val HOEHE = 1350
@@ -86,6 +91,39 @@ enum class Design(val titel: String) {
     KLEEBLATT("Glücksklee"),
     SONNE("Sonnenaufgang"),
     STRAND("Strand"),
+    // Lustig und für Kinder (Tierkarten.kt)
+    RENTIER("Rentier"),
+    PINGUINE("Pinguine"),
+    PLAETZCHEN("Lebkuchen"),
+    NIKOLAUSMANN("Nikolaus"),
+    SCHWEIN("Glücksschwein"),
+    UHR("Mitternacht"),
+    KATER("Partykater"),
+    DINO("Dino"),
+    RAKETE("Rakete"),
+    BAER("Bär"),
+    VOEGEL("Vögelchen"),
+    HUHN("Huhn"),
+    KUEKEN("Küken"),
+    GRILL("Grill"),
+    FAULTIER("Faultier"),
+    REGENBOGEN("Regenbogen"),
+    WAL("Wal"),
+    BALLONFAHRT("Heißluftballon"),
+    STORCH("Storch"),
+    EULE("Eule"),
+    FLAMINGO("Flamingo"),
+    GESPENSTER("Gespenster"),
+    MONDKATZE("Katze im Mondschein"),
+    // Zu jedem Anlass (Kartenstile.kt)
+    GOLD("Gold"),
+    SCHLICHT("Schlicht"),
+    FOTO("Foto mit Rahmen"),
+    FOTO_GROSS("Foto ganz groß"),
+    ;
+
+    /** Braucht ein eigenes Foto, steht darum nicht beim Anlass. */
+    val mitFoto: Boolean get() = this == FOTO || this == FOTO_GROSS
 }
 
 /** Was auf der Karte steht. [alter] null = ohne Alter (gibt es nur zum Geburtstag). */
@@ -96,6 +134,7 @@ data class Karte(
     val von: String,
     val alter: Int? = null,
     val anlass: Anlass = Anlass.GEBURTSTAG,
+    val foto: Kartenfoto? = null,
 ) {
     val ueberschrift: String get() = when {
         anlass != Anlass.GEBURTSTAG -> anlass.ueberschrift
@@ -144,7 +183,7 @@ fun DrawScope.grusskarteZeichnen(k: Karte, messer: TextMeasurer, zeit: Float = 0
             else -> null
         }
         when {
-            geburtstag == null -> festTexte(k, messer, festbild(k.design, zeit))
+            geburtstag == null -> festTexte(k, messer, festbild(k, zeit))
             k.anlass == Anlass.GEBURTSTAG && k.name.isNotBlank() -> texte(k, messer, geburtstag.first, geburtstag.second)
             else -> festTexte(k, messer, Feld(geburtstag.first, geburtstag.second - 6f, H - 14f))
         }

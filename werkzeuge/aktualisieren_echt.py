@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Prüft auf dem Emulator, ob ein Update von der bisherigen Version alle Daten behält.
+
+Aufruf: aktualisieren_echt.py <alt.apk> <neu.apk>   (beide mit demselben Schlüssel signiert, Test-Server)
+1. Alte Version frisch installieren, Familie gründen, Termin, Einkauf und Aufgabe eintragen, Design wählen.
+2. Neue Version darüber installieren (wie Play es macht): alles muss noch da sein, Neues muss gehen.
+3. Datum auf Silvester stellen: Hinweis zum Fest kommt genau einmal, „Gruß senden“ öffnet die passende Karte.
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PAKET = "de.gamingdoodz.familienzeit"
+ALT, NEU = sys.argv[1], sys.argv[2]
+fehler = []
+
+
+def adb(*args):
+    return subprocess.run(["adb", *args], capture_output=True, text=True).stdout
+
+
+def baum():
+    for _ in range(6):
+        adb("shell", "uiautomator", "dump", "/sdcard/fenster.xml")
+        xml = adb("exec-out", "cat", "/sdcard/fenster.xml")
+        if "<hierarchy" in xml:
+            wurzel = ET.fromstring(xml[xml.index("<hierarchy"):])
+            # „… isn't responding“ vom Launcher des Emulators, nicht von der App
+            warten = next((n for n in wurzel.iter("node") if n.get("text") == "Wait"), None)
+            if warten is None:
+                return wurzel
+            tippe_element(warten)
+        time.sleep(1)
+    return ET.fromstring("<hierarchy/>")
+
+
+def finde(muster):
+    """Kleinstes Element, dessen Text oder Beschreibung passt."""
+    rx = re.compile(muster)
+    return next((n for n in baum().iter("node") if rx.search(n.get("text", "")) or rx.search(n.get("content-desc", ""))), None)
+
+
+def tippe_element(n):
+    a, b, c, d = map(int, re.findall(r"\d+", n.get("bounds")))
+    adb("shell", "input", "tap", str((a + c) // 2), str((b + d) // 2))
+    time.sleep(1.5)
+
+
+def warte(muster, sek=10):
+    ende = time.time() + sek
+    while True:
+        n = finde(muster)
+        if n is not None or time.time() > ende:
+            return n
+        time.sleep(0.7)
+
+
+def tippe(muster, sek=10):
+    n = warte(muster, sek)
+    if n is not None:
+        tippe_element(n)
+    return n is not None
+
+
+def hoch():
+    adb("shell", "input", "swipe", "540", "1700", "540", "900", "400")
+    time.sleep(1)
+
+
+def rolle_zu(muster, mal=6):
+    for _ in range(mal):
+        n = warte(muster, 2)
+        if n is not None:
+            return n
+        hoch()
+    return None
+
+
+def schreibe(feld, text):
+    felder = [n for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
+    if len(felder) <= feld:
+        return False
+    tippe_element(felder[feld])
+    adb("shell", "input", "text", text.replace(" ", "%s"))
+    time.sleep(1.5)
+    return True
+
+
+def tastatur_weg():
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
+
+
+def schritt(name, ok):
+    print(f"{name}: {'OK' if ok else 'FEHLT'}", flush=True)
+    if not ok:
+        fehler.append(name)
+        print("   Bildschirm: " + " | ".join(t for n in baum().iter("node") for t in [n.get("text") or n.get("content-desc")] if t)[:900])
+    bild(re.sub(r"\W+", "-", name.lower()))
+
+
+def bild(name):
+    with open(f"ausgabe-emulator/update-{bild.nr:02}-{name}.png", "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+    bild.nr += 1
+
+
+bild.nr = 1
+
+
+def starten():
+    adb("shell", "am", "force-stop", PAKET)
+    adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
+    time.sleep(3)
+    return warte(r"^Menü$", 25) is not None
+
+
+def installieren(apk):
+    aus = subprocess.run(["adb", "install", "-r", apk], capture_output=True, text=True)
+    return "Success" in aus.stdout or print(aus.stdout, aus.stderr)
+
+
+def version():
+    return re.search(r"versionCode=(\d+)", adb("shell", "dumpsys", "package", PAKET)).group(1)
+
+
+# ---------- 1. Alte Version mit Daten ----------
+adb("uninstall", PAKET)
+schritt("Alte Version installiert", installieren(ALT))
+print("Alt:", version())
+adb("shell", "pm", "grant", PAKET, "android.permission.POST_NOTIFICATIONS")
+adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
+time.sleep(5)
+tippe(r"^Familie gründen$")
+schreibe(0, "Kev")
+schreibe(1, "Familie Update")
+tastatur_weg()
+tippe(r"^Familie gründen$")
+warte(r"^Weiter$|^Willkommen in|^Zum Kalender$", 30)
+for _ in range(8):
+    if warte(r"^Neuer Termin$", 2) is not None:
+        break
+    if not tippe(r"^(Weiter|Zum Kalender)$", 2):
+        hoch()
+schritt("Alt: Familie gegründet", warte(r"^Neuer Termin$", 10) is not None)
+tippe(r"^Neuer Termin$")
+warte(r"^Speichern$")
+schreibe(0, "Zahnarzt Update")
+tastatur_weg()
+tippe(r"^Speichern$")
+schritt("Alt: Termin eingetragen", rolle_zu(r"Zahnarzt Update") is not None)
+starten()
+tippe(r"^Einkauf")
+schreibe(0, "Haferflocken")
+adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+time.sleep(1)
+tastatur_weg()
+schritt("Alt: Einkauf eingetragen", warte(r"^Haferflocken", 6) is not None)
+starten()
+tippe(r"^Aufgaben")
+tippe(r"^Neue Aufgabe$")
+schreibe(0, "Blumen giessen")
+tastatur_weg()
+tippe(r"^(Speichern|Eintragen|Fertig)$")
+schritt("Alt: Aufgabe eingetragen", warte(r"^Blumen giessen", 6) is not None)
+time.sleep(12)  # Letzte Änderungen gehen gesammelt zum Server
+
+# ---------- 2. Update darüber ----------
+adb("logcat", "-c")
+schritt("Update installiert", installieren(NEU))
+print("Neu:", version())
+schritt("Neu: startet mit der Familie", starten())
+schritt("Neu: Termin ist da", rolle_zu(r"Zahnarzt Update") is not None)
+starten()
+tippe(r"^Einkauf")
+schritt("Neu: Einkauf ist da", warte(r"^Haferflocken", 10) is not None)
+tippe(r"^Aufgaben")
+schritt("Neu: Aufgabe ist da", warte(r"^Blumen giessen", 10) is not None)
+starten()
+tippe(r"^Menü$")
+tippe(r"^Einstellungen$")
+tippe(r"^Familie$")
+schritt("Neu: Familie heißt noch so", rolle_zu(r"Familie Update", 3) is not None and warte(r"^Kev", 3) is not None)
+# Eintragen und Abgleich gehen weiter
+starten()
+tippe(r"^Neuer Termin$")
+warte(r"^Speichern$")
+schreibe(0, "Nach dem Update")
+tastatur_weg()
+tippe(r"^Speichern$")
+schritt("Neu: Termin eintragen geht", rolle_zu(r"Nach dem Update") is not None)
+
+# ---------- 3. Hinweis zum Fest ----------
+adb("root")
+time.sleep(3)
+adb("wait-for-device")
+adb("shell", "settings", "put", "global", "auto_time", "0")
+adb("shell", "am", "force-stop", PAKET)
+jahr = int(adb("shell", "date", "+%Y"))
+if adb("shell", "date", "+%m%d%H").strip() >= "123110":
+    jahr += 1
+adb("shell", "date", f"12310955{jahr}.00")
+adb("shell", "am", "broadcast", "-a", "android.intent.action.TIME_SET", "-n", f"{PAKET}/.benachrichtigung.Wecker")
+starten()
+
+
+def hinweis():
+    return "Heute ist Silvester" in adb("shell", "dumpsys", "notification", "--noredact")
+
+
+schritt("Vor 10 Uhr noch kein Hinweis", not hinweis())
+adb("shell", "date", f"12310959{jahr}.50")
+adb("shell", "am", "broadcast", "-a", "android.intent.action.TIME_SET", "-n", f"{PAKET}/.benachrichtigung.Wecker")
+ende = time.time() + 60
+while time.time() < ende and not hinweis():
+    time.sleep(3)
+schritt("Hinweis zu Silvester kommt", hinweis())
+adb("shell", "input", "keyevent", "KEYCODE_HOME")
+adb("shell", "cmd", "statusbar", "expand-notifications")
+time.sleep(2)
+tippe(r"^Heute ist Silvester$")
+schritt("Hinweis öffnet die Silvesterkarte", warte(r"^Gruß senden$", 15) is not None and warte(r"Vorschau der Karte: Frohes neues Jahr", 5) is not None)
+adb("shell", "cmd", "statusbar", "collapse")
+starten()
+time.sleep(12)
+schritt("Hinweis kommt nur einmal", not hinweis())
+
+protokoll = adb("logcat", "-d", "-b", "crash")
+schritt("Kein Absturz", PAKET not in protokoll)
+if PAKET in protokoll:
+    print(protokoll[-4000:])
+print("Ergebnis:", "alles OK" if not fehler else "Fehler bei: " + ", ".join(fehler))
+sys.exit(1 if fehler else 0)

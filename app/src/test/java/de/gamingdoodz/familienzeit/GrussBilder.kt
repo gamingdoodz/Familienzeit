@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Rect
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
@@ -96,6 +97,35 @@ class GrussBilder {
         pruefeBedienbar()
     }
 
+    /** Karte mit eigenem Foto (hier ein gemaltes Bild), im Rahmen und ganz groß. */
+    @Test fun eigenesFoto() {
+        val bild = beispielfoto()
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) { GrussBildschirm(GrussAuftrag("", null, Anlass.NEUJAHR), von = "Kev", onZurueck = {}, startFoto = bild) }
+        }
+        warten()
+        foto("g6_foto_rahmen")
+        pruefeBedienbar()
+        compose.onNodeWithContentDescription("Design Foto ganz groß").performClick()
+        warten()
+        compose.onNodeWithContentDescription("Ausschnitt des Fotos verschieben").assertExists()
+        foto("g7_foto_gross")
+    }
+
+    /** Hügel, Sonne und zwei Figuren, quer wie ein Handyfoto. */
+    private fun beispielfoto() = Bitmap.createBitmap(1600, 1200, Bitmap.Config.ARGB_8888).also { b ->
+        val c = Canvas(b)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        c.drawColor(0xFF9AD0EC.toInt())
+        p.color = 0xFFFFE08A.toInt(); c.drawCircle(1300f, 260f, 130f, p)
+        p.color = 0xFF7DB56A.toInt(); c.drawOval(-300f, 760f, 1200f, 1700f, p)
+        p.color = 0xFF5F9C57.toInt(); c.drawOval(600f, 820f, 2100f, 1700f, p)
+        for ((x, farbe) in listOf(620f to 0xFFD9534F.toInt(), 900f to 0xFF4C78B5.toInt())) {
+            p.color = farbe; c.drawRoundRect(x - 90f, 640f, x + 90f, 1000f, 80f, 80f, p)
+            p.color = 0xFFF1C9A5.toInt(); c.drawCircle(x, 540f, 95f, p)
+        }
+    }.asImageBitmap()
+
     /** Alle Festkarten auf einem Blatt, dazu ein echtes GIF (Bewegung im Bild prüfen). */
     @Test fun festkarten() {
         var messer: TextMeasurer? = null
@@ -103,9 +133,9 @@ class GrussBilder {
         warten(200)
         val tm = messer!!
         val karten = Anlass.entries.filter { it != Anlass.GEBURTSTAG }.flatMap { a -> a.designs.mapIndexed { i, d -> Karte(d, if (i == 0) "" else "Oma Gisela", a.texte[i % a.texte.size], "Kev", anlass = a) } }
-        val w = 270
-        val h = 338
-        val spalten = 6
+        val w = 200
+        val h = 250
+        val spalten = 12
         val blatt = Bitmap.createBitmap(spalten * w, (karten.size + spalten - 1) / spalten * h, Bitmap.Config.ARGB_8888)
         val c = Canvas(blatt)
         val p = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)

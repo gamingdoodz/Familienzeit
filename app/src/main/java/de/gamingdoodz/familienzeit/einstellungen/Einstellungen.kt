@@ -216,6 +216,12 @@ class Einstellungen(context: Context) {
     var geburtstage by mutableStateOf(speicher.getBoolean(GEBURTSTAGE, true))
         private set
 
+    /** An großen Festen ein Hinweis mit Knopf „Gruß senden“, höchstens einer pro Fest. */
+    var feste by mutableStateOf(speicher.getBoolean(FESTE, true))
+        private set
+
+    fun setzeFeste(wert: Boolean) { feste = wert; speicher.edit().putBoolean(FESTE, wert).apply() }
+
     fun setzeGeburtstage(wert: Boolean) { geburtstage = wert; speicher.edit().putBoolean(GEBURTSTAGE, wert).apply() }
 
     /** Uhrzeit des Abend-Hinweises in Minuten nach Mitternacht (Standard 18 Uhr). */
@@ -388,6 +394,7 @@ class Einstellungen(context: Context) {
         const val MORGEN_ZEIT = "morgen_zeit"
         const val ABEND = "abend"
         const val GEBURTSTAGE = "geburtstage_hinweis"
+        const val FESTE = "feste_hinweis"
         const val ABEND_ZEIT = "abend_zeit"
         const val FUNKTIONEN_AUS = "funktionen_aus"
         const val WAND_START = "wand_start"

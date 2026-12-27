@@ -20,6 +20,8 @@ import de.gamingdoodz.familienzeit.daten.Spiegel
 import de.gamingdoodz.familienzeit.konto.BildschirmCode
 import de.gamingdoodz.familienzeit.konto.EinladungsCode
 import de.gamingdoodz.familienzeit.ui.daten.Uebergabe
+import de.gamingdoodz.familienzeit.ui.gruss.Anlass
+import de.gamingdoodz.familienzeit.ui.gruss.Grusskarte
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import de.gamingdoodz.familienzeit.aktualisierung.NeueVersion
@@ -172,11 +174,15 @@ class MainActivity : ComponentActivity() {
     }
 
     // Tippen auf eine Erinnerung, einen Hinweis oder das Widget: Termin bzw. Tag zeigen
-    /** „Gruß senden“ in der Geburtstags-Benachrichtigung: gleich die Grußkarte öffnen. */
+    /** „Gruß senden“ in der Benachrichtigung zum Geburtstag oder zu einem Fest: gleich die Grußkarte öffnen. */
     private fun grussAus(intent: Intent?) {
+        intent?.getStringExtra(GRUSS_ANLASS)?.let { name ->
+            Anlass.entries.firstOrNull { it.name == name }?.let(Grusskarte::oeffnen)
+            return
+        }
         val name = intent?.getStringExtra(GRUSS_NAME)?.takeIf { it.isNotBlank() } ?: return
         val alter = intent.getIntExtra(GRUSS_ALTER, -1).takeIf { it > 0 }
-        de.gamingdoodz.familienzeit.ui.gruss.Grusskarte.oeffnen(name, alter)
+        Grusskarte.oeffnen(name, alter)
     }
 
     private fun terminAus(intent: Intent?) {
@@ -256,5 +262,7 @@ class MainActivity : ComponentActivity() {
         /** Grußkarte für diese Person öffnen (Geburtstags-Benachrichtigung), dazu das Alter (-1 = unbekannt). */
         const val GRUSS_NAME = "gruss_name"
         const val GRUSS_ALTER = "gruss_alter"
+        /** Grußkarte zu einem Fest öffnen (Name des Anlasses). */
+        const val GRUSS_ANLASS = "gruss_anlass"
     }
 }

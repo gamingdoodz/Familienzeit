@@ -1,0 +1,86 @@
+name: Aktualisierung
+
+# Vor dem Hochladen: Bleiben beim Update alle Daten erhalten? Baut die bisherige und die neue Fassung,
+# installiert sie nacheinander auf dem Emulator (werkzeuge/aktualisieren_echt.py). Nie gegen den echten Server.
+# Von Hand starten und bei „alt“ den Stand angeben, der gerade in Play liegt.
+on:
+  workflow_dispatch:
+    inputs:
+      alt:
+        description: "Stand der Version, die gerade in Play liegt (Commit oder Tag)"
+        required: true
+  pull_request:
+    paths: [".github/workflows/aktualisierung.yml", "werkzeuge/aktualisieren_echt.py"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aktualisierung-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SERVER: http://10.0.2.2:8399
+      ALT: ${{ inputs.alt || github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+
+      - name: KVM für den Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Test-Server starten
+        run: |
+          PB_VER=$(sed -n 's/^PB_VER=//p' server/einrichten.sh)  # Version steht nur dort
+          curl -fsSL -o /tmp/pb.zip "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VER}/pocketbase_${PB_VER}_linux_amd64.zip"
+          unzip -oq /tmp/pb.zip pocketbase -d /tmp
+          /tmp/pocketbase serve --http=0.0.0.0:8399 --dir=/tmp/pb_data --hooksDir=server/pb_hooks --migrationsDir=server/pb_migrations > /tmp/pb.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8399/api/health >/dev/null && break; sleep 1; done
+
+      - name: Beide Fassungen bauen
+        run: |
+          git worktree add /tmp/alt "$ALT"
+          SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          bauen() { # $1 = Ordner, $2 = Versionscode, $3 = Ziel
+            (cd "$1" && VERSION_CODE=$2 ./gradlew --no-daemon -PserverAdresse=$SERVER assembleRelease)
+            mkdir -p "$HOME/.android"
+            [ -f "$HOME/.android/debug.keystore" ] || keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android \
+              -alias androiddebugkey -dname "CN=Android Debug" -keyalg RSA -validity 9999
+            "$SIGNER" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out "$3" "$(ls "$1"/app/build/outputs/apk/release/*.apk | head -1)"
+          }
+          bauen /tmp/alt 1000 /tmp/alt.apk
+          bauen "$PWD" 1001 /tmp/neu.apk
+
+      - name: Update auf dem Emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: mkdir -p ausgabe-emulator && timeout 1500 python3 werkzeuge/aktualisieren_echt.py /tmp/alt.apk /tmp/neu.apk
+
+      - name: Ergebnisse
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: Aktualisierung-${{ github.run_number }}
+          path: ausgabe-emulator/
+          retention-days: 3

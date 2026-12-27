@@ -217,6 +217,12 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
             an = einstellungen.geburtstage,
             onAendern = einstellungen::setzeGeburtstage,
         )
+        Schalter(
+            titel = "Grüße zu Festen",
+            text = "Weihnachten, Ostern, Muttertag und mehr",
+            an = einstellungen.feste,
+            onAendern = einstellungen::setzeFeste,
+        )
     }
     Gruppe {
         ueberschrift("Nachts")
