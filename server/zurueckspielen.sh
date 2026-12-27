@@ -23,7 +23,7 @@ if [ -d "$D/pb_data" ]; then
   [ -d "$ALT/backups" ] && mv "$ALT/backups" "$T/neu/backups"   # Sicherungen auf dem Server behalten
 fi
 mv "$T/neu" "$D/pb_data"
-chown -R "$U:$U" "$D/pb_data"; chmod 750 "$D/pb_data"
+chown -hR "$U:$U" "$D/pb_data"; chmod 750 "$D/pb_data"
 systemctl start familienzeit.service
 sleep 3
 echo "Zurückgespielt. Vorheriger Stand: ${ALT}"

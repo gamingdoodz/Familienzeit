@@ -1,0 +1,76 @@
+name: PocketBase
+
+# Hält PocketBase (die Datenbank des Servers) aktuell, damit Sicherheitslücken von selbst geschlossen werden.
+# Jeden Mittwoch: Gibt es eine neue Version, wird sie auf einer Wegwerf-Maschine eingerichtet und komplett geprüft
+# (Umstieg mit vorhandenen Daten, alle Zugriffsregeln). Nur wenn alles besteht, kommt sie auf main und mit der Lieferung
+# auf den Server. Startet sie dort nicht, geht der Server von selbst zur vorigen Version und den Daten zurück.
+# Fehlerkorrekturen (0.40.x) nach 7 Tagen, größere Versionen erst nach 30 Tagen.
+on:
+  schedule:
+    - cron: "29 8 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: pocketbase
+
+jobs:
+  aktualisieren:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Neue Version suchen
+        id: suche
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/pocketbase/pocketbase/releases?per_page=100" > r.json
+          python3 - <<'PY'
+          import datetime, json, os, re
+          s = open("server/einrichten.sh", encoding="utf-8").read()
+          zahl = lambda v: tuple(map(int, v.split(".")))
+          alt = re.search(r"^PB_VER=(\S+)", s, re.M)[1]
+          jetzt = datetime.datetime.now(datetime.timezone.utc)
+          gut = []
+          for r in json.load(open("r.json")):
+              v = r["tag_name"].removeprefix("v")
+              if r["draft"] or r["prerelease"] or not re.fullmatch(r"\d+\.\d+\.\d+", v) or zahl(v) <= zahl(alt):
+                  continue
+              tage = (jetzt - datetime.datetime.fromisoformat(r["published_at"].replace("Z", "+00:00"))).days
+              datei = next((a for a in r["assets"] if a["name"] == f"pocketbase_{v}_linux_arm64.zip"), None)
+              if datei and datei.get("digest", "").startswith("sha256:") and tage >= (7 if zahl(v)[:2] == zahl(alt)[:2] else 30):
+                  gut.append((zahl(v), v, datei["digest"][7:]))
+          if not gut:
+              print(f"PocketBase {alt} ist aktuell genug")
+          else:
+              _, neu, summe = max(gut)
+              s = re.sub(r"^PB_VER=\S+", f"PB_VER={neu}", s, flags=re.M)
+              s = re.sub(r"^PB_SHA=[0-9a-f]{64}", f"PB_SHA={summe}", s, flags=re.M)
+              open("/tmp/neu.sh", "w", encoding="utf-8").write(s)
+              print(f"Neu: {alt} -> {neu}")
+              open(os.environ["GITHUB_OUTPUT"], "a").write(f"neu={neu}\n")
+          PY
+
+      - name: Umstieg prüfen
+        if: steps.suche.outputs.neu
+        run: sudo --preserve-env=GITHUB_ACTIONS NEU=/tmp/neu.sh bash server/test/einrichtung_test.sh
+
+      - name: Übernehmen und liefern
+        if: steps.suche.outputs.neu
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEU: ${{ steps.suche.outputs.neu }}
+        run: |
+          cp /tmp/neu.sh server/einrichten.sh
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "PocketBase $NEU" server/einrichten.sh
+          git push -q origin HEAD:main
+          gh workflow run lieferung.yml --ref main

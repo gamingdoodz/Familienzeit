@@ -59,3 +59,14 @@ routerAdd("POST", "/api/familienzeit/lieferung/{datei}", (e) => {
   if (!l.darf(e)) throw new ForbiddenError("Kein Zugriff.")
   return e.json(200, l.holen(e, e.request.pathValue("datei"), e.requestInfo().body))
 })
+
+// Ergebnis der täglichen Sicherheitsprüfung (server/sicherheit.sh): welche Bereiche offen sind, Einzelheiten nur verschlüsselt
+routerAdd("GET", "/api/familienzeit/sicherheit", (e) => {
+  const l = require(`${__hooks}/laden.js`)
+  if (!l.darf(e)) throw new ForbiddenError("Kein Zugriff.")
+  const ordner = `${l.basis(e.app)}/bericht`
+  if (!l.da(`${ordner}/sicherheit.json`)) throw new NotFoundError("Noch keine Prüfung.")
+  e.response.header().set("Cache-Control", "no-store")
+  const kurz = JSON.parse(toString($os.readFile(`${ordner}/sicherheit.json`)))
+  return e.json(200, { zeit: kurz.zeit, offen: kurz.offen, bericht: toString($os.readFile(`${ordner}/sicherheit.pem`)) })
+})
