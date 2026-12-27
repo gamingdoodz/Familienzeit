@@ -86,6 +86,10 @@ pruefen() {
   done
   ! command -v docker >/dev/null || docker ps -q 2>/dev/null | xargs -r docker inspect -f '   Docker: {{.Name}} Neustart: {{.HostConfig.RestartPolicy.Name}}, läuft seit {{.State.StartedAt}}' 2>/dev/null
   echo "   seit dem letzten Start: $(uptime -s)"
+  # So kündigt das Spiel seine eigenen Neustarts an (nur lesen)
+  find /opt /srv /home /root -maxdepth 7 -name neustart-tor.sh -type f 2>/dev/null | head -3 | while read -r d; do
+    echo "   Neustart-Tor: $(ls -l "$d")"; head -c 8000 "$d" | sed 's/^/   | /'
+  done
   echo "   Serverabsprache: $(head -c 1500 /run/serverabsprache/lage.json 2>/dev/null)"
 
   echo "== FamilienZeit"
