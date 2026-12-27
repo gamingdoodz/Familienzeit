@@ -68,6 +68,7 @@ else
   echo "Kein Server-Code: dieses Skript aus einer Kopie des Repositorys starten."; exit 1
 fi
 chown -hR root:root "$D/repo"; chmod -R u+rwX,go+rX,go-w "$D/repo"
+rm -rf "$D/repo.alt"   # gehörte vor dem 27.12.2026 noch dem Dienst, wird nach dem Vergleich nicht mehr gebraucht
 install -m 755 "$D/repo/server/aktualisieren.sh" /usr/local/bin/familienzeit-update
 
 echo "== Dienst"
