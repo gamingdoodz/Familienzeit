@@ -278,7 +278,8 @@ internal fun DrawScope.fotoAbzug(t: Float, a: Anlass, f: Kartenfoto?): Feld {
         else -> listOf(s.farbe.copy(alpha = 0.8f), s.farbe.heller(0.4f))
     }
     regen(s, t, 18, 268f, 310 + a.ordinal, bunt)
-    rotate(-1.6f + welle(t) * 0.7f, pivot = Offset(200f, 20f)) {
+    // Das Foto selbst bleibt ruhig: bewegt würde es im GIF flimmern und die Datei sehr groß machen
+    rotate(-1.6f, pivot = Offset(200f, 20f)) {
         drawRoundRect(Color(0x22000000), Offset(42f, 28f), Size(320f, 238f), CornerRadius(5f))
         drawRoundRect(Color.White, Offset(40f, 22f), Size(320f, 238f), CornerRadius(4f))
         foto(f, Rect(52f, 34f, 348f, 246f))
