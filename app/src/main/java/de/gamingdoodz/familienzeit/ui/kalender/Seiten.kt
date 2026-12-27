@@ -217,29 +217,26 @@ fun TagSeite(
                 1 -> "1 Termin"
                 else -> "${termine.size} Termine"
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            // Tag und Datum stehen schon groß in der Kopfzeile: hier nur, was dort fehlt
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .padding(vertical = 8.dp)
+                    .padding(start = 4.dp, top = 4.dp, bottom = 2.dp)
                     .clearAndSetSemantics {
                         heading()
                         contentDescription = listOf(tagName(tag, heute), anzahl, besondereText(besonderes)).filter { it.isNotBlank() }.joinToString(", ")
                     },
             ) {
-                DatumsKreis(tag.dayOfMonth, istHeute = tag == heute, groesse = 52, feiertag = besonderes?.feiertag != null)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(
-                        tag.dayOfWeek.getDisplayName(TextStyle.FULL, Zeitraum.DEUTSCH),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
+                if (termine.isNotEmpty()) {
                     Text(
                         anzahl,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    besonderes?.let { BesondereSchilder(it, Modifier.padding(top = 6.dp)) }
                 }
+                besonderes?.let { BesondereSchilder(it) }
             }
         }
         if (termine.isEmpty()) {
@@ -265,6 +262,7 @@ fun TagSeite(
 
 // ---------- Woche ----------
 
+/** Woche mit den Schulferien einmal fest darüber (statt an jedem Tag). */
 @Composable
 fun WochenSeite(
     montag: LocalDate,
@@ -274,6 +272,23 @@ fun WochenSeite(
     onTag: (LocalDate) -> Unit,
     onTermin: (Termin) -> Unit,
     onNaechste: () -> Unit = {},
+) {
+    val ferien = remember(montag, daten) { (0L..6L).mapNotNull { daten.besondere.ferienAm(montag.plusDays(it)) }.distinct() }
+    Column(Modifier.fillMaxSize()) {
+        if (ferien.isNotEmpty()) FerienBand(ferien, Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp))
+        Box(Modifier.weight(1f)) { WochenTage(montag, heute, jetzt, daten, onTag, onTermin, onNaechste) }
+    }
+}
+
+@Composable
+private fun WochenTage(
+    montag: LocalDate,
+    heute: LocalDate,
+    jetzt: LocalTime,
+    daten: Kalenderdaten,
+    onTag: (LocalDate) -> Unit,
+    onTermin: (Termin) -> Unit,
+    onNaechste: () -> Unit,
 ) {
     if (aufgeklappt()) {
         WochenDoppelseite(montag, heute, jetzt, daten, onTag, onTermin, onNaechste)
@@ -546,7 +561,8 @@ private fun TagKarte(
                     .width(58.dp)
                     .clearAndSetSemantics {}
                     .clip(MaterialTheme.shapes.medium)
-                    .background(if (istHeute) farben.primary else Color.Transparent)
+                    // Ferientage in derselben Farbe wie im Monat
+                    .background(if (istHeute) farben.primary else if (besonderes?.ferien != null) ferienFarbe().copy(alpha = 0.55f) else Color.Transparent)
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -581,14 +597,14 @@ private fun TagKarte(
             }
             Spacer(Modifier.width(6.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                besonderes?.let { BesondereSchilder(it, Modifier.padding(start = 8.dp, top = 2.dp, bottom = 4.dp).clearAndSetSemantics {}) }
+                besonderes?.feiertag?.let { BesondereSchilder(Besonderes(it), Modifier.padding(start = 8.dp, top = 2.dp, bottom = 4.dp).clearAndSetSemantics {}) }
                 if (termine.isEmpty()) {
                     Text(
                         "Frei",
                         style = MaterialTheme.typography.bodyLarge,
                         color = farben.onSurfaceVariant,
                         modifier = Modifier
-                            .padding(start = 8.dp, top = if (besonderes != null) 0.dp else 12.dp)
+                            .padding(start = 8.dp, top = if (feiertag) 0.dp else 12.dp)
                             .clearAndSetSemantics {},
                     )
                 } else {
