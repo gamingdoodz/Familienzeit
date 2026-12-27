@@ -60,10 +60,6 @@ als mkdir -p $D/pb_data/backups; rm -f $D/aussen/sicherung.p7m
 familienzeit-update
 muss "Sicherung lesbar" sh -c "openssl cms -decrypt -binary -inform DER -inkey /tmp/s.pem -in $D/aussen/sicherung.p7m -out /tmp/s.zip && unzip -l /tmp/s.zip | grep data.db"
 
-echo "== Alle Regeln mit abgeschottetem Dienst"
-regeln() { echo verschluesselt >$D/aussen/sicherung.p7m; ABRUF_TEST=test-abruf PB_DATEN=$D/pb_data PB_URL=http://127.0.0.1:8300 python3 server/test/regeln_test.py >/tmp/regeln 2>&1 || { grep -v '^OK' /tmp/regeln; schlecht "Regeln"; }; gut "Regeln ($(grep -c '^OK' /tmp/regeln) Prüfungen)"; }
-regeln
-
 echo "== Kaputtes Update"
 mkdir -p /tmp/shim /tmp/kaputt; printf '#!/bin/sh\n[ "$1" = --version ] && echo "pocketbase version 9.9.9"\nexit 1\n' >/tmp/kaputt/pocketbase; chmod 755 /tmp/kaputt/pocketbase
 (cd /tmp/kaputt && python3 -c "
@@ -72,13 +68,25 @@ i=zipfile.ZipInfo('pocketbase'); i.external_attr=0o755<<16
 zipfile.ZipFile('pb.zip','w').writestr(i,open('pocketbase').read())")
 printf '#!/bin/sh\ncase "$*" in *pocketbase_*) cp /tmp/kaputt/pb.zip "$3" ;; *) exec /usr/bin/curl "$@" ;; esac\n' >/tmp/shim/curl; chmod 755 /tmp/shim/curl
 sed "s/^PB_VER=.*/PB_VER=9.9.9/; s/^PB_SHA=[0-9a-f]*/PB_SHA=$(sha256sum </tmp/kaputt/pb.zip | cut -c1-64)/" $D/repo/server/einrichten.sh >/tmp/kaputt/einrichten.sh
-vorher=$(python3 -c "import sqlite3; print(sqlite3.connect('$D/pb_data/data.db').execute('select count(*) from users').fetchone()[0])")
+konten() { python3 -c "import sqlite3; print(sqlite3.connect('$D/pb_data/data.db').execute('select count(*) from users').fetchone()[0])"; }
+curl -sf -o /dev/null http://127.0.0.1:8300/api/collections/users/records --json '{"email":"probe@x.de","password":"geheim12345","passwordConfirm":"geheim12345","name":"Probe"}'
+vorher=$(konten); [ "$vorher" -gt 0 ]
 PATH=/tmp/shim:$PATH bash /tmp/kaputt/einrichten.sh | grep "zurück zur vorigen"
 muss "Vorige Version läuft wieder" lebt
-konten() { python3 -c "import sqlite3; print(sqlite3.connect('$D/pb_data/data.db').execute('select count(*) from users').fetchone()[0])"; }
 muss "Alle Konten noch da ($vorher)" [ "$(konten)" = "$vorher" ]
 
+echo "== Sicherheitsprüfung"
+rm -f $D/bericht/sicherheit.json; familienzeit-update
+curl -s -H 'X-Abruf: test-abruf' http://127.0.0.1:8300/api/familienzeit/sicherheit >/tmp/b.json
+darfnicht "Bericht ohne Schlüssel" curl -sf http://127.0.0.1:8300/api/familienzeit/sicherheit
+python3 -c "import json; d=json.load(open('/tmp/b.json')); print('Offen auf dieser Testmaschine:', d['offen']); assert 'familienzeit' not in d['offen']; open('/tmp/b.pem','w').write(d['bericht'])" || { openssl cms -decrypt -inform PEM -inkey /tmp/s.pem -in $D/bericht/sicherheit.pem; schlecht "Bericht"; }
+openssl cms -decrypt -inform PEM -inkey /tmp/s.pem -in /tmp/b.pem
+echo "== Alle Regeln mit abgeschottetem Dienst"
+regeln() { echo verschluesselt >$D/aussen/sicherung.p7m; ABRUF_TEST=test-abruf PB_DATEN=$D/pb_data PB_URL=http://127.0.0.1:8300 python3 server/test/regeln_test.py >/tmp/regeln 2>&1 || { grep -v '^OK' /tmp/regeln; schlecht "Regeln"; }; gut "Regeln ($(grep -c '^OK' /tmp/regeln) Prüfungen)"; }
+regeln
+
 if [ -n "${NEU:-}" ]; then
+  vorher=$(konten)
   echo "== Umstieg auf PocketBase $(sed -n 's/^PB_VER=//p' "$NEU")"
   cp "$NEU" $D/repo/server/einrichten.sh; bash $D/repo/server/einrichten.sh
   muss "Neue Version läuft" lebt
@@ -89,10 +97,4 @@ if [ -n "${NEU:-}" ]; then
   regeln
 fi
 
-echo "== Sicherheitsprüfung"
-rm -f $D/bericht/sicherheit.json; familienzeit-update
-curl -s -H 'X-Abruf: test-abruf' http://127.0.0.1:8300/api/familienzeit/sicherheit >/tmp/b.json
-darfnicht "Bericht ohne Schlüssel" curl -sf http://127.0.0.1:8300/api/familienzeit/sicherheit
-python3 -c "import json; d=json.load(open('/tmp/b.json')); print('Offen auf dieser Testmaschine:', d['offen']); assert 'familienzeit' not in d['offen']; open('/tmp/b.pem','w').write(d['bericht'])" || { openssl cms -decrypt -inform PEM -inkey /tmp/s.pem -in $D/bericht/sicherheit.pem; schlecht "Bericht"; }
-openssl cms -decrypt -inform PEM -inkey /tmp/s.pem -in /tmp/b.pem
 echo "Alles gut."
