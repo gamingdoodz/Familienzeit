@@ -158,6 +158,7 @@ fun DruckBildschirm(
     // Abgewählte merken: neue Personen sind von selbst dabei
     var ohne by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var mitTerminen by rememberSaveable { mutableStateOf(true) }
+    var mitNamen by rememberSaveable { mutableStateOf(true) }
     var mitPrivaten by rememberSaveable { mutableStateOf(false) }
     var mitBild by rememberSaveable { mutableStateOf(true) }
     var mitEssen by rememberSaveable { mutableStateOf(true) }
@@ -171,7 +172,7 @@ fun DruckBildschirm(
     val ab = weiter(vorlage, druckBeginn(vorlage, heute), versatz)
     val auftrag = Druckauftrag(
         vorlage, ab, anzahl, daten.personen.map { it.id }.filter { it !in ohne }, papier,
-        mitTerminen, mitPrivaten, mitBild, mitEssen, mitAufgaben,
+        mitTerminen, mitPrivaten, mitBild, mitEssen, mitAufgaben, mitNamen,
     )
     val fotos = remember(fotoUris) { if (fotoUris.isEmpty()) null else GalerieFotos(context.applicationContext, fotoUris) }
     // Jeder Ablauf bekommt seinen eigenen Textmesser: Vorschau und Druck laufen auch gleichzeitig
@@ -268,6 +269,22 @@ fun DruckBildschirm(
                 Vorschau(vorschau, auftrag, nr, onSeite = { seite = it }, onGross = { gross = true })
             }, rechts = {
                 Karte {
+                    Umschalter(
+                        listOf(true, false), mitTerminen,
+                        { mit ->
+                            when {
+                                !mit -> "Leer"
+                                vorlage == Druckvorlage.JAHR || vorlage == Druckvorlage.GEBURTSTAGE -> "Mit Geburtstagen"
+                                else -> "Mit Terminen"
+                            }
+                        },
+                        { mitTerminen = it },
+                    )
+                    if (!mitTerminen) {
+                        Leise(if (vorlage == Druckvorlage.GEBURTSTAGE) "Zum Selberschreiben." else "Zum Selberschreiben. Nur Feiertage und Ferien stehen schon da.")
+                    }
+                }
+                Karte {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Pfeil("Früher", zurueck = true) { versatz--; seite = 0 }
                         KnopfText(zeitText(vorlage, ab), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
@@ -282,9 +299,10 @@ fun DruckBildschirm(
                     Umschalter(Papier.entries, papier, { it.titel }, { papier = it })
                     if (papier == Papier.A3) Leise("Doppelt so groß wie A4. Kann dein Drucker das nicht, speichere das PDF und drucke es im Copyshop.")
                 }
-                if (vorlage != Druckvorlage.GEBURTSTAGE && daten.personen.isNotEmpty()) Karte {
+                if (daten.personen.isNotEmpty() && (vorlage == Druckvorlage.PLANER || mitTerminen && (vorlage == Druckvorlage.MONAT || vorlage == Druckvorlage.WOCHE))) Karte {
                     Ueberschrift(if (vorlage == Druckvorlage.PLANER) "Wer bekommt eine Spalte?" else "Wer soll drauf?")
                     PersonenWahl(daten.personen, auftrag.personen) { neu -> ohne = daten.personen.map { it.id } - neu.toSet() }
+                    if (!mitTerminen) Schalter("Namen drucken", if (mitNamen) null else "Die Spalten bleiben ohne Namen", mitNamen) { mitNamen = it }
                 }
                 if (vorlage == Druckvorlage.JAHR) Karte {
                     Ueberschrift("Bilder")
@@ -305,15 +323,12 @@ fun DruckBildschirm(
                     }
                     if (fotoUris.isNotEmpty()) TextButton(onClick = { fotoUris = emptyList() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { KnopfText("Wieder Zeichnungen") }
                 }
-                Karte {
-                    if (vorlage == Druckvorlage.PLANER || vorlage == Druckvorlage.MONAT || vorlage == Druckvorlage.WOCHE) {
-                        Schalter("Termine eintragen", if (mitTerminen) null else "Leeres Blatt zum Ausfüllen mit der Hand", mitTerminen) { mitTerminen = it }
-                    }
+                if (vorlage != Druckvorlage.JAHR || mitTerminen) Karte {
                     if (vorlage == Druckvorlage.WOCHE) {
-                        Schalter("Essensplan", null, mitEssen) { mitEssen = it }
-                        Schalter("Aufgaben", "Mit Kästchen zum Abhaken", mitAufgaben) { mitAufgaben = it }
+                        Schalter("Essensplan", if (mitTerminen) null else "Ein Feld zum Eintragen", mitEssen) { mitEssen = it }
+                        if (mitTerminen) Schalter("Aufgaben", "Mit Kästchen zum Abhaken", mitAufgaben) { mitAufgaben = it }
                     }
-                    Schalter("Private Termine", "Auch drucken, was nicht alle in der Familie sehen", mitPrivaten) { mitPrivaten = it }
+                    if (mitTerminen) Schalter("Private Termine", "Auch drucken, was nicht alle in der Familie sehen", mitPrivaten) { mitPrivaten = it }
                     if (vorlage != Druckvorlage.JAHR) Schalter("Hintergrundbild", "Ohne sparst du Tinte", mitBild) { mitBild = it }
                 }
             })

@@ -67,7 +67,7 @@ object Druckausgabe {
             Druckvorlage.WOCHE -> (if (von == bis) Zeitraum.kwText(von) else "${Zeitraum.kwText(von)} bis ${Zeitraum.kw(bis)}") + " ${von.plusDays(3).year}"
             Druckvorlage.JAHR, Druckvorlage.GEBURTSTAGE -> "${von.year}"
         }
-        return Dateien.dateiname("${a.vorlage.titel} $zeit ${a.papier.titel}")
+        return Dateien.dateiname("${a.vorlage.titel}${if (a.leer) " leer" else ""} $zeit ${a.papier.titel}")
     }
 
     /** Die gewünschten [seiten] (ab 0) als PDF. Schrift und Zeichnungen bleiben beliebig scharf. */

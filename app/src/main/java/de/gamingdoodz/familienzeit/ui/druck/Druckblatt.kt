@@ -59,14 +59,18 @@ data class Druckauftrag(
     /** Spalten im Familienplaner; in den anderen Vorlagen bleiben Termine weg, die nur andere betreffen. */
     val personen: List<String>,
     val papier: Papier = Papier.A4,
-    /** Ohne: leeres Blatt zum Ausfüllen mit der Hand (Feiertage und Ferien stehen trotzdem da). */
+    /** Ohne: leeres Blatt zum Ausfüllen mit der Hand, auch ohne Geburtstage, Essen und Aufgaben (Feiertage und Ferien stehen da). */
     val mitTerminen: Boolean = true,
     val mitPrivaten: Boolean = false,
     /** Gezeichneter Hintergrund, ohne spart Tinte. */
     val mitBild: Boolean = true,
     val mitEssen: Boolean = true,
     val mitAufgaben: Boolean = true,
+    /** Leerer Familienplaner: Namen über den Spalten, sonst schreibt man auch die selbst. */
+    val mitNamen: Boolean = true,
 ) {
+    val leer: Boolean get() = !mitTerminen
+
     val seiten: Int
         get() = when (vorlage) {
             Druckvorlage.JAHR -> 13
@@ -111,12 +115,13 @@ class Druck(
 
     /** Termine am [tag], die auf das Blatt gehören. Wer keinen Kalender abwählt, bekommt alle. */
     fun am(tag: LocalDate): List<Termin> =
-        if (!auftrag.mitTerminen) emptyList()
+        if (auftrag.leer) emptyList()
         else daten.am(tag).filter { t -> t.personen.none { daten.person(it) != null } || t.personen.any { it in dabei } }
 
     /** Alle Geburtstage im [jahr], jeder einmal, nach Tag. */
     fun geburtstage(jahr: Int): Map<LocalDate, List<Termin>> =
-        Geburtstage.alle(daten, LocalDate.of(jahr, 1, 1)).filter { it.beginn.year == jahr }.groupBy { it.beginn }
+        if (auftrag.leer) emptyMap()
+        else Geburtstage.alle(daten, LocalDate.of(jahr, 1, 1)).filter { it.beginn.year == jahr }.groupBy { it.beginn }
 
     /**
      * Zeichnet [seite] auf die ganze Fläche. [breite] und [hoehe]: echte Blattgröße in Punkt. Auf größerem Papier wird die

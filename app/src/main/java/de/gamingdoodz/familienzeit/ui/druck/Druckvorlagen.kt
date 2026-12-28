@@ -103,7 +103,9 @@ internal fun DrawScope.planer(d: Druck, erster: LocalDate, blatt: Size) {
     val zeile = (tabelle.height - kopf) / tage
     val datum = 62f
     val leute = d.auftrag.personen.mapNotNull { d.daten.person(it) }
-    val spalten: List<Person?> = leute + null
+    // Ohne Personen bekommt das leere Blatt vier Spalten für Namen von Hand
+    val ohneNamen = d.auftrag.leer && (!d.auftrag.mitNamen || leute.isEmpty())
+    val spalten: List<Person?> = (if (ohneNamen && leute.isEmpty()) List(4) { null } else leute) + null
     val breit = (tabelle.width - datum) / spalten.size
     fun spalteX(i: Int) = tabelle.left + datum + i * breit
     fun zeileY(i: Int) = tabelle.top + kopf + i * zeile
@@ -115,6 +117,7 @@ internal fun DrawScope.planer(d: Druck, erster: LocalDate, blatt: Size) {
         drawRect(akzent.zart(0.14f), tabelle.topLeft, Size(datum, kopf))
         spalten.forEachIndexed { i, p ->
             drawRect(farbe(p).zart(0.2f), Offset(spalteX(i), tabelle.top), Size(breit, kopf))
+            if (ohneNamen) return@forEachIndexed
             val name = stift.satz(p?.name ?: "Alle", 12f, farbe(p), FontWeight.ExtraBold, breite = breit - 6f, klein = 7f)
             setzeMittig(name, spalteX(i) + breit / 2, tabelle.top + (kopf - name.hoehe) / 2)
         }
@@ -275,7 +278,7 @@ internal fun DrawScope.monat(d: Druck, erster: LocalDate, blatt: Size) {
         for (i in 0..6) drawLine(akzent.copy(alpha = 0.55f), Offset(x(i), tabelle.top), Offset(x(i), tabelle.bottom), 0.8f)
     }
     rahmen(tabelle, akzent, 1.6f)
-    if (leute.isNotEmpty()) legende(d, leute, blatt.width / 2, blatt.height - 31f, blatt.width - 2 * RAND)
+    if (leute.isNotEmpty() && !d.auftrag.leer) legende(d, leute, blatt.width / 2, blatt.height - 31f, blatt.width - 2 * RAND)
 }
 
 private const val FERIEN_HOCH = 8.5f
@@ -362,14 +365,14 @@ internal fun DrawScope.woche(d: Druck, montag: LocalDate, blatt: Size) {
     val unten = blatt.height - if (d.auftrag.mitBild) 34f else RAND
     val b = (blatt.width - 2 * RAND - 3 * luecke) / 4
     val h = (unten - oben - luecke) / 2
-    val essen = if (d.auftrag.mitEssen) Essen.woche(d.essen, montag).toMap() else emptyMap()
+    val essen = if (d.auftrag.mitEssen && !d.auftrag.leer) Essen.woche(d.essen, montag).toMap() else emptyMap()
     val bekannt = d.daten.personen.map { it.id }.toSet()
     repeat(8) { i ->
         val r = Rect(Offset(RAND + (i % 4) * (b + luecke), oben + (i / 4) * (h + luecke)), Size(b, h))
         feld(r, 9f, 0.95f)
         if (i < 7) {
             val tag = montag.plusDays(i.toLong())
-            val pflichten = if (d.auftrag.mitAufgaben) {
+            val pflichten = if (d.auftrag.mitAufgaben && !d.auftrag.leer) {
                 Aufgaben.liste(d.aufgaben, emptyList(), tag, personen = bekannt).heute
                     .filter { p -> p.leute.isEmpty() || p.leute.any { it in d.auftrag.personen } }
                     .map { p -> p.aufgabe.titel + p.leute.mapNotNull { d.daten.person(it)?.name }.let { if (it.isEmpty()) "" else " (${it.joinToString(", ")})" } }
@@ -378,7 +381,7 @@ internal fun DrawScope.woche(d: Druck, montag: LocalDate, blatt: Size) {
             }
             tagesFeld(d, tag, montag, r, akzent, pflichten, essen[tag].orEmpty().map { it.mahlzeit.text to Essen.titelOhneBild(it) })
         } else {
-            val offen = if (d.auftrag.mitAufgaben) d.aufgaben.filter { it.tag == null && !it.wiederkehrend } else emptyList()
+            val offen = if (d.auftrag.mitAufgaben && !d.auftrag.leer) d.aufgaben.filter { it.tag == null && !it.wiederkehrend } else emptyList()
             notizFeld(d, r, akzent, offen.map { it.titel })
         }
         rahmen(r, akzent, 1.2f, 9f)
@@ -404,6 +407,11 @@ private fun DrawScope.tagesFeld(d: Druck, tag: LocalDate, montag: LocalDate, r: 
 
     // Essen steht immer ganz unten
     var unten = r.bottom - 5f
+    if (d.auftrag.leer && d.auftrag.mitEssen) {
+        val band = Rect(r.left + 5f, unten - 26f, r.right - 5f, unten)
+        drawRoundRect(Color(0xFFFFF0D9), band.topLeft, band.size, CornerRadius(5f))
+        setze(stift.satz("Essen", 7f, Color(0xFFA06A1C), FontWeight.ExtraBold), band.left + 5f, band.top + 4f)
+    }
     if (essen.isNotEmpty()) {
         val zeilen = essen.map { (wann, was) -> stift.satz(if (essen.size > 1) "$wann: $was" else was, 8.4f, Color(0xFF6B4300), FontWeight.Bold, breite = r.width - 48f, zeilen = 2, klein = 7f) }
         val hoch = zeilen.sumOf { it.hoehe.toDouble() }.toFloat() + 6f

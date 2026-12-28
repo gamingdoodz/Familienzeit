@@ -69,6 +69,21 @@ class DruckenTest {
         assertTrue(druck(a.copy(mitTerminen = false), offen).am(tag).isEmpty())
     }
 
+    /** Leer zum Selberschreiben: nichts aus der Familie steht darauf, auch keine Geburtstage. */
+    @Test fun leereBlaetter() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val daten = Kalenderdaten(listOf(Person("a", "Anna", 1, geburtstag = LocalDate.of(1990, 1, 14))), listOf(Termin("1", "Zahnarzt", tag, personen = listOf("a"))))
+        fun d(a: Druckauftrag) = Druck(a, daten, messer = TextMeasurer(createFontFamilyResolver(app), Density(1f), LayoutDirection.Ltr, cacheSize = 0))
+        assertEquals(1, d(auftrag(Druckvorlage.GEBURTSTAGE)).geburtstage(2027).size)
+        Druckvorlage.entries.forEach { v ->
+            val leer = d(auftrag(v).copy(mitTerminen = false, mitNamen = false))
+            assertTrue(leer.am(tag).isEmpty() && leer.geburtstage(2027).isEmpty())
+            Druckausgabe.bild(leer, leer.auftrag.seiten - 1, 300)
+            Druckausgabe.bild(d(auftrag(v).copy(mitTerminen = false, personen = emptyList())), 0, 300)
+        }
+        assertEquals("Familienplaner leer Januar 2027 A4", Druckausgabe.name(auftrag(Druckvorlage.PLANER).copy(mitTerminen = false)))
+    }
+
     @Test fun nurGewaehltePersonen() {
         val termine = arrayOf(
             Termin("1", "Anna allein", tag, personen = listOf("a")),
