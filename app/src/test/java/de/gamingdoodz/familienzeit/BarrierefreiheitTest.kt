@@ -106,7 +106,11 @@ class BarrierefreiheitTest {
         RuntimeEnvironment.setFontScale(schrift)
         val konto = Konto(compose.activity).apply { willkommenFertig() }
         val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
-        warten(1500)
+        // Die Beispielfamilie lädt im Hintergrund, die gesperrte Person ist eine davon
+        for (i in 0 until 50) {
+            if (kalender.geladen && kalender.daten.personen.isNotEmpty()) break
+            Thread.sleep(100); warten(100)
+        }
         sperrBeispiel(konto, kalender.daten.personen)
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
