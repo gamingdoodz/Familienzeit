@@ -203,8 +203,8 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
             UhrzeitZeile(Symbole.Mond, einstellungen.abendZeit) { uhrzeitWaehlen = ABEND }
         }
         Schalter(
-            titel = "Sonntags: die nächste Woche",
-            text = "Kurz, was von Montag bis Sonntag ansteht",
+            titel = "Sonntags: nächste Woche",
+            text = "Was ansteht, Tag für Tag",
             an = einstellungen.wochenvorschau,
             onAendern = einstellungen::setzeWochenvorschau,
         )
@@ -213,7 +213,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
         ) {
-            UhrzeitZeile(Symbole.Woche, einstellungen.wochenvorschauZeit) { uhrzeitWaehlen = WOCHE }
+            UhrzeitZeile(Symbole.Mond, einstellungen.wochenvorschauZeit) { uhrzeitWaehlen = WOCHE }
         }
     }
     Gruppe {
