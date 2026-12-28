@@ -310,6 +310,11 @@ class BarrierefreiheitTest {
         schritt("Geburtstagskalender") {
             compose.ausMenue("Geburtstagskalender"); warten(1500); pruefeMitScrollen(); zurueck()
         }
+        schritt("Drucken") {
+            compose.ausMenue("Drucken"); warten(2500); pruefeMitScrollen()
+            compose.onAllNodes(hasText("Jahreskalender") and isSelectable()).onFirst().performScrollTo().tippen(); warten(2000)
+            pruefeMitScrollen(); zurueck()
+        }
         schritt("Freie Zeit") {
             compose.ausMenue("Freie Zeit"); warten(1500); pruefeMitScrollen(); zurueck()
         }

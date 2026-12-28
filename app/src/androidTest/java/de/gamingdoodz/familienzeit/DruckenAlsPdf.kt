@@ -1,0 +1,75 @@
+package de.gamingdoodz.familienzeit
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
+import android.util.Log
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Wiederholung
+import de.gamingdoodz.familienzeit.ui.druck.Druck
+import de.gamingdoodz.familienzeit.ui.druck.Druckauftrag
+import de.gamingdoodz.familienzeit.ui.druck.Druckausgabe
+import de.gamingdoodz.familienzeit.ui.druck.Druckvorlage
+import de.gamingdoodz.familienzeit.ui.druck.Papier
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** Echte PDFs auf dem Gerät: jede Vorlage in A4 und A3 schreiben, wieder öffnen, Größe, Seiten und Inhalt prüfen. */
+@RunWith(AndroidJUnit4::class)
+class DruckenAlsPdf {
+    private val app = InstrumentationRegistry.getInstrumentation().targetContext
+    private val ab = LocalDate.of(2027, 1, 1)
+
+    private val daten = Kalenderdaten(
+        listOf(Person("a", "Anna", 1), Person("b", "Ben", 2), Person("m", "Mia", 3)),
+        listOf(
+            Termin("1", "Zahnarzt", ab.plusDays(11), von = LocalTime.of(9, 30), personen = listOf("a")),
+            Termin("2", "Turnen", ab.plusDays(3), von = LocalTime.of(16, 0), personen = listOf("m"), wiederholung = Wiederholung.WOECHENTLICH),
+            Termin("3", "Skiurlaub", ab.plusDays(28), ab.plusDays(33), personen = listOf("a", "b", "m")),
+        ),
+    )
+
+    @Test fun alleVorlagen() = runBlocking {
+        val messer = TextMeasurer(createFontFamilyResolver(app), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
+        Druckvorlage.entries.forEach { v ->
+            Papier.entries.forEach { p ->
+                val auftrag = Druckauftrag(v, ab, personen = daten.personen.map { it.id }, papier = p)
+                val datei = File(app.cacheDir, "druck.pdf")
+                val start = System.currentTimeMillis()
+                datei.outputStream().use { Druckausgabe.pdf(Druck(auftrag, daten, messer = messer), it) }
+                Log.i("DRUCK", "${v.titel} ${p.titel}: ${auftrag.seiten} Seiten, ${datei.length() / 1024} KB in ${System.currentTimeMillis() - start} ms")
+                assertTrue("${v.titel} ${p.titel} ist zu groß zum Verschicken", datei.length() < 15_000_000)
+                PdfRenderer(ParcelFileDescriptor.open(datei, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
+                    assertEquals(auftrag.seiten, pdf.pageCount)
+                    for (nr in 0 until pdf.pageCount) pdf.openPage(nr).use { seite ->
+                        assertEquals(auftrag.breite, seite.width)
+                        assertEquals(auftrag.hoehe, seite.height)
+                        val bild = Bitmap.createBitmap(seite.width, seite.height, Bitmap.Config.ARGB_8888)
+                        bild.eraseColor(Color.WHITE)
+                        seite.render(bild, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                        val farben = (0 until bild.height step 7).flatMap { y -> (0 until bild.width step 7).map { x -> bild.getPixel(x, y) } }.toSet()
+                        assertTrue("${v.titel} Blatt ${nr + 1} ist leer", farben.size > 10)
+                        // Zum Ansehen, emulator.sh holt die Bilder ab
+                        if (nr <= 1) File(app.getExternalFilesDir(null), "druck_${v.name.lowercase()}_${p.titel}_$nr.png").outputStream().use { bild.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        bild.recycle()
+                    }
+                }
+            }
+        }
+    }
+}
