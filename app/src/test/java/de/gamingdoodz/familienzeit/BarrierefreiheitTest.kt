@@ -302,10 +302,13 @@ class BarrierefreiheitTest {
             schritt("Kalender $ansicht") { reiter(ansicht).tippen(); warten(); pruefeMitScrollen() }
         }
         schritt("Menü") { compose.menueOeffnen(); pruefe() }
-        schritt("Grußkarten") {
-            text("Grußkarten").tippen(); warten(); pruefeMitScrollen()
+        schritt("Karten") {
+            text("Karten").tippen(); warten(); pruefeMitScrollen()
             compose.onNode(hasScrollAction()).performScrollToNode(hasText("Danke"))
-            text("Danke").tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck()
+            text("Danke").tippen(); warten(); pruefeMitScrollen(); zurueck()
+            text("Einladungen").tippen(); warten(); pruefeMitScrollen()
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Kaffee und Kuchen"))
+            text("Kaffee und Kuchen").tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck()
         }
         schritt("Geburtstagskalender") {
             compose.ausMenue("Geburtstagskalender"); warten(1500); pruefeMitScrollen(); zurueck()

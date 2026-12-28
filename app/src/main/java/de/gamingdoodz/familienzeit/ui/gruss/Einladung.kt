@@ -402,7 +402,7 @@ private fun bloecke(e: Einladung, k: Karte, messer: TextMeasurer, feld: Feld, s:
     }
     add(if (e.mehrtaegig) mehrereTage(e, messer, f, s) else einTag(e, messer, f, s))
     e.uhrzeit?.let { add(mitte(messer.zeile(it, 20f * s, FontWeight.ExtraBold, f.name, 340f), 0f)) }
-    if (e.ort.isNotBlank()) add(mitte(messer.ausgewogen(e.ort.trim(), 15.5f * s, f.text, breite, zeilen = 2, hoehe = 19.5f * s), 4f * s))
+    if (e.ort.isNotBlank()) add(mitte(messer.ort(e.ort.trim(), 15.5f * s, f.text, breite, 19.5f * s), 4f * s))
     if (k.von.isNotBlank()) add(mitte(messer.zeile(k.von.trim(), 16f * s, FontWeight.ExtraBold, f.von, 320f), 0f))
 }
 
@@ -419,6 +419,17 @@ private fun TextMeasurer.ausgewogen(text: String, groesse: Float, farbe: Color, 
         b -= 12f
     }
     return bestes
+}
+
+/** Ort und Adresse: passt es nicht auf eine Zeile, wird am Komma getrennt („Zur Linde, Marktplatz 12“ bleibt zusammen). */
+private fun TextMeasurer.ort(ort: String, groesse: Float, farbe: Color, breite: Float, hoehe: Float): TextLayoutResult {
+    val teile = ort.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    if (teile.size > 1 && zeile(ort, groesse, FontWeight.Bold, farbe, breite, zeilen = 2, hoehe = hoehe).lineCount > 1) {
+        val schnitt = (1 until teile.size).minBy { maxOf(teile.take(it).sumOf { w -> w.length }, teile.drop(it).sumOf { w -> w.length }) }
+        val t = zeile(teile.take(schnitt).joinToString(", ") + "\n" + teile.drop(schnitt).joinToString(", "), groesse, FontWeight.Bold, farbe, breite, zeilen = 2, hoehe = hoehe)
+        if (!t.hasVisualOverflow) return t
+    }
+    return ausgewogen(ort, groesse, farbe, breite, zeilen = 2, hoehe = hoehe)
 }
 
 /** Titel auf einer Zeile so groß wie möglich, lange auf zwei. */

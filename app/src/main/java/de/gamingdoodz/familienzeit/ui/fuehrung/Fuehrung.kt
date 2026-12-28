@@ -41,7 +41,7 @@ enum class Punkt(val bereich: Bereich, val titel: String, val text: String, symb
 
     GEBURTSTAGE(Bereich.FUER_DICH, GEBURTSTAGE_TITEL, "Alle auf einen Blick", { Symbole.Torte }),
     FREIE_ZEIT(Bereich.FUER_DICH, FREIE_ZEIT_TITEL, "Wann alle Zeit haben", { Symbole.Uhr }),
-    KARTEN(Bereich.FUER_DICH, KARTEN_TITEL, "Bewegt, für jedes Fest", { Symbole.Post }),
+    KARTEN(Bereich.FUER_DICH, KARTEN_TITEL, "Grüße und Einladungen", { Symbole.Post }),
     WIDGET(Bereich.FUER_DICH, "Widget", "Für den Startbildschirm", { Symbole.Woche }),
     ERINNERUNGEN(Bereich.FUER_DICH, "Erinnerungen", "Auch morgens und abends", { Symbole.Glocke }),
     AUSSEHEN(Bereich.FUER_DICH, "Aussehen", "Farben, Jahreszeiten und Schriftgröße", { Symbole.Sonne }),

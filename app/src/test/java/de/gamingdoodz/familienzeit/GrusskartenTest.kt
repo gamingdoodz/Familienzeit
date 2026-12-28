@@ -3,6 +3,7 @@ package de.gamingdoodz.familienzeit
 import de.gamingdoodz.familienzeit.daten.Feiertage
 import de.gamingdoodz.familienzeit.ui.gruss.Anlass
 import de.gamingdoodz.familienzeit.ui.gruss.Design
+import de.gamingdoodz.familienzeit.ui.gruss.Einladungsart
 import de.gamingdoodz.familienzeit.ui.gruss.Gif
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -40,7 +41,7 @@ class GrusskartenTest {
     }
 
     @Test fun jedesDesignWirdGebraucht() {
-        assertEquals(Design.entries.filter { !it.mitFoto }.toSet(), Anlass.entries.flatMap { it.designs }.toSet())
+        assertEquals(Design.entries.filter { !it.mitFoto }.toSet(), (Anlass.entries.flatMap { it.designs } + Einladungsart.entries.flatMap { it.designs }).toSet())
         Anlass.entries.forEach { a -> assertTrue(a.name, a.designs.size >= 5 && a.designs.toSet().size == a.designs.size && a.designs.containsAll(listOf(Design.GOLD, Design.SCHLICHT)) && a.texte.isNotEmpty() && a.texte.all { it.length <= 200 }) }
     }
 

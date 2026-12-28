@@ -223,7 +223,7 @@ internal fun DrawScope.gold(t: Float, a: Anlass): Feld {
     }
     schein(Offset(200f, 146f), 130f, gold.copy(alpha = 0.16f))
     translate(200f, 146f) { scale(1.32f, 1.32f, pivot = Offset.Zero) { motiv(a, Brush.linearGradient(0f to tief, 0.3f to gold, 0.5f to hell, 0.7f to gold, 1f to tief, start = Offset((x - 350f) / 1.32f, -110f), end = Offset((x - 50f) / 1.32f, 42f)), gold.copy(alpha = 0.13f), t, 2.3f) } }
-    return Feld(Farben(gold, hell, Color(0xFFF1E9DA), gold), 250f, 470f)
+    return Feld(Farben(gold, hell, Color(0xFFF1E9DA), gold), 250f, 470f, 326f)
 }
 
 /** Schlicht: Papier, ein zarter Farbfleck und ein Linienbild, viel Ruhe. */

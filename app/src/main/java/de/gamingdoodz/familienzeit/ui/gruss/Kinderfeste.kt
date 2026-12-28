@@ -126,6 +126,7 @@ internal fun DrawScope.einhorn(t: Float): Feld {
             // Stirnlocke
             for (i in 0..2) linie(maehne[(i + 1) % 4], 12f) { moveTo(204f + i * 7f, 64f); quadraticTo(176f + i * 13f + welle(t, i * 0.2f) * 3f, 72f, 196f + i * 13f, 90f + i * 5f) }
         }
+        drawRect(Brush.verticalGradient(listOf(Color(0x00FFF4F8), Color(0xFFFFF4F8)), startY = 176f, endY = 210f), Offset(150f, 176f), Size(150f, 50f))
         funkeln(Offset(158f, 13f), 12f * blinken(t, 0f), Color.White)
     }
     for ((i, p) in listOf(Offset(60f, 70f), Offset(96f, 128f), Offset(340f, 60f), Offset(318f, 132f), Offset(100f, 30f), Offset(292f, 26f)).withIndex()) funkeln(p, (13f - i % 3 * 3f) * blinken(t, i * 0.23f), listOf(Color(0xFFFFC23C), Color(0xFFB07FE8), Color(0xFFFF7FA8))[i % 3])
