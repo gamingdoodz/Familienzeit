@@ -236,6 +236,65 @@ class AbgleichTest {
         warte("alles weg") { a.abgleichen(); ua.liste.isEmpty() }
     }
 
+    /**
+     * „Auch zeigen in“: Anna ist in zwei Gruppen und teilt einen Termin. Ben (nur Gruppe 1) ändert und löscht das Original,
+     * Fritz (nur Gruppe 2) sieht die Kopie, aber nichts über die Herkunft.
+     */
+    @Test fun terminInZweiGruppenZeigen() {
+        val (a, b) = familie()
+        val f = Geraet("f${System.nanoTime()}")
+        runBlocking { f.konto.familieGruenden("Freunde", "Fritz") }
+        warte("F hat Familie") { f.abgleichen() && f.kalender.daten.personen.any { it.nutzer == f.konto.nutzerId } }
+        val a2 = beitreten(f, Rolle.ERWACHSENER, "Anna")
+        val gruppen = de.gamingdoodz.familienzeit.daten.Gruppenabgleich(listOf(a.kalender, a2.kalender)).apply { start() }
+        fun beiF() = f.kalender.daten.termine.filter { "Essen" in it.titel }
+
+        val essen = speichern(a, Termin("", "Essen", tag, von = LocalTime.of(18, 0), bis = LocalTime.of(20, 0), personen = listOf(a.ichAlsPerson().id)))
+        speichern(a, Termin("", "Privates", tag))
+        assertEquals(listOf(a2.kalender), gruppen.ziele(a.kalender))
+        runBlocking { gruppen.setzen(a.kalender, essen.id, a2.kalender, true) }
+        assertTrue(gruppen.zeigt(a.kalender.termin(essen.id)!!, a2.kalender))
+        warte("F sieht die Kopie") { a.abgleichen(); a2.abgleichen(); f.abgleichen(); beiF().size == 1 }
+        val kopie = beiF().single()
+        assertTrue(kopie.kopie && kopie.geteiltIn.isEmpty() && kopie.personen.isEmpty())
+        assertNull(f.termin("Privates"))
+        // Auch der Verweis liegt nur verschlüsselt auf dem Server
+        val roh = runBlocking { a.konto.anfrage("GET", "/api/collections/events/records/${essen.id}") }
+        assertTrue(roh.getString("geteilt").startsWith("fz1:"))
+
+        // Ben ändert das Original, ohne die andere Gruppe zu kennen
+        warte("B sieht das Original") { b.abgleichen() && b.termin("Essen") != null }
+        speichern(b, b.termin("Essen")!!.copy(titel = "Essen verschoben", von = LocalTime.of(19, 0)))
+        assertTrue(b.abgleichen())
+        warte("F sieht die Änderung") { a.abgleichen(); a2.abgleichen(); f.abgleichen(); beiF().singleOrNull()?.titel == "Essen verschoben" }
+        assertEquals(LocalTime.of(19, 0), beiF().single().von)
+
+        // Ben löscht, holt zurück
+        runBlocking { b.kalender.inPapierkorb(essen.id) }
+        assertTrue(b.abgleichen())
+        warte("Bei F weg") { a.abgleichen(); a2.abgleichen(); f.abgleichen(); beiF().isEmpty() }
+        runBlocking { b.kalender.ausPapierkorb(essen.id) }
+        assertTrue(b.abgleichen())
+        warte("Bei F wieder da") { a.abgleichen(); a2.abgleichen(); f.abgleichen(); beiF().size == 1 }
+
+        // Ben trägt Verweise von Hand ein: in der anderen Gruppe passiert nichts
+        val fremd = f.konto.familieId!!
+        val arzt = speichern(f, Termin("", "Arzt", tag))
+        assertTrue(f.abgleichen())
+        speichern(b, Termin("", "Müll", tag, geteiltIn = mapOf(fremd to "x")))
+        speichern(b, b.termin("Müll")!!.copy(titel = "Müll 2", geteiltIn = mapOf(fremd to arzt.id)))
+        assertTrue(b.abgleichen())
+        warte("A kennt den Termin") { a2.abgleichen(); a.abgleichen() && a.termin("Müll 2") != null }
+        a2.abgleichen(); a.abgleichen(); a2.abgleichen(); f.abgleichen()
+        assertNotNull(f.termin("Arzt"))
+        assertTrue(f.termine().none { "Müll" in it.titel })
+
+        // Nicht mehr teilen
+        runBlocking { gruppen.setzen(a.kalender, essen.id, a2.kalender, false) }
+        warte("Bei F endgültig weg") { a.abgleichen(); a2.abgleichen(); f.abgleichen(); beiF().isEmpty() }
+        assertNotNull(a.termin("Essen verschoben"))
+    }
+
     /** Ende-zu-Ende: auf dem Server liegt nur Geheimtext, die Handys der Familie lesen alles. */
     @Test fun aufDemServerNurGeheimtext() {
         val (a, b) = familie()

@@ -24,6 +24,7 @@ import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Muell
 import de.gamingdoodz.familienzeit.daten.Vorschau
+import de.gamingdoodz.familienzeit.daten.Teilen
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Umfragen
 import de.gamingdoodz.familienzeit.daten.Wochenvorschau
@@ -133,7 +134,14 @@ class Benachrichtigungen(
     private val daten: Kalenderdaten? get() = kalender?.let(::datenVon)
 
     /** Echte Termine einer Familie (keine Beispielfamilie, nur geladen und mit Familie). */
-    private fun datenVon(k: Kalender): Kalenderdaten? =
+    private fun datenVon(k: Kalender): Kalenderdaten? {
+        val d = echteDaten(k) ?: return null
+        if (weitere.isEmpty()) return d
+        // Geteilter Termin, dessen Original auch auf diesem Handy ist: nur aus der Familie des Originals melden
+        return d.ohne(alle.filter { it !== k }.mapNotNull(::echteDaten).flatMapTo(HashSet()) { Teilen.kopienVon(it) })
+    }
+
+    private fun echteDaten(k: Kalender): Kalenderdaten? =
         k.takeIf { it.geladen && it.konto.familieId != null }?.daten?.takeIf { !it.beispiel }
 
     /** Filter "nur meine": Termine mit mir, die ich bringe oder abhole, oder die allen gehören. */

@@ -342,6 +342,8 @@ s,_=req("POST","/api/collections/events/records",{"family":fvid,"title":"Lesbar"
 s,_=req("POST","/api/collections/events/records",{"family":fvid,"title":"fz1:abc","start_at":"2026-12-20 10:00:00.000Z"},V1); check("lesbare Zeit abgelehnt", s==423)
 s,ev=req("POST","/api/collections/events/records",{"family":fvid,"title":"fz1:abc","location":"","geheim":"fz1:zeiten"},V1); check("verschlüsselter Termin", s==200 and ev.get("start_at")=="" and ev.get("updated_by")==v1)
 s,_=req("PATCH",f"/api/collections/events/records/{ev['id']}",{"note":"Klartext"},V1); check("lesbare Notiz abgelehnt", s==423)
+s,_=req("PATCH",f"/api/collections/events/records/{ev['id']}",{"geteilt":"{}"},V1); check("lesbarer Verweis auf andere Gruppe abgelehnt", s==423)
+s,x=req("PATCH",f"/api/collections/events/records/{ev['id']}",{"geteilt":"fz1:x"},V1); check("Verweis auf andere Gruppe verschlüsselt", s==200 and x.get("geteilt")=="fz1:x")
 s,_=req("PATCH",f"/api/collections/events/records/{ev['id']}",{"deleted_at":"2026-12-17 08:00:00.000Z"},V1); check("Papierkorb geht weiter", s==200)
 s,e2=req("PATCH",f"/api/collections/events/records/{ev0['id']}",{"title":"fz1:neu","location":"","note":"","geheim":"fz1:z","start_at":"","end_at":"","all_day":False,"repeat":"","repeat_until":"","skip_dates":None,"reminders":None,"time_zone":"","countdown":False},V1)
 check("Umstellung: wer zuletzt geändert hat bleibt", s==200 and e2.get("updated_by")==v2 and e2.get("umgestellt") is True and e2.get("start_at")=="")

@@ -642,7 +642,8 @@
       ${t.notiz ? zeile("Notiz", e(t.notiz).replace(/\n/g, "<br>")) : ""}
       ${wh && t.wiederholung ? zeile("Wiederholen", e(wh[1]) + (t.wiederholenBis ? " bis " + e(datumKurz(t.wiederholenBis)) : "")) : ""}
       ${t.erinnerungen.length ? zeile("Glocke", t.erinnerungen.map((m) => e((ERINNERUNG.find((x) => x[0] === String(m)) || [0, m + " Min. vorher"])[1])).join(", ")) : ""}
-      <div class="knoepfe">${FZ.darfSchreiben() ? `<button class="knopf rot links" data-a="loeschen" data-id="${t.id}" data-tag="${v.beginn}">${sym("Loeschen")} Löschen</button><button class="knopf zart" data-a="bearbeiten" data-id="${t.id}">${sym("Stift")} Bearbeiten</button>` : ""}<button class="knopf" data-a="schliessen">Fertig</button></div>`)
+      ${t.kopie ? zeile("Familie", "Aus einer anderen Gruppe geteilt. Ändern geht nur dort.") : ""}
+      <div class="knoepfe">${FZ.darfSchreiben() && !t.kopie ? `<button class="knopf rot links" data-a="loeschen" data-id="${t.id}" data-tag="${v.beginn}">${sym("Loeschen")} Löschen</button><button class="knopf zart" data-a="bearbeiten" data-id="${t.id}">${sym("Stift")} Bearbeiten</button>` : ""}<button class="knopf" data-a="schliessen">Fertig</button></div>`)
   }
 
   function terminFormular(t, tag) {

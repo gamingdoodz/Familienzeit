@@ -113,6 +113,7 @@ fun Seitenspalte(
                                 .clip(form)
                                 .background(kartenFarbe())
                                 .padding(20.dp),
+                            onEntfernt = onSchliessen,
                         )
                     }
                 }

@@ -12,7 +12,7 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   const antwort = {
     ich: { family: fam, role: e.auth.getString("role"), state: "", behalten: 0 },
     lage: lib.lage(e.app),
-    kann: ["sicht", "sicht_mit", "umfragen"], // „Wer sieht das?“: der Server hält verborgene Termine zurück. umfragen: „Wer kommt?“
+    kann: ["sicht", "sicht_mit", "geteilt", "umfragen"], // „Wer sieht das?“: der Server hält verborgene Termine zurück; geteilt: „Auch zeigen in“; umfragen: „Wer kommt?“
     umfragen: "", // Stand der Umfragen: nur wenn er sich ändert, holt das Handy sie (umfrage.pb.js)
     jetzt: lib.zeit(),
     mehr: false,

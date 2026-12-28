@@ -54,6 +54,10 @@ import de.gamingdoodz.familienzeit.ui.daten.TerminAuswahl
 import de.gamingdoodz.familienzeit.ui.familie.HellerBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.QrCode
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.termin.GruppenInhalt
+import de.gamingdoodz.familienzeit.ui.termin.Gruppenwahl
+import de.gamingdoodz.familienzeit.ui.termin.gruppenStand
+import de.gamingdoodz.familienzeit.ui.termin.gruppenwahl
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
@@ -85,6 +89,9 @@ fun TeilenBlatt(termin: Termin, daten: Kalenderdaten, onSeite: (() -> Unit)?, on
 /** Ein Weg zum Weitergeben: eine Kachel mit Symbol und kurzem Namen, ohne Erklärtext. */
 private class Weg(val symbol: ImageVector, val titel: String, val onClick: () -> Unit)
 
+/** Was das Blatt gerade zeigt. */
+internal enum class TeilenSeite { WEGE, QR, GRUPPEN }
+
 /** Inhalt des Blatts: höchstens sechs Kacheln, darunter volle Zeilen. QR-Code zeigt es gleich selbst. */
 @Composable
 internal fun TeilenInhalt(
@@ -93,10 +100,11 @@ internal fun TeilenInhalt(
     onSeite: (() -> Unit)?,
     onFertig: () -> Unit,
     modifier: Modifier = Modifier,
+    gruppen: Gruppenwahl? = if (onSeite != null) gruppenwahl(termin) else null,
 ) {
     val context = LocalContext.current
     val whatsapp = remember { Dateien.whatsApp(context) }
-    var qr by remember(termin.id, termin.beginn) { mutableStateOf(false) }
+    var seite by remember(termin.id, termin.beginn) { mutableStateOf(TeilenSeite.WEGE) }
 
     val wege = buildList {
         if (whatsapp != null) {
@@ -110,7 +118,7 @@ internal fun TeilenInhalt(
             onFertig()
         })
         // Platz für „Einladungskarte“ (Symbole.Post): nur mit onSeite, danach onFertig() und onSeite()
-        add(Weg(Symbole.QrCode, "QR-Code") { qr = true })
+        add(Weg(Symbole.QrCode, "QR-Code") { seite = TeilenSeite.QR })
         // Automatische Geburtstage der Personen sind kein eigener Termin
         if (onSeite != null && termin.geburtstagVon == null) {
             add(Weg(Symbole.Datei, "Kalenderdatei") {
@@ -130,13 +138,19 @@ internal fun TeilenInhalt(
     }
 
     AnimatedContent(
-        targetState = qr,
+        targetState = seite,
         transitionSpec = { fadeIn(Bewegung.weich()).togetherWith(fadeOut(Bewegung.weich(Bewegung.DAUER / 2))) },
         label = "Teilen",
         modifier = modifier,
     ) { zeigen ->
-        if (zeigen) {
-            QrSeite(termin, daten, onZurueck = { qr = false })
+        if (zeigen == TeilenSeite.QR) {
+            QrSeite(termin, daten, onZurueck = { seite = TeilenSeite.WEGE })
+        } else if (zeigen == TeilenSeite.GRUPPEN && gruppen != null) {
+            BackHandler { seite = TeilenSeite.WEGE }
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Kopf("Auch zeigen in", termin) { seite = TeilenSeite.WEGE }
+                GruppenInhalt(gruppen)
+            }
         } else {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Kopf("Teilen", termin)
@@ -148,7 +162,8 @@ internal fun TeilenInhalt(
                         if (reihe.size < spalten) Spacer(Modifier.weight(1f))
                     }
                 }
-                // Platz für „Auch zeigen in“ (weitere Gruppen auf diesem Handy) als TeilenZeile
+                // Weitere eigene Gruppen auf diesem Handy
+                if (gruppen != null) TeilenZeile(Symbole.Familie, "Auch zeigen in", gruppenStand(gruppen.gruppen)) { seite = TeilenSeite.GRUPPEN }
             }
         }
     }

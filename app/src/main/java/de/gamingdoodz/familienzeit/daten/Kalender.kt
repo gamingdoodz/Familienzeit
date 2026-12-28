@@ -90,6 +90,9 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     /** Der Server kann „Nur für …“ (nur gewählte Personen sehen den Termin). */
     var sichtMitMoeglich by mutableStateOf(speicher.getBoolean(SICHT_MIT, false))
         private set
+    /** Der Server kann „Auch zeigen in“ (geteilte Termine). */
+    var teilenMoeglich by mutableStateOf(speicher.getBoolean(TEILEN, false))
+        private set
     /** Lokale Daten sind einmal geladen (vorher ist [daten] noch leer). */
     var geladen by mutableStateOf(false)
         private set
@@ -177,8 +180,14 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     // ---------------- Schreiben (für Termin anlegen, Personen, Papierkorb) ----------------
 
     /** Termin anlegen oder ändern. Neue Termine bekommen eine id, wenn [Termin.id] leer ist. */
-    suspend fun terminSpeichern(t: Termin): Termin = schreiben {
-        val neu = if (t.id.isBlank()) t.copy(id = neueId()) else t
+    suspend fun terminSpeichern(t: Termin): Termin {
+        val vorher = if (t.id.isBlank()) emptySet() else termin(t.id)?.geteiltIn?.values.orEmpty().toSet()
+        return terminSchreiben(t).also { geteilteNachziehen(it.id, it.geteiltIn.values.toSet() - vorher) }
+    }
+
+    private suspend fun terminSchreiben(t: Termin): Termin = schreiben {
+        // Neuer Termin aus einem geteilten (z. B. „nur diesen“ einer Serie): eigene Kopien, sonst hingen zwei an einer
+        val neu = if (t.id.isBlank()) t.copy(id = neueId(), geteiltIn = t.geteiltIn.mapValues { neueId() }) else t
         // Von Hand eingetragen oder geändert, obwohl er schon alt ist: dann soll er auch bleiben
         val raeumen = if (Aufraeumen.zuAlt(neu, konto.behalten, LocalDate.now())) Aufraeumen.NIE else ""
         speichern(Abgleich.TERMINE, neu.id, Umwandlung.felder(neu).put("raeumen", raeumen))
@@ -186,10 +195,32 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         neu
     }
 
+    /** Setzt [Gruppenabgleich]: geteilte Termine in die anderen Gruppen nachziehen (Termin, null = alle; gerade neu geteilte Kopien). */
+    var geteilteAbgleichen: (suspend (String?, Set<String>) -> Unit)? = null
+
+    private suspend fun geteilteNachziehen(id: String?, neu: Set<String> = emptySet()) {
+        runCatching { geteilteAbgleichen?.invoke(id, neu) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+    }
+
+    /** Kopien geteilter Termine aus einer anderen Gruppe anlegen oder nachziehen ([Teilen]). */
+    suspend fun kopienSpeichern(kopien: List<Termin>) {
+        schreiben { kopien.forEach { speichern(Abgleich.TERMINE, it.id, Umwandlung.felder(it)) } }
+        // Im Hintergrund (Nachsehen) endet die App gleich wieder: Android schickt den Rest
+        if (!sichtbar) AbgleichArbeit.planen(context)
+    }
+
+    /** Gibt es diesen Termin auf dem Handy (auch wenn er gerade nicht lesbar ist)? */
+    suspend fun kennt(id: String): Boolean = withContext(Dispatchers.IO) { db.eintrag(Abgleich.TERMINE, id) != null }
+
+    /** Kopien, die dieses Handy in anderen Gruppen schon gesehen hat (Familie, für die das gilt, und JSON), siehe [Gruppenabgleich]. */
+    internal var geteiltGesehen: String?
+        get() = speicher.getString(GETEILT_GESEHEN, null)
+        set(wert) = speicher.edit().putString(GETEILT_GESEHEN, wert).apply()
+
     /** In den Papierkorb (30 Tage, Rückgängig möglich). */
     suspend fun inPapierkorb(id: String) = schreiben {
         db.lokalAendern(Abgleich.TERMINE, id, JSONObject().put("deleted_at", Umwandlung.text(Instant.now())))
-    }
+    }.also { geteilteNachziehen(id) }
 
     suspend fun ausPapierkorb(id: String) = schreiben {
         val felder = JSONObject().put("deleted_at", "")
@@ -198,7 +229,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
             else if (t.raeumen.isNotEmpty()) felder.put("raeumen", "")
         }
         db.lokalAendern(Abgleich.TERMINE, id, felder)
-    }
+    }.also { geteilteNachziehen(id) }
 
     suspend fun endgueltigLoeschen(id: String) = schreiben { db.lokalLoeschen(Abgleich.TERMINE, id) }
 
@@ -680,7 +711,10 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
      * Ein Durchgang: erst senden, dann holen. Gibt true zurück, wenn alles geklappt hat
      * (oder es nichts zu tun gab), false wenn später noch mal versucht werden soll.
      */
-    suspend fun abgleichen(nurSenden: Boolean = false, vonHand: Boolean = false): Boolean = sperre.withLock {
+    suspend fun abgleichen(nurSenden: Boolean = false, vonHand: Boolean = false): Boolean =
+        durchgang(nurSenden, vonHand).also { if (it && !nurSenden) geteilteNachziehen(null) }
+
+    private suspend fun durchgang(nurSenden: Boolean, vonHand: Boolean): Boolean = sperre.withLock {
         val fam = konto.familieId
         if (fam == null) {
             zustand = AbgleichZustand.AKTUELL
@@ -702,6 +736,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                 if (e.neuDabei.isNotEmpty()) neuDabei?.invoke(e.neuDabei)
                 e.sicht?.let { if (it != sichtMoeglich) { sichtMoeglich = it; speicher.edit().putBoolean(SICHT, it).apply() } }
                 e.sichtMit?.let { if (it != sichtMitMoeglich) { sichtMitMoeglich = it; speicher.edit().putBoolean(SICHT_MIT, it).apply() } }
+                e.geteilt?.let { if (it != teilenMoeglich) { teilenMoeglich = it; speicher.edit().putBoolean(TEILEN, it).apply() } }
                 if (!e.familieGeaendert && !wartet) {
                     e.alteAbos?.let { aboAktiv = it || e.abos.isNotEmpty() }
                     // Beim Holen kann Neu-Verschlüsseln dazugekommen sein (Umstellung bestehender Daten): gleich los
@@ -856,6 +891,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         private const val ZULETZT = "zuletzt"
         private const val SICHT = "sicht_moeglich"
         private const val SICHT_MIT = "sicht_mit_moeglich"
+        private const val TEILEN = "teilen_moeglich"
+        private const val GETEILT_GESEHEN = "geteilt_gesehen"
         private const val DATEN_FAMILIE = "daten_familie"
         private const val GEDAECHTNIS = "gedaechtnis"
         private const val VORLIEBEN = "essen_vorlieben"

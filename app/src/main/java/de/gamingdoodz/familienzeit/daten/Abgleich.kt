@@ -47,6 +47,8 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         val sicht: Boolean? = null,
         /** Server kann „Nur für …“ (sicht "mit"). */
         val sichtMit: Boolean? = null,
+        /** Server kann „Auch zeigen in“ (events.geteilt). */
+        val geteilt: Boolean? = null,
         /** So viele Jahre bleiben vergangene Termine (0 = alles). null = Server kennt das noch nicht. */
         val behalten: Int? = null,
         /** Uhrzeit des Servers bei diesem Abgleich. */
@@ -123,6 +125,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         val neuDabei = mutableListOf<String>()
         var sicht: Boolean? = null
         var sichtMit: Boolean? = null
+        var geteilt: Boolean? = null
         var behalten: Int? = null
         var jetzt: Instant? = null
         var umfragen: String? = null
@@ -134,6 +137,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
             sicht = "sicht" in kann
             sichtMit = "sicht_mit" in kann
             umfragen = if ("umfragen" in kann) antwort.optString("umfragen") else null
+            geteilt = "geteilt" in kann
 
             val ich = antwort.optJSONObject("ich")
             val fam = ich?.optString("family").orEmpty().ifBlank { null }
@@ -195,7 +199,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
 
             if (!antwort.optBoolean("mehr") || ++runde >= 20) break
         }
-        Ergebnis(lage, 0, familieGeaendert = false, abos = abos, alteAbos = alteAbos, neuDabei = neuDabei, sicht = sicht, sichtMit = sichtMit, behalten = behalten, jetzt = jetzt, umfragen = umfragen)
+        Ergebnis(lage, 0, familieGeaendert = false, abos = abos, alteAbos = alteAbos, neuDabei = neuDabei, sicht = sicht, sichtMit = sichtMit, geteilt = geteilt, behalten = behalten, jetzt = jetzt, umfragen = umfragen)
     }
 
     // ---------------- Senden ----------------
