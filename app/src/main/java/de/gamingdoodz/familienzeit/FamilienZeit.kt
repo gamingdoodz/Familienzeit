@@ -82,7 +82,8 @@ open class FamilienZeit : Application() {
             spiegel.start(it)
             muell.start(it)
             geburtstageMelden(it)
-            gruppen.start()
+            // Nicht über „gruppen“: das bräuchte den Kalender, der hier gerade erst entsteht
+            abgleichDerGruppen = Gruppenabgleich(listOf(it) + weitere).apply { start() }
         }
     }
 
@@ -102,7 +103,8 @@ open class FamilienZeit : Application() {
     val weitere: List<Kalender> by lazy { familien.andere.map { Kalender(this, familien.konto(it), scope) } }
 
     /** „Auch zeigen in“: geteilte Termine zwischen den Familien auf diesem Handy. */
-    val gruppen: Gruppenabgleich by lazy { Gruppenabgleich(alleKalender) }
+    val gruppen: Gruppenabgleich get() = kalender.let { abgleichDerGruppen }
+    private lateinit var abgleichDerGruppen: Gruppenabgleich
 
     /** Termine der anderen Familien auf diesem Handy (für die gemeinsame Ansicht und den Hinweis auf gleiche Termine). */
     fun andereFamilien(): List<Gemeinsam.Fremd> =
