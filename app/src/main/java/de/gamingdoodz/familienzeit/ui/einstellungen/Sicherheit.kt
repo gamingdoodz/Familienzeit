@@ -195,7 +195,7 @@ private fun bildschirmPunkt(lage: SicherheitsLage): SicherheitsPunkt {
     return when {
         namen == null && lage.laedt -> SicherheitsPunkt("PC und Wandbildschirm", "Wird geprüft …", achtung = false, weg = weg)
         namen == null -> SicherheitsPunkt("PC und Wandbildschirm", "Ließ sich gerade nicht prüfen. Dafür braucht es Internet.", achtung = false, weg = weg)
-        namen.isEmpty() -> SicherheitsPunkt("Kein PC oder Wandbildschirm", "Euer Kalender ist in keinem Browser geöffnet worden.", achtung = false, weg = weg)
+        namen.isEmpty() -> SicherheitsPunkt("Kein PC oder Wandbildschirm", "Gerade ist kein Browser mit eurer Familie verbunden.", achtung = false, weg = weg)
         else -> SicherheitsPunkt(
             if (namen.size == 1) "1 Bildschirm ist verbunden" else "${namen.size} Bildschirme sind verbunden",
             namen.joinToString(", ") { it.ifBlank { "Bildschirm" } } + ". Verschlüsselt wie auf dem Handy, aber wer davor sitzt, sieht euren Kalender.",
@@ -225,7 +225,7 @@ internal fun sicherheitKurz(stand: Tresor.Stand?, stufe: Int, sperreFehlt: Boole
         }
         if (sperreFehlt) add("Bildschirmsperre fehlt")
     }
-    return (listOf(erst) + offen).joinToString(" · ")
+    return if (offen.isEmpty()) erst else erst + "\n" + offen.joinToString(" · ")
 }
 
 /** Wohin [spiegel] gerade schreibt, neu geprüft beim Zurückkommen. */

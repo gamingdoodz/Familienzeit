@@ -49,7 +49,7 @@ class SicherheitTest {
         assertEquals("Eure Daten sind verschlüsselt", sicherheitKurz(Stand.BEREIT, 2, false, SpiegelZiel.AUS, false))
         assertEquals("Eure Daten sind noch nicht verschlüsselt", sicherheitKurz(Stand.OFFEN, 1, false, SpiegelZiel.AUS, null))
         assertEquals(
-            "Eure Daten sind verschlüsselt · Abo-Link an · Google Kalender an · Bildschirmsperre fehlt",
+            "Eure Daten sind verschlüsselt\nAbo-Link an · Google Kalender an · Bildschirmsperre fehlt",
             sicherheitKurz(Stand.BEREIT, 2, true, SpiegelZiel.GOOGLE, true),
         )
     }
