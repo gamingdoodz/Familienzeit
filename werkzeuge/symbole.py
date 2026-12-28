@@ -43,7 +43,7 @@ BEDIEN = {
     "Pokal": "trophy", "Kalender": "calendar-dots", "Blatt": "leaf",
     "Wand": "monitor", "Info": "info", "QrCode": "qr-code", "Scannen": "scan", "Bildschirm": "monitor", "AugeZu": "eye-slash",
     "Geschenk": "gift", "Wuerfel": "dice-five", "Ballon": "balloon", "Muell": "recycle", "Post": "envelope-simple", "Menue": "list",
-    "Importieren": "tray-arrow-down", "Exportieren": "tray-arrow-up", "Sicherung": "clock-counter-clockwise", "Datei": "file-text",
+    "Importieren": "tray-arrow-down", "Exportieren": "tray-arrow-up", "Sicherung": "clock-counter-clockwise", "Datei": "file-text", "Drucker": "printer",
 }
 
 # Emoji (ohne Variantenzeichen FE0F) -> Phosphor-Name
