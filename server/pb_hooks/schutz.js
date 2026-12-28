@@ -10,6 +10,7 @@ const GRENZEN = {
   GROSS: 512 * KB, GLEICHZEITIG: 3, // große Anfragen brauchen viel Speicher: nur wenige zugleich, der Rest kommt gleich noch mal
   TAG: 300 * MB, // so viel darf ein Internet-Anschluss am Tag hochladen
   FAMILIE: 50 * MB, // Text einer Familie; üblich sind 1 bis 5 MB
+  CODES: 30, // so viele falsche Einladungscodes je Internet-Anschluss und Stunde, dann ist Schluss mit Raten
   ZEILE: 300, // Verwaltungsaufwand je Eintrag, grob
   // Platz auf dem Server: frei auf der Platte und eigener Ordner (mit den Sicherungen)
   KNAPP_FREI: 3 * GB, KNAPP_EIGEN: 8 * GB,
@@ -57,6 +58,8 @@ function familienMenge(app, fam) {
   app.store().set(key, neu)
   return neu
 }
+
+const codeZaehler = (e) => "fz_code_" + new Date().toISOString().slice(0, 13) + "_" + e.realIP()
 
 // ok, knapp (keine neuen Konten und Fotos) oder voll (nichts Neues mehr), eine Minute zwischengespeichert.
 // Schützt auch die anderen Dienste auf dem Server: eine volle Platte träfe alle.
@@ -120,12 +123,23 @@ module.exports = {
     app.store().setFunc("fz_gross", (n) => Math.max(0, (n || 0) - 1))
   },
 
+  // Einladungscodes raten: vor dem Nachsehen prüfen, danach falsche zählen. Benutzte und abgelaufene Codes zählen nicht,
+  // die tippt man versehentlich.
+  codePruefen(e) {
+    if (Number(e.app.store().get(codeZaehler(e)) || 0) >= GRENZEN.CODES) throw new TooManyRequestsError("Zu viele falsche Codes. Bitte in einer Stunde noch mal.")
+  },
+  codeFalsch(e, code) {
+    if (e.app.countRecords("invites", $dbx.hashExp({ code })) > 0) return
+    e.app.store().setFunc(codeZaehler(e), (n) => (n || 0) + 1)
+  },
+
   // Zähler von gestern weg
   aufraeumen(app) {
     const heute = "fz_tag_" + new Date().toISOString().slice(0, 10)
+    const stunde = "fz_code_" + new Date().toISOString().slice(0, 13)
     const alle = app.store().getAll()
     for (const k of Object.keys(alle)) {
-      if ((k.indexOf("fz_tag_") === 0 && k.indexOf(heute) !== 0) || k.indexOf("fz_menge_") === 0) app.store().remove(k)
+      if ((k.indexOf("fz_tag_") === 0 && k.indexOf(heute) !== 0) || (k.indexOf("fz_code_") === 0 && k.indexOf(stunde) !== 0) || k.indexOf("fz_menge_") === 0) app.store().remove(k)
     }
   },
 

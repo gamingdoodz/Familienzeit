@@ -5,6 +5,8 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 28.12.2026
+Beitritte bestätigen | Löst jemand eine Einladung ein, fragt dich die App erst. Bis du zustimmst, ist von eurem Kalender nichts zu sehen. Gilt für die Person, die die Familie gegründet hat. Abschalten: Familie.
+Personen sperren | Wer die Familie gegründet hat, kann jemanden sperren und später wieder entsperren, ganz ohne neue Einladung. Unter Familie die Person antippen, dann ihr Handy.
 Termin in mehreren Gruppen | Bist du in mehreren Familien, zeigst du einen einzelnen Termin mit einem Tipp auch in den anderen. Alles Übrige bleibt privat. Änderst oder löschst du ihn, ändert er sich überall mit. Termin öffnen → Teilen → Auch zeigen in.
 Gibt es den schon? | Trägst du einen Termin ein, den es am selben Tag schon gibt, sagt dir die App Bescheid. Speichern kannst du trotzdem.
 Teilen aufgeräumt | Im Termin gibt es nur noch einen Knopf „Teilen“. Dahinter liegt alles übersichtlich als Kacheln.

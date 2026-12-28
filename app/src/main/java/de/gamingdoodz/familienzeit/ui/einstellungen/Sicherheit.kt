@@ -366,7 +366,7 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                     ) { SpaeterVerschluesselt() }
                 }
                 ErklaerKarte(Symbole.Info, "Kann der Server lesen", "Damit Einladungen und Abgleich funktionieren.") {
-                    Punkt("Familienname, eure Kontonamen und wer dazugehört")
+                    Punkt("Familienname, eure Kontonamen, wer dazugehört, wer beitreten möchte und wer gesperrt ist")
                     Punkt("Bundesland, Farben und wie lange ihr alte Termine behaltet")
                     Punkt("Namen eurer Geräte und wann sie zuletzt da waren")
                     Punkt("Wer einen Termin sehen darf, wenn ihr das einschränkt")
@@ -382,7 +382,9 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                 }
                 ErklaerKarte(Symbole.Familie, "Wer hineinkommt", null) {
                     Punkt("Nur mit Einladung. Sie gilt einmal und höchstens 48 Stunden.")
-                    Punkt("Kommt jemand neu dazu, sagt euch die App Bescheid. Kennt ihr den Namen nicht, entfernt ihn unter Familie.")
+                    Punkt("Kommt jemand neu dazu, sagt euch die App Bescheid. Kennt ihr den Namen nicht, sperrt oder entfernt ihn unter Familie.")
+                    Punkt("Eine Einladung allein reicht nicht: Wer die Familie gegründet hat, muss jeden Beitritt bestätigen. Vorher ist nichts zu sehen. Abschalten geht unter Familie.")
+                    Punkt("Wer die Familie gegründet hat, kann jemanden sperren und später wieder entsperren.")
                     Punkt("Geht jemand, bekommt eure Familie von selbst einen neuen Schlüssel.")
                     Punkt("Handy verloren? Melde es unter „Konto und Geräte“ ab.")
                 }

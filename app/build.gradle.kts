@@ -89,7 +89,9 @@ android {
                 it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
                 it.maxHeapSize = "2g"
                 it.jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED") // PATCH in Tests (siehe Server.methodeSetzen)
-                it.systemProperty("familienzeit.server", testServer)
+                // Ohne Test-Server eine unerreichbare Adresse: Tests und Bilder dürfen am echten Server keine Konten anlegen
+                it.systemProperty("familienzeit.server", testServer.ifBlank { "http://127.0.0.1:9" })
+                it.systemProperty("familienzeit.testserver", testServer)
                 // Bilder nur im Workflow „Bilder“ (dauert lange); sonst alle Tests
                 if (project.hasProperty("ohneBilder")) it.exclude("**/*Bilder*")
                 it.testLogging {

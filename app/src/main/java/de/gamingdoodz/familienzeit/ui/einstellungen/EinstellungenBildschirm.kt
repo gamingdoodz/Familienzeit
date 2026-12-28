@@ -160,7 +160,7 @@ private const val ALTE_TERMINE = "Alte Termine aufräumen"
 
 private val SUCHE = listOf(
     Treffer(FUEHRUNG_TITEL, "Einstellungen", Ziel.FUEHRUNG, "führung hilfe anleitung rundgang tour funktionen erklärung start"),
-    Treffer("Familie und Mitglieder", "Familie", Ziel.FAMILIE, "einladen mitglied person code entfernen verlassen"),
+    Treffer("Familie und Mitglieder", "Familie", Ziel.FAMILIE, "einladen mitglied person code entfernen verlassen sperren entsperren gesperrt blockieren beitritt beitreten bestätigen freigeben anfrage"),
     Treffer("Wichtige Infos", "Im Menü oben rechts", Ziel.INFOS, "kinderarzt kita wlan telefon nummer"),
     Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
     Treffer(SICHERHEIT_TITEL, "Einstellungen", Ziel.SICHERHEIT, "verschlüsselung verschlüsselt datensicherheit privat server sieht lesen sicher schlüssel hacker bildschirmsperre abo-link"),

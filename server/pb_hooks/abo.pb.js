@@ -144,13 +144,21 @@ cronAdd("familienzeit_abos", "11 3 * * *", () => {
   }
 })
 
-// Konto verlässt die Familie oder wird entfernt: seine Abo-Links sind weg
+// Konto verlässt die Familie oder wird entfernt: seine Abo-Links sind weg. Gesperrt: Die Links ruhen (der Feed oben
+// liefert nichts, solange das Konto nicht in der Familie ist), nur die Termine darin sind weg. Nach dem Entsperren legt das Handy sie neu ab.
 onRecordAfterUpdateSuccess((e) => {
   const alt = e.record.original().getString("family")
   if (alt && alt !== e.record.getString("family")) {
     try {
-      const recs = e.app.findRecordsByFilter("abos", "user = {:u}", "", 0, 0, { u: e.record.id })
-      for (const r of recs) e.app.delete(r)
+      const ruht = !!require(`${__hooks}/lib.js`).sperreVon(e.app, alt, e.record.id)
+      const recs = e.app.findRecordsByFilter("abos", "user = {:u} && family = {:f}", "", 0, 0, { u: e.record.id, f: alt })
+      for (const r of recs) {
+        if (!ruht) { e.app.delete(r); continue }
+        r.set("inhalt", "")
+        r.set("kopie", null)
+        r.set("kopie_stand", "")
+        e.app.save(r)
+      }
     } catch (err) {
       console.log("Abo-Links aufräumen:", err)
     }

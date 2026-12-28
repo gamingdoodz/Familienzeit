@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.WindowInsets
+import de.gamingdoodz.familienzeit.MainActivity
 import de.gamingdoodz.familienzeit.daten.FundArt
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.activity.compose.BackHandler
@@ -199,6 +200,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Einkaufs- oder Aufgaben-Widget: gleich diesen Bereich zeigen
     LaunchedEffect(kalender.oeffneListe) {
         val name = kalender.oeffneListe ?: return@LaunchedEffect
+        if (name == MainActivity.LISTE_FAMILIE) return@LaunchedEffect // siehe unten, die Seite kann eine PIN brauchen
         kalender.oeffneListe = null
         if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
         Liste.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
@@ -231,7 +233,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         }
         Unit
     }
-    weitereKonto?.let { w -> LaunchedEffect(w.hatFamilie) { if (w.hatFamilie) familien.aufnehmen(w.platz) } }
+    weitereKonto?.let { w -> LaunchedEffect(w.hatFamilie, w.wartetAuf) { if (w.hatFamilie || w.wartetAuf != null) familien.aufnehmen(w.platz) } }
     // Angezeigte Familie verlassen oder entfernt: zu einer anderen wechseln, wenn es eine gibt
     LaunchedEffect(konto.hatFamilie) { if (!konto.hatFamilie) familien.nachVerlust(context as? android.app.Activity) }
     // Auf einem anderen Handy abgemeldet (Meine Geräte): alles ist vergessen, App fängt neu an
@@ -242,6 +244,12 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     var pinFuer by remember { mutableStateOf<Ziel?>(null) }
     val geschuetzt = { ziel: Ziel -> if (konto.kinderschutz) pinFuer = ziel else navigator.geheZu(ziel) }
     val oeffneEinstellungen = { geschuetzt(Ziel.EINSTELLUNGEN) }
+    // „Ben möchte beitreten“ angetippt: zur Seite Familie, dort wird bestätigt
+    LaunchedEffect(kalender.oeffneListe) {
+        if (kalender.oeffneListe != MainActivity.LISTE_FAMILIE) return@LaunchedEffect
+        kalender.oeffneListe = null
+        if (navigator.aktuell != Ziel.FAMILIE && navigator.aktuell != Ziel.WILLKOMMEN) geschuetzt(Ziel.FAMILIE)
+    }
     pinFuer?.let { ziel ->
         PinAbfrage(
             konto,
@@ -814,6 +822,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                             Wechsel.starten(familien, w.platz)
                         },
                         onAbbrechen = {
+                            // Wartet noch: neu starten, damit die App für diese Familie im Hintergrund mit nachsieht
+                            if (w.wartetAuf != null) familien.wechseln(familien.aktiv, activity = context as? android.app.Activity)
                             weitereKonto = null
                             scope.launch { familien.verwerfen(w.platz) }
                             navigator.zurueck()

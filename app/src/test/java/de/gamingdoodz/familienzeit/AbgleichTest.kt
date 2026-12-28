@@ -57,7 +57,7 @@ class AbgleichTest {
     private val tag = LocalDate.now().plusDays(3)
 
     @Before fun vorbereiten() {
-        assumeTrue("Kein Test-Server", !System.getProperty("familienzeit.server").isNullOrBlank())
+        assumeTrue("Kein Test-Server", !System.getProperty("familienzeit.testserver").isNullOrBlank())
         val app = ApplicationProvider.getApplicationContext<Application>()
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         Zustandsmelder.starten(CoroutineScope(SupervisorJob() + Dispatchers.Default))
@@ -136,12 +136,21 @@ class AbgleichTest {
     private fun beitreten(a: Geraet, rolle: Rolle, name: String): Geraet {
         val code = runBlocking { a.konto.einladen(rolle) }.code
         val b = Geraet("${name.lowercase()}${System.nanoTime()}")
-        runBlocking { b.konto.beitreten(code, name) }
+        assertFalse("wartet erst auf die Bestätigung", runBlocking { b.konto.beitreten(code, name) })
+        einlassen(a, b.konto)
         assertEquals(a.konto.familieId, b.konto.familieId)
         assertEquals(rolle, b.konto.rolle)
         // Den Familienschlüssel gibt ein Handy der Familie beim Abgleich weiter (in echt: Einladen-Bildschirm oder nächstes Öffnen)
         warte("$name sieht die Familie") { a.abgleichen(); b.abgleichen() && b.kalender.daten.personen.any { it.nutzer == b.konto.nutzerId } }
         return b
+    }
+
+    /** Der Ersteller bestätigt, das andere Handy sieht nach. */
+    private fun einlassen(a: Geraet, wer: Konto) {
+        a.abgleichen()
+        assertTrue(runBlocking { a.konto.beitrittBestaetigen(a.konto.beitritte.single { it.id == wer.nutzerId }) })
+        runBlocking { wer.sperreNachsehen() }
+        assertNull(wer.wartetAuf)
     }
 
     private fun speichern(g: Geraet, t: Termin): Termin = runBlocking { g.kalender.terminSpeichern(t) }
@@ -164,6 +173,9 @@ class AbgleichTest {
         val code = runBlocking { f.konto.einladen(Rolle.ERWACHSENER) }.code
         runBlocking { w.beitreten(code, "Anna") }
         familien.aufnehmen(w.platz)
+        assertEquals(listOf(w), familien.wartende)
+        einlassen(f, w)
+        assertTrue(familien.wartende.isEmpty())
         assertEquals(f.konto.familieId, w.familieId)
         assertTrue("Eigene Familie bleibt", a.konto.hatFamilie && a.konto.familieId != w.familieId)
         assertNotEquals(a.konto.nutzerId, w.nutzerId)
@@ -560,6 +572,111 @@ class AbgleichTest {
         b.abgleichen()
         warte("B ohne Familie und ohne Daten") { b.konto.familieId == null && b.kalender.daten.termine.none { it.titel == "Geheimtreffen" } }
         assertEquals("Du bist nicht mehr in der Familie.", b.konto.hinweis)
+    }
+
+    /** Beitritt bestätigen: vorher sieht der Neue nichts und hat keinen Schlüssel. Ablehnen, zurückziehen, abschalten. */
+    @Test fun beitrittBestaetigen() {
+        val a = Geraet("a${System.nanoTime()}")
+        runBlocking { a.konto.familieGruenden("Familie Test", "Anna") }
+        warte("A hat Familie") { a.abgleichen() && a.kalender.daten.personen.isNotEmpty() }
+        val fam = a.konto.familieId!!
+        speichern(a, Termin("", "Grillen", tag)); a.abgleichen()
+        val gemeldet = mutableListOf<List<String>>()
+        a.konto.beitritteGeladen = { wer -> gemeldet += wer.map { it.name } }
+        fun code() = runBlocking { a.konto.einladen(Rolle.KIND) }.code
+
+        val b = Geraet("b${System.nanoTime()}")
+        val antworten = mutableListOf<Pair<Boolean, String>>()
+        b.konto.beitrittEntschieden = { dabei, familie -> antworten += dabei to familie }
+        assertFalse(runBlocking { b.konto.beitreten(code(), "Ben") })
+        assertEquals(fam, b.konto.wartetAuf)
+        assertTrue(b.konto.wartetText.orEmpty().contains("Familie Test"))
+        a.abgleichen()
+        assertEquals(listOf("Ben"), gemeldet.last())
+        assertEquals(Rolle.KIND, a.konto.beitritte.single().rolle)
+        b.abgleichen()
+        assertNull(b.konto.familieId)
+        assertNull(b.termin("Grillen"))
+        assertNull("kein Schlüssel", b.kalender.tresor.schluessel(fam))
+        assertTrue(antworten.isEmpty())
+
+        // Ablehnen: B erfährt es
+        runBlocking { a.konto.beitrittAblehnen(a.konto.beitritte.single()) }
+        assertTrue(gemeldet.last().isEmpty())
+        b.abgleichen()
+        assertNull(b.konto.wartetAuf)
+        assertEquals("Deine Anfrage bei „Familie Test“ wurde nicht bestätigt.", b.konto.hinweis)
+        assertEquals(listOf(false to "Familie Test"), antworten)
+
+        // Zurückziehen: ohne Meldung
+        assertFalse(runBlocking { b.konto.beitreten(code(), "Ben") })
+        runBlocking { b.konto.anfrageZurueckziehen() }
+        a.abgleichen()
+        assertTrue(a.konto.beitritte.isEmpty())
+        assertNull(b.konto.hinweis)
+
+        // Bestätigen: alles da
+        assertFalse(runBlocking { b.konto.beitreten(code(), "Ben") })
+        a.abgleichen()
+        assertTrue(runBlocking { a.konto.beitrittBestaetigen(a.konto.beitritte.single()) })
+        warte("B sieht den Kalender") { a.abgleichen(); b.abgleichen(); b.termin("Grillen") != null }
+        assertEquals("Familie Test", b.konto.familienName)
+        assertEquals(Rolle.KIND, b.konto.rolle)
+        assertEquals(true to "Familie Test", antworten.last())
+        assertEquals(2, antworten.size)
+
+        // Abgeschaltet: gleich dabei
+        assertEquals(false, a.konto.beitrittFrei)
+        runBlocking { a.konto.beitrittFreiAendern(true) }
+        assertEquals(true, a.konto.beitrittFrei)
+        val c = Geraet("c${System.nanoTime()}")
+        assertTrue(runBlocking { c.konto.beitreten(code(), "Clara") })
+        assertEquals(fam, c.konto.familieId)
+    }
+
+    /** Sperren: sofort draußen, auch mit Einladung nicht zurück, Neues unlesbar. Entsperren: alles wieder da, auch der Abo-Link. */
+    @Test fun sperrenUndEntsperren() {
+        val (a, b) = familie()
+        val fam = a.konto.familieId!!
+        speichern(a, Termin("", "Grillen", tag))
+        warte("B sieht Grillen") { a.abgleichen(); b.abgleichen(); b.termin("Grillen") != null }
+        val person = b.ichAlsPerson().id
+        runBlocking { Abo.anlegen(b.konto, b.kalender.tresor, "", "Für Oma", null) }
+        assertTrue(b.abgleichen())
+        val url = runBlocking { Abo.laden(b.konto, b.kalender.tresor) }.single().url!!
+        fun feed(): String? = runCatching { java.net.URL(Server.ADRESSE + "/abo/" + url.substringAfterLast("/")).readText() }.getOrNull()
+        assertTrue(feed().orEmpty().contains("Grillen"))
+        val alt = b.kalender.tresor.schluessel(fam)!!
+
+        runBlocking { a.konto.mitgliederLaden() }
+        runBlocking { a.konto.sperren(a.konto.mitglieder.first { it.id == b.konto.nutzerId }) }
+        assertEquals(listOf(person), a.konto.gesperrte.map { it.person })
+        b.abgleichen()
+        warte("B ist draußen, ohne Daten") { b.konto.familieId == null && b.termin("Grillen") == null }
+        assertEquals(fam, b.konto.gesperrtIn)
+        assertTrue(b.konto.sperrText.orEmpty().contains("Familie Test"))
+        assertNull("Abo-Link ruht", feed())
+        warte("A hat einen neuen Schlüssel") { a.abgleichen(); a.kalender.tresor.schluessel(fam)?.contentEquals(alt) == false }
+        speichern(a, Termin("", "Ohne Ben", tag)); a.abgleichen()
+        val code = runBlocking { a.konto.einladen(Rolle.ERWACHSENER) }.code
+        try {
+            runBlocking { b.konto.beitreten(code, "Ben") }
+            fail("Gesperrter konnte beitreten")
+        } catch (e: ServerFehler) {
+            assertTrue(e.message.orEmpty().contains("gesperrt"))
+        }
+        b.abgleichen()
+        assertNull(b.konto.familieId)
+
+        assertTrue(runBlocking { a.konto.entsperren(a.konto.gesperrte.single()) })
+        assertTrue(a.konto.gesperrte.isEmpty())
+        warte("B ist wieder da und sieht auch Neues", 40) { a.abgleichen(); b.abgleichen(); b.konto.familieId == fam && b.termin("Grillen") != null && b.termin("Ohne Ben") != null }
+        assertNull(b.konto.gesperrtIn)
+        assertEquals("Familie Test", b.konto.familienName)
+        assertEquals(Rolle.ERWACHSENER, b.konto.rolle)
+        assertEquals("gleiche Person", person, b.ichAlsPerson().id)
+        warte("Abo-Link geht wieder, mit derselben Adresse") { b.abgleichen(); feed().orEmpty().contains("Ohne Ben") }
+        assertEquals("Für Oma", runBlocking { Abo.laden(b.konto, b.kalender.tresor) }.single().name)
     }
 
     @Test fun nachDemEntfernenNeuerSchlüssel() {

@@ -90,11 +90,14 @@ class Tresor(context: Context, private val konto: Konto) {
         if (!aboUmgestellt(familie)) speicher.edit().putBoolean(ABO + familie, true).apply()
     }
 
-    /** Schlüssel anderer Familien vergessen (Familie verlassen, entfernt, gewechselt). */
-    fun nurBehalten(familie: String?) {
+    /**
+     * Schlüssel anderer Familien vergessen (Familie verlassen, entfernt, gewechselt). Wer gesperrt ist, behält den bisherigen:
+     * Neues liest er nicht (die Familie hat dann einen anderen), aber nach dem Entsperren gehen seine Abo-Links weiter.
+     */
+    fun nurBehalten(familien: Collection<String>) {
         val e = speicher.edit()
         for (k in speicher.all.keys) {
-            if (PRO_FAMILIE.any { k.startsWith(it) } && familie?.let { k.endsWith(it) } != true) e.remove(k)
+            if (PRO_FAMILIE.any { k.startsWith(it) } && familien.none { k.endsWith(it) }) e.remove(k)
         }
         e.apply()
     }

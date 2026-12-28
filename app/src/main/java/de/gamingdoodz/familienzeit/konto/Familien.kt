@@ -69,8 +69,14 @@ class Familien(private val context: Context) {
 
     val aktivesKonto: Konto get() = konto(aktiv)
 
-    /** Andere Plätze mit Familie (für Erinnerungen, Hinweise und den Wechsel). */
-    val andere: List<Int> get() = plaetze.filter { it != aktiv && konto(it).hatFamilie }
+    /** Gehört der Platz zu einer Familie, auch wenn das Konto dort gerade gesperrt ist oder noch auf die Bestätigung wartet? */
+    private fun belegt(nr: Int): Boolean = konto(nr).let { it.hatFamilie || it.gesperrtIn != null || it.wartetAuf != null }
+
+    /** Weitere Familien, deren Ersteller den Beitritt noch bestätigen muss. */
+    val wartende: List<Konto> get() = plaetze.filter { it != aktiv }.map(::konto).filter { it.wartetAuf != null }
+
+    /** Andere Plätze mit Familie (für Erinnerungen und Hinweise), auch gesperrte und wartende: die sehen nach, ob es weitergeht. */
+    val andere: List<Int> get() = plaetze.filter { it != aktiv && belegt(it) }
 
     /** Mehr als eine Familie? Dann zeigt die App den Wechsel. */
     val mehrere: Boolean get() = plaetze.count { konto(it).hatFamilie } > 1
@@ -143,7 +149,7 @@ class Familien(private val context: Context) {
         if (aktivesKonto.hatFamilie) return false
         val ziel = plaetze.firstOrNull { it != aktiv && konto(it).hatFamilie } ?: return false
         val hinweis = aktivesKonto.hinweis
-        if (aktiv != 0) plaetzeSpeichern(plaetze - aktiv)
+        if (aktiv != 0 && !belegt(aktiv)) plaetzeSpeichern(plaetze - aktiv)
         wechseln(ziel, hinweis = hinweis, activity = activity)
         return true
     }
@@ -173,7 +179,7 @@ class Familien(private val context: Context) {
                     if (e.status != 429) break
                 }
             }
-            if (ok && probe.hatFamilie) {
+            if (ok && (probe.hatFamilie || probe.gesperrtIn != null || probe.wartetAuf != null)) {
                 runCatching { probe.mitgliederLaden() }
                 konten[nr] = probe
                 plaetzeSpeichern(plaetze + nr)
@@ -252,7 +258,7 @@ class Familien(private val context: Context) {
      * sonst die erste mit Familie, sonst das Hauptkonto.
      */
     private fun startPlatz(): Int {
-        val leer = plaetze.filter { it != 0 && !konto(it).hatFamilie }
+        val leer = plaetze.filter { it != 0 && !belegt(it) }
         if (leer.isNotEmpty()) {
             plaetzeSpeichern(plaetze - leer.toSet())
             leer.forEach { konten.remove(it); dateienLoeschen(it) }

@@ -77,6 +77,7 @@ class BarrierefreiheitTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @After fun schriftZurueck() = RuntimeEnvironment.setFontScale(1f)
+    @After fun serverZurueck() { de.gamingdoodz.familienzeit.konto.Server.umleitung = null }
 
     @Test fun rundgang() = rundgang(Design.STANDARD, 1f)
     @Test fun dunkel() = rundgang(Design.STANDARD, 1f, dunkel = true)
@@ -96,6 +97,62 @@ class BarrierefreiheitTest {
     // Neue Person: Umschalter Symbol/Buchstabe/Foto (im Rundgang nicht dabei: Beispielfamilie)
     @Test fun neuePerson() = neuePerson(KNOPF_SCHRIFT)
     @Test fun neuePersonGrosseSchrift() = neuePerson(2f)
+
+    // Familie mit einer gesperrten Person: Zeile „Entsperren“, Blatt und Rückfrage zum Sperren
+    @Test fun sperren() = sperren(KNOPF_SCHRIFT)
+    @Test fun sperrenGrosseSchrift() = sperren(2f)
+
+    // Jemand möchte beitreten: Karte, Rückfrage, Schalter, und die Seite des Wartenden
+    @Test fun beitritt() = beitritt(KNOPF_SCHRIFT)
+    @Test fun beitrittGrosseSchrift() = beitritt(2f)
+
+    private fun beitritt(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val konto = Konto(compose.activity).apply { willkommenFertig() }
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        sperrBeispiel(konto, kalender) { warten(it) }
+        beitrittBeispiel(konto)
+        val wartend = Konto(compose.activity, 1)
+        kontoFeld(wartend, "WartetAuf", String::class.java, "bild")
+        kontoFeld(wartend, "WartetName", String::class.java, "Familie Sommer")
+        val warteSeite = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm(if (warteSeite.value) wartend else konto, kalender, onZurueck = {}, onWillkommen = {}, onEinladen = {}, onPerson = {})
+            }
+        }
+        warten(1500)
+        val liste = compose.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onFirst()
+        schritt("Möchte beitreten") { liste.performScrollToNode(hasText("Ablehnen")); warten(); pruefe() }
+        schritt("Ablehnen") { text("Ablehnen").tippen(); warten(); pruefe(); text("Abbrechen").tippen(); warten() }
+        schritt("Schalter") { liste.performScrollToNode(hasText("Beitritte bestätigen")); warten(); pruefe() }
+        schritt("Warten") { warteSeite.value = true; warten(1500); pruefe() }
+        assertTrue("Barrierefreiheit (Beitritt, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
+    private fun sperren(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val konto = Konto(compose.activity).apply { willkommenFertig() }
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        sperrBeispiel(konto, kalender) { warten(it) }
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm(konto, kalender, onZurueck = {}, onWillkommen = {}, onEinladen = {}, onPerson = {})
+            }
+        }
+        warten(1500)
+        val liste = compose.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onFirst()
+        schritt("Gesperrt") { liste.performScrollToNode(hasText("Entsperren")); warten(); pruefe() }
+        schritt("Entsperren") { text("Entsperren").tippen(); warten(); pruefe(); text("Abbrechen").tippen(); warten() }
+        schritt("Mitglied") {
+            liste.performScrollToNode(hasText("Nora")); warten()
+            compose.onAllNodes(hasText("Nora") and hasClickAction()).onFirst().tippen(); warten(); pruefe()
+        }
+        schritt("Sperren") { compose.onAllNodes(hasText("Sperren") and hasClickAction()).onFirst().tippen(); warten(); pruefe() }
+        assertTrue("Barrierefreiheit (Sperren, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
 
     private fun neuePerson(schrift: Float) {
         this.schrift = schrift

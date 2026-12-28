@@ -13,14 +13,19 @@ muss() { local n=$1; shift; if "$@" >/tmp/aus 2>&1; then gut "$n"; else cat /tmp
 darfnicht() { local n=$1; shift; if "$@" >/tmp/aus 2>&1; then schlecht "$n"; else gut "$n"; fi; }
 lebt() { curl -sf -m 5 http://127.0.0.1:8300/api/health; }
 
+# einrichten.sh schaltet den Zeitplan ein, der evtl. gleich einen Lauf startet: abwarten, sonst hält er die Sperre und die Aufrufe
+# von familienzeit-update hier tun nichts
+zeitplan_aus() {
+  systemctl stop familienzeit-update.timer
+  for _ in $(seq 60); do systemctl is-active familienzeit-update.service | grep -qx 'active\|activating' || break; sleep 1; done
+}
+
 echo "== Einrichten mit Test-Schlüsseln"
 W=/tmp/wurzel; mkdir -p $W/app/src/main/resources; cp -r server $W/; cp app/src/main/resources/rezepte.json $W/app/src/main/resources/
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=test -keyout /tmp/s.pem -out $W/server/aussensicherung/empfaenger.pem 2>/dev/null
 printf %s test-abruf | sha256sum | cut -d' ' -f1 >$W/server/aussensicherung/abruf.sha256
 bash $W/server/einrichten.sh
-systemctl stop familienzeit-update.timer
-# Der Timer hat evtl. gerade einen Lauf gestartet: abwarten, sonst hält er die Sperre und die Aufrufe unten tun nichts
-for _ in $(seq 60); do systemctl is-active familienzeit-update.service | grep -qx 'active\|activating' || break; sleep 1; done
+zeitplan_aus
 muss "Server läuft" lebt
 
 echo "== Gehackter Dienst darf nichts Fremdes ändern"
@@ -93,6 +98,7 @@ konten() { python3 -c "import sqlite3; print(sqlite3.connect('$D/pb_data/data.db
 curl -sf -o /dev/null http://127.0.0.1:8300/api/collections/users/records --json '{"email":"probe@x.de","password":"geheim12345","passwordConfirm":"geheim12345","name":"Probe"}'
 vorher=$(konten); [ "$vorher" -gt 0 ]
 PATH=/tmp/shim:$PATH bash /tmp/kaputt/einrichten.sh | grep "zurück zur vorigen"
+zeitplan_aus
 muss "Vorige Version läuft wieder" lebt
 muss "Alle Konten noch da ($vorher)" [ "$(konten)" = "$vorher" ]
 

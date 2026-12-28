@@ -77,7 +77,7 @@
   // ---------- Zustand ----------
   const S = {
     zugang: null, token: "", ich: null, familie: "", lage: "frei", stand: {}, roh: {}, schluessel: [], tresorId: "", stufe: 1,
-    wartet: false, getrennt: false, offline: false, zuletzt: 0, ferien: null,
+    wartet: false, getrennt: false, gesperrt: false, offline: false, zuletzt: 0, ferien: null,
     personen: [], termine: [], vorlagen: [], einkauf: [], aufgaben: [], haken: [], essen: [], infos: [],
   }
   const hoerer = new Set()
@@ -281,6 +281,9 @@
         throw e
       }
       S.lage = a.lage || "frei"
+      // Gesperrt: Zugang behalten und weiter nachsehen, nach dem Entsperren geht es von selbst weiter
+      S.gesperrt = !!(a.ich && a.ich.gesperrt)
+      if (S.gesperrt) { S.stand = {}; S.roh = {}; S.familie = ""; aufbauen(); melden(); return }
       if (!a.ich || !a.ich.family) { S.getrennt = true; melden(); return }
       if (S.familie && S.familie !== a.ich.family) { S.stand = {}; S.roh = {} }
       S.familie = a.ich.family
