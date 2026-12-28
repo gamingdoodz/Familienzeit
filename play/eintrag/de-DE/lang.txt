@@ -13,7 +13,7 @@ SCHNELL EINGETRAGEN
 • Termin per Sprache: „Morgen 15 Uhr Turnen Lena“.
 • Elternbrief oder Einladung fotografieren, die App erkennt die Termine auf dem Handy.
 • Vorlagen und Wiederholungen für alles, was öfter vorkommt.
-• Vorhandene Termine aus dem Handy-Kalender oder als ICS-Datei übernehmen.
+• Vorhandene Termine aus dem Handy-Kalender übernehmen.
 
 MEHR ALS EIN KALENDER
 • Gemeinsame Einkaufsliste, nach Abteilungen sortiert.
@@ -40,6 +40,7 @@ OFFEN UND EHRLICH: DEINE DATEN
 • Google Kalender: Nur wenn du ihn einschaltest. Dann kann Google diese Termine lesen.
 • Verbindungen: Die App spricht mit unserem Server in Frankfurt. Beim Müllkalender fragt sie direkt euren Abfallbetrieb, er sieht dabei Ort, Straße und IP-Adresse.
 • Sprache: Je nach Handy hilft die Spracherkennung des Herstellers, meist Google. Fotos für die Texterkennung bleiben auf dem Handy.
+• Gespeichert wird auf euren Handys und auf unserem Server. Gelöschte Termine liegen 30 Tage im Papierkorb. Konto und Daten löschst du jederzeit in der App.
 • Sicherungen: täglich, eine zusätzlich verschlüsselte Kopie liegt 30 Tage bei GitHub.
 • Keine Werbung, kein Tracking, keine Käufe in der App.
 • Der Programmcode ist auf GitHub öffentlich einsehbar.
@@ -49,7 +50,11 @@ AUF JEDEM BILDSCHIRM
 • Handy, Tablet und aufklappbares Handy, hochkant und quer.
 • Kinderansicht mit Bildern: heute, morgen und wie oft noch schlafen.
 • Wandmodus für ein altes Tablet, Kalender am Computer im Browser.
-• Auf Wunsch auch in Google Kalender, Outlook und anderen Kalendern.
+
+PASST ZU DEM, WAS IHR SCHON NUTZT
+• Termine auf Wunsch auch im Handy-Kalender oder Google Kalender.
+• Abo-Link für Outlook, Apple-Kalender und andere.
+• ICS-Dateien übernehmen und ausgeben, Termine per WhatsApp teilen, Orte in Google Maps öffnen.
 
 SCHÖN UND EINFACH
 • Mehrere Designs, auf Wunsch passend zur Jahreszeit. Hell und dunkel.
