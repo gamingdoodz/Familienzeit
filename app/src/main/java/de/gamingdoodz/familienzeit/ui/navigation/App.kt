@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import de.gamingdoodz.familienzeit.daten.FundArt
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -200,14 +201,6 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             ?.let { bereich = it }
         while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
     }
-    // Wochenvorschau angetippt: zum Kalender, der zeigt dann die Woche. Ein offenes Formular, die Kinderansicht und
-    // der Wandmodus bleiben stehen, dann kommt die Woche danach.
-    LaunchedEffect(kalender.oeffneWoche) {
-        if (kalender.oeffneWoche == null) return@LaunchedEffect
-        if (navigator.aktuell in listOf(Ziel.WILLKOMMEN, Ziel.TERMIN, Ziel.KINDER, Ziel.WAND)) return@LaunchedEffect
-        bereich = null
-        while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
-    }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)
@@ -324,6 +317,22 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         grussAnlass = g.anlass
         grussAlter = g.alter ?: -1
         navigator.geheZu(Ziel.GRUSS)
+    }
+    // Termin, Tag oder Woche aus Benachrichtigung, Widget oder Handy-Kalender angetippt: von überall zum Kalender,
+    // der zeigt es dann. Ein offenes Formular geht zu wie mit der Zurück-Taste, fragt also bei Eingaben erst nach.
+    // Wer weiter bearbeitet, bekommt den Termin danach zu sehen.
+    val zurueckTaste = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    LaunchedEffect(kalender.angetippt, navigator.aktuell) {
+        if (kalender.oeffnen == null && kalender.oeffneWoche == null) return@LaunchedEffect
+        if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
+        pinFuer = null
+        familienBlatt = false
+        if (navigator.aktuell in FORMULARE && zurueckTaste != null) {
+            zurueckTaste.onBackPressed()
+            return@LaunchedEffect
+        }
+        bereich = null
+        while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
     }
     zusaetzlich?.let { code ->
         ZusaetzlichBeitreten(
@@ -795,6 +804,9 @@ private fun Rahmen(ziel: Ziel, inhalt: @Composable () -> Unit) {
     if (ziel == Ziel.KALENDER || ziel == Ziel.KINDER || ziel == Ziel.WAND) inhalt()
     else MittigBegrenzt(if (doppelt() && ziel in ZWEISPALTIG) DoppelBreite else LeseBreite, inhalt)
 }
+
+/** Formulare, die beim Zurückgehen nachfragen, wenn etwas eingegeben ist. */
+private val FORMULARE = setOf(Ziel.TERMIN, Ziel.PERSON, Ziel.VORLAGE)
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(

@@ -220,6 +220,8 @@ fun KalenderBildschirm(
         val (id, tag) = kalender.oeffnen ?: return@LaunchedEffect
         if (!kalender.geladen) return@LaunchedEffect
         kalender.oeffnen = null
+        offenerTermin = null
+        sprechen = false
         val t = kalender.termin(id)?.takeIf { !it.imPapierkorb }
         when {
             t != null -> offenerTermin = de.gamingdoodz.familienzeit.daten.Geburtstage.dekorieren((tag?.let { t.vorkommenAm(it) }) ?: t)
@@ -231,6 +233,8 @@ fun KalenderBildschirm(
     LaunchedEffect(kalender.oeffneWoche) {
         val tag = kalender.oeffneWoche ?: return@LaunchedEffect
         kalender.oeffneWoche = null
+        offenerTermin = null
+        sprechen = false
         val wochen = ChronoUnit.WEEKS.between(Zeitraum.montag(heute), Zeitraum.montag(tag)).toInt()
         wochenSeiten.requestScrollToPage(Zeitraum.START + wochen)
         ansicht = Ansicht.WOCHE
