@@ -89,6 +89,7 @@ import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.kopieren
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.fuehrung.FUEHRUNG_TITEL
+import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.hintergrundFarbenMoeglich
@@ -108,7 +109,7 @@ internal enum class Seite(val titel: String) {
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
-private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, KARTEN, INFOS, SICHERHEIT }
+private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, FREIE_ZEIT, KARTEN, INFOS, SICHERHEIT }
 
 private fun Ziel.seite(): Seite? = when (this) {
     Ziel.AUSSEHEN -> Seite.AUSSEHEN
@@ -198,6 +199,7 @@ private val SUCHE = listOf(
     Treffer("Wandmodus", "Kinder und Wand", Ziel.KINDER, "tablet wand fernseher bildschirm"),
     Treffer("Kinderschutz und PIN", "Kinder und Wand", Ziel.KINDER, "pin sperre kind"),
     Treffer(GEBURTSTAGE_TITEL, "Im Menü oben rechts", Ziel.GEBURTSTAGE, "geburtstage alter liste alle jubiläum"),
+    Treffer(FREIE_ZEIT_TITEL, "Im Menü oben rechts", Ziel.FREIE_ZEIT, "gemeinsam zeit haben frei lücke termin finden ausflug"),
     Treffer(KARTEN_TITEL, "Im Menü oben rechts", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß karte verschicken"),
     Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
     Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
@@ -246,6 +248,7 @@ internal fun EinstellungenBildschirm(
     onSicherheit: () -> Unit = {},
     onFuehrung: () -> Unit = {},
     onGeburtstage: () -> Unit = {},
+    onFreieZeit: () -> Unit = {},
     onKarten: () -> Unit = {},
     /** null = ausgeschaltet: dann führt die Suche zu den Funktionen. */
     onInfos: (() -> Unit)? = null,
@@ -270,6 +273,7 @@ internal fun EinstellungenBildschirm(
             Ziel.GOOGLE -> onGoogle()
             Ziel.FUEHRUNG -> onFuehrung()
             Ziel.GEBURTSTAGE -> onGeburtstage()
+            Ziel.FREIE_ZEIT -> onFreieZeit()
             Ziel.KARTEN -> onKarten()
             Ziel.INFOS -> if (onInfos != null) onInfos() else seite = Seite.FUNKTIONEN
             else -> seite = z.seite()
