@@ -83,6 +83,8 @@ import de.gamingdoodz.familienzeit.daten.Aufgaben
 import java.time.LocalDate
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
+import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_WOCHEN
+import de.gamingdoodz.familienzeit.ui.kalender.FreieZeitBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.GeburtstagsBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
 import de.gamingdoodz.familienzeit.ui.kinder.KinderBildschirm
@@ -195,6 +197,14 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         Liste.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
             ?.takeIf { it in Liste.an(einstellungen.funktionen) }
             ?.let { bereich = it }
+        while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
+    }
+    // Wochenvorschau angetippt: zum Kalender, der zeigt dann die Woche. Ein offenes Formular, die Kinderansicht und
+    // der Wandmodus bleiben stehen, dann kommt die Woche danach.
+    LaunchedEffect(kalender.oeffneWoche) {
+        if (kalender.oeffneWoche == null) return@LaunchedEffect
+        if (navigator.aktuell in listOf(Ziel.WILLKOMMEN, Ziel.TERMIN, Ziel.KINDER, Ziel.WAND)) return@LaunchedEffect
+        bereich = null
         while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
     }
     val zeigeWillkommen = { s: Schritt ->
@@ -349,6 +359,14 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         scope.launch { geburtstagsStand.scrollToItem(0) }
         navigator.geheZu(Ziel.GEBURTSTAGE)
     }
+    // Freie Zeit: Stelle und Wochen bleiben, wenn man von dort aus etwas einträgt
+    val freieZeitStand = rememberLazyListState()
+    var freieZeitWochen by rememberSaveable { mutableStateOf(FREIE_ZEIT_WOCHEN) }
+    val oeffneFreieZeit: () -> Unit = {
+        scope.launch { freieZeitStand.scrollToItem(0) }
+        freieZeitWochen = FREIE_ZEIT_WOCHEN
+        navigator.geheZu(Ziel.FREIE_ZEIT)
+    }
     val oeffneKarten: () -> Unit = {
         scope.launch { kartenStand.scrollToItem(0) }
         navigator.geheZu(Ziel.KARTEN)
@@ -377,6 +395,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Punkt.VORLAGEN -> navigator.geheZu(Ziel.VORLAGEN)
             Punkt.INFOS -> navigator.geheZu(Ziel.INFOS)
             Punkt.GEBURTSTAGE -> oeffneGeburtstage()
+            Punkt.FREIE_ZEIT -> oeffneFreieZeit()
             Punkt.KARTEN -> oeffneKarten()
             Punkt.KINDER -> navigator.geheZu(Ziel.KINDER)
             Punkt.WAND -> navigator.geheZu(Ziel.WAND)
@@ -428,7 +447,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 val ids = kalender.daten.personen.map { it.id }.toSet()
                 val listen = Liste.an(einstellungen.funktionen)
                 val aktiv = bereich?.takeIf { it in listen }
-                // Oben rechts in jedem Hauptbereich gleich: Suche und Menü (Geburtstage, Grußkarten, Infos, Einstellungen)
+                // Oben rechts in jedem Hauptbereich gleich: Suche und Menü (Geburtstage, Freie Zeit, Grußkarten, Infos, Einstellungen)
                 val werkzeuge = Werkzeuge(
                     onSuche = {
                         suchText = ""
@@ -437,6 +456,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     },
                     onEinstellungen = oeffneEinstellungen,
                     onGeburtstage = oeffneGeburtstage,
+                    onFreieZeit = oeffneFreieZeit,
                     onKarten = oeffneKarten,
                     onInfos = oeffneInfos,
                 )
@@ -477,6 +497,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 startAnsicht = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht } ?: Ansicht.WOCHE,
                                 onSuche = werkzeuge.onSuche,
                                 onGeburtstage = werkzeuge.onGeburtstage,
+                                onFreieZeit = werkzeuge.onFreieZeit,
                                 onKarten = werkzeuge.onKarten,
                                 onInfos = werkzeuge.onInfos,
                                 countdown = einstellungen.countdownZeigen,
@@ -619,6 +640,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     navigator.geheZu(Ziel.FUEHRUNG)
                 },
                 onGeburtstage = oeffneGeburtstage,
+                onFreieZeit = oeffneFreieZeit,
                 onKarten = oeffneKarten,
                 onInfos = oeffneInfos,
                 startSeite = einstellungsSeite,
@@ -637,6 +659,18 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     stand = geburtstagsStand,
                 )
             }
+            Ziel.FREIE_ZEIT -> FreieZeitBildschirm(
+                kalender.daten,
+                einstellungen,
+                darfSchreiben = konto.darfSchreiben,
+                onZurueck = navigator::zurueck,
+                onTermin = oeffneTermin,
+                wochen = freieZeitWochen,
+                onMehrWochen = { freieZeitWochen += FREIE_ZEIT_WOCHEN },
+                meldung = meldung,
+                onMeldungWeg = { meldung = null },
+                stand = freieZeitStand,
+            )
             Ziel.FUEHRUNG -> FuehrungBildschirm(
                 einstellungen,
                 konto,
@@ -758,7 +792,7 @@ private fun Rahmen(ziel: Ziel, inhalt: @Composable () -> Unit) {
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(
-    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.KARTEN, Ziel.GRUSS, Ziel.SICHERHEIT,
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.KARTEN, Ziel.GRUSS, Ziel.SICHERHEIT,
 )
 
 @Composable

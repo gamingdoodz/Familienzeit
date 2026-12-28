@@ -148,6 +148,7 @@ fun KalenderBildschirm(
     onMeldung: (Meldung) -> Unit = {},
     onSuche: () -> Unit = {},
     onGeburtstage: () -> Unit = {},
+    onFreieZeit: () -> Unit = {},
     onKarten: () -> Unit = {},
     /** Wichtige Infos, null = ausgeschaltet. */
     onInfos: (() -> Unit)? = null,
@@ -223,6 +224,15 @@ fun KalenderBildschirm(
             t != null -> offenerTermin = de.gamingdoodz.familienzeit.daten.Geburtstage.dekorieren((tag?.let { t.vorkommenAm(it) }) ?: t)
             tag != null -> oeffneTag(tag)
         }
+    }
+
+    // Wochenvorschau angetippt: die Woche zeigen
+    LaunchedEffect(kalender.oeffneWoche) {
+        val tag = kalender.oeffneWoche ?: return@LaunchedEffect
+        kalender.oeffneWoche = null
+        val wochen = ChronoUnit.WEEKS.between(Zeitraum.montag(heute), Zeitraum.montag(tag)).toInt()
+        wochenSeiten.requestScrollToPage(Zeitraum.START + wochen)
+        ansicht = Ansicht.WOCHE
     }
 
     // Rückmeldung nach Speichern oder Löschen, beim Löschen mit "Rückgängig"
@@ -395,7 +405,7 @@ fun KalenderBildschirm(
                 }
                 }
                 Spacer(Modifier.width(8.dp))
-                WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onGeburtstage, onKarten, onInfos))
+                WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onGeburtstage, onFreieZeit, onKarten, onInfos))
             }
             }
         },

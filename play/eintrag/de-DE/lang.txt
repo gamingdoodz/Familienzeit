@@ -1,35 +1,63 @@
 FamilienZeit ist der Familienkalender, den alle sofort verstehen: von den Kindern bis zur Oma. Ohne Anmeldung, ohne Werbung, kostenlos.
 
 DIE GANZE FAMILIE AUF EINEN BLICK
-• Woche, Tag, Monat und Liste. Wischen zum Blättern, heute ist immer klar markiert.
-• Jede Person hat ihre eigene Farbe und ein Foto oder Symbol.
-• Ein Termin kann mehreren Personen gehören.
-• Auch Kinder ohne Handy lassen sich anlegen.
-
-ALLES DRIN, WAS EINE FAMILIE BRAUCHT
+• Tag, Woche, Monat, Planer und Agenda. Heute ist immer klar markiert.
+• Jede Person hat ihre eigene Farbe und ein Foto oder Symbol. Kinder brauchen kein eigenes Handy.
 • Wer bringt und wer holt ab? Steht direkt am Termin.
-• Ort antippen öffnet die Karte. Kurze Notiz dazu.
-• Ganztägige und mehrtägige Termine, zum Beispiel Urlaub.
-• Wiederholungen: täglich, wöchentlich, alle zwei Wochen, monatlich, jährlich.
-• Geburtstage jedes Jahr automatisch, mit Alter.
-• Schulferien und Feiertage automatisch für dein Bundesland.
+• Schulferien und Feiertage für dein Bundesland.
+• Geburtstagskalender mit Alter und Countdown.
+• Freie Zeit: zeigt, wann alle Zeit haben.
+• Müllkalender: Ort und Straße wählen, bei vielen Abfallbetrieben kommen die Abholtermine von selbst.
+
+SCHNELL EINGETRAGEN
+• Termin per Sprache: „Morgen 15 Uhr Turnen Lena“.
+• Elternbrief oder Einladung fotografieren, die App erkennt die Termine auf dem Handy.
+• Vorlagen und Wiederholungen für alles, was öfter vorkommt.
+• Vorhandene Termine aus dem Handy-Kalender übernehmen.
+
+MEHR ALS EIN KALENDER
+• Gemeinsame Einkaufsliste, nach Abteilungen sortiert.
+• Aufgaben für einen oder mehrere, auf Wunsch abwechselnd. Kinder sammeln Sterne.
+• Essensplan mit Rezeptideen. Was fehlt, kommt auf die Einkaufsliste.
+• Wichtige Infos an einem Ort, zum Beispiel Kinderarzt, Kita und WLAN.
+• Grußkarten für Geburtstage und Feste, auch bewegt und mit eigenem Foto.
 
 NICHTS MEHR VERGESSEN
-• Erinnerungen pro Termin, pünktlich auf die Minute.
-• Hinweis, wenn jemand aus der Familie einen Termin einträgt oder ändert.
-• Auf Wunsch morgens eine kurze Übersicht des Tages.
+• Erinnerungen pro Termin, dazu auf Wunsch eine Übersicht am Morgen und am Abend.
+• Hinweis, wenn jemand aus der Familie etwas einträgt oder ändert.
+• Widgets für den Startbildschirm.
 
 GEMEINSAM, ABER PRIVAT
-• Familie gründen und per Link, Code oder QR-Code einladen. Jede Einladung gilt nur einmal und 48 Stunden.
-• Rollen: Ersteller, Erwachsener und Kind. Kinder können nur ansehen.
-• Niemand außer deiner Familie sieht eure Termine.
+• Einladen per Link oder QR-Code. Jede Einladung gilt nur einmal und höchstens 48 Stunden.
+• Kinder können ansehen und abhaken, aber keine Termine ändern.
 • Funktioniert auch offline und gleicht später ab.
-• Keine Anmeldung, keine E-Mail nötig. Mit dem Wiederherstellungscode ziehst du einfach aufs neue Handy um.
-• Server in Deutschland (Frankfurt). Kein Tracking, keine Werbung.
+
+OFFEN UND EHRLICH: DEINE DATEN
+• Verschlüsselt: Titel, Zeiten, Orte und Notizen von Terminen, Einkaufsliste, Aufgaben, Essensplan, Infos, Geburtstage und Fotos. Den Schlüssel haben nur die Geräte, die zu eurer Familie gehören.
+• Lesbar für den Server: Familienname, eure Kontonamen und Rollen, Bundesland, Farben, Gerätenamen und wann sie zuletzt da waren, wer einen eingeschränkten Termin sehen darf, Sterne und ob etwas abgehakt ist.
+• Wer zu einem Termin gehört und wann Aufgaben fällig sind, wird verschlüsselt, etwa zwei Tage nachdem alle in der Familie die neueste App haben.
+• Abo-Link für andere Kalender: Wer den Link hat, kann diese Termine lesen. Beim Abruf öffnet der Server sie kurz. Du kannst jeden Link befristen und abschalten.
+• Google Kalender: Nur wenn du ihn einschaltest. Dann kann Google diese Termine lesen.
+• Verbindungen: Die App spricht mit unserem Server in Frankfurt. Beim Müllkalender fragt sie direkt euren Abfallbetrieb, er sieht dabei Ort, Straße und IP-Adresse.
+• Sprache: Je nach Handy hilft die Spracherkennung des Herstellers, meist Google. Fotos für die Texterkennung bleiben auf dem Handy.
+• Gespeichert wird auf euren Handys und auf unserem Server. Gelöschte Termine liegen 30 Tage im Papierkorb. Konto und Daten löschst du jederzeit in der App.
+• Sicherungen: täglich, eine zusätzlich verschlüsselte Kopie liegt 30 Tage bei GitHub.
+• Keine Werbung, kein Tracking, keine Käufe in der App.
+• Der Programmcode ist auf GitHub öffentlich einsehbar.
+• Kein System ist unangreifbar. Mehr dazu steht in der Datenschutzerklärung und in der App unter „Sicherheit und Datenschutz“.
+
+AUF JEDEM BILDSCHIRM
+• Handy, Tablet und aufklappbares Handy, hochkant und quer.
+• Kinderansicht mit Bildern: heute, morgen und wie oft noch schlafen.
+• Wandmodus für ein altes Tablet, Kalender am Computer im Browser.
+
+PASST ZU DEM, WAS IHR SCHON NUTZT
+• Termine auf Wunsch auch im Handy-Kalender oder Google Kalender.
+• Abo-Link für Outlook, Apple-Kalender und andere.
+• ICS-Dateien übernehmen und ausgeben, Termine per WhatsApp teilen, Orte in Google Maps öffnen.
 
 SCHÖN UND EINFACH
-• Ruhiges, modernes Design mit großer, klarer Schrift.
-• Heller und dunkler Modus.
-• Gut bedienbar mit TalkBack und großer Systemschrift.
+• Mehrere Designs, auf Wunsch passend zur Jahreszeit. Hell und dunkel.
+• Große, klare Schrift. Gut bedienbar mit TalkBack.
 
-FamilienZeit wird ständig weiterentwickelt. Wünsche und Ideen sind herzlich willkommen!
+Wünsche und Ideen sind herzlich willkommen!

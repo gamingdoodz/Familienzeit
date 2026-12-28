@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.termin
 
 import de.gamingdoodz.familienzeit.daten.Entwurf
+import de.gamingdoodz.familienzeit.daten.FreieZeit
 import de.gamingdoodz.familienzeit.daten.Geburtstage
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Sprachsatz
@@ -27,6 +28,7 @@ fun ausgangslage(kalender: Kalender, auftrag: Auftrag): Ausgangslage {
         }
         val neu = Entwurf.neu(auftrag.tag)
         if (auftrag.geburtstag) return Ausgangslage(null, Entwurf.ganztaegig(neu, true).copy(wiederholung = Wiederholung.JAEHRLICH))
+        auftrag.freiraum?.let { return Ausgangslage(null, FreieZeit.termin(neu, auftrag.tag, it.fenster, it.dauer, it.wer)) }
         val v = auftrag.vorlageId?.let { id -> daten.vorlage(id) ?: daten.vorschlaege.firstOrNull { it.id == id } }
         return Ausgangslage(null, v?.aufTermin(neu) ?: neu, v?.id)
     }

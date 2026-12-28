@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import de.gamingdoodz.familienzeit.daten.Bundesland
 import de.gamingdoodz.familienzeit.daten.Entwurf
 import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.FreieZeit
 import de.gamingdoodz.familienzeit.daten.Woche
 import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.Jahreszeit
@@ -256,6 +257,48 @@ class Einstellungen(context: Context) {
         speicher.edit().putInt(ABEND_ZEIT, abendZeit).apply()
     }
 
+    // „Freie Zeit“ merkt sich die letzte Suche
+
+    /** Personen (ids), auf die es bei der gemeinsamen Zeit nicht ankommt. Neue Personen zählen von selbst mit. */
+    var freieZeitOhne by mutableStateOf(speicher.getStringSet(FREIE_ZEIT_OHNE, null).orEmpty().toSet())
+        private set
+    var freieZeitDauer by mutableStateOf(
+        FreieZeit.Dauer.entries.firstOrNull { it.name == speicher.getString(FREIE_ZEIT_DAUER, null) } ?: FreieZeit.Dauer.ZWEI,
+    )
+        private set
+    var freieZeitWochenende by mutableStateOf(speicher.getBoolean(FREIE_ZEIT_WOCHENENDE, false))
+        private set
+
+    /** Ab wann Montag bis Freitag zählt, in Minuten nach Mitternacht. */
+    var freieZeitWerktags by mutableStateOf(speicher.getInt(FREIE_ZEIT_WERKTAGS, 16 * 60))
+        private set
+
+    fun setzeFreieZeitOhne(wert: Set<String>) { freieZeitOhne = wert; speicher.edit().putStringSet(FREIE_ZEIT_OHNE, wert).apply() }
+
+    fun setzeFreieZeitDauer(wert: FreieZeit.Dauer) { freieZeitDauer = wert; speicher.edit().putString(FREIE_ZEIT_DAUER, wert.name).apply() }
+
+    fun setzeFreieZeitWochenende(wert: Boolean) { freieZeitWochenende = wert; speicher.edit().putBoolean(FREIE_ZEIT_WOCHENENDE, wert).apply() }
+
+    fun setzeFreieZeitWerktags(minuten: Int) {
+        freieZeitWerktags = minuten.coerceIn(0, 24 * 60 - 1)
+        speicher.edit().putInt(FREIE_ZEIT_WERKTAGS, freieZeitWerktags).apply()
+    }
+
+    /** Sonntagabends kurz, was in der nächsten Woche ansteht. */
+    var wochenvorschau by mutableStateOf(speicher.getBoolean(WOCHENVORSCHAU, true))
+        private set
+
+    /** Uhrzeit der Wochenvorschau in Minuten nach Mitternacht (Standard 19 Uhr, nach dem Abend-Hinweis). */
+    var wochenvorschauZeit by mutableStateOf(speicher.getInt(WOCHENVORSCHAU_ZEIT, 19 * 60))
+        private set
+
+    fun setzeWochenvorschau(wert: Boolean) { wochenvorschau = wert; speicher.edit().putBoolean(WOCHENVORSCHAU, wert).apply() }
+
+    fun setzeWochenvorschauZeit(minuten: Int) {
+        wochenvorschauZeit = minuten.coerceIn(0, 24 * 60 - 1)
+        speicher.edit().putInt(WOCHENVORSCHAU_ZEIT, wochenvorschauZeit).apply()
+    }
+
     /** Ruhezeit: Benachrichtigungen kommen ohne Ton und Vibration. */
     var ruhe by mutableStateOf(speicher.getBoolean(RUHE, false))
         private set
@@ -426,6 +469,8 @@ class Einstellungen(context: Context) {
         const val GEBURTSTAGE = "geburtstage_hinweis"
         const val FESTE = "feste_hinweis"
         const val ABEND_ZEIT = "abend_zeit"
+        const val WOCHENVORSCHAU = "wochenvorschau"
+        const val WOCHENVORSCHAU_ZEIT = "wochenvorschau_zeit"
         const val FUNKTIONEN_AUS = "funktionen_aus"
         const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
@@ -439,6 +484,10 @@ class Einstellungen(context: Context) {
         const val COUNTDOWN = "countdown"
         const val GEBURTSTAG_COUNTDOWN = "geburtstag_countdown"
         const val KINDER_PERSON = "kinder_person"
+        const val FREIE_ZEIT_OHNE = "freie_zeit_ohne"
+        const val FREIE_ZEIT_DAUER = "freie_zeit_dauer"
+        const val FREIE_ZEIT_WOCHENENDE = "freie_zeit_wochenende"
+        const val FREIE_ZEIT_WERKTAGS = "freie_zeit_werktags"
         const val KINDER_START = "kinder_start"
     }
 }
