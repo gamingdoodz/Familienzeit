@@ -180,6 +180,22 @@ open class HandyBilder {
         foto("h_25_neuer_geburtstag")
     }
 
+    /** Menü oben rechts → Freie Zeit: gemeinsame Zeit suchen → antippen füllt den neuen Termin aus. */
+    @Test fun freieZeit() {
+        starten()
+        compose.ausMenue("Freie Zeit"); warten(1500)
+        foto("h_43_freie_zeit")
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Nächste Woche", substring = true)); warten()
+        foto("h_43_freie_zeit_wochen")
+        compose.onAllNodes(hasContentDescription("frei, Termin eintragen", substring = true)).onFirst().tippen(); warten(1500)
+        foto("h_43_freie_zeit_termin")
+        compose.onNodeWithContentDescription("Schließen").tippen(); warten(1500)
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Wer soll Zeit haben?")); warten()
+        compose.onAllNodes(hasText("Ganzer Tag") and isSelectable()).onFirst().tippen(); warten()
+        compose.onAllNodes(hasText("Nur Wochenende und Feiertage")).onFirst().tippen(); warten()
+        foto("h_43_freie_zeit_ganzer_tag")
+    }
+
     /** Menü oben rechts → Grußkarten → eine Karte. */
     @Test fun grusskarten() {
         starten()
@@ -248,7 +264,7 @@ open class HandyBilder {
         foto("h_24_neue_person")
     }
 
-    private val werkzeuge = Werkzeuge(onSuche = {}, onEinstellungen = {}, onGeburtstage = {}, onKarten = {}, onInfos = {})
+    private val werkzeuge = Werkzeuge(onSuche = {}, onEinstellungen = {}, onGeburtstage = {}, onFreieZeit = {}, onKarten = {}, onInfos = {})
 
     /** Kinderschutz: „Einstellungen“ fragt nach der PIN, die Kinderansicht geht von dort ohne PIN auf. */
     @Test fun kinderschutzPin() {
@@ -282,7 +298,7 @@ open class HandyBilder {
                 compose.onAllNodes(hasText(titel)).onFirst().fetchSemanticsNode()
             }
             compose.onNodeWithContentDescription("Suchen").tippen(); undZurueck()
-            listOf("Geburtstagskalender", "Grußkarten", "Wichtige Infos", "Einstellungen").forEach { compose.ausMenue(it); undZurueck() }
+            listOf("Geburtstagskalender", "Freie Zeit", "Grußkarten", "Wichtige Infos", "Einstellungen").forEach { compose.ausMenue(it); undZurueck() }
         }
     }
 

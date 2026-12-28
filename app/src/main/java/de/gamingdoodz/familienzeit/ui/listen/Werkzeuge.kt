@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.ui.gruss.KARTEN_TITEL
+import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
@@ -49,6 +50,7 @@ class Werkzeuge(
     val onSuche: () -> Unit,
     val onEinstellungen: () -> Unit,
     val onGeburtstage: () -> Unit,
+    val onFreieZeit: () -> Unit,
     val onKarten: () -> Unit,
     /** Wichtige Infos, null = unter „Funktionen“ ausgeschaltet. */
     val onInfos: (() -> Unit)?,
@@ -98,6 +100,7 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
                     contentPadding = PaddingValues(horizontal = 16.dp),
                 )
                 Punkt(Symbole.Torte, GEBURTSTAGE_TITEL, werkzeuge.onGeburtstage)
+                Punkt(Symbole.Uhr, FREIE_ZEIT_TITEL, werkzeuge.onFreieZeit)
                 Punkt(Symbole.Post, KARTEN_TITEL, werkzeuge.onKarten)
                 werkzeuge.onInfos?.let { Punkt(Symbole.Info, "Wichtige Infos", it) }
                 Punkt(Symbole.Einstellungen, "Einstellungen", werkzeuge.onEinstellungen)

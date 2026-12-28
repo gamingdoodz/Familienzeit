@@ -5,6 +5,7 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 28.12.2026
+Freie Zeit finden | Die App zeigt, wann alle aus der Familie Zeit haben. Antippen, und der Termin ist fast fertig. Menü oben rechts → Freie Zeit.
 Importieren leichter zu finden | ICS-Datei, Kalender-Link, Handy-Kalender und Foto stehen jetzt gleich obenan. Sicherungen haben eine eigene Seite. Einstellungen → Sichern und Umziehen.
 Einstellungen aufgeräumt | Unter Aussehen kommen Hell oder dunkel und die Schriftgröße zuerst, unter Erinnerungen stehen Geburtstage und Feste für sich.
 Sicherheit und Datenschutz | Eigener Punkt in den Einstellungen: Du siehst sofort, ob eure Daten verschlüsselt sind und was deine Einstellungen daran ändern, zum Beispiel ein Abo-Link oder Google Kalender.
