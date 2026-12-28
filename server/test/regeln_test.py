@@ -825,13 +825,15 @@ s,_=von("10.1.2.1","DELETE",f"/api/collections/events/records/{letzte}",None,G);
 s,_=von("10.1.2.1","POST","/api/batch",daten=b"{"+b" "*9_000_000+b"}",tok=G); check("Riesige Anfrage abgelehnt", s==413)
 # Drei große Anfragen kommen nur halb an und halten ihre Plätze, die vierte wird abgewiesen (hängt so nicht vom Tempo des Rechners ab)
 import http.client
-voll=json.dumps({"requests":[{"method":"POST","url":"/api/collections/events/records","body":gross}]*50}).encode(); halb=[]
-for i in range(3):
+voll=json.dumps({"requests":[{"method":"POST","url":"/api/collections/events/records","body":gross}]*50}).encode()
+def anfangen(ip):
     c=http.client.HTTPConnection(urllib.parse.urlparse(B).netloc, timeout=60); c.putrequest("POST","/api/batch")
-    for k,w in {"Content-Type":"application/json","Content-Length":str(len(voll)),"X-Forwarded-For":f"10.1.3.{i}","Authorization":G}.items(): c.putheader(k,w)
-    c.endheaders(); c.send(voll[:1000]); halb.append(c)
+    for k,w in {"Content-Type":"application/json","Content-Length":str(len(voll)),"X-Forwarded-For":ip,"Authorization":G}.items(): c.putheader(k,w)
+    c.endheaders(); c.send(voll[:1000]); return c
+halb=[anfangen(f"10.1.3.{i}") for i in range(3)]
 time.sleep(1)
-s,_=von("10.1.3.9","POST","/api/batch",daten=voll,tok=G); check("Viele große Anfragen zugleich gebremst", s==503)
+# Auch die vierte nur halb: Der Server legt nach der Absage gleich auf, beim Weitersenden ginge die Antwort manchmal verloren
+c=anfangen("10.1.3.9"); check("Viele große Anfragen zugleich gebremst", c.getresponse().status==503); c.close()
 st=[]
 for c in halb: c.send(voll[1000:]); st.append(c.getresponse().status); c.close()
 check("die ersten drei laufen durch", 503 not in st)
