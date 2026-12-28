@@ -31,6 +31,8 @@ object Vorschau {
         ich: String?,
         /** Termine von morgen (schon gefiltert, z. B. "nur meine"). Geburtstage darin werden übersprungen. */
         termine: List<Termin> = emptyList(),
+        /** Sonntags kommt auch die [Wochenvorschau]: die sagt selbst, wenn für die neue Woche kein Essen geplant ist. */
+        mitWochenvorschau: Boolean = false,
     ): List<Hinweis> {
         val morgen = heute.plusDays(1)
         val ergebnis = mutableListOf<Hinweis>()
@@ -66,22 +68,33 @@ object Vorschau {
             .filter { ich == null || it.fuer(ich) }
             .map { Aufgaben.titelOhneBild(it.aufgabe) }.distinct()
         if (meineOffen.isNotEmpty()) ergebnis += Hinweis("✅", "Heute noch offen: " + aufzaehlen(meineOffen))
-        val morgenFaellig = aufgaben.filter { !it.wiederkehrend && it.tag == morgen }
-            .filter { a -> ich == null || a.personen.isEmpty() || ich in a.personen || a.personen.none { it in ids } }
-            .filter { a -> haken.none { it.aufgabe == a.id } }
-            .map { Aufgaben.titelOhneBild(it) }
+        val morgenFaellig = faellig(aufgaben, haken, personen, ich) { it == morgen }
         if (morgenFaellig.isNotEmpty()) ergebnis += Hinweis("📋", "Morgen fällig: " + aufzaehlen(morgenFaellig))
 
         // Essen
         val morgenEssen = essen.filter { it.tag == morgen }.sortedBy { it.mahlzeit.ordinal }
         if (morgenEssen.isNotEmpty()) {
             ergebnis += Hinweis("🍽️", "Morgen gibt es " + aufzaehlen(morgenEssen.map { Essen.titelOhneBild(it) }))
-        } else if (heute.dayOfWeek == DayOfWeek.SUNDAY && essen.isNotEmpty()) {
-            // Nur wenn die Familie den Essensplan überhaupt benutzt
-            val neueWoche = (1L..7L).map { heute.plusDays(it) }.toSet()
-            if (essen.none { it.tag in neueWoche }) ergebnis += Hinweis("🍽️", "Für die neue Woche ist noch kein Essen geplant")
+        } else if (heute.dayOfWeek == DayOfWeek.SUNDAY && !mitWochenvorschau && essenFehlt(essen, heute)) {
+            ergebnis += Hinweis("🍽️", "Für die neue Woche ist noch kein Essen geplant")
         }
         return ergebnis
+    }
+
+    /** Einmalige, noch offene Aufgaben an passenden Tagen, für [ich] und für alle. Titel ohne Bild, früheste zuerst. */
+    internal fun faellig(aufgaben: List<Aufgabe>, haken: List<Haken>, personen: List<Person>, ich: String?, wann: (LocalDate) -> Boolean): List<String> {
+        val ids = personen.map { it.id }.toSet()
+        return aufgaben.filter { a -> !a.wiederkehrend && a.tag?.let(wann) == true }
+            .filter { a -> ich == null || a.personen.isEmpty() || ich in a.personen || a.personen.none { it in ids } }
+            .filter { a -> haken.none { it.aufgabe == a.id } }
+            .sortedBy { it.tag }
+            .map { Aufgaben.titelOhneBild(it) }
+    }
+
+    /** Die Familie benutzt den Essensplan, hat für die sieben Tage nach dem [sonntag] aber noch nichts eingetragen. */
+    internal fun essenFehlt(essen: List<Gericht>, sonntag: LocalDate): Boolean {
+        val neueWoche = (1L..7L).map { sonntag.plusDays(it) }.toSet()
+        return essen.isNotEmpty() && essen.none { it.tag in neueWoche }
     }
 
     /** Titel der Benachrichtigung. */
@@ -89,7 +102,7 @@ object Vorschau {
         hinweise.firstOrNull { it.wichtig }?.text
             ?: if (hinweise.size == 1 && !hinweise[0].termin) hinweise[0].text else "Für morgen"
 
-    private fun aufzaehlen(l: List<String>): String = when (l.size) {
+    internal fun aufzaehlen(l: List<String>): String = when (l.size) {
         1 -> l[0]
         2 -> "${l[0]} und ${l[1]}"
         3 -> "${l[0]}, ${l[1]} und ${l[2]}"

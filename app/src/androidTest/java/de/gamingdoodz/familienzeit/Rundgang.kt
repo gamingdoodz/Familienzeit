@@ -142,6 +142,7 @@ class Rundgang {
         assertNotNull(compose.onAllNodesWithContentDescription("Neuer Termin").fetchSemanticsNodes().firstOrNull())
 
         abendHinweis()
+        wochenvorschau()
     }
 
     /**
@@ -176,5 +177,30 @@ class Rundgang {
         android.util.Log.i("Rundgang", "ABEND $text")
         assertTrue("Termin fehlt im Abend-Hinweis: $text", text.contains("Ganztägig: Papiertonne Emulator"))
         assertTrue("Titel: $text", extras.getCharSequence("android.title").toString() == "Für morgen")
+    }
+
+    /** Wochenvorschau mit dem Termin vom Abend-Hinweis: echte Benachrichtigung zeigen und antippen, die Woche muss aufgehen. */
+    private fun wochenvorschau() {
+        val morgen = java.time.LocalDate.now().plusDays(1)
+        // Den Tag davor als Sonntag nehmen: der Termin liegt so an jedem Wochentag in der gezeigten Woche
+        val sonntag = morgen.with(java.time.temporal.TemporalAdjusters.previous(java.time.DayOfWeek.SUNDAY))
+        runBlocking(Dispatchers.Main) { app.benachrichtigungen.wochenvorschauZeigen(sonntag) }
+        val nm = app.getSystemService(android.app.NotificationManager::class.java)
+        var woche = nm.activeNotifications.firstOrNull { it.id == 10 }
+        for (i in 1..100) {
+            if (woche != null) break
+            Thread.sleep(100)
+            woche = nm.activeNotifications.firstOrNull { it.id == 10 }
+        }
+        assertNotNull("Wochenvorschau fehlt", woche)
+        val extras = woche!!.notification.extras
+        val titel = extras.getCharSequence("android.title").toString()
+        val text = extras.getCharSequence("android.bigText").toString()
+        android.util.Log.i("Rundgang", "WOCHE $titel | $text")
+        assertTrue("Titel: $titel", titel.startsWith("Nächste Woche (KW "))
+        assertTrue("Termin fehlt in der Wochenvorschau: $text", text.contains("Papiertonne Emulator"))
+        tippe(hasText("Agenda") and isSelectable())
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { app.kalender.oeffneWoche = morgen }
+        warte(hasText("Woche") and isSelectable() and androidx.compose.ui.test.isSelected())
     }
 }

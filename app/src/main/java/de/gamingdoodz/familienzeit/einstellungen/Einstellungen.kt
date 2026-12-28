@@ -233,6 +233,21 @@ class Einstellungen(context: Context) {
         speicher.edit().putInt(ABEND_ZEIT, abendZeit).apply()
     }
 
+    /** Sonntagabends kurz, was in der nächsten Woche ansteht. */
+    var wochenvorschau by mutableStateOf(speicher.getBoolean(WOCHENVORSCHAU, true))
+        private set
+
+    /** Uhrzeit der Wochenvorschau in Minuten nach Mitternacht (Standard 19 Uhr, nach dem Abend-Hinweis). */
+    var wochenvorschauZeit by mutableStateOf(speicher.getInt(WOCHENVORSCHAU_ZEIT, 19 * 60))
+        private set
+
+    fun setzeWochenvorschau(wert: Boolean) { wochenvorschau = wert; speicher.edit().putBoolean(WOCHENVORSCHAU, wert).apply() }
+
+    fun setzeWochenvorschauZeit(minuten: Int) {
+        wochenvorschauZeit = minuten.coerceIn(0, 24 * 60 - 1)
+        speicher.edit().putInt(WOCHENVORSCHAU_ZEIT, wochenvorschauZeit).apply()
+    }
+
     /** Ruhezeit: Benachrichtigungen kommen ohne Ton und Vibration. */
     var ruhe by mutableStateOf(speicher.getBoolean(RUHE, false))
         private set
@@ -402,6 +417,8 @@ class Einstellungen(context: Context) {
         const val GEBURTSTAGE = "geburtstage_hinweis"
         const val FESTE = "feste_hinweis"
         const val ABEND_ZEIT = "abend_zeit"
+        const val WOCHENVORSCHAU = "wochenvorschau"
+        const val WOCHENVORSCHAU_ZEIT = "wochenvorschau_zeit"
         const val FUNKTIONEN_AUS = "funktionen_aus"
         const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
