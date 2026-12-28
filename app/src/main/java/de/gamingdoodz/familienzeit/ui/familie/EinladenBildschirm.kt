@@ -489,18 +489,23 @@ private fun restText(rest: Duration): String {
     }
 }
 
+/** Bildschirm ganz hell, solange das hier zu sehen ist (QR-Code zum Scannen), danach wieder wie vorher. */
+@Composable
+internal fun HellerBildschirm() {
+    val context = LocalContext.current
+    val fenster = (LocalView.current.parent as? DialogWindowProvider)?.window ?: context.findActivity()?.window
+    DisposableEffect(fenster) {
+        val vorher = fenster?.attributes?.screenBrightness
+        fenster?.let { w -> w.attributes = w.attributes.apply { screenBrightness = 1f } }
+        onDispose { fenster?.let { w -> w.attributes = w.attributes.apply { screenBrightness = vorher ?: -1f } } }
+    }
+}
+
 /** QR-Code bildschirmfüllend und hell, damit ein Handy daneben ihn sofort liest. */
 @Composable
 internal fun QrGross(einladung: Einladung, rolle: Rolle, onZu: () -> Unit) {
-    val context = LocalContext.current
     Dialog(onDismissRequest = onZu, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        // Bildschirm für die Zeit ganz hell, danach wieder wie vorher
-        val fenster = (LocalView.current.parent as? DialogWindowProvider)?.window ?: context.findActivity()?.window
-        DisposableEffect(fenster) {
-            val vorher = fenster?.attributes?.screenBrightness
-            fenster?.let { w -> w.attributes = w.attributes.apply { screenBrightness = 1f } }
-            onDispose { fenster?.let { w -> w.attributes = w.attributes.apply { screenBrightness = vorher ?: -1f } } }
-        }
+        HellerBildschirm()
         Surface(
             color = Color.White,
             contentColor = Color.Black,
@@ -575,12 +580,17 @@ internal fun QrCode(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-private fun qrMatrix(text: String): BitMatrix = QRCodeWriter().encode(
+internal fun qrMatrix(text: String): BitMatrix = QRCodeWriter().encode(
     text,
     BarcodeFormat.QR_CODE,
     0,
     0,
-    mapOf(EncodeHintType.MARGIN to 0, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M),
+    buildMap<EncodeHintType, Any> {
+        put(EncodeHintType.MARGIN, 0)
+        put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M)
+        // Umlaute und Emojis (Termine): ohne Angabe schreibt ZXing Latin-1 und macht aus Unbekanntem „?“
+        if (text.any { it.code > 127 }) put(EncodeHintType.CHARACTER_SET, "UTF-8")
+    },
 )
 
 // ---------------- Listen ----------------

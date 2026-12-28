@@ -452,7 +452,13 @@ private fun ExportBlatt(daten: Kalenderdaten, familienName: String, onSchliessen
                     KnopfText("Teilen", maxLines = 1)
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            TextButton(
+                onClick = {
+                    onSchliessen()
+                    TerminAuswahl.oeffnen()
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { KnopfText("Einzelne Termine auswählen") }
         }
     }
 }

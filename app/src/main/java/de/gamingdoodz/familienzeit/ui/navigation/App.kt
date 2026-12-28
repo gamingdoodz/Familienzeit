@@ -103,6 +103,11 @@ import de.gamingdoodz.familienzeit.ui.vorlagen.VorlageBearbeitenBildschirm
 import de.gamingdoodz.familienzeit.ui.vorlagen.VorlagenBildschirm
 import de.gamingdoodz.familienzeit.ui.personen.PersonBildschirm
 import de.gamingdoodz.familienzeit.ui.suche.SucheBildschirm
+import de.gamingdoodz.familienzeit.ui.daten.TerminAuswahl
+import de.gamingdoodz.familienzeit.ui.daten.TerminAuswahlBildschirm
+import de.gamingdoodz.familienzeit.ui.scanner.QrErgebnis
+import de.gamingdoodz.familienzeit.ui.scanner.rememberQrScanner
+import android.widget.Toast
 import de.gamingdoodz.familienzeit.ui.suche.Suchfrage
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.jahreszeit.Hintergrund
@@ -286,6 +291,28 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         if (navigator.aktuell == Ziel.FOTO) navigator.zurueck()
         fotoStart = uri
         navigator.geheZu(Ziel.FOTO)
+    }
+    // Termin als QR-Code scannen. Was darin steht, kommt von Fremden: immer erst die Vorschau, nichts wird geöffnet.
+    val kontext = LocalContext.current
+    val scanneTermin = rememberQrScanner(eintippen = false) { e ->
+        when (e) {
+            is QrErgebnis.Gelesen -> {
+                // Aus dem neuen Termin heraus gescannt: das leere Formular braucht es dann nicht mehr
+                if (navigator.aktuell == Ziel.TERMIN) navigator.zurueck()
+                oeffneImport(ImportQuelle.QrCode(e.text))
+            }
+            QrErgebnis.NichtVerfuegbar -> Toast.makeText(kontext, "Scannen geht auf diesem Gerät nicht.", Toast.LENGTH_LONG).show()
+            QrErgebnis.Abgebrochen -> Unit
+        }
+    }
+    // Mehrere Termine ankreuzen und als Kalenderdatei schicken
+    var auswahlVorn by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(TerminAuswahl.auftrag) {
+        val vorn = TerminAuswahl.auftrag ?: return@LaunchedEffect
+        TerminAuswahl.auftrag = null
+        if (navigator.aktuell == Ziel.AUSWAHL) navigator.zurueck()
+        auswahlVorn = vorn
+        navigator.geheZu(Ziel.AUSWAHL)
     }
     // Text an FamilienZeit geteilt: Kalendertext oder -Link übernehmen, sonst als Liste in den Umzugs-Assistenten
     LaunchedEffect(Uebergabe.text) {
@@ -575,6 +602,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                             navigator.zurueck()
                             oeffneFoto()
                         },
+                        onQr = scanneTermin,
                     )
                 }
             }
@@ -668,6 +696,15 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 )
             }
             Ziel.DRUCKEN -> DruckBildschirm(kalender.daten, kalender.aufgaben, kalender.essen, onZurueck = navigator::zurueck)
+            Ziel.AUSWAHL -> {
+                val eigene = kalender.daten
+                val andere = fremde()
+                TerminAuswahlBildschirm(
+                    remember(eigene, andere) { de.gamingdoodz.familienzeit.daten.Gemeinsam.zusammen(eigene, andere) },
+                    vorn = auswahlVorn,
+                    onZurueck = navigator::zurueck,
+                )
+            }
             Ziel.FREIE_ZEIT -> FreieZeitBildschirm(
                 kalender.daten,
                 einstellungen,
@@ -723,7 +760,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 UmzugStand.neu()
                 navigator.geheZu(Ziel.UMZUG)
             })
-            Ziel.UMZUG -> UmzugBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onImport = oeffneImport, onFoto = oeffneFoto)
+            Ziel.UMZUG -> UmzugBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck, onImport = oeffneImport, onFoto = oeffneFoto, onQr = scanneTermin)
             Ziel.FOTO -> FotoBildschirm(
                 kalender,
                 konto.darfSchreiben,
