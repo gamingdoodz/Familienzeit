@@ -55,7 +55,7 @@ class FotoErkennung {
 
         val arzt = lesen("druck_arztkarte.jpg")
         val t = arzt.funde.firstOrNull()
-        assertTrue("Arztkarte: ${arzt.funde}", t != null && t.beginn == LocalDate.of(2027, 1, 20) && t.von.hour == 9 && t.von?.minute == 45)
+        assertTrue("Arztkarte: ${arzt.funde}", t != null && t.beginn == LocalDate.of(2027, 1, 20) && t.von?.hour == 9 && t.von?.minute == 45)
 
         val muell = lesen("druck_muell.jpg")
         assertTrue("Müll: ${muell.funde.size}", muell.funde.size >= 10)
