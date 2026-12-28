@@ -19,6 +19,8 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=test -keyout /tmp/s.
 printf %s test-abruf | sha256sum | cut -d' ' -f1 >$W/server/aussensicherung/abruf.sha256
 bash $W/server/einrichten.sh
 systemctl stop familienzeit-update.timer
+# Der Timer hat evtl. gerade einen Lauf gestartet: abwarten, sonst hält er die Sperre und die Aufrufe unten tun nichts
+for _ in $(seq 60); do systemctl is-active familienzeit-update.service | grep -qx 'active\|activating' || break; sleep 1; done
 muss "Server läuft" lebt
 
 echo "== Gehackter Dienst darf nichts Fremdes ändern"
