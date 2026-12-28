@@ -61,7 +61,6 @@ fun FeiertagsEinstellungen(einstellungen: Einstellungen, konto: Konto, ueberschr
                 when {
                     land != null && konto.hatFamilie -> "${land.titel} · gilt für die ganze Familie"
                     land != null -> land.titel
-                    darfAendern -> "Noch keins gewählt"
                     else -> "Noch keins gewählt"
                 },
             )
@@ -78,10 +77,10 @@ fun FeiertagsEinstellungen(einstellungen: Einstellungen, konto: Konto, ueberschr
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp),
         )
     }
-    Zeile("Feiertage zeigen", "Im Kalender", einstellungen.feiertageZeigen, einstellungen::setzeFeiertageZeigen)
+    Zeile("Feiertage zeigen", null, einstellungen.feiertageZeigen, einstellungen::setzeFeiertageZeigen)
     Zeile(
         "Schulferien zeigen",
-        if (land == null) "Erst Bundesland wählen" else "Im Kalender",
+        if (land == null) "Erst Bundesland wählen" else null,
         einstellungen.ferienZeigen,
         einstellungen::setzeFerienZeigen,
     )
@@ -103,11 +102,11 @@ fun FeiertagsEinstellungen(einstellungen: Einstellungen, konto: Konto, ueberschr
 }
 
 @Composable
-private fun Zeile(titel: String, text: String, an: Boolean, onAendern: (Boolean) -> Unit) {
+private fun Zeile(titel: String, text: String?, an: Boolean, onAendern: (Boolean) -> Unit) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(titel) },
-        supportingContent = { Text(text) },
+        supportingContent = text?.let { { Text(it) } },
         trailingContent = { Switch(checked = an, onCheckedChange = null) },
         modifier = Modifier.toggleable(value = an, role = Role.Switch, onValueChange = rememberHaptik().let { h -> { an: Boolean -> h.schalter(an); onAendern(an) } }),
     )

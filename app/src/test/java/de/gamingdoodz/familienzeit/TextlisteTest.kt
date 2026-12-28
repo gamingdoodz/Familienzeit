@@ -97,6 +97,7 @@ class TextlisteTest {
             }
         }
         assertEquals(Umzug.Weg.LINK, Umzug.app("familywall")!!.anleitungen[Umzug.Teil.TERMINE]!!.weg)
+        assertTrue(Umzug.KACHELN.none { it.schluessel == Umzug.ANDERE })
         assertEquals(Umzug.Weg.KEINER, Umzug.app("timetree")!!.anleitungen[Umzug.Teil.TERMINE]!!.weg)
     }
 }

@@ -108,6 +108,8 @@ object UmzugStand {
     var link by mutableStateOf("")
     /** Text wurde an FamilienZeit geteilt: Einkauf/Aufgaben wählbar. */
     var zielWahl by mutableStateOf(false)
+    /** Ohne App gewählt: nur einen Kalender-Link einfügen. */
+    var direkt by mutableStateOf(false)
     var termine by mutableStateOf(0)
     var einkaufIds by mutableStateOf<List<String>>(emptyList())
     var aufgabenIds by mutableStateOf<List<String>>(emptyList())
@@ -123,6 +125,7 @@ object UmzugStand {
         text = ""
         link = ""
         zielWahl = false
+        direkt = false
         termine = 0
         einkaufIds = emptyList()
         aufgabenIds = emptyList()
@@ -131,13 +134,26 @@ object UmzugStand {
     /** Text aus einer anderen App wurde an FamilienZeit geteilt: gleich beim Einfügen starten. */
     fun mitText(geteilt: String) {
         neu()
-        app = Umzug.app("andere")
+        app = Umzug.app(Umzug.ANDERE)
         teile = listOf(Umzug.Teil.EINKAUF)
         auswahl = teile.toSet()
         text = geteilt
         zielWahl = true
         phase = Phase.TEIL
     }
+
+    /** Kalender-Link einfügen, ohne vorher eine App zu wählen. */
+    fun linkEinfuegen() {
+        neu()
+        app = Umzug.app(Umzug.ANDERE)
+        teile = listOf(Umzug.Teil.TERMINE)
+        auswahl = teile.toSet()
+        direkt = true
+        phase = Phase.TEIL
+    }
+
+    /** Termine kamen direkt (Datei, Link, Handy) statt über eine App: nach dem Übernehmen ist alles erledigt. */
+    val direktFertig: Boolean get() = termine > 0 && (direkt || phase == Phase.WOHER)
 
     fun appWaehlen(a: Umzug.App) {
         if (app != a) {
@@ -150,6 +166,7 @@ object UmzugStand {
     fun los() {
         teile = Umzug.Teil.entries.filter { it in auswahl }
         index = 0
+        termine = 0
         text = ""
         link = ""
         phase = if (teile.isEmpty()) Phase.ENDE else Phase.TEIL
@@ -163,7 +180,7 @@ object UmzugStand {
 
     /** Termine sind übernommen (vom Import-Bildschirm). */
     fun termineFertig(anzahl: Int) {
-        if (phase != Phase.TEIL || teil != Umzug.Teil.TERMINE) {
+        if (direkt || phase != Phase.TEIL || teil != Umzug.Teil.TERMINE) {
             termine = anzahl
             return
         }
@@ -178,6 +195,7 @@ object UmzugStand {
             Phase.WAS -> phase = Phase.WOHER
             Phase.TEIL -> when {
                 zielWahl -> return false
+                direkt -> neu()
                 index > 0 -> { index--; text = ""; link = "" }
                 else -> phase = Phase.WAS
             }
@@ -208,8 +226,12 @@ fun UmzugBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
     var laeuft by remember { mutableStateOf(false) }
     var personen by remember { mutableStateOf<List<String>>(emptyList()) }
 
+    fun starten(quelle: ImportQuelle) {
+        if (UmzugStand.direktFertig) UmzugStand.termine = 0
+        onImport(quelle)
+    }
     val dateiWaehlen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) onImport(ImportQuelle.Datei(uri))
+        if (uri != null) starten(ImportQuelle.Datei(uri))
     }
     fun verlassen() {
         UmzugStand.neu()
@@ -225,8 +247,8 @@ fun UmzugBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
         onPersonen = { personen = it },
         onZurueck = { if (!UmzugStand.zurueck()) verlassen() },
         onEinfuegen = { zwischenablage(context) },
-        onTermineLink = { url -> onImport(ImportQuelle.Link(url, UmzugStand.app?.name?.let { "Aus $it" })) },
-        onTermineHandy = { onImport(ImportQuelle.Handy) },
+        onTermineLink = { url -> starten(ImportQuelle.Link(url, UmzugStand.app?.takeIf { !UmzugStand.direkt }?.let { "Aus ${it.name}" })) },
+        onTermineHandy = { starten(ImportQuelle.Handy) },
         onFoto = onFoto,
         onTermineDatei = { dateiWaehlen.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics", "application/octet-stream", "text/plain")) },
         onListeUebernehmen = { teil, eintraege ->
@@ -296,12 +318,15 @@ internal fun UmzugInhalt(
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
                 )
-                LinearProgressIndicator(
-                    progress = { fortschritt },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(6.dp),
-                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
-                    drawStopIndicator = {},
-                )
+                // Schritte gibt es erst, wenn eine App gewählt ist
+                if (s.phase != UmzugStand.Phase.WOHER && !s.direkt) {
+                    LinearProgressIndicator(
+                        progress = { fortschritt },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(6.dp),
+                        strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        drawStopIndicator = {},
+                    )
+                }
             }
         },
     ) { innen ->
@@ -325,7 +350,7 @@ internal fun UmzugInhalt(
             label = "Umzug",
         ) { _ ->
             when (s.phase) {
-                UmzugStand.Phase.WOHER -> Woher(s.app, onFoto) { UmzugStand.appWaehlen(it) }
+                UmzugStand.Phase.WOHER -> Woher(s.app, onTermineDatei, { UmzugStand.linkEinfuegen() }, onTermineHandy, onFoto) { UmzugStand.appWaehlen(it) }
                 UmzugStand.Phase.WAS -> s.app?.let { Was(it, s.auswahl, { a -> s.auswahl = a }, s::los) }
                 UmzugStand.Phase.TEIL -> {
                     val app = s.app
@@ -333,7 +358,7 @@ internal fun UmzugInhalt(
                     if (app != null && teil != null) {
                         Teil(
                             app, teil, daten, laeuft, personen, onPersonen, onEinfuegen,
-                            onTermineLink, onTermineHandy, onTermineDatei, onListeUebernehmen,
+                            onTermineLink, onTermineHandy, onListeUebernehmen,
                         )
                     }
                 }
@@ -345,43 +370,38 @@ internal fun UmzugInhalt(
 
 // ---------------- Woher? ----------------
 
+/** Erst die direkten Wege (Datei, Link, Handy, Foto), darunter die Apps mit Anleitung. */
 @Composable
-private fun Woher(gewaehlt: Umzug.App?, onFoto: () -> Unit, onWaehlen: (Umzug.App) -> Unit) {
+private fun Woher(
+    gewaehlt: Umzug.App?,
+    onDatei: () -> Unit,
+    onLink: () -> Unit,
+    onHandy: () -> Unit,
+    onFoto: () -> Unit,
+    onWaehlen: (Umzug.App) -> Unit,
+) {
     val haptik = rememberHaptik()
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Frage("Woher kommst du?", "Wähl die App, die ihr bisher benutzt habt. FamilienZeit zeigt dir dann Schritt für Schritt, wie alles herüberkommt.")
-        Umzug.APPS.chunked(2).forEach { reihe ->
+        Abschnitt("Termine holen")
+        WegKarte(Symbole.Datei, "ICS-Datei", "Kalenderdatei auswählen", onDatei)
+        WegKarte(Symbole.Link, "Kalender-Link", "Link aus einem anderen Kalender einfügen", onLink)
+        WegKarte(Symbole.Handy, "Kalender auf diesem Handy", "Google, Samsung, Outlook und andere", onHandy)
+        WegKarte(Symbole.Kamera, "Foto", "Elternbrief, Terminkarte, Wandkalender", onFoto)
+        Abschnitt("Aus einer anderen App umziehen")
+        Text(
+            "Mit Anleitung, auch für Einkaufsliste und Aufgaben.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+        Umzug.KACHELN.chunked(2).forEach { reihe ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 reihe.forEach { a ->
                     AppKachel(a, a == gewaehlt, Modifier.weight(1f).fillMaxHeight()) { haptik.tippen(); onWaehlen(a) }
                 }
-                if (reihe.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-        FotoKachel { haptik.tippen(); onFoto() }
-    }
-}
-
-/** Papierkalender, Elternbrief, Terminkarte: abfotografieren statt abtippen. */
-@Composable
-private fun FotoKachel(onClick: () -> Unit) {
-    val form = MaterialTheme.shapes.large
-    Surface(onClick = onClick, shape = form, color = kartenFarbe(), modifier = Modifier.fillMaxWidth().weicherSchatten(form)) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Symbole.Kamera, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(22.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Papier oder Brief", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    "Wandkalender, Schulkalender, Terminkarte: abfotografieren, FamilienZeit liest die Termine",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
@@ -462,7 +482,6 @@ private fun Was(app: Umzug.App, auswahl: Set<Umzug.Teil>, onAuswahl: (Set<Umzug.
                                 when (weg) {
                                     Umzug.Weg.LINK -> "Mit einem Link aus ${app.name}"
                                     Umzug.Weg.HANDY -> "Direkt aus dem Kalender auf dem Handy"
-                                    Umzug.Weg.DATEI -> "Per Link oder Kalenderdatei"
                                     Umzug.Weg.TEXT -> "Teilen oder kopieren und einfügen"
                                     Umzug.Weg.KEINER -> "Geht leider nicht automatisch, Tipps dazu"
                                 },
@@ -497,7 +516,6 @@ private fun Teil(
     onEinfuegen: () -> String?,
     onTermineLink: (String) -> Unit,
     onTermineHandy: () -> Unit,
-    onTermineDatei: () -> Unit,
     onListeUebernehmen: (Umzug.Teil, List<String>) -> Unit,
 ) {
     val s = UmzugStand
@@ -527,7 +545,11 @@ private fun Teil(
                     Bildsymbol(teil.zeichen, groesse = 30.dp, farbe = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        teil.titel + if (s.zielWahl) "" else " aus ${app.name}",
+                        when {
+                            s.direkt -> "Kalender-Link"
+                            s.zielWahl -> teil.titel
+                            else -> "${teil.titel} aus ${app.name}"
+                        },
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.semantics { heading() },
@@ -578,7 +600,7 @@ private fun Teil(
                         PersonenWahl(daten.personen, personen, onPersonen)
                     }
                 }
-                anleitung.weg == Umzug.Weg.LINK || anleitung.weg == Umzug.Weg.DATEI -> {
+                anleitung.weg == Umzug.Weg.LINK -> {
                     OutlinedTextField(
                         value = s.link,
                         onValueChange = { s.link = it },
@@ -599,9 +621,6 @@ private fun Teil(
                             onClick = { onEinfuegen()?.let { t -> s.link = KalenderLink.finden(t) ?: KalenderLink.finden(t, jeder = true) ?: t.trim() } },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                         ) { KnopfText("Aus der Zwischenablage einfügen") }
-                    }
-                    if (anleitung.weg == Umzug.Weg.DATEI) {
-                        TextButton(onClick = onTermineDatei, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Ich habe eine Datei (.ics)") }
                     }
                     Hinweis("Die Termine kommen einmal herüber. Später noch einmal holen ist kein Problem: Doppelte lässt FamilienZeit weg.")
                 }
@@ -642,7 +661,7 @@ private fun Teil(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     ) { KnopfText("Termine holen", style = MaterialTheme.typography.titleMedium) }
                 }
-                if (anleitung.weg != Umzug.Weg.KEINER) {
+                if (anleitung.weg != Umzug.Weg.KEINER && !s.direkt) {
                     TextButton(onClick = { s.weiter() }, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Überspringen") }
                 }
             }
@@ -735,7 +754,7 @@ private fun Ende(laeuft: Boolean, onRueckgaengig: () -> Unit, onFertig: () -> Un
         Button(onClick = onFertig, enabled = !laeuft, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             KnopfText("Fertig", style = MaterialTheme.typography.titleMedium)
         }
-        TextButton(onClick = { s.neu() }, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Noch aus einer anderen App") }
+        TextButton(onClick = { s.neu() }, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Noch etwas importieren") }
         if (s.einkaufIds.isNotEmpty() || s.aufgabenIds.isNotEmpty()) {
             TextButton(onClick = onRueckgaengig, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) {
                 KnopfText("Listen rückgängig machen", textAlign = TextAlign.Center)

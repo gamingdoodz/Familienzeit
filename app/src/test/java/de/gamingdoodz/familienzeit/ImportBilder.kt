@@ -75,6 +75,10 @@ class ImportBilder {
         warten(1500)
         foto("12_import_$m")
         if (!dunkel) pruefeBedienbar("Sichern und Umziehen")
+        schritt = { DatenInhalt(bsp, true, staende + staende, {}, {}, {}, {}, {}, {}, {}, startSicherung = true) }
+        warten(1500)
+        foto("12_sicherung_$m")
+        if (!dunkel) pruefeBedienbar("Sicherung")
 
         // Kalender auf dem Handy wählen
         val quellen = listOf(

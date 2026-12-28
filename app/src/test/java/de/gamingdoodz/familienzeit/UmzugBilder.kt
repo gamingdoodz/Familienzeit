@@ -73,6 +73,14 @@ class UmzugBilder {
         foto("u1_woher_$m")
         if (!dunkel) pruefeBedienbar("Woher")
 
+        // Kalender-Link ohne App: ein Schritt, zurück geht es wieder zur Auswahl
+        s.linkEinfuegen()
+        warten(1500)
+        foto("u9_link_direkt_$m")
+        s.termineFertig(3)
+        assertTrue(s.direktFertig)
+        assertTrue(s.zurueck() && s.phase == UmzugStand.Phase.WOHER && !s.direktFertig)
+
         s.appWaehlen(Umzug.app("familywall")!!)
         warten(1500)
         foto("u2_was_$m")

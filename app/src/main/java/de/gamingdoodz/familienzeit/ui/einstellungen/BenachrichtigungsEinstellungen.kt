@@ -173,7 +173,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
             )
         }
     }
-    Gruppe { ErinnerungVorschlagEinstellungen(einstellungen, ueberschrift) }
+    if (einstellungen.erinnerungen) Gruppe { ErinnerungVorschlagEinstellungen(einstellungen, ueberschrift) }
     Gruppe {
         ueberschrift("Jeden Tag")
         Schalter(
@@ -211,6 +211,9 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
             an = einstellungen.aenderungen,
             onAendern = einstellungen::setzeAenderungen,
         )
+    }
+    Gruppe {
+        ueberschrift("Geburtstage und Feste")
         Schalter(
             titel = "Geburtstage",
             text = "Um 9 Uhr, mit Grußkarte",
