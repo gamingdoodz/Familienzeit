@@ -132,6 +132,12 @@ data class Termin(
     val nurFuer: List<String> = emptyList(),
     /** Merker beim Aufräumen alter Termine ([Aufraeumen.AUTO], [Aufraeumen.NIE] oder leer), schreibt nur der [Kalender]. */
     val raeumen: String = "",
+    /** Erscheint auch in anderen Gruppen ([Teilen]): Kennung der Gruppe → Kennung der Kopie dort. */
+    val geteiltIn: Map<String, String> = emptyMap(),
+    /** Aus einer anderen Gruppe geteilt: nur ansehen, geändert wird das Original. */
+    val kopie: Boolean = false,
+    /** Bei einer Kopie im Papierkorb: Das Original ist weg (sonst hat sie jemand aus dieser Gruppe entfernt). */
+    val kopieZurueckgezogen: Boolean = false,
 ) {
     /** Nicht für alle sichtbar: erscheint nie auf gemeinsamen Bildschirmen (Wand, Kinderansicht, Abo, Google). */
     val privat: Boolean get() = sicht != Sicht.ALLE
@@ -196,6 +202,10 @@ class Kalenderdaten(
     /** Ohne private Termine (für gemeinsame Bildschirme: Wand, Kinderansicht). */
     fun ohnePrivate(): Kalenderdaten =
         if (alle.none { it.privat }) this else Kalenderdaten(personen, alle.filter { !it.privat }, beispiel, besondere, vorlagen)
+
+    /** Ohne diese Termine. */
+    fun ohne(ids: Set<String>): Kalenderdaten =
+        if (alle.none { it.id in ids }) this else Kalenderdaten(personen, alle.filter { it.id !in ids }, beispiel, besondere, vorlagen)
 
     /** Feiertag und/oder Ferien am [tag], oder null. */
     fun besondereAm(tag: LocalDate): Besonderes? = besondere.am(tag)

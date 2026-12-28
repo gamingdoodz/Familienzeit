@@ -5,6 +5,8 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 28.12.2026
+Termin in mehreren Gruppen | Bist du in mehreren Familien, zeigst du einen einzelnen Termin mit einem Tipp auch in den anderen. Alles Übrige bleibt privat. Änderst oder löschst du ihn, ändert er sich überall mit. Termin öffnen → Teilen → Auch zeigen in.
+Gibt es den schon? | Trägst du einen Termin ein, den es am selben Tag schon gibt, sagt dir die App Bescheid. Speichern kannst du trotzdem.
 Teilen aufgeräumt | Im Termin gibt es nur noch einen Knopf „Teilen“. Dahinter liegt alles übersichtlich als Kacheln.
 Einladungskarten | Aus einem Termin wird eine schöne Einladung, zum Beispiel mit Einhorn, Schatzkarte, Lichterkette oder eigenem Foto. Tag, Uhrzeit und Ort stehen schon drauf. Termin öffnen → Teilen → Einladungskarte.
 Grüße und Einladungen zusammen | Alle Karten findest du jetzt an einer Stelle: Menü oben rechts → Karten.

@@ -6,6 +6,8 @@ import android.os.Bundle
 import androidx.compose.runtime.snapshotFlow
 import de.gamingdoodz.familienzeit.benachrichtigung.Benachrichtigungen
 import de.gamingdoodz.familienzeit.daten.Feriendienst
+import de.gamingdoodz.familienzeit.daten.Gemeinsam
+import de.gamingdoodz.familienzeit.daten.Gruppenabgleich
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Muellkalender
 import de.gamingdoodz.familienzeit.daten.Zustandsmelder
@@ -80,6 +82,8 @@ open class FamilienZeit : Application() {
             spiegel.start(it)
             muell.start(it)
             geburtstageMelden(it)
+            // Nicht über „gruppen“: das bräuchte den Kalender, der hier gerade erst entsteht
+            abgleichDerGruppen = Gruppenabgleich(listOf(it) + weitere).apply { start() }
         }
     }
 
@@ -97,6 +101,14 @@ open class FamilienZeit : Application() {
      * abgeglichen, damit Erinnerungen und Hinweise aus allen Familien kommen.
      */
     val weitere: List<Kalender> by lazy { familien.andere.map { Kalender(this, familien.konto(it), scope) } }
+
+    /** „Auch zeigen in“: geteilte Termine zwischen den Familien auf diesem Handy. */
+    val gruppen: Gruppenabgleich get() = kalender.let { abgleichDerGruppen }
+    private lateinit var abgleichDerGruppen: Gruppenabgleich
+
+    /** Termine der anderen Familien auf diesem Handy (für die gemeinsame Ansicht und den Hinweis auf gleiche Termine). */
+    fun andereFamilien(): List<Gemeinsam.Fremd> =
+        weitere.filter { it.konto.familieId != null }.map { Gemeinsam.Fremd(it.konto.platz, it.konto.familienName, it.daten) }
 
     /** Alle Kalender, der angezeigte zuerst. */
     val alleKalender: List<Kalender> get() = listOf(kalender) + weitere

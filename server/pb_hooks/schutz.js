@@ -38,7 +38,7 @@ function textLaenge(record) {
   for (const f of TEXTFELDER) if (record.collection().fields.getByName(f)) n += record.getString(f).length
   return n
 }
-const TEXTFELDER = ["title", "name", "location", "note", "ingredients", "geheim", "geheim2", "inhalt", "skip_dates"]
+const TEXTFELDER = ["title", "name", "location", "note", "ingredients", "geheim", "geheim2", "inhalt", "skip_dates", "geteilt"]
 
 // Größe der Texte einer Familie, höchstens alle 10 Minuten neu gezählt, dazwischen mitgerechnet
 function familienMenge(app, fam) {
