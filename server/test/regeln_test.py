@@ -759,9 +759,18 @@ s,_=von("10.1.2.1","POST","/api/collections/events/records",{"family":fg["id"],"
 s,_=von("10.1.2.1","PATCH",f"/api/collections/events/records/{letzte}",{"title":"klein"},G); check("Volle Familie: Ändern geht", s==200)
 s,_=von("10.1.2.1","DELETE",f"/api/collections/events/records/{letzte}",None,G); check("Volle Familie: Löschen geht", s==204)
 s,_=von("10.1.2.1","POST","/api/batch",daten=b"{"+b" "*9_000_000+b"}",tok=G); check("Riesige Anfrage abgelehnt", s==413)
-voll=json.dumps({"requests":[{"method":"POST","url":"/api/collections/events/records","body":gross}]*50}).encode() # vorher fertig, damit wirklich alle zugleich ankommen
-with ThreadPoolExecutor(12) as ex: st=list(ex.map(lambda i: von(f"10.1.3.{i}","POST","/api/batch",daten=voll,tok=G)[0], range(12)))
-check("Viele große Anfragen zugleich gebremst", 503 in st)
+# Drei große Anfragen kommen nur halb an und halten ihre Plätze, die vierte wird abgewiesen (hängt so nicht vom Tempo des Rechners ab)
+import http.client
+voll=json.dumps({"requests":[{"method":"POST","url":"/api/collections/events/records","body":gross}]*50}).encode(); halb=[]
+for i in range(3):
+    c=http.client.HTTPConnection(urllib.parse.urlparse(B).netloc, timeout=60); c.putrequest("POST","/api/batch")
+    for k,w in {"Content-Type":"application/json","Content-Length":str(len(voll)),"X-Forwarded-For":f"10.1.3.{i}","Authorization":G}.items(): c.putheader(k,w)
+    c.endheaders(); c.send(voll[:1000]); halb.append(c)
+time.sleep(1)
+s,_=von("10.1.3.9","POST","/api/batch",daten=voll,tok=G); check("Viele große Anfragen zugleich gebremst", s==503)
+st=[]
+for c in halb: c.send(voll[1000:]); st.append(c.getresponse().status); c.close()
+check("die ersten drei laufen durch", 503 not in st)
 s,_=von("10.1.2.2","POST","/api/batch",{"requests":[{"method":"POST","url":"/api/collections/events/records","body":gross}]*50},G); check("danach geht es weiter", s!=503)
 s,H,hid=konto("10.1.0.5","h"); s,fh=von("10.1.0.5","POST","/api/collections/families/records",{"name":"Nachbarn","owner":hid},H)
 s,_=von("10.1.0.5","POST","/api/collections/events/records",{"family":fh["id"],"title":"Turnen"},H); check("Andere Familien unberührt", s==200)
