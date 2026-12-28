@@ -481,7 +481,7 @@ private fun Antworten(u: Umfrage, daten: Kalenderdaten, darfLoeschen: Boolean, o
                 Text(person?.name ?: a.name.ifEmpty { "Ohne Namen" }, style = MaterialTheme.typography.bodyLarge)
                 val unten = listOfNotNull(
                     when (a.zusage) {
-                        Zusage.JA -> if (a.anzahl > 1) "Kommen, ${a.anzahl} Personen" else "Kommt"
+                        Zusage.JA -> if (a.anzahl > 1) "Kommt, ${a.anzahl} Personen" else "Kommt"
                         Zusage.VIELLEICHT -> "Vielleicht"
                         else -> "Kommt nicht"
                     },
@@ -544,7 +544,7 @@ private fun AbstimmungsKarte(
                         Icon(Symbole.Haken, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                     }
-                    Text(m.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(m.text.replace(" Uhr", "\u00A0Uhr"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
                     Text("${stimmen.size}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
                 }
@@ -579,7 +579,7 @@ private fun UebernehmenKnopf(u: Umfrage, daten: Kalenderdaten, onTermin: (Auftra
         val t = daten.termin(event)?.takeIf { it.wiederholung == null } ?: return
         val neu = Umfrage.uebernehmen(t, m)
         if (neu == t) return
-        (if (m.tag != null) "Diesen Tag nehmen" else "Diesen Ort nehmen") to { onUebernehmen(neu, m) }
+        (if (m.tag != null) "${tagMonat.format(m.tag)} nehmen" else "Diesen Ort nehmen") to { onUebernehmen(neu, m) }
     }
     FilledTonalButton(onClick = tun, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(20.dp))

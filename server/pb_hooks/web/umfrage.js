@@ -276,7 +276,7 @@
       for (const w of ["ja", "vielleicht", "nein"]) for (const a of andere.filter((x) => x.wert === w)) {
         const li = el("li")
         const n = anzahlVon(a)
-        li.append(el("b", "", kurz(a.name, 40) || "Ohne Namen"), el("span", "", w === "ja" && n > 1 ? "Kommen, " + n + " Personen" : WORTE[w]))
+        li.append(el("b", "", kurz(a.name, 40) || "Ohne Namen"), el("span", "", w === "ja" && n > 1 ? "Kommt, " + n + " Personen" : WORTE[w]))
         l.append(li)
       }
       c.append(l)
