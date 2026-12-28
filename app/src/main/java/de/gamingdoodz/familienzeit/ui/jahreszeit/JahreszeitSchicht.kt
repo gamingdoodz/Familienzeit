@@ -207,8 +207,8 @@ fun DrawScope.landschaft(j: Jahreszeit, f: Zart, oben: Float) {
         Jahreszeit.SILVESTER -> {
             himmel(f.wahl(0xFFFFE6A0, 0xFF26337A), oben)
             sterne(oben, f)
-            // Drei stehende Feuerwerke hinter der Kopfzeile: auch ohne Bewegung sieht man, was gefeiert wird
-            listOf(Triple(64f, 44f, 40f), Triple(150f, 18f, 27f), Triple(228f, 52f, 20f)).forEachIndexed { i, (rechts, tief, r) ->
+            // Drei stehende Feuerwerke oben rechts, neben dem Titel und nicht dahinter: auch ohne Bewegung sieht man, was gefeiert wird
+            listOf(Triple(42f, 8f, 32f), Triple(142f, 14f, 25f), Triple(95f, -2f, 14f)).forEachIndexed { i, (rechts, tief, r) ->
                 strahlen(Offset(size.width - rechts * dp, oben + tief * dp), r * dp, 0.75f, 1f, raketenFarbe(i, f), raketenFarbe(i + 1, f))
             }
             stadt(f)
