@@ -31,6 +31,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.ui.einstellungen.rememberErlaubnis
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import kotlinx.coroutines.delay
@@ -56,6 +57,7 @@ internal fun WartenAufBestaetigung(konto: Konto, /** „Erst mal umsehen“ oder
         }
     }
     val aktion = rememberAktion()
+    val hinweise = rememberErlaubnis()
     // Gleich nach dem Bestätigen ist der Text am Konto schon weg, die Seite aber noch kurz zu sehen
     val text = remember { konto.wartetText.orEmpty() }
     var zurueckziehen by remember { mutableStateOf(false) }
@@ -76,7 +78,7 @@ internal fun WartenAufBestaetigung(konto: Konto, /** „Erst mal umsehen“ oder
         )
         Spacer(Modifier.height(16.dp))
         Text(
-            "Du kannst die App schließen, dein Handy sagt dir dann Bescheid.",
+            if (hinweise.erlaubt) "Du kannst die App schließen, dein Handy sagt dir dann Bescheid." else "Darf dir dein Handy Bescheid sagen? Dann kannst du die App so lange schließen.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -84,6 +86,12 @@ internal fun WartenAufBestaetigung(konto: Konto, /** „Erst mal umsehen“ oder
         FehlerText(aktion.fehler)
         Spacer(Modifier.height(28.dp))
         GrosserKnopf("Jetzt nachsehen", laeuft = aktion.laeuft) { aktion.starte { konto.sperreNachsehen() } }
+        if (!hinweise.erlaubt) {
+            Spacer(Modifier.height(12.dp))
+            FilledTonalButton(onClick = hinweise.anfragen, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
+                KnopfText("Bescheid sagen lassen", style = MaterialTheme.typography.titleSmall)
+            }
+        }
         weiter?.let { (knopf, los) ->
             Spacer(Modifier.height(12.dp))
             FilledTonalButton(onClick = los, modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) {
