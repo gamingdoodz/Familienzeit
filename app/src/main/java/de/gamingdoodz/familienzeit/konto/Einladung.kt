@@ -36,9 +36,12 @@ data class EinladungsVorschau(
     val rolle: Rolle,
     val mitglieder: Int,
     val bis: Instant?,
+    /** Der Ersteller muss den Beitritt danach noch bestätigen. */
+    val bestaetigen: Boolean = false,
 ) {
     companion object {
         fun aus(j: JSONObject) = EinladungsVorschau(
+            bestaetigen = j.optBoolean("bestaetigen"),
             familie = j.optString("familie"),
             von = j.optString("von"),
             rolle = Rolle.aus(j.optString("rolle")) ?: Rolle.ERWACHSENER,

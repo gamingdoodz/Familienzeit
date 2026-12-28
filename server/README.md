@@ -39,7 +39,8 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `GET /api/familienzeit/einladung/{code}` Vorschau ohne Konto: Familie, wer einlädt, Rolle, Mitglieder (404 wenn ungültig)
 - `GET /e/{code}` Einladungsseite für den Link (öffnet die App, zeigt sonst Code und Download)
 - `GET /.well-known/assetlinks.json` Android App Links für `/e/`
-- `POST /api/familienzeit/mitglied` `{user, aktion: "entfernen"|"rolle", role}` nur Ersteller
+- `POST /api/familienzeit/mitglied` `{user, aktion: "entfernen"|"rolle"|"sperren"|"entsperren", role}` nur Ersteller
+- `GET /api/familienzeit/sperren` Gesperrte der Familie, nur Ersteller. Gesperrte sind nicht in der Familie (`users.family` leer), alle Regeln gelten ohne Ausnahme. Was zum Zurückholen nötig ist, steht in `sperren` (nur der Server liest sie), Ablauf in `lib.js`
 - `POST /api/familienzeit/verlassen`
 - `GET /datenschutz` Datenschutzerklärung (Link für Google Play), Text in `pb_hooks/datenschutz.js`, Kontakt in `lib.js`
 - `GET /konto-loeschen` Webseite zum Löschen von Konto und Daten (Link für Google Play), mit Wiederherstellungscode

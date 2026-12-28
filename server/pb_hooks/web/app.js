@@ -878,7 +878,7 @@
     meldung(titel + (text ? " · " + text : ""))
   }
   function erinnerungenPruefen() {
-    if (!E.erinnern || S.wartet) return
+    if (!E.erinnern || S.wartet || S.gesperrt) return
     const jetzt = Date.now()
     let gemerkt = {}
     try { gemerkt = JSON.parse(localStorage.getItem("fz_erinnert") || "{}") } catch (_) {}
@@ -904,6 +904,7 @@
   function zeichnen() {
     const wurzel = $("#wurzel")
     if (!S.zugang || S.getrennt) return koppelnZeigen()
+    if (S.gesperrt) return gesperrtZeigen()
     if (S.wartet) return wartenZeigen()
     const scroll = $(".inhalt") ? $(".inhalt").scrollTop : 0
     const fokusForm = document.activeElement && document.activeElement.closest && document.activeElement.closest("form[data-form='einkauf']")
@@ -911,7 +912,8 @@
     if ($(".inhalt")) $(".inhalt").scrollTop = scroll
     if (fokusForm) { const i = $("form[data-form='einkauf'] input"); if (i) i.focus() }
     fotosNachladen(wurzel)
-    if ($(".wand")) wandZeichnen()
+    if ($(".wand") || wandDanach) wandZeichnen()
+    wandDanach = false
     document.title = (U.bereich === "kalender" ? "Kalender" : U.bereich.charAt(0).toUpperCase() + U.bereich.slice(1)) + " · FamilienZeit"
   }
 
@@ -964,13 +966,22 @@
       <p style="display:flex;gap:10px;align-items:center;font-weight:700"><span class="lade"></span> Warte auf das Handy …</p></div></div></div>`
   }
 
+  let wandDanach = false // war beim Sperren die Wandansicht offen? Dann danach wieder
+  function gesperrtZeigen() {
+    if (U.bereich === "wand") wandDanach = true
+    wandBeenden()
+    $("#wurzel").innerHTML = `<div class="koppeln"><div class="karte koppel-karte" style="grid-template-columns:1fr">
+      <div><p style="color:var(--prim);font-weight:800;margin:0 0 6px">Gerade gesperrt</p><h1>Dieser Bildschirm zeigt im Moment nichts an</h1>
+      <p style="color:var(--leise);font-weight:600;font-size:1.1em">Wer die Familie gegründet hat, kann ihn in der App unter Familie wieder entsperren. Danach geht es hier von selbst weiter.</p></div></div></div>`
+  }
+
   // ---------- Start und regelmäßiges Abgleichen ----------
   let abgleichUhr = null
   function takt() {
     const min = S.wartet ? 0.25 : S.lage === "pause" ? 15 : S.lage === "sparsam" ? 5 : 2
     clearTimeout(abgleichUhr)
     abgleichUhr = setTimeout(async () => {
-      if (document.visibilityState === "visible" || $(".wand")) { try { await FZ.abgleichen() } catch (_) {} }
+      if (document.visibilityState === "visible" || $(".wand") || S.gesperrt) { try { await FZ.abgleichen() } catch (_) {} }
       takt()
     }, min * 60000)
   }
@@ -981,7 +992,7 @@
     try { await FZ.abgleichen() } catch (err) { if (S.getrennt) return zeichnen() }
     darstellung() // jetzt sind auch die Geburtstage bekannt
     zeichnen()
-    if (U.bereich === "wand" && !S.wartet) wandZeichnen()
+    if (U.bereich === "wand" && !S.wartet && !S.gesperrt) wandZeichnen()
     takt()
   }
 

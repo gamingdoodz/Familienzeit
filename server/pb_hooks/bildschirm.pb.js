@@ -119,10 +119,12 @@ onRecordCreateRequest((e) => {
   e.next()
 }, "families")
 
-// Familie gelöscht: ihre Bildschirme gibt es nicht mehr
+// Familie gelöscht: ihre Bildschirme gibt es nicht mehr (gesperrte anderer Familien warten weiter)
 onRecordAfterDeleteSuccess((e) => {
   try {
-    for (const u of e.app.findRecordsByFilter("users", "bildschirm = true && family = ''", "", 0, 0)) e.app.delete(u)
+    for (const u of e.app.findRecordsByFilter("users", "bildschirm = true && family = ''", "", 0, 0)) {
+      if (!e.app.countRecords("sperren", $dbx.hashExp({ user: u.id }))) e.app.delete(u)
+    }
   } catch (err) {
     console.log("Bildschirme aufräumen:", err)
   }

@@ -91,7 +91,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
 
     /** Nur die Lage der Verschlüsselung holen (ohne Daten). */
     suspend fun tresorAuffrischen(familie: String): Tresor.Stand {
-        val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=4&nur=tresor")
+        val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=5&nur=tresor")
         if (antwort.optJSONObject("ich")?.optString("family") != familie) return tresor.stand(familie)
         val e = tresor.nachAbgleich(familie, antwort.optJSONObject("tresor"))
         if (e.allesNeuHolen) db.staendeZuruecksetzen()
@@ -131,7 +131,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         var umfragen: String? = null
         while (true) {
             val q = SAMMLUNGEN.joinToString("&") { (coll, k) -> "$k=" + Server.kodiert(db.stand(coll)) }
-            val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=4&$q")
+            val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=5&$q")
             lage = Lage.aus(antwort.optString("lage"))
             val kann = antwort.optJSONArray("kann")?.let { k -> (0 until k.length()).map { k.optString(it) } }.orEmpty()
             sicht = "sicht" in kann
@@ -150,6 +150,8 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
                 runCatching { konto.mitgliederLaden() }
                 if (fam != familie) return@withContext Ergebnis(lage, 0, familieGeaendert = true)
             }
+
+            konto.beitritteVomServer(antwort.optJSONArray("beitritte"))
 
             // Verschlüsselung: Schlüssel holen oder weitergeben. Ohne Schlüssel nichts speichern (später alles holen).
             val t = tresor.nachAbgleich(familie, antwort.optJSONObject("tresor"))

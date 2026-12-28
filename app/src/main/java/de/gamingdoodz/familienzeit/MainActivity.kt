@@ -255,6 +255,7 @@ class MainActivity : ComponentActivity() {
             intent.getStringExtra(TERMIN)?.let { weiter.putExtra(TERMIN, it) }
             intent.getStringExtra(TAG)?.let { weiter.putExtra(TAG, it) }
             if (intent.hasExtra(UMFRAGE)) weiter.putExtra(UMFRAGE, true)
+            intent.getStringExtra(LISTE)?.let { weiter.putExtra(LISTE, it) }
         }
         familien.wechseln(platz, extras = weiter, activity = this)
         return true
@@ -277,6 +278,8 @@ class MainActivity : ComponentActivity() {
         const val LISTE = "liste"
         /** Mit [TERMIN] und [TAG]: „Wer kommt?“ zu diesem Termin öffnen, ohne sie alle Abstimmungen. */
         const val UMFRAGE = "umfrage"
+        /** Wert für [LISTE]: die Seite Familie (jemand möchte beitreten). */
+        const val LISTE_FAMILIE = "familie"
         /** Familie (Platz auf diesem Handy), zu der ein Termin aus einer Benachrichtigung gehört. */
         const val PLATZ = "platz"
         /** Nach dem Wechsel der Familie gesetzt. */

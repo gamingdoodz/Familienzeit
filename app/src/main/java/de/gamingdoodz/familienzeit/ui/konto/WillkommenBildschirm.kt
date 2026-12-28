@@ -83,8 +83,8 @@ import de.gamingdoodz.familienzeit.konto.Wiederherstellungscode
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 
-/** DOPPELT: nach dem Beitreten gibt es den eigenen Namen schon in der Familie (vielleicht man selbst auf einem anderen Gerät). */
-enum class Schritt { START, GRUENDEN, BEITRETEN, WIEDERHERSTELLEN, DOPPELT, FERTIG }
+/** WARTEN: Einladung eingelöst, der Ersteller muss noch zustimmen. DOPPELT: nach dem Beitreten gibt es den eigenen Namen schon in der Familie (vielleicht man selbst auf einem anderen Gerät). */
+enum class Schritt { START, GRUENDEN, BEITRETEN, WIEDERHERSTELLEN, WARTEN, DOPPELT, FERTIG }
 
 /**
  * Begrüßung ohne Anmeldung: Familie gründen, mit Code beitreten oder Konto von einem anderen Gerät holen
@@ -104,7 +104,23 @@ fun WillkommenBildschirm(
     /** Wer lädt ein? Von außen nur für die Bilder ohne Server. */
     vorschauLaden: suspend (String) -> EinladungsVorschau? = konto::einladungsVorschau,
 ) {
-    var schritt by rememberSaveable { mutableStateOf(start) }
+    // Gleicher Name schon in der Familie? Vielleicht dieselbe Person auf einem anderen Gerät.
+    // Nicht bei einer weiteren Familie: dort würde „Konto holen“ die erste ersetzen.
+    fun nachBeitritt(): Schritt {
+        val doppelt = !weitere && GeraetVerbinden.namensgleiche(konto.mitglieder, konto.nutzerId, konto.name).isNotEmpty()
+        return if (doppelt) Schritt.DOPPELT else Schritt.FERTIG
+    }
+    var schritt by rememberSaveable {
+        mutableStateOf(
+            when {
+                start != Schritt.START -> start
+                konto.wartetAuf != null -> Schritt.WARTEN
+                // Beim Warten geschlossen und inzwischen bestätigt
+                konto.hatFamilie && !konto.willkommenErledigt -> nachBeitritt()
+                else -> start
+            },
+        )
+    }
     // Nach „Ja, das bin ich“: Das eben beigetretene Konto wird durch das eigene ersetzt (niemand doppelt).
     var ersetzen by rememberSaveable { mutableStateOf(false) }
     val quer = niedrig()
@@ -116,11 +132,18 @@ fun WillkommenBildschirm(
     }
     val zurueck: (() -> Unit)? = when {
         schritt == Schritt.FERTIG || schritt == Schritt.DOPPELT -> null
+        schritt == Schritt.WARTEN -> onAbbrechen
         schritt == Schritt.WIEDERHERSTELLEN && ersetzen -> ({ ersetzen = false; geheZu(Schritt.DOPPELT) })
         schritt != start -> ({ geheZu(Schritt.START) })
         else -> onAbbrechen
     }
     val fertig = { onNeu?.invoke(); konto.willkommenFertig(); onFertig() }
+    // Der Ersteller hat geantwortet (oder die Anfrage ist zurückgezogen)
+    LaunchedEffect(schritt, konto.mitglieder.isEmpty(), konto.wartetAuf) {
+        if (schritt == Schritt.WARTEN) {
+            if (konto.hatFamilie) { if (konto.mitglieder.isNotEmpty()) geheZu(nachBeitritt()) } else if (konto.wartetAuf == null) geheZu(Schritt.START)
+        }
+    }
     // Einladungslink kommt herein, während die Begrüßung offen ist
     LaunchedEffect(konto.offeneEinladung) {
         if (konto.offeneEinladung != null && schritt != Schritt.BEITRETEN && schritt != Schritt.FERTIG && !konto.hatFamilie) {
@@ -179,7 +202,7 @@ fun WillkommenBildschirm(
                                 onBeitreten = { geheZu(Schritt.BEITRETEN) },
                                 onWiederherstellen = { geheZu(Schritt.WIEDERHERSTELLEN) },
                                 onUmsehen = { konto.willkommenFertig(); onFertig() },
-                                hinweis = konto.hinweis.takeIf { !weitere },
+                                hinweis = (konto.sperrText ?: konto.hinweis).takeIf { !weitere },
                             )
                         }
                     }
@@ -193,15 +216,17 @@ fun WillkommenBildschirm(
                             onBeitreten = { geheZu(Schritt.BEITRETEN) },
                             onWiederherstellen = { geheZu(Schritt.WIEDERHERSTELLEN) },
                             onUmsehen = { konto.willkommenFertig(); onFertig() },
-                            hinweis = konto.hinweis.takeIf { !weitere },
+                            hinweis = (konto.sperrText ?: konto.hinweis).takeIf { !weitere },
                         )
                         Schritt.GRUENDEN -> Gruenden(konto) { geheZu(Schritt.FERTIG) }
-                        Schritt.BEITRETEN -> Beitreten(konto, vorschauLaden) {
-                            // Gleicher Name schon in der Familie? Vielleicht dieselbe Person auf einem anderen Gerät.
-                            // Nicht bei einer weiteren Familie: dort würde „Konto holen“ die erste ersetzen.
-                            val doppelt = !weitere && GeraetVerbinden.namensgleiche(konto.mitglieder, konto.nutzerId, konto.name).isNotEmpty()
-                            geheZu(if (doppelt) Schritt.DOPPELT else Schritt.FERTIG)
-                        }
+                        Schritt.BEITRETEN -> Beitreten(konto, vorschauLaden) { geheZu(if (konto.hatFamilie) nachBeitritt() else Schritt.WARTEN) }
+                        Schritt.WARTEN -> WartenAufBestaetigung(
+                            konto,
+                            weiter = when {
+                                onAbbrechen != null -> "Zurück zum Kalender" to onAbbrechen
+                                else -> "Erst mal umsehen" to { konto.willkommenFertig(); onFertig() }
+                            },
+                        )
                         Schritt.DOPPELT -> Doppelt(
                             konto,
                             onIchBins = { ersetzen = true; geheZu(Schritt.WIEDERHERSTELLEN) },
@@ -391,6 +416,7 @@ private fun ColumnScope.Beitreten(konto: Konto, vorschauLaden: suspend (String) 
         when {
             !erkannt -> "Scanne den QR-Code oder gib den Code ein, den du bekommen hast."
             konto.name.isBlank() -> "Sag nur noch, wie du heißt."
+            vorschau?.bestaetigen == true -> "Tippe auf „Beitreten“. Danach wirst du noch bestätigt."
             else -> "Tippe nur noch auf „Beitreten“."
         },
     )

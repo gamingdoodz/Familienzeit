@@ -464,6 +464,7 @@ fun PersonBildschirm(
 
                 // ---------- Handy ----------
                 val verknuepft = alt?.nutzer?.let { id -> konto.mitglieder.firstOrNull { it.id == id } ?: Mitglied(id, alt.name, null) }
+                val gesperrt = alt != null && verknuepft == null && konto.gesperrte.any { it.person == alt.id }
                 Karte(onClick = verknuepft?.takeIf { konto.istErsteller && it.id != konto.nutzerId }?.let { m -> { mitglied = m } }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -476,6 +477,7 @@ fun PersonBildschirm(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 when {
+                                    gesperrt -> "Gerade gesperrt"
                                     verknuepft == null -> "Ohne eigenes Handy"
                                     verknuepft.id == konto.nutzerId -> "Das bist du"
                                     else -> "Nutzt FamilienZeit auf dem eigenen Handy"
@@ -483,7 +485,9 @@ fun PersonBildschirm(
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             Text(
-                                if (verknuepft == null) {
+                                if (gesperrt) {
+                                    "Sieht nichts von eurer Familie. Entsperren: zurück zur Seite Familie."
+                                } else if (verknuepft == null) {
                                     "Termine für diese Person tragen die anderen ein. Gut für kleine Kinder."
                                 } else {
                                     verknuepft.rolle?.erklaerung ?: "Mitglied der Familie"
@@ -491,6 +495,13 @@ fun PersonBildschirm(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            if (konto.istErsteller && verknuepft != null && verknuepft.id != konto.nutzerId) {
+                                Text(
+                                    "Rolle ändern, sperren oder entfernen",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                         if (verknuepft != null) {
                             Spacer(Modifier.width(8.dp))
@@ -673,7 +684,7 @@ fun PersonBildschirm(
             konto = konto,
             mitglied = konto.mitglieder.firstOrNull { it.id == m.id } ?: m,
             onSchliessen = { mitglied = null },
-            onEntfernt = { mitglied = null },
+            onWeg = { mitglied = null },
         )
     }
 }

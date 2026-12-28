@@ -322,7 +322,112 @@ function wechselVormerken(app, fam) {
   } catch (_) {}
 }
 
+// ---------- Sperren (Migration 1700000023) ----------
+// Sperre dieses Kontos in dieser Familie oder null.
+function sperreVon(app, fam, uid) {
+  try { return app.findFirstRecordByFilter("sperren", "family = {:f} && user = {:u}", { f: fam, u: uid }) } catch (_) { return null }
+}
+
+// Darf dieses Konto nicht (wieder) beitreten? Zählt auch die anderen Konten desselben Handys: Für eine weitere Familie
+// legt die App ein eigenes Konto an, sonst käme ein Gesperrter damit über eine neue Einladung zurück.
+function istGesperrt(app, fam, uid) {
+  const konten = [uid]
+  for (const g of app.findRecordsByFilter("geraete", "konto = {:u}", "", 0, 0, { u: uid })) {
+    for (const h of app.findRecordsByFilter("geraete", "geraet = {:g}", "", 0, 0, { g: g.getString("geraet") })) {
+      for (const k of [h.getString("konto"), h.getString("haupt")]) if (k && konten.indexOf(k) < 0) konten.push(k)
+    }
+  }
+  return konten.some((k) => !!sperreVon(app, fam, k))
+}
+
+// Mitglied sperren: raus aus der Familie, mit allen Bildschirmen, die es verbunden hat. Eingepackte Schlüssel weg und
+// neuer Familienschlüssel wie beim Entfernen (tresor.pb.js), Abo-Links ruhen (abo.pb.js).
+function sperren(app, u) {
+  const fam = u.getString("family")
+  const alle = [u].concat(app.findRecordsByFilter("users", "family = {:f} && bildschirm = true && gekoppelt_von = {:u}", "", 0, 0, { f: fam, u: u.id }))
+  app.runInTransaction((tx) => {
+    for (const k of alle) {
+      let person = ""
+      try { person = tx.findFirstRecordByFilter("persons", "family = {:f} && user = {:u}", { f: fam, u: k.id }).id } catch (_) {}
+      const s = sperreVon(tx, fam, k.id) || new Record(tx.findCollectionByNameOrId("sperren"))
+      s.set("family", fam)
+      s.set("user", k.id)
+      s.set("role", k.getString("role"))
+      s.set("person", person)
+      s.set("wegen", k.id === u.id ? "" : u.id)
+      tx.save(s)
+      k.set("family", "")
+      k.set("role", "")
+      tx.save(k)
+    }
+  })
+}
+
+// Sperre aufheben: zurück in die Familie mit alter Rolle und Person, auch die Bildschirme. false = das Konto ist
+// inzwischen in einer anderen Familie, dann fällt nur die Sperre weg (zurück geht es mit einer neuen Einladung).
+function entsperren(app, sperre) {
+  const fam = sperre.getString("family")
+  const uid = sperre.getString("user")
+  let zurueck = false
+  app.runInTransaction((tx) => {
+    for (const s of tx.findRecordsByFilter("sperren", "family = {:f} && (user = {:u} || wegen = {:u})", "", 0, 0, { f: fam, u: uid })) {
+      const k = tx.findRecordById("users", s.getString("user"))
+      if (!k.getString("family")) {
+        // Erst die Person verknüpfen, sonst entstünde beim Zurückkommen eine zweite
+        try {
+          const p = tx.findRecordById("persons", s.getString("person"))
+          if (p.getString("family") === fam && !p.getString("user")) {
+            p.set("user", k.id)
+            tx.save(p)
+          }
+        } catch (_) {}
+        k.set("family", fam)
+        k.set("role", s.getString("role"))
+        tx.save(k)
+        if (k.id === uid) zurueck = true
+      } else {
+        for (const a of tx.findRecordsByFilter("abos", "user = {:u} && family = {:f}", "", 0, 0, { u: k.id, f: fam })) tx.delete(a)
+      }
+      tx.delete(s)
+    }
+  })
+  return zurueck
+}
+
+// ---------- Beitritt bestätigen ----------
+// Muss der Ersteller zustimmen? Ja, außer er hat es abgeschaltet oder seine App kann das noch nicht (dann hinge der Neue fest).
+function beitrittBestaetigen(app, fam) {
+  try {
+    const f = app.findRecordById("families", fam)
+    return !f.getBool("beitritt_frei") && app.findRecordById("users", f.getString("owner")).getInt("kann") >= 4
+  } catch (_) {
+    return false
+  }
+}
+
+// Offene Anfrage dieses Kontos (höchstens eine) oder null
+function beitrittVon(app, uid) {
+  try { return app.findFirstRecordByFilter("beitritte", "user = {:u}", { u: uid }) } catch (_) { return null }
+}
+
+// Wer auf den Ersteller wartet, älteste zuerst
+function beitritte(app, fam) {
+  return app.findRecordsByFilter("beitritte", "family = {:f}", "created", 0, 0, { f: fam }).map((b) => ({
+    user: b.getString("user"),
+    name: app.findRecordById("users", b.getString("user")).getString("name"),
+    role: b.getString("role"),
+    seit: b.getString("created"),
+  }))
+}
+
 module.exports = {
+  beitrittBestaetigen,
+  beitrittVon,
+  beitritte,
+  sperreVon,
+  istGesperrt,
+  sperren,
+  entsperren,
   appMerken,
   stufe2Speichern,
   sichtSetzen,
@@ -402,6 +507,7 @@ module.exports = {
       rolle: inv.getString("role"),
       mitglieder,
       bis: inv.getString("expires"),
+      bestaetigen: beitrittBestaetigen(app, fam.id), // der Ersteller muss danach noch zustimmen
     }
   },
 

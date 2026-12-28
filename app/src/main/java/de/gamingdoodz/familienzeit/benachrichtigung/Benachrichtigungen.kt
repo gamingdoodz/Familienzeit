@@ -30,9 +30,11 @@ import de.gamingdoodz.familienzeit.daten.Umfragen
 import de.gamingdoodz.familienzeit.daten.Wochenvorschau
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
+import de.gamingdoodz.familienzeit.konto.Beitritt
 import de.gamingdoodz.familienzeit.konto.Familien
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.gruss.Anlass
+import de.gamingdoodz.familienzeit.ui.kalender.moechteBeitreten
 import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -76,14 +78,19 @@ class Benachrichtigungen(
         kalender = k
         weitere = andere
         runCatching { kanaeleAnlegen() }
-        for (q in alle) q.neuDabei = { namen -> runCatching { neuDabeiZeigen(namen, q) } }
-        for (q in alle) q.umfragen.neues = { neu -> runCatching { umfragenZeigen(neu, q) } }
+        for (q in alle) {
+            q.neuDabei = { namen -> runCatching { neuDabeiZeigen(namen, q) } }
+            q.umfragen.neues = { neu -> runCatching { umfragenZeigen(neu, q) } }
+            q.konto.beitritteGeladen = { wer -> runCatching { beitritteZeigen(wer, q) } }
+            q.konto.beitrittEntschieden = { dabei, familie -> runCatching { beitrittEntschieden(dabei, familie, q) } }
+        }
         // Vorher holen, nicht erst im snapshotFlow (dort angelegte Zustände wären danach ungültig)
         val spiegel = (context.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit)?.spiegel
         scope.launch {
             snapshotFlow {
                 Stand(
-                    k.daten, k.geladen, k.zuletzt, konto.nutzerId, konto.familieId,
+                    // Auch gesperrt oder noch nicht bestätigt weiter nachsehen
+                    k.daten, k.geladen, k.zuletzt, konto.nutzerId, konto.familieId ?: konto.gesperrtIn ?: konto.wartetAuf,
                     einstellungen.erinnerungen, einstellungen.nurMeine, einstellungen.aenderungen,
                     einstellungen.morgen, einstellungen.morgenZeit,
                     spiegel?.an == true,
@@ -93,14 +100,16 @@ class Benachrichtigungen(
                     einstellungen.feste,
                     einstellungen.wochenvorschau,
                     einstellungen.wochenvorschauZeit,
-                    andere.map { it.daten to it.konto.familieId },
+                    andere.map { it.daten to (it.konto.familieId ?: it.konto.gesperrtIn ?: it.konto.wartetAuf) },
                 )
             }.collect { s ->
                 if (!s.geladen) return@collect
                 runCatching { aenderungenPruefen() }
                 runCatching { planen() }
                 val irgendeine = s.familie != null || s.weitere.any { it.second != null }
-                runCatching { NachsehenArbeit.einrichten(context, irgendeine && (s.erinnerungen || s.aenderungen || s.morgen || s.spiegel || s.abend || s.woche)) }
+                // Wer auf die Bestätigung wartet, erfährt sie auch bei geschlossener App
+                val wartet = alle.any { it.konto.wartetAuf != null }
+                runCatching { NachsehenArbeit.einrichten(context, wartet || irgendeine && (s.erinnerungen || s.aenderungen || s.morgen || s.spiegel || s.abend || s.woche)) }
             }
         }
     }
@@ -719,8 +728,9 @@ class Benachrichtigungen(
      */
     @SuppressLint("MissingPermission")
     private fun neuDabeiZeigen(namen: List<String>, q: Kalender) {
-        if (!erlaubt()) return
-        val wer = namen.distinct().joinToString(", ")
+        val andere = namen.distinct().filterNot { q.konto.selbstBestaetigt.remove(it) }
+        if (andere.isEmpty() || !erlaubt()) return
+        val wer = andere.joinToString(", ")
         val text = "Liest und nutzt jetzt euren Kalender. Unbekannt? Unter Einstellungen → Familie entfernen."
         val b = NotificationCompat.Builder(context, KANAL_AENDERUNG)
             .setSilent(einstellungen.istRuhezeit())
@@ -759,6 +769,60 @@ class Benachrichtigungen(
         }
     }
 
+    /** Beim Ersteller: jemand hat eine Einladung eingelöst und wartet. Meldet jede Anfrage einmal, beantwortete verschwinden. */
+    @SuppressLint("MissingPermission")
+    private fun beitritteZeigen(wer: List<Beitritt>, q: Kalender) {
+        val merker = Familien.name(BEITRITTE_GEMELDET, q.konto.platz)
+        val gemeldet = speicher.getStringSet(merker, emptySet()).orEmpty()
+        val jetzt = wer.map { it.id + it.seit }.toSet()
+        if (jetzt == gemeldet) return
+        val id = ID_BEITRITT + q.konto.platz
+        if (wer.isEmpty()) NotificationManagerCompat.from(context).cancel(id)
+        if (!erlaubt()) return // erst merken, wenn es wirklich gezeigt wurde
+        speicher.edit().putStringSet(merker, jetzt).apply()
+        if ((jetzt - gemeldet).isEmpty()) return
+        val text = "Erst nach deiner Bestätigung ist der Kalender zu sehen. Antippen zum Bestätigen oder Ablehnen."
+        val titel = moechteBeitreten(wer)
+        val b = NotificationCompat.Builder(context, KANAL_AENDERUNG)
+            .setSilent(einstellungen.istRuhezeit())
+            .setSmallIcon(R.drawable.ic_benachrichtigung)
+            .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+            .setAutoCancel(true)
+            .setContentTitle(familieVon(q)?.let { "$it: $titel" } ?: titel)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(familieOeffnen(id, q.konto.platz))
+        NotificationManagerCompat.from(context).notify(id, b.build())
+    }
+
+    /** Beim Eingeladenen: der Ersteller hat zugestimmt oder abgelehnt. */
+    @SuppressLint("MissingPermission")
+    private fun beitrittEntschieden(dabei: Boolean, familie: String, q: Kalender) {
+        if (!erlaubt()) return
+        val name = familie.ifBlank { "der Familie" }
+        val text = if (dabei) "Deine Anfrage ist bestätigt. Antippen öffnet den Kalender." else "Frag am besten nach, wer dich eingeladen hat."
+        val id = ID_BEITRITT + q.konto.platz
+        val b = NotificationCompat.Builder(context, KANAL_AENDERUNG)
+            .setSilent(einstellungen.istRuhezeit())
+            .setSmallIcon(R.drawable.ic_benachrichtigung)
+            .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+            .setAutoCancel(true)
+            .setContentTitle(if (dabei) "Du bist dabei: $name" else "Anfrage bei $name nicht bestätigt")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(oeffnen(null, null, id, q.konto.platz.takeIf { dabei }))
+        NotificationManagerCompat.from(context).notify(id, b.build())
+    }
+
+    /** Antippen öffnet die Seite Familie. */
+    private fun familieOeffnen(code: Int, platz: Int): PendingIntent {
+        val i = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(MainActivity.PLATZ, platz)
+            .putExtra(MainActivity.LISTE, MainActivity.LISTE_FAMILIE)
+        return PendingIntent.getActivity(context, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
     private fun kanaeleAnlegen() {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannels(
@@ -766,7 +830,7 @@ class Benachrichtigungen(
                 NotificationChannel(KANAL_ERINNERUNG, "Erinnerungen", NotificationManager.IMPORTANCE_HIGH)
                     .apply { description = "Erinnerungen an Termine, wie beim Termin eingestellt" },
                 NotificationChannel(KANAL_AENDERUNG, "Änderungen in der Familie", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Wenn jemand einen Termin einträgt, ändert oder löscht" },
+                    .apply { description = "Wenn jemand einen Termin einträgt, ändert oder löscht oder beitreten möchte" },
                 NotificationChannel(KANAL_MORGEN, "Morgenübersicht", NotificationManager.IMPORTANCE_LOW)
                     .apply { description = "Morgens eine kurze Übersicht des Tages" },
                 NotificationChannel(KANAL_ABEND, "Für morgen", NotificationManager.IMPORTANCE_DEFAULT)
@@ -801,6 +865,9 @@ class Benachrichtigungen(
         private const val ID_MORGEN = 3
         private const val ID_NEU_DABEI = 8
         private const val ID_ABEND = 4
+        /** Dazu kommt der Platz der Familie. */
+        private const val ID_BEITRITT = 0x3000
+        private const val BEITRITTE_GEMELDET = "beitritte_gemeldet"
         internal const val ID_WOCHE = 10
         private const val ID_UMFRAGE = 11
         private const val WOCHE_GEZEIGT = "woche_gezeigt"

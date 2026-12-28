@@ -95,6 +95,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import de.gamingdoodz.familienzeit.konto.Beitritt
 import de.gamingdoodz.familienzeit.konto.Einladung
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.konto.Rolle
@@ -137,8 +138,11 @@ fun EinladenBildschirm(
     var einladungen by remember { mutableStateOf<List<Einladung>?>(null) }
     val laden = rememberAktion()
     val anlegen = rememberAktion()
+    val antworten = rememberAktion()
     var gefeiert by remember { mutableStateOf<String?>(null) }
     var zurueckziehen by remember { mutableStateOf<Einladung?>(null) }
+    // Gerade eingelöst: gleich fragen, ob die Person herein darf
+    var fragt by remember { mutableStateOf<Beitritt?>(null) }
 
     val aktuelle = einladungen?.firstOrNull { it.offen && it.rolle == rolle }
 
@@ -164,8 +168,13 @@ fun EinladenBildschirm(
             einladungen = neu
             if (angenommen != null) {
                 runCatching { konto.mitgliederLaden() }
-                runCatching { konto.neuesMitglied?.invoke() }
-                gefeiert = konto.mitglieder.firstOrNull { it.id == angenommen.benutztVon }?.name?.ifBlank { null } ?: "Jemand"
+                val wartet = konto.beitritte.firstOrNull { it.id == angenommen.benutztVon }
+                if (wartet != null) {
+                    fragt = wartet
+                } else {
+                    runCatching { konto.neuesMitglied?.invoke() }
+                    gefeiert = konto.mitglieder.firstOrNull { it.id == angenommen.benutztVon }?.name?.ifBlank { null } ?: "Jemand"
+                }
             }
         }
     }
@@ -197,6 +206,21 @@ fun EinladenBildschirm(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 520.dp)) {
+                konto.beitritte.forEach { b ->
+                    Text(
+                        "${b.name.ifBlank { "Jemand" }} möchte beitreten",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
+                    )
+                    BeitrittKarte(
+                        konto,
+                        b,
+                        antworten,
+                        onBestaetigt = { dabei -> if (dabei) gefeiert = b.name.ifBlank { "Jemand" } else scope.launch { snackbar.showSnackbar(beitrittMeldung(b, false)) } },
+                        onAbgelehnt = {},
+                        modifier = Modifier.padding(bottom = 18.dp),
+                    )
+                }
                 Text(
                     "Wer soll dazukommen?",
                     style = MaterialTheme.typography.titleMedium,
@@ -264,7 +288,8 @@ fun EinladenBildschirm(
                     }
                 }
                 Text(
-                    "Wer die App noch nicht hat, bekommt sie über den Link.",
+                    "Wer die App noch nicht hat, bekommt sie über den Link." +
+                        if (konto.beitrittFrei == false) " Bevor jemand etwas sieht, fragt dich die App." else "",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 4.dp, top = 10.dp),
@@ -295,7 +320,9 @@ fun EinladenBildschirm(
                     }
                 }
                 val angenommen = einladungen.orEmpty().filter {
-                    it.benutztAm != null && it.benutztAm.isAfter(Instant.now().minus(Duration.ofDays(7)))
+                    // Nur wer wirklich dabei ist (nicht wartend, abgelehnt oder schon wieder weg)
+                    it.benutztAm != null && it.benutztAm.isAfter(Instant.now().minus(Duration.ofDays(7))) &&
+                        konto.mitglieder.any { m -> m.id == it.benutztVon }
                 }
                 if (angenommen.isNotEmpty()) {
                     Abschnitt("Angenommen")
@@ -324,6 +351,27 @@ fun EinladenBildschirm(
                 }
             },
             onAbbrechen = { zurueckziehen = null },
+        )
+    }
+
+    fragt?.let { b ->
+        val a = rememberAktion()
+        val name = b.name.ifBlank { "Jemand" }
+        Bestaetigen(
+            titel = "$name möchte beitreten",
+            text = "Kennst du $name? Erst nach dem Bestätigen ist euer Kalender dort zu sehen.",
+            knopf = "Bestätigen",
+            aktion = a,
+            symbol = KontoSymbole.PersonPlus,
+            gefaehrlich = false,
+            onJa = {
+                var dabei = false
+                a.starte({
+                    fragt = null
+                    if (dabei) gefeiert = name else scope.launch { snackbar.showSnackbar(beitrittMeldung(b, false)) }
+                }) { dabei = konto.beitrittBestaetigen(b) }
+            },
+            onAbbrechen = { fragt = null }, // die Karte oben bleibt, dort geht auch Ablehnen
         )
     }
 

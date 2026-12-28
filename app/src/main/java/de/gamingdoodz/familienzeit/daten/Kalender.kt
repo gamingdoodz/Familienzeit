@@ -144,7 +144,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     /** Neuen Termin an diesem Tag anlegen (Plus-Knopf im Widget). */
     var neuAnlegen by mutableStateOf<LocalDate?>(null)
 
-    /** Aus einem Widget: diese Liste öffnen ("einkauf", "aufgaben"). */
+    /** Aus einem Widget: diese Liste öffnen ("einkauf", "aufgaben"), aus einer Benachrichtigung auch "familie". */
     var oeffneListe by mutableStateOf<String?>(null)
 
     /** App ist gerade sichtbar (dann keine Hinweise über Änderungen). */
@@ -157,6 +157,9 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     init {
         // Jemand ist gerade beigetreten (Einladen-Bildschirm): gleich abgleichen, dann bekommt er den Schlüssel
         konto.neuesMitglied = { abgleichen(vonHand = true) }
+        konto.gleichAbgleichen = { aktualisieren() }
+        // Gerade eine Einladung eingelöst: ab jetzt öfter nachsehen
+        scope.launch { snapshotFlow { konto.wartetAuf }.collect { if (it != null && vordergrund != null) vordergrund() } }
         konto.nachUmzugInDerFamilie = { alteId -> eigenePersonUebernehmen(alteId) }
         scope.launch {
             neuLaden()
@@ -670,6 +673,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                     when {
                         // Wartet auf den Familienschlüssel (gerade beigetreten): öfter nachsehen
                         zustand == AbgleichZustand.SCHLUESSEL -> 30_000L
+                        // Wartet auf die Bestätigung durch den Ersteller
+                        konto.wartetAuf != null -> 20_000L
                         lage == Lage.FREI -> 5 * 60_000L
                         lage == Lage.SPARSAM -> 15 * 60_000L
                         else -> 30 * 60_000L
@@ -717,6 +722,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     private suspend fun durchgang(nurSenden: Boolean, vonHand: Boolean): Boolean = sperre.withLock {
         val fam = konto.familieId
         if (fam == null) {
+            // Gesperrt oder noch nicht bestätigt: sobald es weitergeht, kommt die Familie zurück und mit ihr alle Daten (familieGeaendert)
+            runCatching { konto.sperreNachsehen() }
             zustand = AbgleichZustand.AKTUELL
             return@withLock true
         }
@@ -820,7 +827,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                 withContext(Dispatchers.IO) {
                     // Neue Familie gegründet oder beigetreten: was vorher ohne Familie angelegt wurde, darf mit.
                     // Familie verlassen, entfernt oder gewechselt: alles der alten Familie vom Handy löschen.
-                    tresor.nurBehalten(fam)
+                    tresor.nurBehalten(listOfNotNull(fam, konto.gesperrtIn))
                     if (vorher != null) {
                         db.leeren()
                         fotos.leeren()

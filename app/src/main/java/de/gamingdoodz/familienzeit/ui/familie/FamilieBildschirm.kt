@@ -83,6 +83,11 @@ import de.gamingdoodz.familienzeit.ui.kalender.PersonenStapel
 import de.gamingdoodz.familienzeit.ui.kalender.farbeVon
 import de.gamingdoodz.familienzeit.ui.personen.geburtstagText
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import de.gamingdoodz.familienzeit.daten.Umwandlung
+import de.gamingdoodz.familienzeit.konto.Gesperrt
 import de.gamingdoodz.familienzeit.konto.Mitglied
 import de.gamingdoodz.familienzeit.konto.Rolle
 import de.gamingdoodz.familienzeit.ui.konto.Bestaetigen
@@ -95,6 +100,8 @@ import de.gamingdoodz.familienzeit.ui.konto.KontoSymbole
 import de.gamingdoodz.familienzeit.ui.konto.NameAendern
 import de.gamingdoodz.familienzeit.ui.konto.RollenSchild
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
+import de.gamingdoodz.familienzeit.ui.konto.WartenAufBestaetigung
+import de.gamingdoodz.familienzeit.ui.konto.WartendeFamilie
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import kotlinx.coroutines.launch
@@ -112,12 +119,14 @@ fun FamilieBildschirm(
 ) {
     val familien = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
     val laden = rememberAktion()
+    val antworten = rememberAktion()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { if (konto.nutzerId != null || konto.hatFamilie) laden.starte { konto.mitgliederLaden() } }
 
     var umbenennen by remember { mutableStateOf(false) }
     var gewaehlt by remember { mutableStateOf<Mitglied?>(null) }
+    var entsperren by remember { mutableStateOf<Gesperrt?>(null) }
     var ende by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -145,10 +154,18 @@ fun FamilieBildschirm(
             modifier = Modifier.padding(innen),
         ) { hatFamilie ->
             if (!hatFamilie) {
-                KeineFamilie(konto.hinweis, onWillkommen)
+                if (konto.wartetAuf != null) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).navigationBarsPadding(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) { WartenAufBestaetigung(konto) }
+                } else {
+                    KeineFamilie(konto.sperrText ?: konto.hinweis, gesperrt = konto.gesperrtIn != null, onWillkommen)
+                }
             } else {
                     val zwei = doppelt()
                     val personen = kalender.daten.personen
+                    val gesperrte = konto.gesperrte.map { it.person }.toSet()
                     val ohnePerson = konto.mitglieder.filter { m -> personen.none { it.nutzer == m.id } }
                     // Foldable und Tablet quer: links die Menschen, rechts Bildschirme und der Rest
                     val menschen: LazyListScope.() -> Unit = {
@@ -157,6 +174,7 @@ fun FamilieBildschirm(
                             name = konto.familienName,
                             personen = personen,
                             mitglieder = konto.mitglieder,
+                            ohneHandy = personen.count { it.nutzer == null && it.id !in gesperrte },
                             darfBearbeiten = konto.istErsteller,
                             onBearbeiten = { umbenennen = true },
                         )
@@ -172,9 +190,21 @@ fun FamilieBildschirm(
                         }
                     }
                     if (konto.istErsteller) {
+                        if (konto.beitritte.isNotEmpty()) item(key = "beitritte") { Abschnitt("Möchte beitreten") }
+                        items(konto.beitritte, key = { "b" + it.id }) { b ->
+                            BeitrittKarte(
+                                konto,
+                                b,
+                                antworten,
+                                onBestaetigt = { dabei -> scope.launch { snackbar.showSnackbar(beitrittMeldung(b, dabei)) } },
+                                onAbgelehnt = { scope.launch { snackbar.showSnackbar("${b.name.ifBlank { "Die Person" }} wurde abgelehnt.") } },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
                         item {
                             EinladenKarte(onClick = onEinladen)
                         }
+                        item(key = "beitritt_schalter") { BeitrittSchalter(konto) }
                     } else if (konto.darfSchreiben) {
                         // Sonst sucht man den Knopf vergeblich
                         konto.mitglieder.firstOrNull { it.rolle == Rolle.ERSTELLER }?.name?.ifBlank { null }?.let { ersteller ->
@@ -191,7 +221,7 @@ fun FamilieBildschirm(
                     item { Abschnitt("Personen im Kalender") }
                     // Jemand steht doppelt da (z. B. ohne Handy angelegt und beim Beitreten neu entstanden)
                     if (konto.darfSchreiben) {
-                        doppeltePersonen(personen).firstOrNull()?.let { (bleibt, weg) ->
+                        doppeltePersonen(personen.filter { it.id !in gesperrte }).firstOrNull()?.let { (bleibt, weg) ->
                             // Mit Handy: nur auf dem eigenen Handy der Person, die anderen sehen nur den Hinweis
                             val selbst = Zusammenlegen.darf(bleibt, weg, konto.nutzerId)
                             item(key = "doppelt") {
@@ -208,6 +238,7 @@ fun FamilieBildschirm(
                             person = p,
                             mitglied = p.nutzer?.let { id -> konto.mitglieder.firstOrNull { it.id == id } },
                             istIch = p.nutzer != null && p.nutzer == konto.nutzerId,
+                            gesperrt = p.id in gesperrte,
                             onClick = { onPerson(p.id) },
                             modifier = Modifier.animateItem(),
                         )
@@ -225,6 +256,10 @@ fun FamilieBildschirm(
                             modifier = Modifier.animateItem(),
                         )
                     }
+                    if (konto.gesperrte.isNotEmpty()) item(key = "gesperrt") { Abschnitt("Gesperrt") }
+                    items(konto.gesperrte, key = { "g" + it.id }) { g ->
+                        GesperrtZeile(g, personen.firstOrNull { it.id == g.person }, onEntsperren = { entsperren = g }, modifier = Modifier.animateItem())
+                    }
                     }
                     val rest: LazyListScope.() -> Unit = {
                     item(key = "bildschirme") { BildschirmeKarte(konto, Modifier.padding(top = if (zwei) 0.dp else 16.dp)) }
@@ -239,6 +274,7 @@ fun FamilieBildschirm(
                             ZusammenSchalter(einstellungen.familienZusammen, einstellungen::setzeFamilienZusammen)
                         }
                     }
+                    items(familien.wartende, key = { "w" + it.platz }) { w -> WartendeFamilie(w, Modifier.animateItem()) }
                     if (familien.weitereMoeglich) {
                         item(key = "weitere") {
                             WeitereFamilieKarte(onClick = onWeitere, modifier = Modifier.padding(top = if (familien.mehrere) 0.dp else 16.dp))
@@ -290,10 +326,36 @@ fun FamilieBildschirm(
             konto = konto,
             mitglied = konto.mitglieder.firstOrNull { it.id == m.id } ?: m,
             onSchliessen = { gewaehlt = null },
-            onEntfernt = {
+            onWeg = { gesperrt ->
                 gewaehlt = null
-                scope.launch { snackbar.showSnackbar("${m.name.ifBlank { "Mitglied" }} wurde entfernt.") }
+                scope.launch { snackbar.showSnackbar("${m.name.ifBlank { "Mitglied" }} ${if (gesperrt) "ist jetzt gesperrt" else "wurde entfernt"}.") }
             },
+        )
+    }
+
+    entsperren?.let { g ->
+        val a = rememberAktion()
+        val name = g.name.ifBlank { "Diese Person" }
+        var zurueck by remember(g.id) { mutableStateOf(true) }
+        Bestaetigen(
+            titel = "${g.name.ifBlank { "Person" }} entsperren?",
+            text = "$name ist dann wieder in der Familie, mit allen Geräten und ohne neue Einladung. " +
+                "Die Termine kommen von selbst, sobald dort die App offen ist.",
+            knopf = "Entsperren",
+            aktion = a,
+            symbol = Symbole.Schloss,
+            gefaehrlich = false,
+            onJa = {
+                a.starte({
+                    entsperren = null
+                    scope.launch {
+                        snackbar.showSnackbar(
+                            if (zurueck) "$name ist wieder dabei." else "Sperre aufgehoben. $name ist inzwischen in einer anderen Familie und braucht eine neue Einladung.",
+                        )
+                    }
+                }) { zurueck = konto.entsperren(g) }
+            },
+            onAbbrechen = { entsperren = null },
         )
     }
 
@@ -331,6 +393,7 @@ private fun FamilienKopf(
     name: String,
     personen: List<Person>,
     mitglieder: List<Mitglied>,
+    ohneHandy: Int,
     darfBearbeiten: Boolean,
     onBearbeiten: () -> Unit,
 ) {
@@ -364,7 +427,6 @@ private fun FamilienKopf(
             Text(
                 buildString {
                     append(if (mitglieder.size == 1) "1 Mitglied" else "${mitglieder.size} Mitglieder")
-                    val ohneHandy = personen.count { it.nutzer == null }
                     if (ohneHandy > 0) append(" · $ohneHandy ohne Handy")
                 },
                 style = MaterialTheme.typography.bodyLarge,
@@ -468,6 +530,7 @@ private fun PersonZeile(
     person: Person,
     mitglied: Mitglied?,
     istIch: Boolean,
+    gesperrt: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -499,7 +562,7 @@ private fun PersonZeile(
                 )
                 Text(
                     listOfNotNull(
-                        if (person.nutzer == null) "Ohne Handy" else null,
+                        if (gesperrt) "Gesperrt" else if (person.nutzer == null) "Ohne Handy" else null,
                         geburtstag,
                     ).joinToString(" · ").ifBlank { mitglied?.rolle?.erklaerung ?: "Mitglied" },
                     style = MaterialTheme.typography.bodyMedium,
@@ -515,6 +578,39 @@ private fun PersonZeile(
         }
     }
 }
+
+/** Gesperrtes Mitglied mit Knopf zum Entsperren (sieht nur der Ersteller). */
+@Composable
+private fun GesperrtZeile(gesperrt: Gesperrt, person: Person?, onEntsperren: () -> Unit, modifier: Modifier = Modifier) {
+    val seit = Umwandlung.zeit(gesperrt.seit)?.atZone(ZoneId.systemDefault())?.format(seitDatum)
+    val dazu = when (gesperrt.bildschirme) {
+        0 -> null
+        1 -> "mit 1 Bildschirm"
+        else -> "mit ${gesperrt.bildschirme} Bildschirmen"
+    }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large, modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (person != null) PersonBild(person, 48.dp, rand = MaterialTheme.colorScheme.surfaceContainerLow) else Bild(gesperrt.name, gesperrt.id, 48.dp)
+                Spacer(Modifier.size(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(gesperrt.name.ifBlank { "Ohne Namen" }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        listOfNotNull(seit?.let { "Seit $it" } ?: "Gesperrt", dazu).joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.size(8.dp))
+                Icon(Symbole.Schloss, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(24.dp))
+            }
+            Spacer(Modifier.height(12.dp))
+            FilledTonalButton(onClick = onEntsperren, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { KnopfText("Entsperren") }
+        }
+    }
+}
+
+private val seitDatum = DateTimeFormatter.ofPattern("d. MMMM", Locale.GERMAN)
 
 /** Gestrichelte Karte: neue Person ohne Handy, z. B. ein kleines Kind. */
 @Composable
@@ -555,7 +651,7 @@ private fun PersonHinzufuegen(onClick: () -> Unit, modifier: Modifier = Modifier
 // ---------------- Ohne Familie ----------------
 
 @Composable
-private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit) {
+private fun KeineFamilie(hinweis: String?, gesperrt: Boolean, onWillkommen: (Schritt) -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
@@ -565,7 +661,7 @@ private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         FamilienBild()
-        Text("Noch keine Familie", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Text(if (gesperrt) "Gerade gesperrt" else "Noch keine Familie", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
         Text(
             hinweis ?: "Gründe eine Familie und lade die anderen ein. Oder tritt mit einem Code bei.",
@@ -591,8 +687,9 @@ private fun KeineFamilie(hinweis: String?, onWillkommen: (Schritt) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun MitgliedBlatt(konto: Konto, mitglied: Mitglied, onSchliessen: () -> Unit, onEntfernt: () -> Unit) {
+internal fun MitgliedBlatt(konto: Konto, mitglied: Mitglied, onSchliessen: () -> Unit, onWeg: (gesperrt: Boolean) -> Unit) {
     val rolleAktion = rememberAktion()
+    var sperren by remember { mutableStateOf(false) }
     var entfernen by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onSchliessen, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
@@ -625,6 +722,12 @@ internal fun MitgliedBlatt(konto: Konto, mitglied: Mitglied, onSchliessen: () ->
             }
             FehlerText(rolleAktion.fehler)
             Spacer(Modifier.height(16.dp))
+            OutlinedButton(onClick = { sperren = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Icon(Symbole.Schloss, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.size(8.dp))
+                KnopfText("Sperren")
+            }
+            Spacer(Modifier.height(4.dp))
             TextButton(
                 onClick = { entfernen = true },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -636,14 +739,32 @@ internal fun MitgliedBlatt(konto: Konto, mitglied: Mitglied, onSchliessen: () ->
             }
         }
     }
+    if (sperren) {
+        val a = rememberAktion()
+        val name = mitglied.name.ifBlank { "Diese Person" }
+        val schirme = konto.bildschirme.filter { it.gekoppeltVon == mitglied.id }.joinToString(" und ") { it.name.ifBlank { "Bildschirm" } }
+        Bestaetigen(
+            titel = "${mitglied.name.ifBlank { "Mitglied" }} sperren?",
+            text = "$name sieht dann auf keinem Gerät mehr etwas von eurer Familie und kommt mit diesem Konto auch per Einladung nicht zurück. " +
+                (if (schirme.isNotEmpty()) "Auch gesperrt, weil von $name verbunden: $schirme. " else "") +
+                "Entsperren kannst du jederzeit unter Familie.\n\nWas $name schon gesehen hat, lässt sich nicht zurückholen.",
+            knopf = "Sperren",
+            aktion = a,
+            symbol = Symbole.Schloss,
+            onJa = { a.starte({ sperren = false; onWeg(true) }) { konto.sperren(mitglied) } },
+            onAbbrechen = { sperren = false },
+        )
+    }
     if (entfernen) {
         val a = rememberAktion()
+        val schirme = konto.bildschirme.any { it.gekoppeltVon == mitglied.id }
         Bestaetigen(
             titel = "${mitglied.name.ifBlank { "Mitglied" }} entfernen?",
-            text = "Das Handy sieht die Termine der Familie dann nicht mehr. Zurück geht es nur mit einer neuen Einladung.",
+            text = "Das Handy sieht die Termine der Familie dann nicht mehr. Zurück geht es nur mit einer neuen Einladung." +
+                if (schirme) " Bildschirme, die von dort verbunden wurden, werden getrennt." else "",
             knopf = "Entfernen",
             aktion = a,
-            onJa = { a.starte({ entfernen = false; onEntfernt() }) { konto.entfernen(mitglied) } },
+            onJa = { a.starte({ entfernen = false; onWeg(false) }) { konto.entfernen(mitglied) } },
             onAbbrechen = { entfernen = false },
         )
     }

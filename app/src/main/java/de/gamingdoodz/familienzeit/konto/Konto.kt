@@ -5,9 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.gamingdoodz.familienzeit.daten.Bundesland
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -32,6 +34,15 @@ data class Mitglied(val id: String, val name: String, val rolle: Rolle?)
 
 /** Ein Handy mit diesem Konto (Einstellungen → Konto und Geräte). [id] ist einer seiner Einträge beim Server. */
 data class Geraet(val id: String, val name: String, val zuletzt: String, val diesesHandy: Boolean)
+
+/**
+ * Gesperrt vom Ersteller: nicht mehr in der Familie, kommt mit demselben Konto auch per Einladung nicht zurück und lässt
+ * sich jederzeit wieder entsperren. [person] = ihr Eintrag im Kalender, [bildschirme] = mitgesperrte Bildschirme.
+ */
+data class Gesperrt(val id: String, val name: String, val person: String, val seit: String, val bildschirme: Int)
+
+/** Hat eine Einladung eingelöst und wartet, bis der Ersteller zustimmt. Sieht bis dahin nichts und hat keinen Schlüssel. */
+data class Beitritt(val id: String, val name: String, val rolle: Rolle?, val seit: String)
 
 /** Verbundener Bildschirm (Web-Oberfläche, Wandbildschirm): eigenes Konto der Familie, Kind = nur ansehen. */
 data class Bildschirm(val id: String, val name: String, val nurAnsehen: Boolean, val gekoppeltVon: String)
@@ -74,6 +85,24 @@ class Konto(
         private set
     var familieId by mutableStateOf(speicher.getString(FAMILIE, null))
         private set
+    /**
+     * Familie, in der dieses Konto gerade gesperrt ist (dann ist [familieId] null), sonst null. Die App sieht beim
+     * Abgleich nach, ob die Sperre aufgehoben ist ([sperreNachsehen]).
+     */
+    var gesperrtIn by mutableStateOf(speicher.getString(GESPERRT_IN, null))
+        private set
+    /** Name dieser Familie, wenn das Handy ihn noch kennt. */
+    var gesperrtName by mutableStateOf(speicher.getString(GESPERRT_NAME, "").orEmpty())
+        private set
+    /**
+     * Familie, deren Ersteller den Beitritt noch bestätigen muss (dann ist [familieId] null), sonst null. Die App sieht
+     * regelmäßig nach ([sperreNachsehen]).
+     */
+    var wartetAuf by mutableStateOf(speicher.getString(WARTET_AUF, null))
+        private set
+    /** Name dieser Familie. */
+    var wartetName by mutableStateOf(speicher.getString(WARTET_NAME, "").orEmpty())
+        private set
     var familienName by mutableStateOf(speicher.getString(FAMILIEN_NAME, "").orEmpty())
         private set
     /** Bundesland der Familie (für Feiertage und Ferien), legt der Ersteller fest. */
@@ -90,6 +119,18 @@ class Konto(
     /** Verbundene Bildschirme der Familie (lädt der Familie-Bildschirm frisch, nicht gespeichert). */
     var bildschirme by mutableStateOf(emptyList<Bildschirm>())
 
+    /** Gesperrte der Familie (nur beim Ersteller, lädt [mitgliederLaden], nicht gespeichert). */
+    var gesperrte by mutableStateOf(emptyList<Gesperrt>())
+        private set
+
+    /** Wer auf die Bestätigung wartet (nur beim Ersteller, bringt jeder Abgleich mit, nicht gespeichert). */
+    var beitritte by mutableStateOf(emptyList<Beitritt>())
+        private set
+
+    /** Lässt der Ersteller Eingeladene ohne Nachfrage herein? null = noch nicht bekannt. */
+    var beitrittFrei by mutableStateOf(if (speicher.contains(BEITRITT_FREI)) speicher.getBoolean(BEITRITT_FREI, false) else null)
+        private set
+
     /** Code aus einem Bildschirm-QR-Code ("CODE" oder "CODE#fingerabdruck"), der Familie-Bildschirm fragt dann nach. */
     var offeneKopplung by mutableStateOf<String?>(null)
 
@@ -102,6 +143,16 @@ class Konto(
 
     /** Hinweis, wenn der Ersteller einen entfernt hat oder die Familie gelöscht wurde. */
     var hinweis by mutableStateOf<String?>(null)
+
+    /** Erklärung für jemanden, der gerade gesperrt ist, sonst null. */
+    val sperrText: String? get() = if (gesperrtIn == null) null else
+        "Du bist ${if (gesperrtName.isBlank()) "in deiner Familie" else "in „$gesperrtName“"} gerade gesperrt. " +
+            "Wer die Familie gegründet hat, kann dich wieder entsperren. Dann ist hier alles von selbst wieder da."
+
+    /** Erklärung für jemanden, der auf die Bestätigung wartet, sonst null. */
+    val wartetText: String? get() = if (wartetAuf == null) null else
+        "Deine Anfrage ist angekommen. Wer ${if (wartetName.isBlank()) "die Familie" else "„$wartetName“"} gegründet hat, muss dich noch bestätigen. " +
+            "Danach ist der Kalender von selbst da."
 
     val hatFamilie: Boolean get() = familieId != null
     val istErsteller: Boolean get() = rolle == Rolle.ERSTELLER
@@ -551,6 +602,16 @@ class Konto(
     private fun uebernehmen(nutzer: JSONObject) {
         val vorher = familieId
         val fam = nutzer.optString("family").ifBlank { null }
+        // Vor familieId setzen: der Kalender räumt danach auf und behält bei einer Sperre den Schlüssel (Abo-Links)
+        val gesperrt = if (fam == null) nutzer.optString("gesperrt").ifBlank { null } else null
+        if (gesperrt != null && gesperrt == vorher) gesperrtName = familienName
+        else if (gesperrt == null && fam != null && fam == gesperrtIn) familienName = gesperrtName
+        else if (gesperrt != gesperrtIn) gesperrtName = ""
+        gesperrtIn = gesperrt
+        val gewartet = wartetAuf
+        val gewartetName = wartetName
+        wartetAuf = if (fam == null) nutzer.optString("wartet").ifBlank { null } else null
+        wartetName = if (wartetAuf != null) nutzer.optString("wartet_name") else ""
         nutzerId = nutzer.getString("id")
         name = nutzer.optString("name")
         familieId = fam
@@ -569,9 +630,21 @@ class Konto(
             bundesland = null
             behalten = 0
             mitglieder = emptyList()
-            if (vorher != null) hinweis = "Du bist nicht mehr in der Familie."
+            gesperrte = emptyList()
+            beitritte = emptyList()
+            if (vorher != null) hinweis = sperrText ?: "Du bist nicht mehr in der Familie."
+            if (gewartet != null && wartetAuf == null) {
+                hinweis = (if (gewartetName.isBlank()) "Deine Anfrage" else "Deine Anfrage bei „$gewartetName“") + " wurde nicht bestätigt."
+            } else if (wartetAuf != null) {
+                hinweis = null
+            }
+        } else if (vorher == null) {
+            hinweis = null
+            if (fam == gewartet) familienName = gewartetName
         }
         speichern()
+        // Hat der Ersteller geantwortet? Das Handy sagt Bescheid, auch wenn die App zu ist
+        if (gewartet != null && wartetAuf == null && (fam == null || fam == gewartet)) beitrittEntschieden?.invoke(fam != null, gewartetName)
     }
 
     private fun speichern() {
@@ -580,6 +653,11 @@ class Konto(
             .putString(NAME, name)
             .putString(FAMILIE, familieId)
             .putString(FAMILIEN_NAME, familienName)
+            .putString(GESPERRT_IN, gesperrtIn)
+            .putString(GESPERRT_NAME, gesperrtName)
+            .putString(WARTET_AUF, wartetAuf)
+            .putString(WARTET_NAME, wartetName)
+            .apply { beitrittFrei.let { if (it == null) remove(BEITRITT_FREI) else putBoolean(BEITRITT_FREI, it) } }
             .putString(BUNDESLAND, bundesland?.name)
             .putInt(BEHALTEN, behalten)
             .putString(ROLLE, rolle?.wert)
@@ -601,6 +679,13 @@ class Konto(
         token = null
         speicher.edit().clear().putBoolean(WILLKOMMEN, willkommenErledigt).commit()
         nutzerId = null
+        gesperrtIn = null
+        gesperrtName = ""
+        gesperrte = emptyList()
+        wartetAuf = null
+        wartetName = ""
+        beitritte = emptyList()
+        beitrittFrei = null
         familieId = null
         familienName = ""
         bundesland = null
@@ -620,6 +705,7 @@ class Konto(
         familienName = familie.optString("name")
         bundesland = Bundesland.aus(familie.optString("state"))
         behalten = familie.optInt("behalten")
+        beitrittFrei = if (familie.has("beitritt_frei")) familie.optBoolean("beitritt_frei") else null
         val filter = Server.kodiert("family='$fam'")
         val liste = mitToken("GET", "/api/collections/users/records?filter=$filter&perPage=200&fields=id,name,role,bildschirm,gekoppelt_von")
             .getJSONArray("items")
@@ -630,6 +716,9 @@ class Konto(
         bildschirme = alle.filter { it.optBoolean("bildschirm") }.map { m ->
             Bildschirm(m.getString("id"), m.optString("name"), Rolle.aus(m.optString("role")) == Rolle.KIND, m.optString("gekoppelt_von"))
         }.sortedBy { it.name.lowercase() }
+        // Ältere Server kennen das Sperren noch nicht: dann bleibt die Liste leer
+        gesperrte = if (istErsteller) runCatching { gesperrteLaden() }.getOrDefault(gesperrte) else emptyList()
+        if (istErsteller) runCatching { beitritteVomServer(mitToken("GET", "/api/familienzeit/beitritte").optJSONArray("beitritte")) }
         speicher.edit().putLong(MITGLIEDER_ZEIT, System.currentTimeMillis()).apply()
         speichern()
     }
@@ -652,10 +741,75 @@ class Konto(
         mitgliederLaden()
     }
 
-    suspend fun beitreten(einladung: String, meinName: String) {
+    /** Einladung einlösen. false = der Ersteller muss noch zustimmen ([wartetAuf]). */
+    suspend fun beitreten(einladung: String, meinName: String): Boolean {
         if (meinName.isNotBlank() && meinName.trim() != name) nameAendern(meinName)
-        mitToken("POST", "/api/familienzeit/beitreten", JSONObject().put("code", einladung))
+        mitToken("POST", "/api/familienzeit/beitreten", JSONObject().put("code", einladung).put("wartet", true))
         mitgliederLaden()
+        return hatFamilie
+    }
+
+    // ---------------- Beitritt bestätigen ----------------
+
+    /** Der Ersteller hat über die eigene Anfrage entschieden (ja/nein, Name der Familie). Setzt Benachrichtigungen. */
+    var beitrittEntschieden: ((dabei: Boolean, familie: String) -> Unit)? = null
+
+    /** Die Liste der Wartenden ist neu vom Server da. Setzt Benachrichtigungen. */
+    var beitritteGeladen: ((List<Beitritt>) -> Unit)? = null
+
+    /** Namen, die dieses Handy gerade selbst bestätigt hat („ist neu dabei“ braucht es dann nicht noch einmal). */
+    internal val selbstBestaetigt = mutableSetOf<String>()
+
+    fun beitritteVomServer(liste: JSONArray?) {
+        if (liste == null) return
+        beitritte = (0 until liste.length()).map { liste.getJSONObject(it) }.map {
+            Beitritt(it.getString("user"), it.optString("name"), Rolle.aus(it.optString("role")), it.optString("seit"))
+        }
+        beitritteGeladen?.invoke(beitritte)
+    }
+
+    /** Ersteller lässt jemanden herein. false = die Person ist inzwischen in einer anderen Familie. */
+    suspend fun beitrittBestaetigen(wer: Beitritt): Boolean {
+        selbstBestaetigt += wer.name
+        val antwort = beitrittAntworten(wer, "bestaetigen")
+        runCatching { mitgliederLaden() }
+        gleichAbgleichen?.invoke() // gibt den Familienschlüssel gleich weiter
+        return antwort.optBoolean("dabei")
+    }
+
+    suspend fun beitrittAblehnen(wer: Beitritt) {
+        beitrittAntworten(wer, "ablehnen")
+    }
+
+    private suspend fun beitrittAntworten(wer: Beitritt, aktion: String): JSONObject {
+        fun weg() {
+            beitritte = beitritte.filter { it.id != wer.id }
+            beitritteGeladen?.invoke(beitritte)
+        }
+        val antwort = try {
+            mitToken("POST", "/api/familienzeit/mitglied", JSONObject().put("user", wer.id).put("aktion", aktion))
+        } catch (e: ServerFehler) {
+            if (e.status == 404) weg() // zurückgezogen oder auf einem anderen Gerät beantwortet
+            throw e
+        }
+        weg()
+        return antwort
+    }
+
+    /** Eigene Anfrage zurückziehen. */
+    suspend fun anfrageZurueckziehen() {
+        mitToken("POST", "/api/familienzeit/verlassen")
+        wartetAuf = null
+        wartetName = ""
+        hinweis = null
+        speichern()
+    }
+
+    /** Eingeladene ohne Nachfrage hereinlassen (nur Ersteller). */
+    suspend fun beitrittFreiAendern(frei: Boolean) {
+        val fam = familieId ?: return
+        beitrittFrei = mitToken("PATCH", "/api/collections/families/records/$fam", JSONObject().put("beitritt_frei", frei)).optBoolean("beitritt_frei")
+        speichern()
     }
 
     // ---------------- Einladungen ----------------
@@ -739,6 +893,45 @@ class Konto(
         speichern()
     }
 
+    // ---------------- Sperren (nur Ersteller) ----------------
+
+    private suspend fun gesperrteLaden(): List<Gesperrt> {
+        val liste = mitToken("GET", "/api/familienzeit/sperren").optJSONArray("sperren") ?: return emptyList()
+        return (0 until liste.length()).map { liste.getJSONObject(it) }.map {
+            Gesperrt(it.getString("user"), it.optString("name"), it.optString("person"), it.optString("seit"), it.optInt("bildschirme"))
+        }
+    }
+
+    /**
+     * Mitglied sperren: Es ist sofort draußen, mit allen Geräten und den Bildschirmen, die es verbunden hat. Danach wechselt
+     * die Familie den Schlüssel, damit der alte auf dessen Handy für Neues nichts mehr taugt.
+     */
+    suspend fun sperren(mitglied: Mitglied) {
+        mitToken("POST", "/api/familienzeit/mitglied", JSONObject().put("user", mitglied.id).put("aktion", "sperren"))
+        mitglieder = mitglieder.filter { it.id != mitglied.id }
+        speichern()
+        runCatching { mitgliederLaden() }
+        gleichAbgleichen?.invoke()
+    }
+
+    /**
+     * Sperre aufheben: zurück mit alter Rolle, Person und allen Geräten, ohne Einladung. false = die Person ist inzwischen in
+     * einer anderen Familie, dann fällt nur die Sperre weg.
+     */
+    suspend fun entsperren(gesperrt: Gesperrt): Boolean {
+        val antwort = mitToken("POST", "/api/familienzeit/mitglied", JSONObject().put("user", gesperrt.id).put("aktion", "entsperren"))
+        gesperrte = gesperrte.filter { it.id != gesperrt.id }
+        runCatching { mitgliederLaden() }
+        gleichAbgleichen?.invoke() // gibt den Familienschlüssel gleich weiter
+        return antwort.optBoolean("zurueck")
+    }
+
+    /** Gesperrt oder noch nicht bestätigt? Nachsehen, ob es weitergeht (der Kalender reagiert auf [familieId]). */
+    suspend fun sperreNachsehen() {
+        // Zu Ende führen, auch wenn die Seite verschwindet, sobald die Familie da ist: sonst fehlen die Mitglieder
+        if (gesperrtIn != null || wartetAuf != null) withContext(NonCancellable) { mitgliederLaden() }
+    }
+
     suspend fun verlassen() {
         mitToken("POST", "/api/familienzeit/verlassen")
         familieVerlassenLokal()
@@ -757,6 +950,8 @@ class Konto(
         behalten = 0
         rolle = null
         mitglieder = emptyList()
+        beitritte = emptyList()
+        beitrittFrei = null
         speichern()
     }
 
@@ -826,6 +1021,7 @@ class Konto(
             speicher.edit().putString(KENNUNG, kennung).putString(PASSWORT, passwort).putBoolean(ANMELDUNG_NEU, true)
                 .remove(CODE_VERALTET).putInt(CODE_STAND, neu.optInt("code_stand")).commit()
             veraltet = false
+            wartetAuf = null // eine offene Anfrage gehörte dem bisherigen Konto
             tokenMerken(antwort.getString("token"))
             uebernehmen(antwort.getJSONObject("record"))
             geraetEintragen(antwort.getString("token"))
@@ -844,6 +1040,9 @@ class Konto(
     /** Setzt der Kalender: jemand ist der Familie beigetreten (Schlüssel gleich weitergeben). */
     var neuesMitglied: (suspend () -> Unit)? = null
 
+    /** Setzt der Kalender: im Hintergrund gleich abgleichen, ohne darauf zu warten. */
+    var gleichAbgleichen: (() -> Unit)? = null
+
     /** Setzt [Familien]: nach dem Wiederherstellen die weiteren Familien suchen. */
     internal var nachWiederherstellen: (suspend () -> Unit)? = null
 
@@ -859,6 +1058,11 @@ class Konto(
         const val NAME = "name"
         const val FAMILIE = "familie"
         const val FAMILIEN_NAME = "familien_name"
+        const val GESPERRT_IN = "gesperrt_in"
+        const val GESPERRT_NAME = "gesperrt_name"
+        const val WARTET_AUF = "wartet_auf"
+        const val WARTET_NAME = "wartet_name"
+        const val BEITRITT_FREI = "beitritt_frei"
         const val BUNDESLAND = "bundesland"
         const val BEHALTEN = "behalten"
         const val ROLLE = "rolle"
