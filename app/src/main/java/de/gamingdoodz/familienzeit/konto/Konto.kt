@@ -33,6 +33,12 @@ data class Mitglied(val id: String, val name: String, val rolle: Rolle?)
 /** Ein Handy mit diesem Konto (Einstellungen → Konto und Geräte). [id] ist einer seiner Einträge beim Server. */
 data class Geraet(val id: String, val name: String, val zuletzt: String, val diesesHandy: Boolean)
 
+/**
+ * Gesperrt vom Ersteller: nicht mehr in der Familie, kommt mit demselben Konto auch per Einladung nicht zurück und lässt
+ * sich jederzeit wieder entsperren. [person] = ihr Eintrag im Kalender, [bildschirme] = mitgesperrte Bildschirme.
+ */
+data class Gesperrt(val id: String, val name: String, val person: String, val seit: String, val bildschirme: Int)
+
 /** Verbundener Bildschirm (Web-Oberfläche, Wandbildschirm): eigenes Konto der Familie, Kind = nur ansehen. */
 data class Bildschirm(val id: String, val name: String, val nurAnsehen: Boolean, val gekoppeltVon: String)
 
@@ -74,6 +80,15 @@ class Konto(
         private set
     var familieId by mutableStateOf(speicher.getString(FAMILIE, null))
         private set
+    /**
+     * Familie, in der dieses Konto gerade gesperrt ist (dann ist [familieId] null), sonst null. Die App sieht beim
+     * Abgleich nach, ob die Sperre aufgehoben ist ([sperreNachsehen]).
+     */
+    var gesperrtIn by mutableStateOf(speicher.getString(GESPERRT_IN, null))
+        private set
+    /** Name dieser Familie, wenn das Handy ihn noch kennt. */
+    var gesperrtName by mutableStateOf(speicher.getString(GESPERRT_NAME, "").orEmpty())
+        private set
     var familienName by mutableStateOf(speicher.getString(FAMILIEN_NAME, "").orEmpty())
         private set
     /** Bundesland der Familie (für Feiertage und Ferien), legt der Ersteller fest. */
@@ -90,6 +105,10 @@ class Konto(
     /** Verbundene Bildschirme der Familie (lädt der Familie-Bildschirm frisch, nicht gespeichert). */
     var bildschirme by mutableStateOf(emptyList<Bildschirm>())
 
+    /** Gesperrte der Familie (nur beim Ersteller, lädt [mitgliederLaden], nicht gespeichert). */
+    var gesperrte by mutableStateOf(emptyList<Gesperrt>())
+        private set
+
     /** Code aus einem Bildschirm-QR-Code ("CODE" oder "CODE#fingerabdruck"), der Familie-Bildschirm fragt dann nach. */
     var offeneKopplung by mutableStateOf<String?>(null)
 
@@ -102,6 +121,11 @@ class Konto(
 
     /** Hinweis, wenn der Ersteller einen entfernt hat oder die Familie gelöscht wurde. */
     var hinweis by mutableStateOf<String?>(null)
+
+    /** Erklärung für jemanden, der gerade gesperrt ist, sonst null. */
+    val sperrText: String? get() = if (gesperrtIn == null) null else
+        "Du bist ${if (gesperrtName.isBlank()) "in deiner Familie" else "in „$gesperrtName“"} gerade gesperrt. " +
+            "Wer die Familie gegründet hat, kann dich wieder entsperren. Dann ist hier alles von selbst wieder da."
 
     val hatFamilie: Boolean get() = familieId != null
     val istErsteller: Boolean get() = rolle == Rolle.ERSTELLER
@@ -551,6 +575,12 @@ class Konto(
     private fun uebernehmen(nutzer: JSONObject) {
         val vorher = familieId
         val fam = nutzer.optString("family").ifBlank { null }
+        // Vor familieId setzen: der Kalender räumt danach auf und behält bei einer Sperre den Schlüssel (Abo-Links)
+        val gesperrt = if (fam == null) nutzer.optString("gesperrt").ifBlank { null } else null
+        if (gesperrt != null && gesperrt == vorher) gesperrtName = familienName
+        else if (gesperrt == null && fam != null && fam == gesperrtIn) familienName = gesperrtName
+        else if (gesperrt != gesperrtIn) gesperrtName = ""
+        gesperrtIn = gesperrt
         nutzerId = nutzer.getString("id")
         name = nutzer.optString("name")
         familieId = fam
@@ -569,7 +599,10 @@ class Konto(
             bundesland = null
             behalten = 0
             mitglieder = emptyList()
-            if (vorher != null) hinweis = "Du bist nicht mehr in der Familie."
+            gesperrte = emptyList()
+            if (vorher != null) hinweis = sperrText ?: "Du bist nicht mehr in der Familie."
+        } else if (vorher == null) {
+            hinweis = null
         }
         speichern()
     }
@@ -580,6 +613,8 @@ class Konto(
             .putString(NAME, name)
             .putString(FAMILIE, familieId)
             .putString(FAMILIEN_NAME, familienName)
+            .putString(GESPERRT_IN, gesperrtIn)
+            .putString(GESPERRT_NAME, gesperrtName)
             .putString(BUNDESLAND, bundesland?.name)
             .putInt(BEHALTEN, behalten)
             .putString(ROLLE, rolle?.wert)
@@ -601,6 +636,9 @@ class Konto(
         token = null
         speicher.edit().clear().putBoolean(WILLKOMMEN, willkommenErledigt).commit()
         nutzerId = null
+        gesperrtIn = null
+        gesperrtName = ""
+        gesperrte = emptyList()
         familieId = null
         familienName = ""
         bundesland = null
@@ -630,6 +668,8 @@ class Konto(
         bildschirme = alle.filter { it.optBoolean("bildschirm") }.map { m ->
             Bildschirm(m.getString("id"), m.optString("name"), Rolle.aus(m.optString("role")) == Rolle.KIND, m.optString("gekoppelt_von"))
         }.sortedBy { it.name.lowercase() }
+        // Ältere Server kennen das Sperren noch nicht: dann bleibt die Liste leer
+        gesperrte = if (istErsteller) runCatching { gesperrteLaden() }.getOrDefault(gesperrte) else emptyList()
         speicher.edit().putLong(MITGLIEDER_ZEIT, System.currentTimeMillis()).apply()
         speichern()
     }
@@ -739,6 +779,44 @@ class Konto(
         speichern()
     }
 
+    // ---------------- Sperren (nur Ersteller) ----------------
+
+    private suspend fun gesperrteLaden(): List<Gesperrt> {
+        val liste = mitToken("GET", "/api/familienzeit/sperren").optJSONArray("sperren") ?: return emptyList()
+        return (0 until liste.length()).map { liste.getJSONObject(it) }.map {
+            Gesperrt(it.getString("user"), it.optString("name"), it.optString("person"), it.optString("seit"), it.optInt("bildschirme"))
+        }
+    }
+
+    /**
+     * Mitglied sperren: Es ist sofort draußen, mit allen Geräten und den Bildschirmen, die es verbunden hat. Danach wechselt
+     * die Familie den Schlüssel, damit der alte auf dessen Handy für Neues nichts mehr taugt.
+     */
+    suspend fun sperren(mitglied: Mitglied) {
+        mitToken("POST", "/api/familienzeit/mitglied", JSONObject().put("user", mitglied.id).put("aktion", "sperren"))
+        mitglieder = mitglieder.filter { it.id != mitglied.id }
+        speichern()
+        runCatching { mitgliederLaden() }
+        gleichAbgleichen?.invoke()
+    }
+
+    /**
+     * Sperre aufheben: zurück mit alter Rolle, Person und allen Geräten, ohne Einladung. false = die Person ist inzwischen in
+     * einer anderen Familie, dann fällt nur die Sperre weg.
+     */
+    suspend fun entsperren(gesperrt: Gesperrt): Boolean {
+        val antwort = mitToken("POST", "/api/familienzeit/mitglied", JSONObject().put("user", gesperrt.id).put("aktion", "entsperren"))
+        gesperrte = gesperrte.filter { it.id != gesperrt.id }
+        runCatching { mitgliederLaden() }
+        gleichAbgleichen?.invoke() // gibt den Familienschlüssel gleich weiter
+        return antwort.optBoolean("zurueck")
+    }
+
+    /** Gerade gesperrt? Nachsehen, ob die Sperre aufgehoben ist (der Kalender reagiert auf [familieId]). */
+    suspend fun sperreNachsehen() {
+        if (gesperrtIn != null) mitgliederLaden()
+    }
+
     suspend fun verlassen() {
         mitToken("POST", "/api/familienzeit/verlassen")
         familieVerlassenLokal()
@@ -844,6 +922,9 @@ class Konto(
     /** Setzt der Kalender: jemand ist der Familie beigetreten (Schlüssel gleich weitergeben). */
     var neuesMitglied: (suspend () -> Unit)? = null
 
+    /** Setzt der Kalender: im Hintergrund gleich abgleichen, ohne darauf zu warten. */
+    var gleichAbgleichen: (() -> Unit)? = null
+
     /** Setzt [Familien]: nach dem Wiederherstellen die weiteren Familien suchen. */
     internal var nachWiederherstellen: (suspend () -> Unit)? = null
 
@@ -859,6 +940,8 @@ class Konto(
         const val NAME = "name"
         const val FAMILIE = "familie"
         const val FAMILIEN_NAME = "familien_name"
+        const val GESPERRT_IN = "gesperrt_in"
+        const val GESPERRT_NAME = "gesperrt_name"
         const val BUNDESLAND = "bundesland"
         const val BEHALTEN = "behalten"
         const val ROLLE = "rolle"

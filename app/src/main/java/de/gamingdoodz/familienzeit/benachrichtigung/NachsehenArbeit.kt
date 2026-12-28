@@ -32,7 +32,7 @@ class NachsehenArbeit(context: Context, params: WorkerParameters) : CoroutineWor
         val haupt = app.kalender
         // Alle Familien auf dem Handy (meist eine); die angezeigte ist offen ohnehin aktuell
         for (kalender in app.alleKalender) {
-            if (kalender.konto.familieId == null) continue
+            if (kalender.konto.familieId == null && kalender.konto.gesperrtIn == null) continue
             withTimeoutOrNull(10_000) { snapshotFlow { kalender.geladen }.first { it } }
             if (kalender === haupt && kalender.sichtbar) continue
             val seit = kalender.zuletzt?.let { Duration.between(it, Instant.now()) }

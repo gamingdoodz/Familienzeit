@@ -97,6 +97,34 @@ class BarrierefreiheitTest {
     @Test fun neuePerson() = neuePerson(KNOPF_SCHRIFT)
     @Test fun neuePersonGrosseSchrift() = neuePerson(2f)
 
+    // Familie mit einer gesperrten Person: Zeile „Entsperren“, Blatt und Rückfrage zum Sperren
+    @Test fun sperren() = sperren(KNOPF_SCHRIFT)
+    @Test fun sperrenGrosseSchrift() = sperren(2f)
+
+    private fun sperren(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val konto = Konto(compose.activity).apply { willkommenFertig() }
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        warten(1500)
+        sperrBeispiel(konto, kalender.daten.personen)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm(konto, kalender, onZurueck = {}, onWillkommen = {}, onEinladen = {}, onPerson = {})
+            }
+        }
+        warten(1500)
+        val liste = compose.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onFirst()
+        schritt("Gesperrt") { liste.performScrollToNode(hasText("Entsperren")); warten(); pruefe() }
+        schritt("Entsperren") { text("Entsperren").tippen(); warten(); pruefe(); text("Abbrechen").tippen(); warten() }
+        schritt("Mitglied") {
+            liste.performScrollToNode(hasText("Nora")); warten()
+            compose.onAllNodes(hasText("Nora") and hasClickAction()).onFirst().tippen(); warten(); pruefe()
+        }
+        schritt("Sperren") { compose.onAllNodes(hasText("Sperren") and hasClickAction()).onFirst().tippen(); warten(); pruefe() }
+        assertTrue("Barrierefreiheit (Sperren, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
     private fun neuePerson(schrift: Float) {
         this.schrift = schrift
         RuntimeEnvironment.setFontScale(schrift)

@@ -170,6 +170,9 @@ routerAdd("POST", "/api/familienzeit/beitreten", (e) => {
       inv = tx.findFirstRecordByFilter("invites", "code = {:c} && used_at = '' && expires > {:j}", { c: code, j: lib.zeit() })
     } catch (_) {}
     if (!inv) throw new BadRequestError("Code ungültig oder abgelaufen.")
+    if (lib.istGesperrt(tx, inv.getString("family"), e.auth.id)) {
+      throw new ForbiddenError("Du bist in dieser Familie gesperrt. Nur wer sie gegründet hat, kann dich wieder entsperren.")
+    }
     inv.set("used_at", lib.zeit())
     inv.set("used_by", e.auth.id)
     tx.save(inv)
@@ -183,7 +186,6 @@ routerAdd("POST", "/api/familienzeit/beitreten", (e) => {
 }, $apis.requireAuth("users"))
 
 // ---------- Mitglieder verwalten (nur Ersteller) ----------
-// { user, aktion: "entfernen" } oder { user, aktion: "rolle", role: "erwachsener"|"kind" }
 // Wie lange vergangene Termine bleiben (Jahre, 0 = alles): gilt für die ganze Familie, stellen nur Erwachsene ein.
 // Das Aufräumen selbst machen die Handys beim Abgleich, der Server kann die Zeiten nicht lesen.
 routerAdd("POST", "/api/familienzeit/behalten", (e) => {
@@ -199,19 +201,34 @@ routerAdd("POST", "/api/familienzeit/behalten", (e) => {
   return e.json(200, { behalten: jahre })
 }, $apis.requireAuth("users"))
 
+// { user, aktion: "entfernen" } | { user, aktion: "rolle", role: "erwachsener"|"kind" }
+// { user, aktion: "sperren" } | { user, aktion: "entsperren" } → { zurueck } (siehe lib.sperren)
 routerAdd("POST", "/api/familienzeit/mitglied", (e) => {
+  const lib = require(`${__hooks}/lib.js`)
   const body = e.requestInfo().body || {}
   const me = e.auth
   if (me.getString("role") !== "ersteller" || !me.getString("family")) throw new ForbiddenError("Nur der Ersteller.")
   const uid = String(body.user || "")
   if (!uid || uid === me.id) throw new BadRequestError("Ungültiges Mitglied.")
+  if (body.aktion === "entsperren") {
+    const s = lib.sperreVon(e.app, me.getString("family"), uid)
+    if (!s || s.getString("wegen")) throw new NotFoundError("Diese Person ist nicht gesperrt.")
+    return e.json(200, { ok: true, zurueck: lib.entsperren(e.app, s) })
+  }
   let u = null
   try { u = e.app.findRecordById("users", uid) } catch (_) {}
   if (!u || u.getString("family") !== me.getString("family")) throw new NotFoundError("Mitglied nicht gefunden.")
+  if (body.aktion === "sperren") {
+    if (u.getBool("bildschirm")) throw new BadRequestError("Bildschirme werden getrennt, nicht gesperrt.")
+    lib.sperren(e.app, u)
+    return e.json(200, { ok: true })
+  }
   if (body.aktion === "entfernen" && u.getBool("bildschirm")) {
     e.app.delete(u) // Bildschirm entfernen = trennen
     return e.json(200, { ok: true })
   } else if (body.aktion === "entfernen") {
+    // Von dieser Person verbundene Bildschirme gehen mit, sonst läse sie im Browser weiter mit
+    for (const b of e.app.findRecordsByFilter("users", "family = {:f} && bildschirm = true && gekoppelt_von = {:u}", "", 0, 0, { f: me.getString("family"), u: uid })) e.app.delete(b)
     u.set("family", "")
     u.set("role", "")
   } else if (body.aktion === "rolle" && (body.role === "erwachsener" || body.role === "kind")) {
@@ -222,6 +239,45 @@ routerAdd("POST", "/api/familienzeit/mitglied", (e) => {
   e.app.save(u)
   return e.json(200, { ok: true })
 }, $apis.requireAuth("users"))
+
+// ---------- Gesperrte der Familie (nur Ersteller) ----------
+// → { sperren: [{ user, name, role, person, seit, bildschirme }] }
+routerAdd("GET", "/api/familienzeit/sperren", (e) => {
+  const fam = e.auth.getString("family")
+  if (!fam || e.auth.getString("role") !== "ersteller") throw new ForbiddenError("Nur der Ersteller.")
+  const alle = e.app.findRecordsByFilter("sperren", "family = {:f}", "created", 0, 0, { f: fam })
+  e.response.header().set("Cache-Control", "no-store")
+  return e.json(200, {
+    sperren: alle.filter((s) => !s.getString("wegen")).map((s) => ({
+      user: s.getString("user"),
+      name: e.app.findRecordById("users", s.getString("user")).getString("name"),
+      role: s.getString("role"),
+      person: s.getString("person"),
+      seit: s.getString("created"),
+      bildschirme: alle.filter((b) => b.getString("wegen") === s.getString("user")).length,
+    })),
+  })
+}, $apis.requireAuth("users"))
+
+// Gesperrte erfahren es über ihr eigenes Konto: gesperrt = Kennung der Familie. Ohne Familie sieht nur das Konto selbst sich.
+onRecordEnrich((e) => {
+  if (!e.record.getString("family")) {
+    const s = e.app.findRecordsByFilter("sperren", "user = {:u}", "-created", 1, 0, { u: e.record.id })
+    if (s.length) {
+      e.record.withCustomData(true)
+      e.record.set("gesperrt", s[0].getString("family"))
+    }
+  }
+  e.next()
+}, "users")
+
+// Konto eines Gesperrten gelöscht: seine mitgesperrten Bildschirme auch
+onRecordAfterDeleteSuccess((e) => {
+  for (const s of e.app.findRecordsByFilter("sperren", "wegen = {:u}", "", 0, 0, { u: e.record.id })) {
+    try { e.app.delete(e.app.findRecordById("users", s.getString("user"))) } catch (err) { console.log("Bildschirm des Gesperrten:", err) }
+  }
+  e.next()
+}, "users")
 
 // ---------- Familie selbst verlassen (nicht der Ersteller) ----------
 routerAdd("POST", "/api/familienzeit/verlassen", (e) => {

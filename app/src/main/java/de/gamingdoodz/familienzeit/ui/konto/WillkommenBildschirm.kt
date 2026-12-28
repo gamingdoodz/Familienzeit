@@ -179,7 +179,7 @@ fun WillkommenBildschirm(
                                 onBeitreten = { geheZu(Schritt.BEITRETEN) },
                                 onWiederherstellen = { geheZu(Schritt.WIEDERHERSTELLEN) },
                                 onUmsehen = { konto.willkommenFertig(); onFertig() },
-                                hinweis = konto.hinweis.takeIf { !weitere },
+                                hinweis = (konto.sperrText ?: konto.hinweis).takeIf { !weitere },
                             )
                         }
                     }
@@ -193,7 +193,7 @@ fun WillkommenBildschirm(
                             onBeitreten = { geheZu(Schritt.BEITRETEN) },
                             onWiederherstellen = { geheZu(Schritt.WIEDERHERSTELLEN) },
                             onUmsehen = { konto.willkommenFertig(); onFertig() },
-                            hinweis = konto.hinweis.takeIf { !weitere },
+                            hinweis = (konto.sperrText ?: konto.hinweis).takeIf { !weitere },
                         )
                         Schritt.GRUENDEN -> Gruenden(konto) { geheZu(Schritt.FERTIG) }
                         Schritt.BEITRETEN -> Beitreten(konto, vorschauLaden) {

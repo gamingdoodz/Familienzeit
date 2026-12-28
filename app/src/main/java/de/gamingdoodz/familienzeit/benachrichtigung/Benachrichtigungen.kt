@@ -80,7 +80,8 @@ class Benachrichtigungen(
         scope.launch {
             snapshotFlow {
                 Stand(
-                    k.daten, k.geladen, k.zuletzt, konto.nutzerId, konto.familieId,
+                    // Auch gesperrt weiter nachsehen, ob es wieder geht
+                    k.daten, k.geladen, k.zuletzt, konto.nutzerId, konto.familieId ?: konto.gesperrtIn,
                     einstellungen.erinnerungen, einstellungen.nurMeine, einstellungen.aenderungen,
                     einstellungen.morgen, einstellungen.morgenZeit,
                     spiegel?.an == true,
@@ -90,7 +91,7 @@ class Benachrichtigungen(
                     einstellungen.feste,
                     einstellungen.wochenvorschau,
                     einstellungen.wochenvorschauZeit,
-                    andere.map { it.daten to it.konto.familieId },
+                    andere.map { it.daten to (it.konto.familieId ?: it.konto.gesperrtIn) },
                 )
             }.collect { s ->
                 if (!s.geladen) return@collect

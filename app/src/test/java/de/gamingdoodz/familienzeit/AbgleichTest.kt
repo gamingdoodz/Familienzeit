@@ -503,6 +503,51 @@ class AbgleichTest {
         assertEquals("Du bist nicht mehr in der Familie.", b.konto.hinweis)
     }
 
+    /** Sperren: sofort draußen, auch mit Einladung nicht zurück, Neues unlesbar. Entsperren: alles wieder da, auch der Abo-Link. */
+    @Test fun sperrenUndEntsperren() {
+        val (a, b) = familie()
+        val fam = a.konto.familieId!!
+        speichern(a, Termin("", "Grillen", tag))
+        warte("B sieht Grillen") { a.abgleichen(); b.abgleichen(); b.termin("Grillen") != null }
+        val person = b.ichAlsPerson().id
+        runBlocking { Abo.anlegen(b.konto, b.kalender.tresor, "", "Für Oma", null) }
+        assertTrue(b.abgleichen())
+        val url = runBlocking { Abo.laden(b.konto, b.kalender.tresor) }.single().url!!
+        fun feed(): String? = runCatching { java.net.URL(Server.ADRESSE + "/abo/" + url.substringAfterLast("/")).readText() }.getOrNull()
+        assertTrue(feed().orEmpty().contains("Grillen"))
+        val alt = b.kalender.tresor.schluessel(fam)!!
+
+        runBlocking { a.konto.mitgliederLaden() }
+        runBlocking { a.konto.sperren(a.konto.mitglieder.first { it.id == b.konto.nutzerId }) }
+        assertEquals(listOf(person), a.konto.gesperrte.map { it.person })
+        b.abgleichen()
+        warte("B ist draußen, ohne Daten") { b.konto.familieId == null && b.termin("Grillen") == null }
+        assertEquals(fam, b.konto.gesperrtIn)
+        assertTrue(b.konto.sperrText.orEmpty().contains("Familie Test"))
+        assertNull("Abo-Link ruht", feed())
+        warte("A hat einen neuen Schlüssel") { a.abgleichen(); a.kalender.tresor.schluessel(fam)?.contentEquals(alt) == false }
+        speichern(a, Termin("", "Ohne Ben", tag)); a.abgleichen()
+        val code = runBlocking { a.konto.einladen(Rolle.ERWACHSENER) }.code
+        try {
+            runBlocking { b.konto.beitreten(code, "Ben") }
+            fail("Gesperrter konnte beitreten")
+        } catch (e: ServerFehler) {
+            assertTrue(e.message.orEmpty().contains("gesperrt"))
+        }
+        b.abgleichen()
+        assertNull(b.konto.familieId)
+
+        assertTrue(runBlocking { a.konto.entsperren(a.konto.gesperrte.single()) })
+        assertTrue(a.konto.gesperrte.isEmpty())
+        warte("B ist wieder da und sieht auch Neues", 40) { a.abgleichen(); b.abgleichen(); b.konto.familieId == fam && b.termin("Grillen") != null && b.termin("Ohne Ben") != null }
+        assertNull(b.konto.gesperrtIn)
+        assertEquals("Familie Test", b.konto.familienName)
+        assertEquals(Rolle.ERWACHSENER, b.konto.rolle)
+        assertEquals("gleiche Person", person, b.ichAlsPerson().id)
+        warte("Abo-Link geht wieder, mit derselben Adresse") { b.abgleichen(); feed().orEmpty().contains("Ohne Ben") }
+        assertEquals("Für Oma", runBlocking { Abo.laden(b.konto, b.kalender.tresor) }.single().name)
+    }
+
     @Test fun nachDemEntfernenNeuerSchlüssel() {
         val (a, b) = familie()
         val c = beitreten(a, Rolle.ERWACHSENER, "Clara")

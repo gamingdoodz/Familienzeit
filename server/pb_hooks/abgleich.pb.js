@@ -2,7 +2,7 @@
 // Sparsamer Abgleich: ein Aufruf liefert alle Änderungen der eigenen Familie seit dem letzten Stand.
 // GET /api/familienzeit/abgleich?p=<stand>&e=<stand>&t=<stand>&s=<stand>&a=<stand>&l=<stand>&m=<stand>&i=<stand>&g=<stand>
 //   p = persons, e = events, t = templates, s = shopping (Einkaufsliste), a = tasks (Aufgaben), l = task_log (Haken), m = meals (Essensplan), i = infos (Wichtige Infos), g = tombstones (Löschliste); leer = alles (g: nichts, erst ab jetzt)
-// Antwort: { ich: {family, role, state, behalten (Jahre, 0 = alles)}, tresor (bei v=2, siehe lib.tresorLage), lage, jetzt, mehr, persons: [...], events: [...], templates: [...], shopping: [...], tasks: [...], task_log: [...], meals: [...], infos: [...], tombstones: [...] }
+// Antwort: { ich: {family, role, state, behalten (Jahre, 0 = alles), gesperrt (nur ohne Familie)}, tresor (bei v=2, siehe lib.tresorLage), lage, jetzt, mehr, persons: [...], events: [...], templates: [...], shopping: [...], tasks: [...], task_log: [...], meals: [...], infos: [...], tombstones: [...] }
 // "mehr" = es gibt noch mehr, gleich noch mal mit den neuen Ständen fragen (höchstens 300 je Sammlung pro Aufruf).
 routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   const lib = require(`${__hooks}/lib.js`)
@@ -18,7 +18,10 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
     persons: [], events: [], templates: [], shopping: [], tasks: [], task_log: [], meals: [], infos: [], tombstones: [],
   }
   e.response.header().set("Cache-Control", "no-store")
-  if (!fam) return e.json(200, antwort)
+  if (!fam) {
+    antwort.ich.gesperrt = e.app.countRecords("sperren", $dbx.hashExp({ user: e.auth.id })) > 0
+    return e.json(200, antwort)
+  }
   try {
     const f = e.app.findRecordById("families", fam)
     antwort.ich.state = f.getString("state")

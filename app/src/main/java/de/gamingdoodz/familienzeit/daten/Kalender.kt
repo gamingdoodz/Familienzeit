@@ -135,6 +135,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     init {
         // Jemand ist gerade beigetreten (Einladen-Bildschirm): gleich abgleichen, dann bekommt er den Schlüssel
         konto.neuesMitglied = { abgleichen(vonHand = true) }
+        konto.gleichAbgleichen = { aktualisieren() }
         konto.nachUmzugInDerFamilie = { alteId -> eigenePersonUebernehmen(alteId) }
         scope.launch {
             neuLaden()
@@ -663,6 +664,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     suspend fun abgleichen(nurSenden: Boolean = false, vonHand: Boolean = false): Boolean = sperre.withLock {
         val fam = konto.familieId
         if (fam == null) {
+            // Gesperrt: ist die Sperre aufgehoben, kommt die Familie zurück und mit ihr alle Daten (familieGeaendert)
+            runCatching { konto.sperreNachsehen() }
             zustand = AbgleichZustand.AKTUELL
             return@withLock true
         }
@@ -763,7 +766,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                 withContext(Dispatchers.IO) {
                     // Neue Familie gegründet oder beigetreten: was vorher ohne Familie angelegt wurde, darf mit.
                     // Familie verlassen, entfernt oder gewechselt: alles der alten Familie vom Handy löschen.
-                    tresor.nurBehalten(fam)
+                    tresor.nurBehalten(listOfNotNull(fam, konto.gesperrtIn))
                     if (vorher != null) {
                         db.leeren()
                         fotos.leeren()

@@ -42,6 +42,7 @@ fun AbgleichLeiste(kalender: Kalender, onFamilie: () -> Unit) {
     val farben = MaterialTheme.colorScheme
     val warten = kalender.wartend
     val meldung: Meldung? = when {
+        kalender.konto.gesperrtIn != null -> Meldung("Du bist in deiner Familie gerade gesperrt. Tippe hier für mehr.", farben.error, onFamilie)
         kalender.daten.beispiel && kalender.beispielHinweis -> Meldung(
             "Beispielfamilie zum Umsehen. Tippe hier, um deine Familie zu gründen.",
             farben.primary,

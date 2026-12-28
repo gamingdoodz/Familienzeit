@@ -284,6 +284,44 @@ open class HandyBilder {
         foto("h_9_familie")
     }
 
+    /** Personen sperren: Seite Familie mit einer gesperrten Person, Blatt und Rückfrage, und was der Gesperrte sieht. */
+    @Test fun sperren() {
+        val konto = Konto(compose.activity).apply { willkommenFertig() }
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        for (i in 0 until 50) {
+            if (kalender.geladen && kalender.daten.personen.isNotEmpty()) break
+            Thread.sleep(100); warten(100)
+        }
+        sperrBeispiel(konto, kalender.daten.personen)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm(konto, kalender, onZurueck = {}, onWillkommen = {}, onEinladen = {}, onPerson = {})
+            }
+        }
+        warten(1500)
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Entsperren")); warten()
+        foto("h_45_gesperrt")
+        compose.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Nora")); warten()
+        compose.onAllNodes(hasText("Nora") and hasClickAction()).onFirst().tippen(); warten()
+        foto("h_45_mitglied")
+        compose.onAllNodes(hasText("Sperren") and hasClickAction()).onFirst().tippen(); warten()
+        foto("h_45_sperren")
+    }
+
+    @Test fun gesperrtSein() {
+        val konto = Konto(compose.activity).apply { willkommenFertig() }
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        kontoFeld(konto, "GesperrtIn", String::class.java, "bild")
+        kontoFeld(konto, "GesperrtName", String::class.java, "Familie Sommer")
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm(konto, kalender, onZurueck = {}, onWillkommen = {}, onEinladen = {}, onPerson = {})
+            }
+        }
+        warten(1500)
+        foto("h_45_gesperrt_sein")
+    }
+
     @Test fun neuePerson() {
         val konto = Konto(compose.activity).apply { willkommenFertig() }
         val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
@@ -555,4 +593,20 @@ open class HandyBilder {
         }
         warten(500)
     }
+}
+
+/** Zustand eines Kontos für Bilder und Prüfungen setzen (sonst setzt ihn nur der Server). */
+internal fun kontoFeld(konto: Konto, name: String, typ: Class<*>, wert: Any?) {
+    Konto::class.java.getDeclaredMethod("set$name", typ).apply { isAccessible = true }.invoke(konto, wert)
+}
+
+/** Familie, in der eine Person (die letzte) gesperrt ist und „Nora“ noch keine Person im Kalender hat. */
+internal fun sperrBeispiel(konto: Konto, personen: List<de.gamingdoodz.familienzeit.daten.Person>) {
+    val p = personen.last()
+    kontoFeld(konto, "FamilieId", String::class.java, "bild")
+    kontoFeld(konto, "FamilienName", String::class.java, "Familie Sommer")
+    kontoFeld(konto, "Rolle", de.gamingdoodz.familienzeit.konto.Rolle::class.java, de.gamingdoodz.familienzeit.konto.Rolle.ERSTELLER)
+    kontoFeld(konto, "Mitglieder", List::class.java, listOf(de.gamingdoodz.familienzeit.konto.Mitglied("nora", "Nora", de.gamingdoodz.familienzeit.konto.Rolle.ERWACHSENER)))
+    kontoFeld(konto, "Gesperrte", List::class.java, listOf(de.gamingdoodz.familienzeit.konto.Gesperrt("weg", p.name, p.id, "2026-12-28 18:00:00.000Z", 1)))
+    konto.bildschirme = listOf(de.gamingdoodz.familienzeit.konto.Bildschirm("b1", "Küche", false, "nora"))
 }

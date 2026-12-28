@@ -535,6 +535,69 @@ s,h=roh("/k/ABCD2345"); check("Seite zum QR-Code", s==200 and "ABCD" in h and "i
 s,h=roh("/web/"); check("Web-Oberfläche", s==200 and "FamilienZeit" in h)
 s,h=roh("/web/../lib.js"); check("Web ohne Ausbruch", s==404)
 
+# ---------- Sperren und Entsperren (Migration 1700000023) ----------
+SA,sa=user("sa"); SB,sb=user("sb"); SC,sc=user("sc"); SW,sw=user("sw")
+s,fs=req("POST","/api/collections/families/records",{"name":"Sperre","owner":sa},SA); sfid=fs["id"]
+def einladung(rolle="erwachsener",tok=None,fam=None): return req("POST","/api/collections/invites/records",{"family":fam or sfid,"role":rolle},tok or SA)[1]["code"]
+def bei(code,tok): return req("POST","/api/familienzeit/beitreten",{"code":code},tok)
+def verwalten(uid,aktion,tok=None): return req("POST","/api/familienzeit/mitglied",{"user":uid,"aktion":aktion},tok or SA)
+def liste(tok=None): return req("GET","/api/familienzeit/sperren",None,tok or SA)
+bei(einladung(),SB); bei(einladung("kind"),SC)
+def person_von(uid): return [p for p in req("GET","/api/collections/persons/records?perPage=50",None,SA)[1]["items"] if p["user"]==uid]
+pb=person_von(sb)[0]["id"]
+# B verbindet einen Bildschirm, hat einen Abo-Link und einen privaten Termin
+s,st=req("POST","/api/familienzeit/bildschirm/start",{"pub":pubw,"geraet":"Chrome"})
+s,kb=req("POST","/api/familienzeit/bildschirm/koppeln",{"code":st["code"],"name":"PC von B","rolle":"erwachsener"},SB)
+s,zg=req("POST","/api/familienzeit/bildschirm/abholen",{"code":st["code"],"abhol":st["abhol"]}); time.sleep(3.2)
+s,au=req("POST","/api/collections/users/auth-with-password",{"identity":zg["email"],"password":zg["passwort"]}); SBW=au["token"]
+s,ab=req("POST","/api/familienzeit/abo",{"person":"","aktion":"holen"},SB); ablink=ab["url"].split("/abo/")[1]
+s,_=req("POST","/api/collections/events/records",{"family":sfid,"title":"Privat B","start_at":"2026-12-20 15:00:00.000Z","end_at":"2026-12-20 16:00:00.000Z","sicht":"ich"},SB)
+check("Abo-Link von B geht", roh("/abo/"+ablink)[0]==200)
+s,_=verwalten(sc,"sperren",SB); check("nur der Ersteller sperrt", s==403)
+s,_=verwalten(sa,"sperren"); check("Ersteller sperrt sich nicht selbst", s==400)
+s,_=verwalten(bid,"sperren"); check("Fremde lassen sich nicht sperren", s==404)
+s,_=verwalten(kb["id"],"sperren"); check("Bildschirm sperren geht nicht einzeln", s==400)
+s,_=verwalten(sb,"entsperren"); check("wer nicht gesperrt ist, lässt sich nicht entsperren", s==404)
+s,_=verwalten(sb,"sperren"); check("B sperren", s==200)
+r=me(SB); check("B ist draußen und erfährt es", r["family"]=="" and r["role"]=="" and r.get("gesperrt")==sfid)
+s,d=req("GET","/api/familienzeit/abgleich?v=4",None,SB); check("B bekommt keine Daten", s==200 and d["ich"]["gesperrt"] is True and d["events"]==[] and d["persons"]==[])
+s,l=req("GET","/api/collections/events/records",None,SB); check("B liest keine Termine", l.get("items")==[])
+s,_=req("POST","/api/collections/events/records",{"family":sfid,"title":"x","start_at":"2026-12-20 15:00:00.000Z","end_at":"2026-12-20 16:00:00.000Z"},SB); check("B ändert nichts", s!=200)
+s,d=req("GET","/api/familienzeit/abgleich?v=3",None,SBW); check("Bildschirm von B mitgesperrt", s==200 and d["ich"]["gesperrt"] is True and d["events"]==[])
+check("Abo-Link von B ruht", roh("/abo/"+ablink)[0]==404)
+check("Person von B bleibt, ohne Konto", person_von(sb)==[] and req("GET",f"/api/collections/persons/records/{pb}",None,SA)[0]==200)
+s,d=liste(); check("Liste der Gesperrten", s==200 and [(x["user"],x["name"],x["role"],x["person"],x["bildschirme"]) for x in d["sperren"]]==[(sb,"sb","erwachsener",pb,1)])
+check("Liste nur für den Ersteller", liste(SC)[0]==403 and liste(SB)[0]==403)
+s,_=req("GET","/api/collections/sperren/records",None,SA); check("Sperren nicht direkt lesbar", s!=200)
+s,_=req("PATCH",f"/api/collections/users/records/{sb}",{"family":sfid},SB); check("B holt sich nicht selbst zurück", s!=200)
+c=einladung(); s,_=bei(c,SB); check("B kommt auch mit neuer Einladung nicht zurück", s==403)
+# Zweites Konto desselben Handys (weitere Familie): auch nicht
+SB2,sb2=user("sb2")
+for i,(tok,h) in enumerate([(SB,""),(SB2,sb)]): req("POST","/api/familienzeit/geraet/neu",{"geraet":"handy-sperre-00000","name":"H","geheim":str(i)*40,"haupt":h},tok)
+s,_=bei(c,SB2); check("auch nicht mit einem zweiten Konto auf demselben Handy", s==403)
+s,_=bei(c,SW); check("die Einladung gilt für andere weiter", s==200)
+# Entsperren: alles wie vorher, ohne Einladung
+s,_=verwalten(sb,"entsperren",SW); check("nur der Ersteller entsperrt", s==403)
+s,d=verwalten(sb,"entsperren"); check("B entsperren", s==200 and d["zurueck"] is True)
+r=me(SB); check("B ist wieder da, gleiche Rolle", r["family"]==sfid and r["role"]=="erwachsener" and "gesperrt" not in r)
+check("gleiche Person, keine zweite", [p["id"] for p in person_von(sb)]==[pb])
+s,d=req("GET","/api/familienzeit/abgleich?v=4",None,SB); check("B sieht wieder alles, auch Privates", [x["title"] for x in d["events"]]==["Privat B"])
+s,d=req("GET","/api/familienzeit/abgleich?v=3",None,SBW); check("Bildschirm geht wieder", d["ich"]["family"]==sfid and len(d["persons"])>=3)
+check("Abo-Link geht wieder", roh("/abo/"+ablink)[0]==200)
+check("niemand mehr gesperrt", liste()[1]["sperren"]==[])
+# Kind sperren, es gründet inzwischen eine eigene Familie: nur die Sperre fällt weg
+verwalten(sc,"sperren"); s,_=req("POST","/api/collections/families/records",{"name":"Eigene","owner":sc},SC); check("Gesperrte gründen eine eigene Familie", s==200)
+s,d=verwalten(sc,"entsperren"); check("inzwischen woanders: nur Sperre weg", s==200 and d["zurueck"] is False and me(SC)["family"]!=sfid and liste()[1]["sperren"]==[])
+# Andere Familie gelöscht: gesperrte Bildschirme bleiben. Konto des Gesperrten gelöscht: sie gehen mit
+verwalten(sb,"sperren"); req("DELETE",f"/api/collections/families/records/{me(SC)['family']}",None,SC)
+check("Bildschirm wartet weiter", req("GET","/api/familienzeit/abgleich?v=3",None,SBW)[0]==200)
+s,_=req("DELETE",f"/api/collections/users/records/{sb}",None,SB); check("Gesperrter löscht sein Konto", s==204)
+check("Sperre und Bildschirm sind mit weg", liste()[1]["sperren"]==[] and req("GET","/api/familienzeit/abgleich?v=3",None,SBW)[0]==401)
+# Entfernen nimmt verbundene Bildschirme mit
+s,st=req("POST","/api/familienzeit/bildschirm/start",{"pub":pubw,"geraet":"Chrome"})
+s,kw=req("POST","/api/familienzeit/bildschirm/koppeln",{"code":st["code"],"name":"PC","rolle":"kind"},SW)
+verwalten(sw,"entfernen"); check("Entfernen trennt die verbundenen Bildschirme", req("GET",f"/api/collections/users/records/{kw['id']}",None,SA)[0]==404)
+
 # ---------- Abruf der verschlüsselten Sicherung (Workflow legt Test-Schlüssel und Testdatei an) ----------
 def abruf(k):
     r=urllib.request.Request(B+"/api/familienzeit/sicherung", headers={"X-Abruf":k} if k else {})
