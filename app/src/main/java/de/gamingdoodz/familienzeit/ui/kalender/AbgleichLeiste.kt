@@ -28,10 +28,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.AbgleichZustand
 import de.gamingdoodz.familienzeit.daten.Kalender
+import de.gamingdoodz.familienzeit.konto.Beitritt
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 
 /** Was die kleine Leiste über dem Kalender gerade sagt. */
 private data class Meldung(val text: String, val punkt: Color, val antippen: (() -> Unit)?)
+
+/** „Ben möchte beitreten“ */
+internal fun moechteBeitreten(wer: List<Beitritt>): String {
+    val namen = wer.map { it.name.ifBlank { "Jemand" } }
+    return when (namen.size) {
+        1 -> "${namen[0]} möchte beitreten"
+        2 -> "${namen[0]} und ${namen[1]} möchten beitreten"
+        else -> "${namen.size} Personen möchten beitreten"
+    }
+}
 
 /**
  * Ruhige Hinweisleiste über dem Kalender. Erscheint nur, wenn es etwas zu sagen gibt:
@@ -43,6 +54,8 @@ fun AbgleichLeiste(kalender: Kalender, onFamilie: () -> Unit) {
     val warten = kalender.wartend
     val meldung: Meldung? = when {
         kalender.konto.gesperrtIn != null -> Meldung("Du bist in deiner Familie gerade gesperrt. Tippe hier für mehr.", farben.error, onFamilie)
+        kalender.konto.wartetAuf != null -> Meldung("Deine Anfrage zum Beitreten wartet auf Bestätigung. Tippe hier für mehr.", farben.primary, onFamilie)
+        kalender.konto.beitritte.isNotEmpty() -> Meldung(moechteBeitreten(kalender.konto.beitritte) + ". Tippe hier zum Bestätigen.", farben.primary, onFamilie)
         kalender.daten.beispiel && kalender.beispielHinweis -> Meldung(
             "Beispielfamilie zum Umsehen. Tippe hier, um deine Familie zu gründen.",
             farben.primary,

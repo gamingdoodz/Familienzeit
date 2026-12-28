@@ -102,6 +102,35 @@ class BarrierefreiheitTest {
     @Test fun sperren() = sperren(KNOPF_SCHRIFT)
     @Test fun sperrenGrosseSchrift() = sperren(2f)
 
+    // Jemand möchte beitreten: Karte, Rückfrage, Schalter, und die Seite des Wartenden
+    @Test fun beitritt() = beitritt(KNOPF_SCHRIFT)
+    @Test fun beitrittGrosseSchrift() = beitritt(2f)
+
+    private fun beitritt(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val konto = Konto(compose.activity).apply { willkommenFertig() }
+        val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
+        sperrBeispiel(konto, kalender) { warten(it) }
+        beitrittBeispiel(konto)
+        val wartend = Konto(compose.activity, 1)
+        kontoFeld(wartend, "WartetAuf", String::class.java, "bild")
+        kontoFeld(wartend, "WartetName", String::class.java, "Familie Sommer")
+        val warteSeite = androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm(if (warteSeite.value) wartend else konto, kalender, onZurueck = {}, onWillkommen = {}, onEinladen = {}, onPerson = {})
+            }
+        }
+        warten(1500)
+        val liste = compose.onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onFirst()
+        schritt("Möchte beitreten") { liste.performScrollToNode(hasText("Ablehnen")); warten(); pruefe() }
+        schritt("Ablehnen") { text("Ablehnen").tippen(); warten(); pruefe(); text("Abbrechen").tippen(); warten() }
+        schritt("Schalter") { liste.performScrollToNode(hasText("Beitritte bestätigen")); warten(); pruefe() }
+        schritt("Warten") { warteSeite.value = true; warten(1500); pruefe() }
+        assertTrue("Barrierefreiheit (Beitritt, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
     private fun sperren(schrift: Float) {
         this.schrift = schrift
         RuntimeEnvironment.setFontScale(schrift)

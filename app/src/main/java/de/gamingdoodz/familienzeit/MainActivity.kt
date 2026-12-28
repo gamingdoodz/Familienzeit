@@ -231,6 +231,7 @@ class MainActivity : ComponentActivity() {
         } else {
             intent.getStringExtra(TERMIN)?.let { weiter.putExtra(TERMIN, it) }
             intent.getStringExtra(TAG)?.let { weiter.putExtra(TAG, it) }
+            intent.getStringExtra(LISTE)?.let { weiter.putExtra(LISTE, it) }
         }
         familien.wechseln(platz, extras = weiter, activity = this)
         return true
@@ -251,6 +252,8 @@ class MainActivity : ComponentActivity() {
         const val NEU = "neu"
         /** Liste öffnen ("einkauf", "aufgaben"), aus den Widgets. */
         const val LISTE = "liste"
+        /** Wert für [LISTE]: die Seite Familie (jemand möchte beitreten). */
+        const val LISTE_FAMILIE = "familie"
         /** Familie (Platz auf diesem Handy), zu der ein Termin aus einer Benachrichtigung gehört. */
         const val PLATZ = "platz"
         /** Nach dem Wechsel der Familie gesetzt. */

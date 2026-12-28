@@ -139,7 +139,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     /** Neuen Termin an diesem Tag anlegen (Plus-Knopf im Widget). */
     var neuAnlegen by mutableStateOf<LocalDate?>(null)
 
-    /** Aus einem Widget: diese Liste öffnen ("einkauf", "aufgaben"). */
+    /** Aus einem Widget: diese Liste öffnen ("einkauf", "aufgaben"), aus einer Benachrichtigung auch "familie". */
     var oeffneListe by mutableStateOf<String?>(null)
 
     /** App ist gerade sichtbar (dann keine Hinweise über Änderungen). */
@@ -153,6 +153,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         // Jemand ist gerade beigetreten (Einladen-Bildschirm): gleich abgleichen, dann bekommt er den Schlüssel
         konto.neuesMitglied = { abgleichen(vonHand = true) }
         konto.gleichAbgleichen = { aktualisieren() }
+        // Gerade eine Einladung eingelöst: ab jetzt öfter nachsehen
+        scope.launch { snapshotFlow { konto.wartetAuf }.collect { if (it != null && vordergrund != null) vordergrund() } }
         konto.nachUmzugInDerFamilie = { alteId -> eigenePersonUebernehmen(alteId) }
         scope.launch {
             neuLaden()
@@ -637,6 +639,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                     when {
                         // Wartet auf den Familienschlüssel (gerade beigetreten): öfter nachsehen
                         zustand == AbgleichZustand.SCHLUESSEL -> 30_000L
+                        // Wartet auf die Bestätigung durch den Ersteller
+                        konto.wartetAuf != null -> 20_000L
                         lage == Lage.FREI -> 5 * 60_000L
                         lage == Lage.SPARSAM -> 15 * 60_000L
                         else -> 30 * 60_000L
@@ -681,7 +685,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     suspend fun abgleichen(nurSenden: Boolean = false, vonHand: Boolean = false): Boolean = sperre.withLock {
         val fam = konto.familieId
         if (fam == null) {
-            // Gesperrt: ist die Sperre aufgehoben, kommt die Familie zurück und mit ihr alle Daten (familieGeaendert)
+            // Gesperrt oder noch nicht bestätigt: sobald es weitergeht, kommt die Familie zurück und mit ihr alle Daten (familieGeaendert)
             runCatching { konto.sperreNachsehen() }
             zustand = AbgleichZustand.AKTUELL
             return@withLock true

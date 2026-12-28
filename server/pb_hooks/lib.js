@@ -394,7 +394,36 @@ function entsperren(app, sperre) {
   return zurueck
 }
 
+// ---------- Beitritt bestätigen ----------
+// Muss der Ersteller zustimmen? Ja, außer er hat es abgeschaltet oder seine App kann das noch nicht (dann hinge der Neue fest).
+function beitrittBestaetigen(app, fam) {
+  try {
+    const f = app.findRecordById("families", fam)
+    return !f.getBool("beitritt_frei") && app.findRecordById("users", f.getString("owner")).getInt("kann") >= 4
+  } catch (_) {
+    return false
+  }
+}
+
+// Offene Anfrage dieses Kontos (höchstens eine) oder null
+function beitrittVon(app, uid) {
+  try { return app.findFirstRecordByFilter("beitritte", "user = {:u}", { u: uid }) } catch (_) { return null }
+}
+
+// Wer auf den Ersteller wartet, älteste zuerst
+function beitritte(app, fam) {
+  return app.findRecordsByFilter("beitritte", "family = {:f}", "created", 0, 0, { f: fam }).map((b) => ({
+    user: b.getString("user"),
+    name: app.findRecordById("users", b.getString("user")).getString("name"),
+    role: b.getString("role"),
+    seit: b.getString("created"),
+  }))
+}
+
 module.exports = {
+  beitrittBestaetigen,
+  beitrittVon,
+  beitritte,
   sperreVon,
   istGesperrt,
   sperren,
@@ -478,6 +507,7 @@ module.exports = {
       rolle: inv.getString("role"),
       mitglieder,
       bis: inv.getString("expires"),
+      bestaetigen: beitrittBestaetigen(app, fam.id), // der Ersteller muss danach noch zustimmen
     }
   },
 

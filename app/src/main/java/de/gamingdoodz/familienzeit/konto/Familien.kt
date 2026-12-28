@@ -69,10 +69,13 @@ class Familien(private val context: Context) {
 
     val aktivesKonto: Konto get() = konto(aktiv)
 
-    /** Gehört der Platz zu einer Familie, auch wenn das Konto dort gerade gesperrt ist? */
-    private fun belegt(nr: Int): Boolean = konto(nr).let { it.hatFamilie || it.gesperrtIn != null }
+    /** Gehört der Platz zu einer Familie, auch wenn das Konto dort gerade gesperrt ist oder noch auf die Bestätigung wartet? */
+    private fun belegt(nr: Int): Boolean = konto(nr).let { it.hatFamilie || it.gesperrtIn != null || it.wartetAuf != null }
 
-    /** Andere Plätze mit Familie (für Erinnerungen und Hinweise), auch gesperrte: die sehen nach, ob es wieder geht. */
+    /** Weitere Familien, deren Ersteller den Beitritt noch bestätigen muss. */
+    val wartende: List<Konto> get() = plaetze.filter { it != aktiv }.map(::konto).filter { it.wartetAuf != null }
+
+    /** Andere Plätze mit Familie (für Erinnerungen und Hinweise), auch gesperrte und wartende: die sehen nach, ob es weitergeht. */
     val andere: List<Int> get() = plaetze.filter { it != aktiv && belegt(it) }
 
     /** Mehr als eine Familie? Dann zeigt die App den Wechsel. */
@@ -176,7 +179,7 @@ class Familien(private val context: Context) {
                     if (e.status != 429) break
                 }
             }
-            if (ok && (probe.hatFamilie || probe.gesperrtIn != null)) {
+            if (ok && (probe.hatFamilie || probe.gesperrtIn != null || probe.wartetAuf != null)) {
                 runCatching { probe.mitgliederLaden() }
                 konten[nr] = probe
                 plaetzeSpeichern(plaetze + nr)

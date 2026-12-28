@@ -598,6 +598,56 @@ s,st=req("POST","/api/familienzeit/bildschirm/start",{"pub":pubw,"geraet":"Chrom
 s,kw=req("POST","/api/familienzeit/bildschirm/koppeln",{"code":st["code"],"name":"PC","rolle":"kind"},SW)
 verwalten(sw,"entfernen"); check("Entfernen trennt die verbundenen Bildschirme", req("GET",f"/api/collections/users/records/{kw['id']}",None,SA)[0]==404)
 
+# ---------- Beitritt bestätigen (Migration 1700000024) ----------
+# Bis hier traten alle direkt bei: Die Ersteller hatten noch keine App, die bestätigen kann (v=5).
+EA,ea=user("ea"); EB,eb=user("eb"); EC,ec=user("ec"); ED,ed=user("ed")
+s,fe=req("POST","/api/collections/families/records",{"name":"Tür","owner":ea},EA); efid=fe["id"]
+s,_=req("POST","/api/collections/events/records",{"family":efid,"title":"Geheim","start_at":"2026-12-20 15:00:00.000Z","end_at":"2026-12-20 16:00:00.000Z"},EA)
+def ein(rolle="erwachsener"): return einladung(rolle,EA,efid)
+def neu_bei(code,tok): return req("POST","/api/familienzeit/beitreten",{"code":code,"wartet":True},tok)
+def tuer(uid,aktion,tok=None): return verwalten(uid,aktion,tok or EA)
+def warten(tok=None): return req("GET","/api/familienzeit/abgleich?v=5",None,tok or EA)[1].get("beitritte")
+check("Ab Werk wird gefragt, die alte App des Erstellers noch nicht", fe.get("beitritt_frei") is False and req("GET",f"/api/familienzeit/einladung/{ein()}")[1]["bestaetigen"] is False)
+check("Ersteller hat die neue App", warten()==[])
+c=ein("kind"); check("Vorschau sagt Bescheid", req("GET",f"/api/familienzeit/einladung/{c}")[1]["bestaetigen"] is True)
+s,d=neu_bei(c,EB); check("B wartet", s==200 and d=={"family":"","wartet":True})
+r=me(EB); check("B ist nicht in der Familie und weiß, worauf er wartet", r["family"]=="" and r["role"]=="" and r.get("wartet")==efid and r.get("wartet_name")=="Tür")
+s,d=req("GET","/api/familienzeit/abgleich?v=5",None,EB); check("B bekommt keine Daten und keinen Schlüssel", s==200 and d["events"]==[] and d["persons"]==[] and "tresor" not in d and "beitritte" not in d)
+s,l=req("GET","/api/collections/events/records",None,EB); s2,l2=req("GET","/api/collections/users/records",None,EB); check("B liest nichts aus der Familie", l.get("items")==[] and l2.get("totalItems")==1)
+s,l=req("GET","/api/collections/users/records",None,EA); check("noch kein Mitglied, keine Person", l.get("totalItems")==1 and len(req("GET","/api/collections/persons/records",None,EA)[1]["items"])==1)
+w=warten(); check("Ersteller sieht die Anfrage", [(x["user"],x["name"],x["role"]) for x in w]==[(eb,"eb","kind")])
+s,d=req("GET","/api/familienzeit/beitritte",None,EA); check("Liste nur für den Ersteller", d.get("beitritte")==w and req("GET","/api/familienzeit/beitritte",None,EB)[0]==403)
+s,_=neu_bei(c,EC); check("Code ist verbraucht", s==400)
+s,d=neu_bei(c,EB); check("derselbe Code noch einmal: wartet weiter", s==200 and d.get("wartet") is True and len(warten())==1)
+s,_=tuer(eb,"bestaetigen",EB); check("B bestätigt sich nicht selbst", s==403)
+s,_=tuer(eb,"bestaetigen",SA); check("fremder Ersteller bestätigt nicht", s==404)
+s,_=req("GET","/api/collections/beitritte/records",None,EA); check("Anfragen nicht direkt lesbar", s!=200)
+s,_=req("PATCH",f"/api/collections/users/records/{eb}",{"family":efid},EB); check("B lässt sich nicht selbst herein", s!=200)
+s,d=tuer(eb,"bestaetigen"); r=me(EB); check("B bestätigt, mit der Rolle aus der Einladung", s==200 and d["dabei"] is True and r["family"]==efid and r["role"]=="kind" and "wartet" not in r)
+s,d=req("GET","/api/familienzeit/abgleich?v=5",None,EB); check("B sieht jetzt den Kalender", len(d["events"])==1 and any(x["user"]==eb for x in d["persons"]) and "beitritte" not in d)
+s,d=neu_bei(c,EB); check("derselbe Code danach: schon dabei", s==200 and d["family"]==efid)
+s,_=tuer(eb,"bestaetigen"); check("zweimal bestätigen geht nicht", s==404 and warten()==[])
+# Ältere App beim Beitretenden: Auskunft als Fehlertext, danach klappt derselbe Code
+c=ein(); s,d=bei(c,EC); check("ältere App erfährt, dass sie warten muss", s==409 and "ea" in d["message"] and "bestätigen" in d["message"] and len(warten())==1)
+s,_=tuer(ec,"ablehnen"); r=me(EC); check("ablehnen", s==200 and r["family"]=="" and "wartet" not in r and warten()==[])
+s,_=bei(c,EC); check("abgelehnt: der Code gilt nicht noch einmal", s==400)
+c=ein(); bei(c,EC); tuer(ec,"bestaetigen"); s,d=bei(c,EC); check("ältere App nach dem Bestätigen", s==200 and d["family"]==efid)
+s,_=tuer(ec,"entfernen"); s,_=bei(c,EC); check("Entfernte kommen mit dem alten Code nicht zurück", s==400)
+# Zurückziehen, neue Anfrage ersetzt die alte, eigene Familie
+neu_bei(ein(),ED); s,_=req("POST","/api/familienzeit/verlassen",{},ED); check("Anfrage zurückziehen", s==200 and warten()==[] and "wartet" not in me(ED))
+neu_bei(ein(),ED); neu_bei(ein("kind"),ED); check("nur eine Anfrage je Konto, die neueste", [x["role"] for x in warten()]==["kind"])
+s,fd=req("POST","/api/collections/families/records",{"name":"Eigene","owner":ed},ED); check("eigene Familie: Anfrage weg", s==200 and warten()==[])
+# Abschalten kann es nur der Ersteller
+s,_=req("PATCH",f"/api/collections/families/records/{efid}",{"beitritt_frei":True},EB); check("Mitglied schaltet nicht ab", s!=200)
+s,x=req("PATCH",f"/api/collections/families/records/{efid}",{"beitritt_frei":True},EA); check("Ersteller schaltet ab", s==200 and x["beitritt_frei"] is True)
+s,d=neu_bei(ein(),EC); check("dann ist man gleich drin", s==200 and d=={"family":efid} and me(EC)["family"]==efid)
+# Bildschirme verbindet ein Mitglied selbst, sie warten nie
+req("PATCH",f"/api/collections/families/records/{efid}",{"beitritt_frei":False},EA)
+s,st=req("POST","/api/familienzeit/bildschirm/start",{"pub":pubw,"geraet":"Chrome"})
+s,kb=req("POST","/api/familienzeit/bildschirm/koppeln",{"code":st["code"],"name":"Wand","rolle":"kind"},EA); check("Bildschirm ohne Bestätigung", s==200 and warten()==[] and req("GET",f"/api/collections/users/records/{kb['id']}",None,EA)[1]["family"]==efid)
+# Wer wartet und sein Konto löscht, ist auch als Anfrage weg
+EF,ef=user("ef"); neu_bei(ein(),EF); s,_=req("DELETE",f"/api/collections/users/records/{ef}",None,EF); check("Konto gelöscht: Anfrage weg", s==204 and warten()==[])
+
 # ---------- Abruf der verschlüsselten Sicherung (Workflow legt Test-Schlüssel und Testdatei an) ----------
 def abruf(k):
     r=urllib.request.Request(B+"/api/familienzeit/sicherung", headers={"X-Abruf":k} if k else {})
@@ -737,6 +787,20 @@ for w in ("/api/health","/api/familienzeit/lage"):
     s,d=von("10.1.0.1","GET",w); check("von außen offen: "+w, s==200)
 check("Lage meldet Platz", d.get("platz") in ("ok","knapp","voll"))
 s,_=von("10.1.0.2","POST","/api/familienzeit/konto-loeschen",daten=b'{"x":"'+b"y"*100_000+b'"}'); check("Große Anfrage ohne Konto abgelehnt", s==413)
+# Einladungscodes raten: nach 30 falschen ist der Anschluss für eine Stunde draußen, andere merken nichts
+s,RT,_=konto("10.1.0.5","raten"); erg=[]
+c=ein()
+for i in range(32):
+    falsch="".join("ABCDEFGH"[(i>>(3*k))%8] for k in range(8))
+    erg.append((von("10.1.0.5","GET","/api/familienzeit/einladung/"+falsch) if i%2 else von("10.1.0.5","POST","/api/familienzeit/beitreten",{"code":falsch,"wartet":True},RT))[0])
+check("Codes raten gebremst", 429 not in erg[:30] and erg[30:]==[429,429])
+s1,_=von("10.1.0.5","POST","/api/familienzeit/beitreten",{"code":c,"wartet":True},RT); s2,_=von("10.1.0.6","GET","/api/familienzeit/einladung/"+c); check("auch ein Treffer nützt dann nichts, andere merken nichts", s1==429 and s2==200)
+# Höchstens 10 offene Anfragen je Familie, die elfte verbraucht ihre Einladung nicht
+viele=[]
+for i in range(11):
+    c=ein(); s,t,u=konto(f"10.1.1.{i}",f"viele{i}"); viele.append((c,t,u,von(f"10.1.1.{i}","POST","/api/familienzeit/beitreten",{"code":c,"wartet":True},t)[0]))
+check("höchstens 10 offene Anfragen", [x[3] for x in viele]==[200]*10+[400] and len(warten())==10)
+tuer(viele[0][2],"ablehnen"); s,_=von("10.1.1.10","POST","/api/familienzeit/beitreten",{"code":viele[10][0],"wartet":True},viele[10][1]); check("danach geht die Einladung noch", s==200)
 # Massenhaft Konten von einem Anschluss: Schluss nach 100 in 10 Minuten (in Schüben wegen der kurzen Bremse), andere merken nichts
 erg=[]
 for i in range(106):

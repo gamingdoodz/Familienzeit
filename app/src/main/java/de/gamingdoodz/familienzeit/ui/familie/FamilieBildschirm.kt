@@ -100,6 +100,8 @@ import de.gamingdoodz.familienzeit.ui.konto.KontoSymbole
 import de.gamingdoodz.familienzeit.ui.konto.NameAendern
 import de.gamingdoodz.familienzeit.ui.konto.RollenSchild
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
+import de.gamingdoodz.familienzeit.ui.konto.WartenAufBestaetigung
+import de.gamingdoodz.familienzeit.ui.konto.WartendeFamilie
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import kotlinx.coroutines.launch
@@ -117,6 +119,7 @@ fun FamilieBildschirm(
 ) {
     val familien = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
     val laden = rememberAktion()
+    val antworten = rememberAktion()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { if (konto.nutzerId != null || konto.hatFamilie) laden.starte { konto.mitgliederLaden() } }
@@ -151,7 +154,14 @@ fun FamilieBildschirm(
             modifier = Modifier.padding(innen),
         ) { hatFamilie ->
             if (!hatFamilie) {
-                KeineFamilie(konto.sperrText ?: konto.hinweis, gesperrt = konto.gesperrtIn != null, onWillkommen)
+                if (konto.wartetAuf != null) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).navigationBarsPadding(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) { WartenAufBestaetigung(konto) }
+                } else {
+                    KeineFamilie(konto.sperrText ?: konto.hinweis, gesperrt = konto.gesperrtIn != null, onWillkommen)
+                }
             } else {
                     val zwei = doppelt()
                     val personen = kalender.daten.personen
@@ -180,9 +190,21 @@ fun FamilieBildschirm(
                         }
                     }
                     if (konto.istErsteller) {
+                        if (konto.beitritte.isNotEmpty()) item(key = "beitritte") { Abschnitt("Möchte beitreten") }
+                        items(konto.beitritte, key = { "b" + it.id }) { b ->
+                            BeitrittKarte(
+                                konto,
+                                b,
+                                antworten,
+                                onBestaetigt = { dabei -> scope.launch { snackbar.showSnackbar(beitrittMeldung(b, dabei)) } },
+                                onAbgelehnt = { scope.launch { snackbar.showSnackbar("${b.name.ifBlank { "Die Person" }} wurde abgelehnt.") } },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
                         item {
                             EinladenKarte(onClick = onEinladen)
                         }
+                        item(key = "beitritt_schalter") { BeitrittSchalter(konto) }
                     } else if (konto.darfSchreiben) {
                         // Sonst sucht man den Knopf vergeblich
                         konto.mitglieder.firstOrNull { it.rolle == Rolle.ERSTELLER }?.name?.ifBlank { null }?.let { ersteller ->
@@ -252,6 +274,7 @@ fun FamilieBildschirm(
                             ZusammenSchalter(einstellungen.familienZusammen, einstellungen::setzeFamilienZusammen)
                         }
                     }
+                    items(familien.wartende, key = { "w" + it.platz }) { w -> WartendeFamilie(w, Modifier.animateItem()) }
                     if (familien.weitereMoeglich) {
                         item(key = "weitere") {
                             WeitereFamilieKarte(onClick = onWeitere, modifier = Modifier.padding(top = if (familien.mehrere) 0.dp else 16.dp))

@@ -157,32 +157,69 @@ onRecordCreateRequest((e) => {
 }, "invites")
 
 // ---------- Einladung einlösen ----------
+// → { family } wenn die Person gleich drin ist, sonst { family: "", wartet: true }: Der Ersteller muss erst zustimmen.
+// Ältere Apps schicken kein wartet:true und zeigen nur Fehlertexte, sie bekommen dieselbe Auskunft darum als Fehler.
 routerAdd("POST", "/api/familienzeit/beitreten", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const body = e.requestInfo().body || {}
   const code = String(body.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "")
   if (code.length !== 8) throw new BadRequestError("Code ungültig.")
+  const schutz = require(`${__hooks}/schutz.js`)
+  schutz.codePruefen(e)
+  const wartet = (fam) => {
+    if (body.wartet === true) return e.json(200, { family: "", wartet: true })
+    const f = e.app.findRecordById("families", fam)
+    const wer = e.app.findRecordById("users", f.getString("owner")).getString("name") || "Wer die Familie gegründet hat"
+    throw new ApiError(409, `Deine Anfrage ist da. ${wer} muss dich noch bestätigen. Tippe danach noch einmal auf Beitreten.`)
+  }
+  // Denselben Code noch einmal: wartet noch oder ist inzwischen drin
+  let eigene = null
+  try { eigene = e.app.findFirstRecordByFilter("invites", "code = {:c} && used_by = {:u}", { c: code, u: e.auth.id }) } catch (_) {}
+  if (eigene) {
+    if (e.auth.getString("family") === eigene.getString("family")) return e.json(200, { family: eigene.getString("family") })
+    const b = lib.beitrittVon(e.app, e.auth.id)
+    if (b && b.getString("family") === eigene.getString("family")) return wartet(b.getString("family"))
+  }
   if (e.auth.getString("family")) throw new BadRequestError("Du bist schon in einer Familie.")
   let famId = ""
+  let warten = false
   e.app.runInTransaction((tx) => {
     let inv = null
     try {
       inv = tx.findFirstRecordByFilter("invites", "code = {:c} && used_at = '' && expires > {:j}", { c: code, j: lib.zeit() })
     } catch (_) {}
-    if (!inv) throw new BadRequestError("Code ungültig oder abgelaufen.")
-    if (lib.istGesperrt(tx, inv.getString("family"), e.auth.id)) {
+    if (!inv) {
+      schutz.codeFalsch(e, code)
+      throw new BadRequestError("Code ungültig oder abgelaufen.")
+    }
+    famId = inv.getString("family")
+    if (lib.istGesperrt(tx, famId, e.auth.id)) {
       throw new ForbiddenError("Du bist in dieser Familie gesperrt. Nur wer sie gegründet hat, kann dich wieder entsperren.")
+    }
+    warten = lib.beitrittBestaetigen(tx, famId)
+    // Niemand soll den Ersteller zumüllen: höchstens 10 offene Anfragen (die Einladung bleibt gültig)
+    if (warten && lib.beitritte(tx, famId).filter((b) => b.user !== e.auth.id).length >= 10) {
+      throw new BadRequestError("Gerade warten schon viele auf Bestätigung. Bitte später noch mal versuchen.")
     }
     inv.set("used_at", lib.zeit())
     inv.set("used_by", e.auth.id)
     tx.save(inv)
+    if (warten) {
+      const alt = lib.beitrittVon(tx, e.auth.id)
+      if (alt) tx.delete(alt)
+      const b = new Record(tx.findCollectionByNameOrId("beitritte"))
+      b.set("family", famId)
+      b.set("user", e.auth.id)
+      b.set("role", inv.getString("role"))
+      tx.save(b)
+      return
+    }
     const u = tx.findRecordById("users", e.auth.id)
-    u.set("family", inv.getString("family"))
+    u.set("family", famId)
     u.set("role", inv.getString("role"))
     tx.save(u)
-    famId = inv.getString("family")
   })
-  return e.json(200, { family: famId })
+  return warten ? wartet(famId) : e.json(200, { family: famId })
 }, $apis.requireAuth("users"))
 
 // ---------- Mitglieder verwalten (nur Ersteller) ----------
@@ -203,6 +240,7 @@ routerAdd("POST", "/api/familienzeit/behalten", (e) => {
 
 // { user, aktion: "entfernen" } | { user, aktion: "rolle", role: "erwachsener"|"kind" }
 // { user, aktion: "sperren" } | { user, aktion: "entsperren" } → { zurueck } (siehe lib.sperren)
+// { user, aktion: "bestaetigen" } → { dabei } | { user, aktion: "ablehnen" }: wer nach einer Einladung wartet
 routerAdd("POST", "/api/familienzeit/mitglied", (e) => {
   const lib = require(`${__hooks}/lib.js`)
   const body = e.requestInfo().body || {}
@@ -214,6 +252,22 @@ routerAdd("POST", "/api/familienzeit/mitglied", (e) => {
     const s = lib.sperreVon(e.app, me.getString("family"), uid)
     if (!s || s.getString("wegen")) throw new NotFoundError("Diese Person ist nicht gesperrt.")
     return e.json(200, { ok: true, zurueck: lib.entsperren(e.app, s) })
+  }
+  if (body.aktion === "bestaetigen" || body.aktion === "ablehnen") {
+    let dabei = false
+    e.app.runInTransaction((tx) => {
+      const b = lib.beitrittVon(tx, uid)
+      if (!b || b.getString("family") !== me.getString("family")) throw new NotFoundError("Diese Anfrage gibt es nicht mehr.")
+      const neu = tx.findRecordById("users", uid)
+      tx.delete(b)
+      if (body.aktion === "bestaetigen" && !neu.getString("family")) {
+        neu.set("family", b.getString("family"))
+        neu.set("role", b.getString("role"))
+        tx.save(neu)
+        dabei = true
+      }
+    })
+    return e.json(200, { ok: true, dabei: dabei })
   }
   let u = null
   try { u = e.app.findRecordById("users", uid) } catch (_) {}
@@ -259,13 +313,29 @@ routerAdd("GET", "/api/familienzeit/sperren", (e) => {
   })
 }, $apis.requireAuth("users"))
 
-// Gesperrte erfahren es über ihr eigenes Konto: gesperrt = Kennung der Familie. Ohne Familie sieht nur das Konto selbst sich.
+// ---------- Wer auf die Bestätigung wartet (nur Ersteller) ----------
+// → { beitritte: [{ user, name, role, seit }] } (kommt auch mit jedem Abgleich)
+routerAdd("GET", "/api/familienzeit/beitritte", (e) => {
+  const fam = e.auth.getString("family")
+  if (!fam || e.auth.getString("role") !== "ersteller") throw new ForbiddenError("Nur der Ersteller.")
+  e.response.header().set("Cache-Control", "no-store")
+  return e.json(200, { beitritte: require(`${__hooks}/lib.js`).beitritte(e.app, fam) })
+}, $apis.requireAuth("users"))
+
+// Gesperrte (und Wartende) erfahren es über ihr eigenes Konto: gesperrt = Kennung der Familie. Ohne Familie sieht nur das Konto selbst sich.
 onRecordEnrich((e) => {
   if (!e.record.getString("family")) {
     const s = e.app.findRecordsByFilter("sperren", "user = {:u}", "-created", 1, 0, { u: e.record.id })
     if (s.length) {
       e.record.withCustomData(true)
       e.record.set("gesperrt", s[0].getString("family"))
+    }
+    // Wartet auf den Ersteller: Kennung und Name der Familie (den Namen zeigte schon die Einladung)
+    const b = require(`${__hooks}/lib.js`).beitrittVon(e.app, e.record.id)
+    if (b) {
+      e.record.withCustomData(true)
+      e.record.set("wartet", b.getString("family"))
+      e.record.set("wartet_name", e.app.findRecordById("families", b.getString("family")).getString("name"))
     }
   }
   e.next()
@@ -279,11 +349,13 @@ onRecordAfterDeleteSuccess((e) => {
   e.next()
 }, "users")
 
-// ---------- Familie selbst verlassen (nicht der Ersteller) ----------
+// ---------- Familie selbst verlassen (nicht der Ersteller) oder die eigene Anfrage zurückziehen ----------
 routerAdd("POST", "/api/familienzeit/verlassen", (e) => {
   const u = e.app.findRecordById("users", e.auth.id)
   if (u.getString("role") === "ersteller") throw new BadRequestError("Der Ersteller kann die Familie nur löschen.")
   if (u.getBool("bildschirm")) throw new BadRequestError("Bildschirme werden getrennt, nicht verlassen.")
+  const b = require(`${__hooks}/lib.js`).beitrittVon(e.app, u.id)
+  if (b) e.app.delete(b)
   u.set("family", "")
   u.set("role", "")
   e.app.save(u)
@@ -311,6 +383,7 @@ cronAdd("familienzeit_aufraeumen", "17 3 * * *", () => {
   }
   loeschen("events", `deleted_at != '' && deleted_at < '${lib.zeit(-30 * tag)}'`)
   loeschen("invites", `expires < '${lib.zeit(-7 * tag)}'`)
+  loeschen("beitritte", `created < '${lib.zeit(-7 * tag)}'`) // nie beantwortete Anfragen
   // Einkaufsliste: Abgehaktes bleibt 30 Tage (zum schnellen Wieder-Eintragen), dann weg
   loeschen("shopping", `done = true && updated < '${lib.zeit(-30 * tag)}'`)
   // Haken älter als ein Jahr braucht niemand mehr (Sterne zählen nur die Woche)
@@ -343,7 +416,11 @@ onRecordAfterUpdateSuccess((e) => {
         e.app.save(p)
       }
     }
-    if (famNeu && famAlt !== famNeu) lib.personFuerMitglied(e.app, u)
+    if (famNeu && famAlt !== famNeu) {
+      lib.personFuerMitglied(e.app, u)
+      const b = lib.beitrittVon(e.app, u.id) // selbst gegründet oder woanders dabei: alte Anfrage weg
+      if (b) e.app.delete(b)
+    }
     const nameAlt = alt.getString("name")
     const nameNeu = u.getString("name")
     if (famNeu && famAlt === famNeu && nameNeu && nameAlt !== nameNeu) {

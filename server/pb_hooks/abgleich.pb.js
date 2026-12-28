@@ -2,7 +2,7 @@
 // Sparsamer Abgleich: ein Aufruf liefert alle Änderungen der eigenen Familie seit dem letzten Stand.
 // GET /api/familienzeit/abgleich?p=<stand>&e=<stand>&t=<stand>&s=<stand>&a=<stand>&l=<stand>&m=<stand>&i=<stand>&g=<stand>
 //   p = persons, e = events, t = templates, s = shopping (Einkaufsliste), a = tasks (Aufgaben), l = task_log (Haken), m = meals (Essensplan), i = infos (Wichtige Infos), g = tombstones (Löschliste); leer = alles (g: nichts, erst ab jetzt)
-// Antwort: { ich: {family, role, state, behalten (Jahre, 0 = alles), gesperrt (nur ohne Familie)}, tresor (bei v=2, siehe lib.tresorLage), lage, jetzt, mehr, persons: [...], events: [...], templates: [...], shopping: [...], tasks: [...], task_log: [...], meals: [...], infos: [...], tombstones: [...] }
+// Antwort: { ich: {family, role, state, behalten (Jahre, 0 = alles), gesperrt (nur ohne Familie)}, beitritte (nur Ersteller: wer auf Bestätigung wartet), tresor (bei v=2, siehe lib.tresorLage), lage, jetzt, mehr, persons: [...], events: [...], templates: [...], shopping: [...], tasks: [...], task_log: [...], meals: [...], infos: [...], tombstones: [...] }
 // "mehr" = es gibt noch mehr, gleich noch mal mit den neuen Ständen fragen (höchstens 300 je Sammlung pro Aufruf).
 routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   const lib = require(`${__hooks}/lib.js`)
@@ -27,11 +27,12 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
     antwort.ich.state = f.getString("state")
     antwort.ich.behalten = f.getInt("behalten") // so viele Jahre bleiben vergangene Termine
   } catch (_) {}
-  // v=2: App mit Verschlüsselung, sie bekommt die Lage dazu. v=3: kann auch Stufe 2. v=4: auch Abo-Links ohne lesbare Kopie. nur=tresor: nur das (ohne Daten).
+  // v=2: App mit Verschlüsselung, sie bekommt die Lage dazu. v=3: kann auch Stufe 2. v=4: auch Abo-Links ohne lesbare Kopie. v=5: Ersteller kann Beitritte bestätigen. nur=tresor: nur das (ohne Daten).
   const v = String(q.get("v") || "")
-  lib.appMerken(e.app, e.auth, v === "4" ? 3 : v === "3" ? 2 : 0)
-  if (v === "2" || v === "3" || v === "4") antwort.tresor = lib.tresorLage(e.app, e.auth, fam)
+  lib.appMerken(e.app, e.auth, v === "5" ? 4 : v === "4" ? 3 : v === "3" ? 2 : 0)
+  if (["2", "3", "4", "5"].indexOf(v) >= 0) antwort.tresor = lib.tresorLage(e.app, e.auth, fam)
   if (String(q.get("nur") || "") === "tresor") return e.json(200, antwort)
+  if (e.auth.getString("role") === "ersteller") antwort.beitritte = lib.beitritte(e.app, fam)
   const sauber = (s) => /^[0-9TZ:. \-]{0,30}$/.test(s) ? s : ""
   for (const [coll, k] of [["persons", "p"], ["events", "e"], ["templates", "t"], ["shopping", "s"], ["tasks", "a"], ["task_log", "l"], ["meals", "m"], ["infos", "i"], ["tombstones", "g"]]) {
     const seit = sauber(String(q.get(k) || ""))
