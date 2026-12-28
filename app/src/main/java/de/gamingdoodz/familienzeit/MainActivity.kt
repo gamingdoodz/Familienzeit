@@ -181,6 +181,11 @@ class MainActivity : ComponentActivity() {
             (application as FamilienZeit).kalender.oeffneListe = it
             return
         }
+        // Wochenvorschau: die ganze Woche zeigen
+        intent?.getStringExtra(WOCHE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let {
+            (application as FamilienZeit).kalender.oeffneWoche = it
+            return
+        }
         val termin = intent?.getStringExtra(TERMIN)
         val tag = intent?.getStringExtra(TAG)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         // Plus-Knopf im Widget: gleich einen neuen Termin anlegen
@@ -231,6 +236,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val TERMIN = "termin"
         const val TAG = "tag"
+        /** Woche mit diesem Tag zeigen (Wochenvorschau). */
+        const val WOCHE = "woche"
         /** Neuer Termin an diesem Tag (Plus-Knopf im Widget). */
         const val NEU = "neu"
         /** Liste öffnen ("einkauf", "aufgaben"), aus den Widgets. */
