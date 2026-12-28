@@ -239,14 +239,24 @@ enum class Einladungsart(
         Anlass.EINSCHULUNG, LocalTime.of(10, 0), "einschulung|schulanfang|schultüte",
     ),
     SPIELE(
-        "Spiele und Filme", "Spieleabend",
-        listOf(Design.SPIELE, Design.KINO, Design.TICKET, Design.KREIDE, Design.FORMEN),
+        "Spieleabend", "Spieleabend",
+        listOf(Design.SPIELE, Design.KREIDE, Design.FORMEN, Design.LICHTER, Design.SCHLICHT),
         listOf(
             "Snacks stehen bereit, die Würfel auch. Wer gewinnt?",
             "Bringt gern euer Lieblingsspiel mit.",
-            "Film ab! Popcorn gibt es bei uns.",
+            "Ein Abend ohne Bildschirm, dafür mit euch.",
         ),
-        Anlass.GLUECK, LocalTime.of(19, 0), "spieleabend|spielenachmittag|filmabend|kinoabend|\\bkino\\b|\\bfilm\\b",
+        Anlass.GLUECK, LocalTime.of(19, 0), "spieleabend|spielenachmittag",
+    ),
+    FILM(
+        "Filmabend", "Filmabend",
+        listOf(Design.KINO, Design.TICKET, Design.LICHTER, Design.STERNE, Design.FORMEN),
+        listOf(
+            "Film ab! Popcorn gibt es bei uns.",
+            "Macht es euch gemütlich, wir kümmern uns um die Snacks.",
+            "Welcher Film läuft, entscheiden wir zusammen.",
+        ),
+        Anlass.EINFACH_SO, LocalTime.of(19, 0), "filmabend|kinoabend|\\bkino\\b|\\bfilm\\b",
     ),
     AUSFLUG(
         "Ausflug und Zelten", "Wir machen einen Ausflug",
@@ -324,7 +334,7 @@ enum class Einladungsart(
         /** Reihenfolge beim Erkennen: das Genaue vor dem Allgemeinen (Weihnachtsfeier vor Feier, Kindergeburtstag vor Kuchen). */
         private val ERKENNEN = listOf(
             KINDERGEBURTSTAG, HOCHZEIT, TAUFE, KOMMUNION, EINSCHULUNG, WEIHNACHTSFEIER, SILVESTER, HALLOWEEN, OSTERN,
-            GEBURTSTAG, EINWEIHUNG, GRILLEN, SPIELE, AUSFLUG, KAFFEE, ESSEN, PARTY, VEREIN,
+            GEBURTSTAG, EINWEIHUNG, GRILLEN, SPIELE, FILM, AUSFLUG, KAFFEE, ESSEN, PARTY, VEREIN,
         )
 
         /** Anlass aus dem Titel, bis 12 Jahre wird aus dem Geburtstag ein Kindergeburtstag. */

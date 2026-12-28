@@ -59,6 +59,7 @@ class EinladungTest {
             "Einschulung" to Einladungsart.EINSCHULUNG,
             "Kaffee bei Oma" to Einladungsart.KAFFEE,
             "Spieleabend" to Einladungsart.SPIELE,
+            "Filmabend" to Einladungsart.FILM,
             "Silvesterparty" to Einladungsart.SILVESTER,
             "Fußballturnier" to Einladungsart.VEREIN,
             "Elternabend" to Einladungsart.ALLGEMEIN,
