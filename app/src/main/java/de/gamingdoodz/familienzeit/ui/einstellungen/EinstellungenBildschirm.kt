@@ -204,7 +204,7 @@ private val SUCHE = listOf(
     Treffer(GEBURTSTAGE_TITEL, "Im Menü oben rechts", Ziel.GEBURTSTAGE, "geburtstage alter liste alle jubiläum"),
     Treffer(FREIE_ZEIT_TITEL, "Im Menü oben rechts", Ziel.FREIE_ZEIT, "gemeinsam zeit haben frei lücke termin finden ausflug"),
     Treffer(DRUCKEN_TITEL, "Im Menü oben rechts", Ziel.DRUCKEN, "drucker ausdrucken papier pdf wandkalender familienplaner jahreskalender kühlschrank fotokalender a4 a3"),
-    Treffer(KARTEN_TITEL, "Im Menü oben rechts", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß karte verschicken"),
+    Treffer(KARTEN_TITEL, "Im Menü oben rechts", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß grußkarten karte verschicken einladung einladungskarte einladen kindergeburtstag hochzeit taufe party grillen"),
     Treffer(ABSTIMMUNGEN_TITEL, "Im Menü oben rechts", Ziel.ABSTIMMUNGEN, "abstimmen umfrage zusage absage wer kommt einladen gäste link doodle termin finden"),
     Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
     Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
