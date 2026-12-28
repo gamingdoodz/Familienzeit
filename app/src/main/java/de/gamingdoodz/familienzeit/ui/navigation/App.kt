@@ -75,7 +75,11 @@ import de.gamingdoodz.familienzeit.ui.essen.EssenBildschirm
 import de.gamingdoodz.familienzeit.ui.infos.InfosBildschirm
 import de.gamingdoodz.familienzeit.ui.gruss.Anlass
 import de.gamingdoodz.familienzeit.ui.gruss.GrussAuftrag
+import de.gamingdoodz.familienzeit.ui.gruss.EinladungBildschirm
+import de.gamingdoodz.familienzeit.ui.gruss.EinladungsAuftrag
+import de.gamingdoodz.familienzeit.ui.gruss.Einladungskarte
 import de.gamingdoodz.familienzeit.ui.gruss.GrussBildschirm
+import de.gamingdoodz.familienzeit.ui.gruss.Kartenart
 import de.gamingdoodz.familienzeit.ui.gruss.Grusskarte
 import de.gamingdoodz.familienzeit.ui.gruss.KartenBildschirm
 import de.gamingdoodz.familienzeit.ui.listen.Liste
@@ -342,7 +346,18 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     var grussName by rememberSaveable { mutableStateOf("") }
     var grussAlter by rememberSaveable { mutableStateOf(-1) }
     var grussAnlass by rememberSaveable { mutableStateOf(Anlass.GEBURTSTAG) }
+    // Einladungskarte: aus einem Termin oder aus der Auswahl unter „Karten“
+    var einladung by rememberSaveable { mutableStateOf<EinladungsAuftrag?>(null) }
+    var kartenArt by rememberSaveable { mutableStateOf(Kartenart.GRUESSE) }
     val kartenStand = rememberLazyGridState()
+    val einladungenStand = rememberLazyGridState()
+    LaunchedEffect(Einladungskarte.auftrag) {
+        val e = Einladungskarte.auftrag ?: return@LaunchedEffect
+        Einladungskarte.auftrag = null
+        if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
+        einladung = e
+        navigator.geheZu(Ziel.EINLADUNGSKARTE)
+    }
     LaunchedEffect(Grusskarte.auftrag) {
         val g = Grusskarte.auftrag ?: return@LaunchedEffect
         Grusskarte.auftrag = null
@@ -643,8 +658,16 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     grussAnlass = it
                     navigator.geheZu(Ziel.GRUSS)
                 },
+                art = kartenArt,
+                onArt = { kartenArt = it },
+                onEinladung = { Einladungskarte.auftrag = EinladungsAuftrag(it, Einladungskarte.leer(it, LocalDate.now()), ausTermin = false) },
                 stand = kartenStand,
+                einladungenStand = einladungenStand,
             )
+            Ziel.EINLADUNGSKARTE -> einladung?.let { e ->
+                val ich = kalender.daten.personen.firstOrNull { it.nutzer != null && it.nutzer == konto.nutzerId }?.name
+                key(e) { EinladungBildschirm(e, von = ich ?: konto.name, daten = kalender.daten, onZurueck = navigator::zurueck) }
+            }
             Ziel.GRUSS -> {
                 // Absender: eigene Person in der Familie, sonst der Name im Konto
                 val ich = kalender.daten.personen.firstOrNull { it.nutzer != null && it.nutzer == konto.nutzerId }?.name
@@ -851,7 +874,7 @@ private val FORMULARE = setOf(Ziel.TERMIN, Ziel.PERSON, Ziel.VORLAGE)
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(
-    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.SICHERHEIT,
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.EINLADUNGSKARTE, Ziel.SICHERHEIT,
 )
 
 @Composable

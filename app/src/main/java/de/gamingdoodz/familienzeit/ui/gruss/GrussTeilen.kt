@@ -24,14 +24,17 @@ import java.io.File
 import java.io.OutputStream
 import kotlin.coroutines.coroutineContext
 
-/** Karte erstellen, bewegt als GIF oder als Bild (1080 x 1350), und über das Android-Teilen-Menü schicken. */
-suspend fun grusskarteTeilen(context: Context, karte: Karte, schriften: FontFamily.Resolver, bewegt: Boolean, fortschritt: (Float) -> Unit = {}) {
+/**
+ * Karte erstellen, bewegt als GIF oder als Bild (1080 x 1350), und über das Android-Teilen-Menü schicken.
+ * [text] geht als Begleittext mit, bei Einladungen Tag, Uhrzeit und Ort zum Antippen und Kopieren.
+ */
+suspend fun grusskarteTeilen(context: Context, karte: Karte, schriften: FontFamily.Resolver, bewegt: Boolean, text: String? = null, fortschritt: (Float) -> Unit = {}) {
     val uri = withContext(Dispatchers.Default) {
         // Eigener Textmesser: der auf dem Bildschirm zeichnet gleichzeitig die Vorschau
         val messer = TextMeasurer(schriften, Density(1f), LayoutDirection.Ltr, cacheSize = 24)
         val ordner = File(context.cacheDir, "teilen").apply { mkdirs() }
         ordner.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 24 * 3600_000L }?.forEach { it.delete() }
-        val datei = File(ordner, Dateien.dateiname("${karte.anlass.titel} ${karte.name}".trim()) + if (bewegt) ".gif" else ".png")
+        val datei = File(ordner, Dateien.dateiname(karte.einladung?.let { "Einladung ${it.titel}".take(60) } ?: "${karte.anlass.titel} ${karte.name}".trim()) + if (bewegt) ".gif" else ".png")
         datei.outputStream().buffered().use {
             if (bewegt) grusskarteGif(karte, messer, it, fortschritt)
             else grusskarteBild(karte, messer).asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
@@ -41,12 +44,13 @@ suspend fun grusskarteTeilen(context: Context, karte: Karte, schriften: FontFami
     val senden = Intent(Intent.ACTION_SEND).apply {
         type = if (bewegt) "image/gif" else "image/png"
         putExtra(Intent.EXTRA_STREAM, uri)
-        clipData = ClipData.newRawUri("Grußkarte", uri)
+        text?.let { putExtra(Intent.EXTRA_TEXT, it) }
+        clipData = ClipData.newRawUri(if (karte.einladung != null) "Einladung" else "Grußkarte", uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     // FamilienZeit selbst nicht anbieten (es nimmt geteilte Bilder für „Termine vom Foto“ an)
     context.startActivity(
-        Intent.createChooser(senden, if (karte.name.isBlank()) "Gruß senden" else "Gruß an ${karte.name} senden")
+        Intent.createChooser(senden, if (karte.einladung != null) "Einladung verschicken" else if (karte.name.isBlank()) "Gruß senden" else "Gruß an ${karte.name} senden")
             .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MainActivity::class.java))),
     )
 }

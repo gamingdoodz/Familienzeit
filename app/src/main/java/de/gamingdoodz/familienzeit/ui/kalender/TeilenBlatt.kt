@@ -61,6 +61,7 @@ import de.gamingdoodz.familienzeit.ui.termin.gruppenwahl
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
+import de.gamingdoodz.familienzeit.ui.gruss.Einladungskarte
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import java.time.format.DateTimeFormatter
@@ -117,7 +118,13 @@ internal fun TeilenInhalt(
             Dateien.textTeilen(context, teilText(termin, daten), titel = termin.titel)
             onFertig()
         })
-        // Platz für „Einladungskarte“ (Symbole.Post): nur mit onSeite, danach onFertig() und onSeite()
+        if (onSeite != null) {
+            add(Weg(Symbole.Post, "Einladungskarte") {
+                Einladungskarte.oeffnen(termin)
+                onFertig()
+                onSeite()
+            })
+        }
         add(Weg(Symbole.QrCode, "QR-Code") { seite = TeilenSeite.QR })
         // Automatische Geburtstage der Personen sind kein eigener Termin
         if (onSeite != null && termin.geburtstagVon == null) {

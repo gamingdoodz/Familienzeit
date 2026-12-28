@@ -23,16 +23,16 @@ import kotlin.random.Random
 
 // Lustige und kindliche Karten, fast alle mit einem Tier. Raster und Bewegung wie in Festkarten.kt.
 
-private val Dunkel = Color(0xFF3A2E2A)
+internal val Dunkel = Color(0xFF3A2E2A)
 
-private fun DrawScope.oval(farbe: Color, x: Float, y: Float, rx: Float, ry: Float) =
+internal fun DrawScope.oval(farbe: Color, x: Float, y: Float, rx: Float, ry: Float) =
     drawOval(farbe, Offset(x - rx, y - ry), Size(rx * 2, ry * 2))
 
-private fun DrawScope.linie(farbe: Color, dicke: Float, zeichnen: Path.() -> Unit) =
+internal fun DrawScope.linie(farbe: Color, dicke: Float, zeichnen: Path.() -> Unit) =
     drawPath(Path().apply(zeichnen), farbe, style = Stroke(dicke, cap = StrokeCap.Round, join = StrokeJoin.Round))
 
 /** Großes Auge mit Glanz; [offen] 0 = zu. */
-private fun DrawScope.auge(m: Offset, r: Float, offen: Float = 1f, blick: Offset = Offset.Zero) {
+internal fun DrawScope.auge(m: Offset, r: Float, offen: Float = 1f, blick: Offset = Offset.Zero) {
     if (offen < 0.25f) return linie(Dunkel, r * 0.4f) { moveTo(m.x - r, m.y); quadraticTo(m.x, m.y + r * 0.7f, m.x + r, m.y) }
     oval(Color.White, m.x, m.y, r, r * offen)
     oval(Dunkel, m.x + blick.x, m.y + blick.y, r * 0.62f, r * 0.62f * offen)
@@ -40,12 +40,12 @@ private fun DrawScope.auge(m: Offset, r: Float, offen: Float = 1f, blick: Offset
 }
 
 /** Kurzes Zwinkern einmal pro Durchlauf, sonst offen. */
-private fun lid(t: Float, wann: Float = 0.6f): Float = (abs(t - wann) / 0.035f).coerceIn(0f, 1f)
+internal fun lid(t: Float, wann: Float = 0.6f): Float = (abs(t - wann) / 0.035f).coerceIn(0f, 1f)
 
 /** Hüpfer zwischen 0 und 1, [n] mal pro Durchlauf. */
-private fun huepfer(t: Float, versatz: Float = 0f, n: Int = 2): Float = abs(sin(KREIS * (n * t + versatz) / 2f))
+internal fun huepfer(t: Float, versatz: Float = 0f, n: Int = 2): Float = abs(sin(KREIS * (n * t + versatz) / 2f))
 
-private fun DrawScope.partyhut(fuss: Offset, g: Float, farbe: Color, grad: Float = 0f) = rotate(grad, pivot = fuss) {
+internal fun DrawScope.partyhut(fuss: Offset, g: Float, farbe: Color, grad: Float = 0f) = rotate(grad, pivot = fuss) {
     val hut = form { moveTo(fuss.x - 20f * g, fuss.y); quadraticTo(fuss.x, fuss.y + 8f * g, fuss.x + 20f * g, fuss.y); lineTo(fuss.x, fuss.y - 50f * g) }
     drawPath(hut, farbe)
     clipPath(hut) {

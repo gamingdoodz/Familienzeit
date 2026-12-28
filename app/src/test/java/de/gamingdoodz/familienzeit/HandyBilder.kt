@@ -230,15 +230,20 @@ open class HandyBilder {
         foto("h_43_freie_zeit_ganzer_tag")
     }
 
-    /** Menü oben rechts → Grußkarten → eine Karte. */
+    /** Menü oben rechts → Karten → eine Grußkarte, dann eine Einladung. */
     @Test fun grusskarten() {
         starten()
         compose.menueOeffnen()
         foto("h_27_menue")
-        compose.onNode(hasText("Grußkarten") and hasClickAction()).tippen(); warten()
+        compose.onNode(hasText("Karten") and hasClickAction()).tippen(); warten()
         foto("h_26_grusskarten")
         compose.onAllNodes(hasText("Geburtstag") or hasText("Weihnachten") or hasText("Silvester")).onFirst().tippen(); warten()
         foto("h_26_grusskarte")
+        compose.onNodeWithContentDescription("Zurück").tippen(); warten()
+        compose.onNodeWithText("Einladungen").tippen(); warten()
+        foto("h_26_einladungen")
+        compose.onNodeWithText("Kindergeburtstag").tippen(); warten()
+        foto("h_26_einladung")
     }
 
     @Test fun funktionen() {
@@ -406,7 +411,7 @@ open class HandyBilder {
                 compose.onAllNodes(hasText(titel)).onFirst().fetchSemanticsNode()
             }
             compose.onNodeWithContentDescription("Suchen").tippen(); undZurueck()
-            listOf("Geburtstagskalender", "Freie Zeit", "Drucken", "Grußkarten", "Wichtige Infos", "Einstellungen").forEach { compose.ausMenue(it); undZurueck() }
+            listOf("Geburtstagskalender", "Freie Zeit", "Drucken", "Karten", "Wichtige Infos", "Einstellungen").forEach { compose.ausMenue(it); undZurueck() }
         }
     }
 
