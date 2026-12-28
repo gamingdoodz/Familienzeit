@@ -557,7 +557,7 @@
   }
 
   window.FZ = {
-    T, S, FARBEN, Fehler, zugangLaden, koppelnStarten, koppelnAbholen, trennen, abmeldenLokal, abgleichen, am, vorkommenAm, person,
+    T, S, FARBEN, Fehler, zugangLaden, koppelnStarten, koppelnAbholen, trennen, abmeldenLokal, abgleichen, am, geburtstageAm, ostern, vorkommenAm, person,
     besonderes, feiertage, darfSchreiben, speichern, loeschen, terminFelder, foto, neueId,
     aufAenderung(f) { hoerer.add(f); return () => hoerer.delete(f) },
   }

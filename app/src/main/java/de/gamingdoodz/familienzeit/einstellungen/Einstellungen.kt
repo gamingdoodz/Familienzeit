@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.gamingdoodz.familienzeit.daten.Bundesland
 import de.gamingdoodz.familienzeit.daten.Entwurf
+import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.FreieZeit
 import de.gamingdoodz.familienzeit.daten.Woche
 import de.gamingdoodz.familienzeit.ui.theme.Design
@@ -64,11 +65,33 @@ class Einstellungen(context: Context) {
     var mitJahreszeit by mutableStateOf(speicher.getBoolean(MIT_JAHRESZEIT, false))
         private set
 
-    /** Welche Jahreszeit gerade ist. Neu geprüft, wenn die App nach vorn kommt ([jahreszeitPruefen]). */
-    var jahreszeit by mutableStateOf(Jahreszeit.am(LocalDate.now()))
+    /** Geburtstage der angezeigten Familie; null, solange der Kalender noch nicht geladen ist. */
+    private var feiernde: List<Person>? = null
+
+    /**
+     * Welche Jahreszeit oder welches Fest gerade ist. Neu geprüft, wenn die App nach vorn kommt und solange sie offen
+     * ist ([jahreszeitPruefen]).
+     */
+    var jahreszeit by mutableStateOf(jahreszeitAm(LocalDate.now()))
         private set
 
-    fun jahreszeitPruefen(heute: LocalDate = LocalDate.now()) { jahreszeit = Jahreszeit.am(heute) }
+    fun jahreszeitPruefen(heute: LocalDate = LocalDate.now()) { jahreszeit = jahreszeitAm(heute) }
+
+    /**
+     * Personen der Familie, sobald sie geladen sind oder sich ändern. Gemerkt wird nur der Tag des nächsten Geburtstags,
+     * damit am Tag selbst schon der erste Bildschirm (und das Widget) richtig aussieht.
+     */
+    fun merkeGeburtstage(personen: List<Person>, heute: LocalDate = LocalDate.now()) {
+        feiernde = personen
+        val naechster = personen.mapNotNull { it.naechsterGeburtstag(heute) }.minOrNull()?.toString()
+        if (naechster != speicher.getString(NAECHSTER_GEBURTSTAG, null)) speicher.edit().putString(NAECHSTER_GEBURTSTAG, naechster).apply()
+        jahreszeitPruefen(heute)
+    }
+
+    private fun jahreszeitAm(tag: LocalDate): Jahreszeit = Jahreszeit.am(
+        tag,
+        geburtstag = feiernde?.any { it.naechsterGeburtstag(tag) == tag } ?: (speicher.getString(NAECHSTER_GEBURTSTAG, null) == tag.toString()),
+    )
 
     /** Design der App (Farben, Schrift, Formen), das gerade gilt. */
     val design: Design get() = if (mitJahreszeit) jahreszeit.design else eigenesDesign
@@ -101,7 +124,7 @@ class Einstellungen(context: Context) {
     )
 
     /**
-     * Schnee, Blüten oder Blätter ziehen leise hinter den Karten vorbei. Geht mit jedem Design. Ohne eigene Wahl
+     * Schnee, Blüten, Ballons oder Fledermäuse ziehen leise hinter den Karten vorbei. Geht mit jedem Design. Ohne eigene Wahl
      * nur bei den Jahreszeiten-Designs an, damit sich für niemanden ungefragt etwas ändert.
      */
     val bewegterHintergrund: Boolean get() = hintergrundBewegung ?: (design.jahreszeit != null)
@@ -434,6 +457,7 @@ class Einstellungen(context: Context) {
         const val MEHR_KONTRAST = "mehr_kontrast"
         const val DESIGN = "design"
         const val MIT_JAHRESZEIT = "design_jahreszeit"
+        const val NAECHSTER_GEBURTSTAG = "naechster_geburtstag"
         const val ANIMATIONEN = "animationen"
         const val HINTERGRUND_BEWEGUNG = "hintergrund_bewegung"
         const val ERINNERUNGEN = "erinnerungen"

@@ -79,6 +79,16 @@ class DesignBilder {
     @Test fun weihnachten() = rundgang(Design.WEIHNACHTEN)
     @Test fun silvester() = rundgang(Design.SILVESTER)
     @Test fun silvesterDunkel() = rundgang(Design.SILVESTER, dunkel = true)
+    @Test fun geburtstag() = rundgang(Design.GEBURTSTAG)
+    @Test fun geburtstagDunkel() = rundgang(Design.GEBURTSTAG, dunkel = true)
+    @Test fun karneval() = rundgang(Design.KARNEVAL)
+    @Test fun karnevalDunkel() = rundgang(Design.KARNEVAL, dunkel = true)
+    @Test fun valentinstag() = rundgang(Design.VALENTINSTAG)
+    @Test fun valentinstagDunkel() = rundgang(Design.VALENTINSTAG, dunkel = true)
+    @Test fun ostern() = rundgang(Design.OSTERN)
+    @Test fun osternDunkel() = rundgang(Design.OSTERN, dunkel = true)
+    @Test fun halloween() = rundgang(Design.HALLOWEEN)
+    @Test fun halloweenDunkel() = rundgang(Design.HALLOWEEN, dunkel = true)
     @Test fun fruehlingDunkel() = rundgang(Design.FRUEHLING, dunkel = true)
     @Test fun sommerDunkel() = rundgang(Design.SOMMER, dunkel = true)
     @Test fun herbstDunkel() = rundgang(Design.HERBST, dunkel = true)
@@ -96,6 +106,20 @@ class DesignBilder {
     fun querWeihnachten() {
         starten(Design.WEIHNACHTEN, dunkel = false)
         foto("d_weihnachten_quer")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w832dp-h384dp-land-450dpi")
+    fun querOstern() {
+        starten(Design.OSTERN, dunkel = false)
+        foto("d_ostern_quer")
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w1280dp-h800dp-land-xhdpi")
+    fun tabletGeburtstag() {
+        starten(Design.GEBURTSTAG, dunkel = false)
+        foto("d_geburtstag_tablet")
     }
 
     @Test
@@ -131,6 +155,11 @@ class DesignBilder {
         foto("d_0_auswahl")
         compose.onAllNodes(hasText("Bewegter Hintergrund") and hasClickAction()).onFirst().performScrollTo(); warten()
         foto("d_0_auswahl_jahreszeit")
+        compose.onAllNodes(hasText("Selbst eine aussuchen") and hasClickAction()).onFirst().tippen(); warten()
+        compose.onNodeWithContentDescription("Design Geburtstag", substring = true).performScrollTo(); warten()
+        foto("d_0_auswahl_feste_1")
+        compose.onNodeWithContentDescription("Design Silvester", substring = true).performScrollTo(); warten()
+        foto("d_0_auswahl_feste_2")
     }
 
     @Test

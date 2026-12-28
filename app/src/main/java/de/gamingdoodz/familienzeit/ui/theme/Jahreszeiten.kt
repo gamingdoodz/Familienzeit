@@ -5,37 +5,53 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import de.gamingdoodz.familienzeit.daten.Feiertage.ostern
 import java.time.LocalDate
 
 /**
  * Jahreszeiten: jede hat ein eigenes [Design], ein kleines Bild hinter den Karten und etwas, das sich
- * leise bewegt (Blüten, Seifenblasen, Blätter, Schnee, Feuerwerk; siehe ui/jahreszeit). Feste wie Weihnachten
+ * leise bewegt (Blüten, Seifenblasen, Blätter, Schnee, Feuerwerk, Ballons; siehe ui/jahreszeit). Feste wie Weihnachten
  * gelten hier auch als Jahreszeit, wann sie dran sind, steht in [FESTE].
  */
-enum class Jahreszeit(val titel: String) {
+enum class Jahreszeit(val titel: String, val fest: Boolean = false) {
     FRUEHLING("Frühling"),
     SOMMER("Sommer"),
     HERBST("Herbst"),
     WINTER("Winter"),
-    WEIHNACHTEN("Weihnachten"),
-    SILVESTER("Silvester"),
+    GEBURTSTAG("Geburtstag", fest = true),
+    KARNEVAL("Karneval", fest = true),
+    VALENTINSTAG("Valentinstag", fest = true),
+    OSTERN("Ostern", fest = true),
+    HALLOWEEN("Halloween", fest = true),
+    WEIHNACHTEN("Weihnachten", fest = true),
+    SILVESTER("Silvester", fest = true),
     ;
 
     val design: Design get() = Design.entries.first { it.jahreszeit == this }
 
     companion object {
         /**
-         * Feste gehen den Monaten vor, das erste passende gilt. Bewegliche Feste rechnen aus dem Jahr
-         * (z. B. mit [de.gamingdoodz.familienzeit.daten.Feiertage.ostern]). Das Web kennt dieselben Tage (web/app.js, `jahreszeit`).
+         * Feste gehen den Monaten vor, das erste passende gilt: Das kürzere steht darum weiter oben (der Valentinstag kann in
+         * den Karneval fallen). Bewegliche Feste rechnen aus dem Jahr, so stimmen sie von selbst in jedem Jahr.
+         * Das Web kennt dieselben Tage (web/app.js, `jahreszeit`).
          */
         private val FESTE = listOf(
             // Danach bis zum Dreikönigstag noch einmal Weihnachten
             Fest(SILVESTER, von = { LocalDate.of(it, 12, 30) }, bis = { LocalDate.of(it + 1, 1, 1) }),
             Fest(WEIHNACHTEN, von = { LocalDate.of(it, 12, 1) }, bis = { LocalDate.of(it + 1, 1, 6) }),
+            Fest(VALENTINSTAG, von = { LocalDate.of(it, 2, 13) }, bis = { LocalDate.of(it, 2, 14) }),
+            // Weiberfastnacht bis Faschingsdienstag, Rosenmontag ist 48 Tage vor Ostern
+            Fest(KARNEVAL, von = { ostern(it).minusDays(52) }, bis = { ostern(it).minusDays(47) }),
+            // Zwei Wochen bis Ostermontag
+            Fest(OSTERN, von = { ostern(it).minusDays(13) }, bis = { ostern(it).plusDays(1) }),
+            Fest(HALLOWEEN, von = { LocalDate.of(it, 10, 25) }, bis = { LocalDate.of(it, 10, 31) }),
         )
 
-        /** Ein Fest, sonst ganze Monate wie beim Wetter. */
-        fun am(tag: LocalDate): Jahreszeit = FESTE.firstOrNull { it.umfasst(tag) }?.jahreszeit ?: when (tag.monthValue) {
+        /**
+         * Was am [tag] gilt: ein Geburtstag in der Familie geht allem vor (ein Tag im Jahr, auch in den Weihnachtstagen),
+         * dann ein Fest, sonst ganze Monate wie beim Wetter.
+         */
+        fun am(tag: LocalDate, geburtstag: Boolean = false): Jahreszeit = if (geburtstag) GEBURTSTAG else FESTE.firstOrNull { it.umfasst(tag) }?.jahreszeit ?: when (tag.monthValue) {
             3, 4, 5 -> FRUEHLING
             6, 7, 8 -> SOMMER
             9, 10, 11 -> HERBST
@@ -130,6 +146,106 @@ internal object JahreszeitWerte {
         stil = TerminStil.KRAEFTIG,
         familieHell = Color(0xFF4A6FA8), familieDunkel = Color(0xFFAFC7FF),
         schatten = Color(0xFF1F3A68),
+    )
+
+    /** Geburtstag: Türkis, Himbeere und Vanille. */
+    val GEBURTSTAG = DesignWerte(
+        hell = hell(
+            primaer = Color(0xFF00666B), primaerFlaeche = Color(0xFFBDEFEE), aufPrimaerFlaeche = Color(0xFF002022), umgekehrt = Color(0xFF7FD6D6),
+            zweit = Color(0xFF9C3560), zweitFlaeche = Color(0xFFFFD9E4), aufZweitFlaeche = Color(0xFF3E001F),
+            dritt = Color(0xFF8A5100), drittFlaeche = Color(0xFFFFDDB0), aufDrittFlaeche = Color(0xFF2C1700),
+            grund = Color(0xFFFFF7EA), text = Color(0xFF1F2425), leise = Color(0xFF4B5455), rand = Color(0xFF74807F), randLeise = Color(0xFFE8DCC6), ton = Color(0xFFEAD9B8),
+        ),
+        dunkel = dunkel(
+            primaer = Color(0xFF7FD6D6), aufPrimaer = Color(0xFF00373A), primaerFlaeche = Color(0xFF0F5054), aufPrimaerFlaeche = Color(0xFFBDEFEE), umgekehrt = Color(0xFF00666B),
+            zweit = Color(0xFFFFB0CB), aufZweit = Color(0xFF5B1236), zweitFlaeche = Color(0xFF77294C), aufZweitFlaeche = Color(0xFFFFD9E4),
+            dritt = Color(0xFFF5C26B), aufDritt = Color(0xFF432C00), drittFlaeche = Color(0xFF604100), aufDrittFlaeche = Color(0xFFFFDDB0),
+            grund = Color(0xFF101C1F), text = Color(0xFFE6F0F0), leise = Color(0xFFB9C8C9), rand = Color(0xFF839394), randLeise = Color(0xFF31464A), ton = Color(0xFF3C565B),
+        ),
+        schrift = FamilienSchrift, formen = FamilienFormen.runder(6),
+        stil = TerminStil.KRAEFTIG,
+        familieHell = Color(0xFFA3466D), familieDunkel = Color(0xFFFFB0CB),
+        schatten = Color(0xFF2C5A5C),
+    )
+
+    /** Karneval: Königsblau, Konfettigelb und Magenta. */
+    val KARNEVAL = DesignWerte(
+        hell = hell(
+            primaer = Color(0xFF2B45B4), primaerFlaeche = Color(0xFFFFE27D), aufPrimaerFlaeche = Color(0xFF2A2000), umgekehrt = Color(0xFFB8C4FF),
+            zweit = Color(0xFF1F6B3A), zweitFlaeche = Color(0xFFC8F0CF), aufZweitFlaeche = Color(0xFF00210D),
+            dritt = Color(0xFFA02273), drittFlaeche = Color(0xFFFFD8EA), aufDrittFlaeche = Color(0xFF3B0026),
+            grund = Color(0xFFFFF5D3), text = Color(0xFF201F2C), leise = Color(0xFF4C4A5A), rand = Color(0xFF78758A), randLeise = Color(0xFFEADDAE), ton = Color(0xFFF0DC97),
+        ),
+        dunkel = dunkel(
+            primaer = Color(0xFFFFDC6B), aufPrimaer = Color(0xFF3B2F00), primaerFlaeche = Color(0xFF5A4900), aufPrimaerFlaeche = Color(0xFFFFECB0), umgekehrt = Color(0xFF2B45B4),
+            zweit = Color(0xFF9AD9A8), aufZweit = Color(0xFF003919), zweitFlaeche = Color(0xFF1D5130), aufZweitFlaeche = Color(0xFFC8F0CF),
+            dritt = Color(0xFFFFAEDA), aufDritt = Color(0xFF5D0541), drittFlaeche = Color(0xFF7A2259), aufDrittFlaeche = Color(0xFFFFD8EA),
+            grund = Color(0xFF1A1230), text = Color(0xFFF0EBFA), leise = Color(0xFFC8BFDD), rand = Color(0xFF9389AC), randLeise = Color(0xFF3F345C), ton = Color(0xFF4D4070),
+        ),
+        schrift = FamilienSchrift, formen = FamilienFormen.runder(6),
+        stil = TerminStil.KRAEFTIG,
+        familieHell = Color(0xFF23804A), familieDunkel = Color(0xFF9AD9A8),
+        schatten = Color(0xFF4A3A6A),
+    )
+
+    /** Valentinstag: Rosenrot und Rosé. */
+    val VALENTINSTAG = DesignWerte(
+        hell = hell(
+            primaer = Color(0xFFB01745), primaerFlaeche = Color(0xFFFFD9DF), aufPrimaerFlaeche = Color(0xFF40000F), umgekehrt = Color(0xFFFFB1C0),
+            zweit = Color(0xFF7B4A58), zweitFlaeche = Color(0xFFFFD9E1), aufZweitFlaeche = Color(0xFF2F0A17),
+            dritt = Color(0xFF8C3A72), drittFlaeche = Color(0xFFFFD7EF), aufDrittFlaeche = Color(0xFF390029),
+            grund = Color(0xFFFFEFF2), text = Color(0xFF2A191D), leise = Color(0xFF5B454B), rand = Color(0xFF88707A), randLeise = Color(0xFFF0CFD7), ton = Color(0xFFF6C9D3),
+        ),
+        dunkel = dunkel(
+            primaer = Color(0xFFFFB1C0), aufPrimaer = Color(0xFF5F0020), primaerFlaeche = Color(0xFF82183A), aufPrimaerFlaeche = Color(0xFFFFD9DF), umgekehrt = Color(0xFFB01745),
+            zweit = Color(0xFFE8BAC6), aufZweit = Color(0xFF45212D), zweitFlaeche = Color(0xFF5E3743), aufZweitFlaeche = Color(0xFFFFD9E1),
+            dritt = Color(0xFFF2B2DB), aufDritt = Color(0xFF501741), drittFlaeche = Color(0xFF6B2F59), aufDrittFlaeche = Color(0xFFFFD7EF),
+            grund = Color(0xFF21131A), text = Color(0xFFF6E8EC), leise = Color(0xFFD6BFC7), rand = Color(0xFFA08892), randLeise = Color(0xFF4B3640), ton = Color(0xFF5C3F4D),
+        ),
+        schrift = FamilienSchrift, formen = FamilienFormen.runder(4),
+        stil = TerminStil.KRAEFTIG,
+        familieHell = Color(0xFFB24A68), familieDunkel = Color(0xFFFFB1C0),
+        schatten = Color(0xFF7A2A44),
+    )
+
+    /** Ostern: Flieder, Dotter und frisches Grün. */
+    val OSTERN = DesignWerte(
+        hell = hell(
+            primaer = Color(0xFF6A47A6), primaerFlaeche = Color(0xFFE9DDFF), aufPrimaerFlaeche = Color(0xFF240057), umgekehrt = Color(0xFFD2BCFF),
+            zweit = Color(0xFF3C6A2E), zweitFlaeche = Color(0xFFCDEFB8), aufZweitFlaeche = Color(0xFF062100),
+            dritt = Color(0xFF7A5900), drittFlaeche = Color(0xFFFFE08F), aufDrittFlaeche = Color(0xFF261A00),
+            grund = Color(0xFFEFF8EF), text = Color(0xFF1E2320), leise = Color(0xFF49534C), rand = Color(0xFF727E75), randLeise = Color(0xFFCDDFCF), ton = Color(0xFFC3DFC6),
+        ),
+        dunkel = dunkel(
+            primaer = Color(0xFFD2BCFF), aufPrimaer = Color(0xFF39126F), primaerFlaeche = Color(0xFF513089), aufPrimaerFlaeche = Color(0xFFE9DDFF), umgekehrt = Color(0xFF6A47A6),
+            zweit = Color(0xFFB2D79D), aufZweit = Color(0xFF1D3711), zweitFlaeche = Color(0xFF32502A), aufZweitFlaeche = Color(0xFFCDEFB8),
+            dritt = Color(0xFFEBC55A), aufDritt = Color(0xFF3E2E00), drittFlaeche = Color(0xFF594400), aufDrittFlaeche = Color(0xFFFFE08F),
+            grund = Color(0xFF131A1A), text = Color(0xFFE8EFEC), leise = Color(0xFFBECBC6), rand = Color(0xFF87958F), randLeise = Color(0xFF36443F), ton = Color(0xFF435650),
+        ),
+        schrift = FamilienSchrift, formen = FamilienFormen.runder(4),
+        stil = TerminStil.KRAEFTIG,
+        familieHell = Color(0xFF4F8A3C), familieDunkel = Color(0xFFB2D79D),
+        schatten = Color(0xFF3F5A48),
+    )
+
+    /** Halloween: Kürbis und Violett, dunkel eine Nacht mit Mond. */
+    val HALLOWEEN = DesignWerte(
+        hell = hell(
+            primaer = Color(0xFF9A4300), primaerFlaeche = Color(0xFFFFDBC6), aufPrimaerFlaeche = Color(0xFF331200), umgekehrt = Color(0xFFFFB689),
+            zweit = Color(0xFF67478F), zweitFlaeche = Color(0xFFEEDCFF), aufZweitFlaeche = Color(0xFF250048),
+            dritt = Color(0xFF6C3C9E), drittFlaeche = Color(0xFFEFDBFF), aufDrittFlaeche = Color(0xFF280056),
+            grund = Color(0xFFF6EFF9), text = Color(0xFF241C2B), leise = Color(0xFF524859), rand = Color(0xFF7F7488), randLeise = Color(0xFFDFD2E6), ton = Color(0xFFDCCBE6),
+        ),
+        dunkel = dunkel(
+            primaer = Color(0xFFFFB366), aufPrimaer = Color(0xFF4A2800), primaerFlaeche = Color(0xFF6B3C00), aufPrimaerFlaeche = Color(0xFFFFDCBF), umgekehrt = Color(0xFF9A4300),
+            zweit = Color(0xFFD6BAFF), aufZweit = Color(0xFF3A1766), zweitFlaeche = Color(0xFF513078), aufZweitFlaeche = Color(0xFFEEDCFF),
+            dritt = Color(0xFFD9B9FF), aufDritt = Color(0xFF3D1370), drittFlaeche = Color(0xFF553189), aufDrittFlaeche = Color(0xFFEFDBFF),
+            grund = Color(0xFF150F1D), text = Color(0xFFEFE7F5), leise = Color(0xFFC8BCD3), rand = Color(0xFF9287A0), randLeise = Color(0xFF3F344C), ton = Color(0xFF4F4062),
+        ),
+        schrift = FamilienSchrift, formen = FamilienFormen.runder(4),
+        stil = TerminStil.KRAEFTIG,
+        familieHell = Color(0xFF7E56A8), familieDunkel = Color(0xFFD6BAFF),
+        schatten = Color(0xFF3C2752),
     )
 
     /** Weihnachten: Rot, Tannengrün und warmes Licht. */

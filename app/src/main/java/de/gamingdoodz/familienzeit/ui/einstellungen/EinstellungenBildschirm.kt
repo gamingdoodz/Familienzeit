@@ -164,9 +164,9 @@ private val SUCHE = listOf(
     Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
     Treffer(SICHERHEIT_TITEL, "Einstellungen", Ziel.SICHERHEIT, "verschlüsselung verschlüsselt datensicherheit privat server sieht lesen sicher schlüssel hacker bildschirmsperre abo-link"),
     Treffer("Design", "Aussehen", Ziel.AUSSEHEN, "farben sonnig ruhig bunt klar thema"),
-    Treffer("Mit der Jahreszeit wechseln", "Aussehen", Ziel.AUSSEHEN, "frühling sommer herbst winter weihnachten advent silvester neujahr design thema"),
+    Treffer("Mit der Jahreszeit wechseln", "Aussehen", Ziel.AUSSEHEN, "frühling sommer herbst winter weihnachten advent silvester neujahr geburtstag ostern karneval fasching halloween valentinstag feste design thema"),
     Treffer("Animationen", "Aussehen", Ziel.AUSSEHEN, "bewegung ruhig aus"),
-    Treffer("Bewegter Hintergrund", "Aussehen", Ziel.AUSSEHEN, "animation schnee blüten blätter feuerwerk jahreszeit"),
+    Treffer("Bewegter Hintergrund", "Aussehen", Ziel.AUSSEHEN, "animation schnee blüten blätter feuerwerk ballons konfetti herzen schmetterlinge fledermäuse jahreszeit"),
     Treffer("Hell oder dunkel", "Aussehen", Ziel.AUSSEHEN, "dunkelmodus nacht schwarz"),
     Treffer("Schriftgröße", "Aussehen", Ziel.AUSSEHEN, "schrift größer kleiner lesen text"),
     Treffer("Mehr Kontrast", "Aussehen", Ziel.AUSSEHEN, "lesbar sehen"),
@@ -584,17 +584,20 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
             }
         }
         Gruppe {
-            Ueberschrift("Zur Jahreszeit")
+            Ueberschrift("Jahreszeiten und Feste")
             Schaltzeile("Mit der Jahreszeit wechseln", "Gerade ${einstellungen.jahreszeit.titel}", einstellungen.mitJahreszeit, einstellungen::setzeMitJahreszeit)
-            // Sechs weitere Kacheln erst auf Wunsch, außer eine davon ist fest gewählt
+            // Die vielen Kacheln erst auf Wunsch, außer eine davon ist fest gewählt
             var alle by rememberSaveable { mutableStateOf(!einstellungen.mitJahreszeit && einstellungen.design.jahreszeit != null) }
             if (alle) {
-                DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit != null })
+                Unterzeile("Jahreszeiten")
+                DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit?.fest == false })
+                Unterzeile("Feste")
+                DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit?.fest == true })
             } else {
                 ListItem(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     headlineContent = { Text("Selbst eine aussuchen") },
-                    supportingContent = { Text("Frühling bis Silvester") },
+                    supportingContent = { Text("Von Frühling bis Halloween") },
                     trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
                     modifier = Modifier.clickable(role = Role.Button) { haptik.tippen(); alle = true },
                 )
@@ -604,7 +607,7 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
             Ueberschrift("Bewegung")
             Schaltzeile("Animationen", "Beim Wechseln, Abhaken und Eintragen", einstellungen.animationen, einstellungen::setzeAnimationen)
             if (einstellungen.animationen) {
-                Schaltzeile("Bewegter Hintergrund", "Blüten, Blätter, Schnee, Feuerwerk", einstellungen.bewegterHintergrund, einstellungen::setzeBewegterHintergrund)
+                Schaltzeile("Bewegter Hintergrund", "Zum Beispiel Schnee, Blätter oder Ballons", einstellungen.bewegterHintergrund, einstellungen::setzeBewegterHintergrund)
             }
         }
     }
@@ -628,6 +631,17 @@ private fun Ueberschrift(text: String) {
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 2.dp).semantics { heading() },
+    )
+}
+
+/** Kleine Überschrift innerhalb einer Karte. */
+@Composable
+private fun Unterzeile(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).semantics { heading() },
     )
 }
 

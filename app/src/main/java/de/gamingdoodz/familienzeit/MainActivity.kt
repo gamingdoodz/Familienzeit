@@ -49,6 +49,15 @@ class MainActivity : ComponentActivity() {
             dateiAus(intent)
             grussAus(intent)
         }
+        // Um Mitternacht das Design wechseln, auch wenn die App offen bleibt (Bildschirm an der Wand)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    delay(60_000)
+                    einstellungen.jahreszeitPruefen()
+                }
+            }
+        }
         // Beim Öffnen und solange die App offen ist auf eine neuere Version hinweisen
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

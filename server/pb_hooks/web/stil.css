@@ -442,6 +442,61 @@ h2.abschnitt { font-size: 1.05em; font-weight: 800; color: var(--leise); margin:
   --prim: #FFD777; --aufprim: #3D2E00; --primc: #5B4600; --aufprimc: #FFE9B0; --akzent: #A5CFFF; --akzentc: #1D4A78;
   --flaeche: #1E2546; --flaeche2: #272F55; --familie: #FFD777; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
 }
+:root[data-design="geburtstag"] {
+  --hg: #FFF7EA; --karte: #FFFFFF; --text: #1F2425; --leise: #4B5455; --blass: #74807F; --linie: #E8DCC6;
+  --prim: #00666B; --aufprim: #FFFFFF; --primc: #BDEFEE; --aufprimc: #002022; --akzent: #8A5100; --akzentc: #FFDDB0;
+  --flaeche: #F8ECD8; --flaeche2: #F3E6CE; --familie: #A3466D;
+  --schatten: 0 1px 2px rgba(44, 90, 92, .07), 0 6px 24px rgba(44, 90, 92, .10); --rund: 28px;
+}
+:root.dunkel[data-design="geburtstag"] {
+  --hg: #101C1F; --karte: #1A292C; --text: #E6F0F0; --leise: #B9C8C9; --blass: #839394; --linie: #31464A;
+  --prim: #7FD6D6; --aufprim: #00373A; --primc: #0F5054; --aufprimc: #BDEFEE; --akzent: #F5C26B; --akzentc: #604100;
+  --flaeche: #1F3034; --flaeche2: #273A3E; --familie: #FFB0CB; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
+:root[data-design="karneval"] {
+  --hg: #FFF5D3; --karte: #FFFFFF; --text: #201F2C; --leise: #4C4A5A; --blass: #78758A; --linie: #EADDAE;
+  --prim: #2B45B4; --aufprim: #FFFFFF; --primc: #FFE27D; --aufprimc: #2A2000; --akzent: #A02273; --akzentc: #FFD8EA;
+  --flaeche: #FAECBE; --flaeche2: #F7E7B2; --familie: #23804A;
+  --schatten: 0 1px 2px rgba(74, 58, 106, .07), 0 6px 24px rgba(74, 58, 106, .10); --rund: 28px;
+}
+:root.dunkel[data-design="karneval"] {
+  --hg: #1A1230; --karte: #251C3E; --text: #F0EBFA; --leise: #C8BFDD; --blass: #9389AC; --linie: #3F345C;
+  --prim: #FFDC6B; --aufprim: #3B2F00; --primc: #5A4900; --aufprimc: #FFECB0; --akzent: #FFAEDA; --akzentc: #7A2259;
+  --flaeche: #2C2246; --flaeche2: #352A51; --familie: #9AD9A8; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
+:root[data-design="valentinstag"] {
+  --hg: #FFEFF2; --karte: #FFFFFF; --text: #2A191D; --leise: #5B454B; --blass: #88707A; --linie: #F0CFD7;
+  --prim: #B01745; --aufprim: #FFFFFF; --primc: #FFD9DF; --aufprimc: #40000F; --akzent: #8C3A72; --akzentc: #FFD7EF;
+  --flaeche: #FCE2E7; --flaeche2: #FADAE1; --familie: #B24A68;
+  --schatten: 0 1px 2px rgba(122, 42, 68, .07), 0 6px 24px rgba(122, 42, 68, .10); --rund: 26px;
+}
+:root.dunkel[data-design="valentinstag"] {
+  --hg: #21131A; --karte: #2E1D25; --text: #F6E8EC; --leise: #D6BFC7; --blass: #A08892; --linie: #4B3640;
+  --prim: #FFB1C0; --aufprim: #5F0020; --primc: #82183A; --aufprimc: #FFD9DF; --akzent: #F2B2DB; --akzentc: #6B2F59;
+  --flaeche: #36222C; --flaeche2: #402A35; --familie: #FFB1C0; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
+:root[data-design="ostern"] {
+  --hg: #EFF8EF; --karte: #FFFFFF; --text: #1E2320; --leise: #49534C; --blass: #727E75; --linie: #CDDFCF;
+  --prim: #6A47A6; --aufprim: #FFFFFF; --primc: #E9DDFF; --aufprimc: #240057; --akzent: #7A5900; --akzentc: #FFE08F;
+  --flaeche: #E0EFE1; --flaeche2: #D7EAD8; --familie: #4F8A3C;
+  --schatten: 0 1px 2px rgba(63, 90, 72, .07), 0 6px 24px rgba(63, 90, 72, .10); --rund: 26px;
+}
+:root.dunkel[data-design="ostern"] {
+  --hg: #131A1A; --karte: #1E2726; --text: #E8EFEC; --leise: #BECBC6; --blass: #87958F; --linie: #36443F;
+  --prim: #D2BCFF; --aufprim: #39126F; --primc: #513089; --aufprimc: #E9DDFF; --akzent: #EBC55A; --akzentc: #594400;
+  --flaeche: #242F2D; --flaeche2: #2C3936; --familie: #B2D79D; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
+:root[data-design="halloween"] {
+  --hg: #F6EFF9; --karte: #FFFFFF; --text: #241C2B; --leise: #524859; --blass: #7F7488; --linie: #DFD2E6;
+  --prim: #9A4300; --aufprim: #FFFFFF; --primc: #FFDBC6; --aufprimc: #331200; --akzent: #6C3C9E; --akzentc: #EFDBFF;
+  --flaeche: #EDE2F2; --flaeche2: #E8DBEF; --familie: #7E56A8;
+  --schatten: 0 1px 2px rgba(60, 39, 82, .07), 0 6px 24px rgba(60, 39, 82, .10); --rund: 26px;
+}
+:root.dunkel[data-design="halloween"] {
+  --hg: #150F1D; --karte: #221A2C; --text: #EFE7F5; --leise: #C8BCD3; --blass: #9287A0; --linie: #3F344C;
+  --prim: #FFB366; --aufprim: #4A2800; --primc: #6B3C00; --aufprimc: #FFDCBF; --akzent: #D9B9FF; --akzentc: #553189;
+  --flaeche: #292035; --flaeche2: #332841; --familie: #D6BAFF; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
 :root[data-design="bunt"] {
   --hg: #FFF6E9; --karte: #FFFFFF; --text: #2B2340; --leise: #5E5470; --blass: #7D7290; --linie: #E3D5C2;
   --prim: #6C3CE0; --aufprim: #FFFFFF; --primc: #E6DCFF; --aufprimc: #22005D; --akzent: #B04A00; --akzentc: #FFDBC6;
@@ -468,12 +523,12 @@ h2.abschnitt { font-size: 1.05em; font-weight: 800; color: var(--leise); margin:
 :root[data-design="klar"] body { font-family: Inter, system-ui, sans-serif }
 
 /* Termine je Design: Sonnig und Jahreszeiten kräftige Fläche, Bunt voll gefüllt, Klar nur Streifen */
-:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille { border-left-width: 0; background: color-mix(in srgb, var(--f) 26%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
-:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille:hover, :root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille.ganz { background: color-mix(in srgb, var(--f) 34%, var(--karte)) }
-:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille .zeit, :root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille .wo { color: inherit }
-:root.dunkel:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille { background: color-mix(in srgb, var(--f) 32%, var(--karte)); color: var(--text) }
-:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .mbalken { border-left-width: 0; background: color-mix(in srgb, var(--f) 28%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
-:root.dunkel:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .mbalken { background: color-mix(in srgb, var(--f) 34%, var(--karte)); color: var(--text) }
+:root:not([data-design="ruhig"], [data-design="bunt"], [data-design="klar"]) .pille { border-left-width: 0; background: color-mix(in srgb, var(--f) 26%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
+:root:not([data-design="ruhig"], [data-design="bunt"], [data-design="klar"]) .pille:hover, :root:not([data-design="ruhig"], [data-design="bunt"], [data-design="klar"]) .pille.ganz { background: color-mix(in srgb, var(--f) 34%, var(--karte)) }
+:root:not([data-design="ruhig"], [data-design="bunt"], [data-design="klar"]) .pille .zeit, :root:not([data-design="ruhig"], [data-design="bunt"], [data-design="klar"]) .pille .wo { color: inherit }
+:root.dunkel:not([data-design="ruhig"], [data-design="bunt"], [data-design="klar"]) .pille { background: color-mix(in srgb, var(--f) 32%, var(--karte)); color: var(--text) }
+:root:not([data-design="ruhig"], [data-design="bunt"], [data-design="klar"]) .mbalken { border-left-width: 0; background: color-mix(in srgb, var(--f) 28%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
+:root.dunkel:not([data-design="ruhig"], [data-design="bunt"], [data-design="klar"]) .mbalken { background: color-mix(in srgb, var(--f) 34%, var(--karte)); color: var(--text) }
 
 :root[data-design="bunt"] .pille, :root[data-design="bunt"] .mbalken { border-left-width: 0; background: color-mix(in srgb, var(--f) 82%, #000); color: #FFFFFF; border-radius: 16px }
 :root[data-design="bunt"] .mbalken { border-radius: 8px }
