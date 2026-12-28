@@ -23,7 +23,7 @@ jobs:
   # GitHub schaltet Zeitpläne in öffentlichen Repositories ab, wenn 60 Tage nichts passiert.
   # Sicherung, Lieferung und Prüfungen sollen auch dann weiterlaufen.
   wach:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - env:
@@ -33,7 +33,7 @@ jobs:
             while read -r id name; do gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$id/enable" && echo "wach: $name"; done
 
   pruefen:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Ergebnis holen

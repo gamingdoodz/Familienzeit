@@ -2,6 +2,8 @@ package de.gamingdoodz.familienzeit.ui.foto
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -29,7 +31,7 @@ fun rememberKameraFoto(onFehler: (String) -> Unit, onFertig: (Boolean) -> Unit):
     val fertig by rememberUpdatedState(onFertig)
     val fehler by rememberUpdatedState(onFehler)
     var wartend by rememberSaveable { mutableStateOf<Uri?>(null) }
-    val foto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> fertig(ok) }
+    val foto = rememberLauncherForActivityResult(FotoAufnehmen()) { ok -> fertig(ok) }
     val oeffnen: (Uri) -> Unit = { uri ->
         try {
             foto.launch(uri)
@@ -56,4 +58,10 @@ fun rememberKameraFoto(onFehler: (String) -> Unit, onFertig: (Boolean) -> Unit):
             }
         }
     }
+}
+
+/** Ab Android 18 bekommt die Kamera-App den Platz für das Foto nur noch, wenn wir ihn ausdrücklich freigeben. */
+private class FotoAufnehmen : ActivityResultContracts.TakePicture() {
+    override fun createIntent(context: Context, input: Uri): Intent = super.createIntent(context, input)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
 }

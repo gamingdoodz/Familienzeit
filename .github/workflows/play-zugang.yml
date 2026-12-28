@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   zugang:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     env:
       GH_TOKEN: ${{ secrets.SECRETS_TOKEN }}
       REPO: ${{ github.repository }}

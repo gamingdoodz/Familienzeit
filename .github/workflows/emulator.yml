@@ -25,13 +25,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 36]
+        include:
+          - {api: "26", target: google_apis}  # älteste Version, auf der die App läuft
+          - {api: "36", target: google_apis}
+          - {api: "37.0", target: google_apis_ps16k}  # Android 17, zugleich mit 16-KB-Speicherseiten
     permissions:
       contents: write
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     env:
-      SERVER: http://10.0.2.2:8399
+      SERVER: http://127.0.0.1:8399  # über „adb reverse“ (emulator.sh). Adressen im Heimnetz wie 10.0.2.2 sperrt Android 17 ohne Erlaubnis
     steps:
       - uses: actions/checkout@v5
 
@@ -59,12 +62,21 @@ jobs:
       - name: Apps bauen
         run: ./gradlew --no-daemon -PserverAdresse=$SERVER assembleDebug assembleDebugAndroidTest assembleRelease
 
+      # Die mitgelieferten Werkzeuge kennen Versionen mit Punkt („37.0“) je nach Stand noch nicht
+      - name: Emulator-Werkzeuge erneuern
+        if: contains(matrix.api, '.')
+        run: |
+          W="$ANDROID_HOME/cmdline-tools"
+          (yes || true) | "$W/latest/bin/sdkmanager" --install "cmdline-tools;latest" > /dev/null
+          if [ -d "$W/latest-2" ]; then rm -rf "$W/latest"; mv "$W/latest-2" "$W/latest"; fi
+          "$W/latest/bin/sdkmanager" --version
+
       - name: Rundgang und Zufallstest
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          target: google_apis
+          target: ${{ matrix.target }}
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
@@ -72,7 +84,7 @@ jobs:
 
       - name: Ergebnisse
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: Knoepfe-${{ matrix.api }}-${{ github.run_number }}
           path: |
@@ -103,7 +115,7 @@ jobs:
     name: Tablet quer und hochkant
     permissions:
       contents: write
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -138,7 +150,7 @@ jobs:
 
       - name: Ergebnisse
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: Tablet-${{ github.run_number }}
           path: ausgabe-emulator/
@@ -160,10 +172,17 @@ jobs:
 
   emulator:
     if: ${{ !github.event.repository.private || github.event_name != 'pull_request' }}
-    runs-on: ubuntu-latest
+    name: Rundgang (Android ${{ matrix.api }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: "34", target: google_apis}
+          - {api: "37.0", target: google_apis_ps16k}  # Android 17, zugleich mit 16-KB-Speicherseiten
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     env:
-      SERVER: http://10.0.2.2:8399
+      SERVER: http://127.0.0.1:8399  # über „adb reverse“ (emulator.sh). Adressen im Heimnetz wie 10.0.2.2 sperrt Android 17 ohne Erlaubnis
     steps:
       - uses: actions/checkout@v5
 
@@ -191,12 +210,21 @@ jobs:
       - name: Apps bauen
         run: ./gradlew --no-daemon -PserverAdresse=$SERVER assembleDebug assembleDebugAndroidTest assembleRelease
 
+      # Die mitgelieferten Werkzeuge kennen Versionen mit Punkt („37.0“) je nach Stand noch nicht
+      - name: Emulator-Werkzeuge erneuern
+        if: contains(matrix.api, '.')
+        run: |
+          W="$ANDROID_HOME/cmdline-tools"
+          (yes || true) | "$W/latest/bin/sdkmanager" --install "cmdline-tools;latest" > /dev/null
+          if [ -d "$W/latest-2" ]; then rm -rf "$W/latest"; mv "$W/latest-2" "$W/latest"; fi
+          "$W/latest/bin/sdkmanager" --version
+
       - name: Rundgang und Zufallstest
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
-          target: google_apis
+          target: ${{ matrix.target }}
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
@@ -204,9 +232,9 @@ jobs:
 
       - name: Ergebnisse
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
-          name: Emulator-${{ github.run_number }}
+          name: Emulator-${{ matrix.api }}-${{ github.run_number }}
           path: |
             ausgabe-emulator/
             app/build/reports/androidTests/

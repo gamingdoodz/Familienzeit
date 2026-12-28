@@ -106,6 +106,11 @@ def zurueck(n=1):
         time.sleep(1)
 
 
+def tastatur_weg():
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+        zurueck()
+
+
 def schritt(name, ok):
     print(f"[{NAME}] {name}: {'OK' if ok else 'KEINE WIRKUNG'}")
     if not ok:
@@ -153,6 +158,8 @@ else:
 adb("logcat", "-c")
 adb("shell", "pm", "clear", PAKET)
 adb("shell", "pm", "grant", PAKET, "android.permission.POST_NOTIFICATIONS")
+# Auf Android 8 fragt die Tastatur mitten im Test nach den Kontakten und verdeckt die App
+adb("shell", "pm", "grant", "com.google.android.inputmethod.latin", "android.permission.READ_CONTACTS")
 adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
 time.sleep(4)
 tippe(r"^Familie gründen$")
@@ -275,6 +282,9 @@ bild("07-abo-vorher")
 tippe(r"^Abo-Link für .* erstellen$")
 # Vor dem Einschalten fragt die App nach (wer den Link hat, kann mitlesen)
 schritt("Abo-Link fragt vorher nach", da(r"^Abo-Link einschalten\?$", 6))
+# Auf Android 8 klappt hier von selbst die Tastatur auf und schiebt den Dialog hoch, der Tipp träfe sonst eine Taste
+time.sleep(2)
+tastatur_weg()
 tippe(r"^Einschalten$")
 time.sleep(4)
 bild("08-abo-nachher")
@@ -291,11 +301,6 @@ def rolle_zu(muster, mal=5):
             return True
         wische_hoch()
     return da(muster, 2)
-
-
-def tastatur_weg():
-    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
-        zurueck()
 
 
 def neue_teile():
@@ -335,6 +340,9 @@ def neue_teile():
     # ---------- Termine vom Foto: Texterkennung laden und ein Beispielfoto lesen ----------
     adb("push", "app/src/androidTest/assets/fotos/druck_schulkalender.jpg", "/sdcard/Pictures/schulkalender.jpg")
     adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
+    # Vor Android 11 gibt es scan_volume nicht, dort liest diese Meldung das Bild ein
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", "file:///sdcard/Pictures/schulkalender.jpg")
     time.sleep(3)
     zeilen = adb("shell", "content", "query", "--uri", "content://media/external/images/media", "--projection", "_id:_display_name")
     m = re.search(r"_id=(\d+), _display_name=schulkalender", zeilen)

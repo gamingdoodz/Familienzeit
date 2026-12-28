@@ -22,10 +22,10 @@ env:
 jobs:
   regeln:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Skripte prüfen
         run: bash -n server/einrichten.sh server/aktualisieren.sh server/zurueckspielen.sh server/sicherheit.sh server/neustart.sh server/test/einrichtung_test.sh && python3 -m py_compile server/absprache.py
       - name: PocketBase starten
@@ -54,12 +54,12 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: sudo --preserve-env=GITHUB_ACTIONS bash server/test/einrichtung_test.sh
 
   erreichbar:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 3
     steps:
       - name: Server von außen

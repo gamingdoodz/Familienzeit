@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     env:
       VERSION_CODE: ${{ github.run_number }}
       HAS_SIGNING: ${{ secrets.UPLOAD_KEYSTORE_B64 != '' }}
@@ -64,7 +64,7 @@ jobs:
 
       - name: Test-Bericht
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: Testbericht-${{ github.run_number }}
           path: app/build/reports/tests/
@@ -103,7 +103,7 @@ jobs:
           ls -l ausgabe
 
       # Bei privatem Repository ist der Platz für Artefakte knapp; APK und AAB liegen ohnehin in den Releases
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: ${{ !github.event.repository.private }}
         with:
           name: FamilienZeit-${{ github.run_number }}
