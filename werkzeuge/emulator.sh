@@ -80,6 +80,10 @@ grep -h "RUHE " "ausgabe-emulator/dialogruhe-logcat.txt" | sed "s/^.*RUHE /  Dia
 # Drehen, Auf- und Zuklappen: nichts Getipptes geht verloren
 geraetetest aufklappen DrehenUndAufklappen 6
 grep -A 25 "KLAPPT" ausgabe-emulator/aufklappen-logcat.txt | grep -E "KLAPPT|\sat " | cut -c1-220 | head -60 || true
+# Kalender zum Ausdrucken: PDFs aller Vorlagen schreiben, wieder öffnen und ansehen
+geraetetest drucken DruckenAlsPdf 5
+grep -h "DRUCK " "ausgabe-emulator/drucken-logcat.txt" | sed "s/^.*DRUCK /  Druck: /" || true
+adb pull "/sdcard/Android/data/$PAKET/files" ausgabe-emulator/drucken >/dev/null 2>&1 || true
 # Spracherkennung ohne Google: Bibliothek und Sprachpaket laufen auf diesem Android
 geraetetest sprache SpracheOffline 6
 # Eigener Kalender „FamilienZeit“ ohne Google-Konto im echten Android-Kalender
