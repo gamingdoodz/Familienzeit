@@ -183,7 +183,8 @@ def main():
         return
     teile = ["Die wöchentliche Lizenz-Wache hat etwas gefunden. Meist ist es harmlos (neue Jahreszahl, Umformulierung). "
              "Wichtig ist es, wenn eine Quelle nicht mehr frei ist, kommerzielle Nutzung oder Apps verbietet oder eine neue Namensnennung verlangt.\n"
-             "Zum Prüfen: in einem FamilienZeit-Chat schreiben „Schau dir die Meldung der Lizenz-Wache an“.\n"]
+             "Was dann zu tun ist: Nur wenn das so ist, muss die Quelle aus der App oder die Namensnennung angepasst werden, dafür brauchst du jemanden, der programmieren kann. "
+             "Sonst nichts tun und unten auf „Close issue“ tippen.\n"]
     if aenderungen:
         teile.append("## Geändert\n\n" + "\n\n".join(aenderungen))
     if warnungen:

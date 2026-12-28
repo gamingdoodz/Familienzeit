@@ -1,0 +1,30 @@
+{
+  "_erklaerung": "Seiten, die die Rechtsprüfung (werkzeuge/rechtspruefung.py, Workflow Rechtsprüfung) jeden Monat vergleicht. bedeutung und tun stehen in einfacher Sprache in der Meldung. art wie in lizenzwache.json.",
+  "quellen": [
+    {"name": "Google Play: Fristen für neue Regeln", "url": "https://support.google.com/googleplay/android-developer/table/12921780?hl=de", "art": "html",
+     "bedeutung": "Hier kündigt Google neue Regeln für Apps an, mit Datum. Viele betreffen nur bestimmte Apps (Abos, Spiele, Standort, Kontakte). FamilienZeit nutzt Kalender, Kamera, Mikrofon und Benachrichtigungen.",
+     "tun": "Lies die neuen Zeilen. Geht es um eine Erklärung oder ein Formular, erledigst du es in der Play Console. Muss die App geändert werden, brauchst du jemanden, der programmieren kann."},
+    {"name": "Google Play: Welche Android-Version Apps unterstützen müssen", "url": "https://support.google.com/googleplay/android-developer/answer/11926878?hl=de", "art": "html",
+     "bedeutung": "Google verlangt jedes Jahr, dass Apps an ein neueres Android angepasst sind. Wann das für FamilienZeit zählt, rechnet diese Prüfung selbst aus und meldet es rechtzeitig.",
+     "tun": "Nur nachsehen, ob sich ein Datum geändert hat."},
+    {"name": "Gesetz: Impressum (§ 5 DDG)", "url": "https://www.gesetze-im-internet.de/ddg/__5.html", "art": "html",
+     "bedeutung": "Das Gesetz sagt, welche Angaben im Impressum stehen müssen.",
+     "tun": "Vergleiche die neue Fassung mit deinem Impressum in der App. Im Zweifel bei der Verbraucherzentrale oder einem Anwalt fragen."},
+    {"name": "Gesetz: Informationspflichten für Webseiten und Apps (§ 18 MStV)", "url": "https://www.gesetze-bayern.de/Content/Document/MStV-18", "art": "html",
+     "bedeutung": "Der Medienstaatsvertrag regelt, welche Angaben auch kostenlose Angebote machen müssen.",
+     "tun": "Vergleiche die neue Fassung mit deinem Impressum in der App. Im Zweifel bei der Verbraucherzentrale oder einem Anwalt fragen."},
+    {"name": "Gesetz: Speichern und Lesen auf dem Gerät (§ 25 TDDDG)", "url": "https://www.gesetze-im-internet.de/ttdsg/__25.html", "art": "html",
+     "bedeutung": "Hier steht, wann eine App oder Webseite vor dem Speichern auf dem Gerät fragen muss. FamilienZeit speichert nur, was für den Kalender nötig ist.",
+     "tun": "Nur wichtig, wenn die Ausnahme für unbedingt Nötiges wegfällt oder enger wird."},
+    {"name": "Gesetz: Inhalt der Datenschutzerklärung (Art. 13 DSGVO)", "url": "https://dsgvo-gesetz.de/art-13-dsgvo/", "art": "html",
+     "bedeutung": "Hier steht, was eine Datenschutzerklärung enthalten muss.",
+     "tun": "Vergleiche die neue Fassung mit der Datenschutzerklärung. Im Zweifel einen Anwalt fragen."},
+    {"name": "Oracle: Bedingungen für den kostenlosen Server", "url": "https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm", "art": "html",
+     "bedeutung": "Hier steht, was bei Oracle dauerhaft kostenlos ist und wann Oracle einen kaum genutzten Server zurückholen darf.",
+     "tun": "Prüfe, ob der Server noch in das kostenlose Angebot passt, und lies E-Mails von Oracle."}
+  ],
+  "berechtigungen": {
+    "RECORD_AUDIO": "Mikrofon", "CAMERA": "Kamera", "READ_CALENDAR": "Kalender", "WRITE_CALENDAR": "Kalender",
+    "POST_NOTIFICATIONS": "Benachrichtigung", "INTERNET": "", "RECEIVE_BOOT_COMPLETED": "", "USE_EXACT_ALARM": "", "SCHEDULE_EXACT_ALARM": ""
+  }
+}

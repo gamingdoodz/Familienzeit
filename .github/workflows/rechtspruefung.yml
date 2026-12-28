@@ -1,0 +1,70 @@
+name: Rechtsprüfung
+
+# Prüft am 1. jedes Monats, ob sich Regeln von Google Play, wichtige Gesetze oder die Bedingungen des Servers geändert haben,
+# ob eine Frist näher rückt und ob Impressum, Datenschutz und Löschseite in Ordnung sind (werkzeuge/rechtspruefung.py).
+# Gibt es etwas, entsteht ein Issue für gamingdoodz (GitHub benachrichtigt per App/E-Mail).
+# Ergebnis und letzter Stand: Zweig `rechtspruefung`. Lizenzen der freien Quellen prüft jede Woche die Lizenz-Wache.
+on:
+  schedule:
+    - cron: "23 7 1 * *"
+  workflow_dispatch:
+  pull_request:
+    paths: ["werkzeuge/rechtspruefung.*", "werkzeuge/lizenzwache.py", ".github/workflows/rechtspruefung.yml"]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: rechtspruefung-${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 werkzeuge/rechtspruefung.py --probe
+
+  pruefen:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Letzten Stand holen
+        run: |
+          if git ls-remote --exit-code --heads origin rechtspruefung >/dev/null; then
+            git fetch --depth 1 origin rechtspruefung
+            git worktree add stand FETCH_HEAD
+          else
+            mkdir stand
+          fi
+
+      - name: Prüfen
+        run: python3 werkzeuge/rechtspruefung.py stand bericht.md
+
+      - name: Per Issue benachrichtigen
+        if: hashFiles('bericht.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/labels" -f name=rechtspruefung -f color=1d76db -f description="Meldung der monatlichen Rechtsprüfung" >/dev/null 2>&1 || true
+          jq -n --arg t "Rechtsprüfung: bitte ansehen ($(date +%d.%m.%Y))" --rawfile b bericht.md '{title:$t, body:$b, assignees:["gamingdoodz"], labels:["rechtspruefung"]}' > issue.json
+          gh api "repos/$GITHUB_REPOSITORY/issues" --input issue.json --jq .html_url
+
+      - name: Stand merken
+        run: |
+          cd stand
+          if [ -e .git ]; then git checkout -q -B rechtspruefung; else git init -q -b rechtspruefung; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Stand unverändert"; exit 0; fi
+          git commit -q -m "Rechtsprüfung: Stand $(date +%F)"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" HEAD:rechtspruefung
