@@ -5,6 +5,7 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 28.12.2026
+Monat übersichtlicher | Urlaub und andere Termine über mehrere Tage sind jetzt ein durchgehender Balken. An vollen Tagen passen mehr Termine ins Kästchen, lange Titel sind besser zu lesen.
 Freie Zeit finden | Die App zeigt, wann alle aus der Familie Zeit haben. Antippen, und der Termin ist fast fertig. Menü oben rechts → Freie Zeit.
 Wochenvorschau am Sonntag | Sonntags um 19 Uhr zeigt dir das Handy kurz, was in der nächsten Woche ansteht. Antippen öffnet die Woche. Uhrzeit und Schalter: Einstellungen → Erinnerungen.
 Wo liegen unsere Daten? | Einfach erklärt, wo eure Daten liegen, wie lange sie bleiben und was beim Löschen passiert: Einstellungen → Sicherheit und Datenschutz.
