@@ -20,8 +20,10 @@ import de.gamingdoodz.familienzeit.daten.FotoVorschlag
 import de.gamingdoodz.familienzeit.daten.Fototext
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.PaketZustand
+import de.gamingdoodz.familienzeit.daten.Planerfoto
 import de.gamingdoodz.familienzeit.ui.foto.FotoFamilie
 import de.gamingdoodz.familienzeit.ui.foto.FotoInhalt
+import de.gamingdoodz.familienzeit.ui.foto.FotoPlaner
 import de.gamingdoodz.familienzeit.ui.foto.FotoSchritt
 import de.gamingdoodz.familienzeit.ui.foto.FotoZustand
 import de.gamingdoodz.familienzeit.ui.sprache.PaketAnzeige
@@ -36,6 +38,8 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
 
 /** Bilder von „Termine vom Foto“ in Kevs Handygröße, hell und dunkel (f*.png). */
 @RunWith(RobolectricTestRunner::class)
@@ -120,6 +124,34 @@ class FotoBilder {
         z.vorschlaege = FotoVorschlag.aus(karte.funde, daten, heute)
         warten(1200)
         foto("f5_karte_$m")
+
+        // Familienplaner von der Wand: Monat, Spalten und Uhrzeiten ohne Text
+        val monat = YearMonth.from(heute).plusMonths(1)
+        fun f(tag: Int, spalten: List<String>, titel: String, von: String? = null, bis: String? = null, bisTag: Int = tag) = Fototext.Fund(
+            titel.ifEmpty { "Termin" }, monat.atDay(tag), monat.atDay(bisTag), von?.let(LocalTime::parse), bis?.let(LocalTime::parse),
+            quelle = titel, ohneTitel = titel.isEmpty(), spalten = spalten,
+        )
+        val planer = Planerfoto.Ergebnis(
+            monat, true, listOf("Mama", "Papa", "Lena", "Alle"),
+            listOf(
+                f(3, listOf("Mama"), "", "16:00", "10:00", 4), f(5, listOf("Papa"), "Turnen", "15:30"), f(7, listOf("Mama"), "", "09:30", "12:30"),
+                f(8, listOf("Lena"), "Ferien", bisTag = 12), f(18, listOf("Mama", "Papa"), "Elternabend", "19:00"), f(22, listOf("Alle"), "Oma Besuch"),
+            ),
+            "",
+        )
+        val zuordnung = FotoVorschlag.zuordnen(planer.spalten, daten.personen)
+        z.vorschlaege = FotoVorschlag.aus(planer.funde, daten, heute, zuordnung)
+        z.planer = FotoPlaner.aus(planer, z.vorschlaege, zuordnung)
+        warten(1200)
+        foto("f10_planer_$m")
+        if (!dunkel) {
+            pruefeBedienbar("Familienplaner")
+            schrift = 1.6f
+            warten(1200)
+            foto("f10_planer_grosse_schrift")
+            schrift = 1f
+        }
+        z.planer = null
 
         z.schritt = FotoSchritt.NICHTS
         warten(1200)

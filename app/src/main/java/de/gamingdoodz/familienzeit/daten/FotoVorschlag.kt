@@ -1,6 +1,8 @@
 package de.gamingdoodz.familienzeit.daten
 
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 
 /** Ein Termin aus dem Foto in der Vorschau: anhaken, ändern, Personen zuordnen (getestet in FotoVorschlagTest). */
 data class FotoVorschlag(
@@ -18,12 +20,13 @@ data class FotoVorschlag(
     val ohneTitel: Boolean = false,
     /** Die Zeile aus dem Foto. */
     val quelle: String = "",
+    /** Beim Familienplaner: Überschriften der Spalten, in denen der Termin steht. */
+    val spalten: List<String> = emptyList(),
 ) {
     companion object {
         /** Aus den Funden Vorschläge machen: Personen aus dem Titel, Erinnerung wie bei neuen Terminen, Doppeltes und Vergangenes abgehakt. */
-        fun aus(funde: List<Fototext.Fund>, daten: Kalenderdaten, heute: LocalDate = LocalDate.now()): List<FotoVorschlag> {
+        fun aus(funde: List<Fototext.Fund>, daten: Kalenderdaten, heute: LocalDate = LocalDate.now(), zuordnung: Map<String, String?> = emptyMap()): List<FotoVorschlag> {
             val personen = if (daten.beispiel) emptyList() else daten.personen
-            val schonDa = if (daten.beispiel) Kalenderdaten.LEER else daten
             return funde.mapIndexed { i, f ->
                 val ganztags = f.von == null
                 val t = Termin(
@@ -35,18 +38,48 @@ data class FotoVorschlag(
                     bis = f.bis,
                     ort = f.ort,
                     wiederholung = f.wiederholung,
-                    personen = personenIn(f.titel, personen),
+                    personen = if (f.spalten.isEmpty()) personenIn(f.titel, personen) else f.spalten.mapNotNull { zuordnung[it] }.distinct(),
                     erinnerungen = if (ganztags) Entwurf.vorschlagGanztags else Entwurf.vorschlagUhrzeit,
                 )
-                val k = Uebernahme.schluessel(t)
-                val da = schonDa.amRoh(t.beginn).any { Uebernahme.schluessel(it.copy(beginn = t.beginn)) == k }
-                val aehnlich = if (da) null else Uebernahme.aehnlicherVorhanden(t, schonDa)
-                val vorbei = t.ende.isBefore(heute)
-                FotoVorschlag(
-                    i, t, an = !da && aehnlich == null && !vorbei, schonDa = da, vielleicht = aehnlich, vorbei = vorbei,
-                    ohneTitel = f.ohneTitel, quelle = f.quelle,
-                )
+                pruefen(FotoVorschlag(i, t, an = true, ohneTitel = f.ohneTitel, quelle = f.quelle, spalten = f.spalten), daten, heute)
             }
+        }
+
+        /** Mit dem Kalender vergleichen: Doppeltes und Vergangenes abhaken. */
+        private fun pruefen(v: FotoVorschlag, daten: Kalenderdaten, heute: LocalDate): FotoVorschlag {
+            val vorhanden = if (daten.beispiel) Kalenderdaten.LEER else daten
+            val t = v.termin
+            val k = Uebernahme.schluessel(t)
+            val da = vorhanden.amRoh(t.beginn).any { Uebernahme.schluessel(it.copy(beginn = t.beginn)) == k }
+            val aehnlich = if (da) null else Uebernahme.aehnlicherVorhanden(t, vorhanden)
+            val vorbei = t.ende.isBefore(heute)
+            return v.copy(an = !da && aehnlich == null && !vorbei, schonDa = da, vielleicht = aehnlich, vorbei = vorbei)
+        }
+
+        /** Familienplaner: anderer Monat, gleiche Tage. Tage, die es dort nicht gibt, rücken auf den letzten. */
+        fun imMonat(liste: List<FotoVorschlag>, monat: YearMonth, daten: Kalenderdaten, heute: LocalDate = LocalDate.now()): List<FotoVorschlag> =
+            liste.map { v ->
+                val beginn = monat.atDay(v.termin.beginn.dayOfMonth.coerceAtMost(monat.lengthOfMonth()))
+                val tage = ChronoUnit.DAYS.between(v.termin.beginn, v.termin.ende)
+                pruefen(v.copy(termin = v.termin.copy(beginn = beginn, ende = beginn.plusDays(tage))), daten, heute)
+            }
+
+        /** Familienplaner: wem gehört welche Spalte? Gemerktes geht vor, sonst nach dem Namen; null = noch offen. */
+        fun zuordnen(spalten: List<String>, personen: List<Person>, gemerkt: Map<String, String> = emptyMap()): Map<String, String?> =
+            spalten.associateWith { s ->
+                gemerkt[s.trim().lowercase()]?.takeIf { id -> personen.any { it.id == id } } ?: Planerfoto.person(s, personen)?.id
+            }
+
+        /** Familienplaner: die Spalte [spalte] gehört jetzt [neu] statt [alt] (null = niemandem bestimmten). */
+        fun spalteFuer(liste: List<FotoVorschlag>, spalte: String, alt: String?, neu: String?): List<FotoVorschlag> = liste.map { v ->
+            if (spalte !in v.spalten) v
+            else v.copy(termin = v.termin.copy(personen = (v.termin.personen.filter { it != alt } + listOfNotNull(neu)).distinct()))
+        }
+
+        /** Familienplaner: Uhrzeiten ohne Text in einer Spalte (oft Arbeitszeiten) bekommen alle denselben Titel. */
+        fun titelFuer(liste: List<FotoVorschlag>, nummern: Set<Int>, titel: String): List<FotoVorschlag> = liste.map { v ->
+            if (v.nr !in nummern) v
+            else v.copy(termin = v.termin.copy(titel = titel.ifBlank { "Termin" }.take(120)), ohneTitel = titel.isBlank())
         }
 
         /** Personen, deren Name als eigenes Wort im Titel steht („Lena Zahnarzt“). */

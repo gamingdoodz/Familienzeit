@@ -61,6 +61,19 @@ class FotoErkennung {
         assertTrue("Müll: ${muell.funde.size}", muell.funde.size >= 10)
     }
 
+    /** Familienplaner mit Handschrift (erfunden, schräg fotografiert): Tag aus der Zeile, Person aus der Spalte. */
+    @Test fun familienplaner() {
+        val bild = instr.context.assets.open("fotos/planer_handschrift.jpg").use { BitmapFactory.decodeStream(it) }
+        val start = System.currentTimeMillis()
+        val e = runBlocking { Texterkennung.planer(app, Texterkennung.zeilen(app, bild), bild, heute) { null } }
+        melden("== Familienplaner in ${System.currentTimeMillis() - start} ms: ${e?.monat} ${e?.spalten}\n" + e?.funde.orEmpty().joinToString("\n") { "-> ${it.beginn}–${it.ende} ${it.von}–${it.bis} ${it.titel} ${it.spalten}" })
+        assertTrue("Kein Planer erkannt", e != null)
+        assertTrue("${e!!.monat} ${e.spalten}", e.monat == java.time.YearMonth.of(2027, 3) && e.spalten == listOf("Anna", "Jonas", "Mia", "Ben", "Alle"))
+        assertTrue("Über Nacht", e.funde.any { it.beginn.dayOfMonth == 5 && it.ende.dayOfMonth == 6 && it.von?.hour == 16 && it.bis?.hour == 10 && it.spalten == listOf("Anna") })
+        assertTrue("Kleine Minuten", e.funde.any { it.beginn.dayOfMonth == 3 && it.von?.minute == 30 && it.bis?.hour == 12 })
+        assertTrue("Spalte", e.funde.any { it.titel == "Zahnarzt" && it.beginn.dayOfMonth == 8 && it.spalten == listOf("Jonas") })
+    }
+
     @Test fun handschrift() {
         // Nur messen: wie viele der 4 Termine mit Datum (Zahnarzt, Elternabend, Geburtstag) erkannt werden
         val ergebnisse = listOf("hand_ordentlich.jpg", "hand_schoen.jpg", "hand_krakelig.jpg", "hand_eilig.jpg").map { d ->
