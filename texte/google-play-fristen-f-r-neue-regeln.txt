@@ -1,0 +1,72 @@
+Fristen für das Developer Program
+Google aktualisiert die Programmrichtlinien für Entwicklerinnen und Entwickler sowie die Produktanforderungen regelmäßig, damit Google Play eine sichere und vertrauenswürdige Plattform für Nutzerinnen und Nutzer bleibt. Auf dieser Seite finden Sie Details zu den neuesten Änderungen – unter anderem dazu, wann diese Änderungen in Kraft treten, sowie Ressourcen zur Vorbereitung auf App-Updates. Alle Datumsangaben auf dieser Seite haben das Format „Jahr, Monat, Tag“.
+Fristen für Richtlinien- und Produktanforderungen, die mehr als drei Monate zurückliegen, sind im Archiv der Developer Program-Richtlinien zu finden.
+Eingrenzen nach... Anstehende Fristen Vergangene Fristen Frist (JJJJ. MM. TT) Änderung Ressourcen
+2027-01-27
+Berechtigungen und APIs, die auf vertrauliche Informationen zugreifen
+Wir führen die Richtlinie zu Kontaktberechtigungen ein, um den umfassenden Zugriff auf die Kontakte von Nutzern zu verwalten. Apps, die keinen umfassenden Zugriff benötigen, müssen die Android-Kontaktauswahl verwenden. Das ist eine sichere, einfach zu integrierende Alternative, die die Datenerhebung minimiert und die Nutzersicherheit verbessert.
+Angekündigt am 2026-04-15
+Blog
+PolicyBytes-Video
+Hilfe
+Play Academy
+2027-01-27
+Berechtigungen und APIs, die auf vertrauliche Informationen zugreifen
+Zum besseren Schutz der Privatsphäre von Nutzerinnen und Nutzern aktualisieren wir unsere Richtlinie für die Berechtigungen zur Standortermittlung . Wir führen den Button „Standort“ als empfohlenen Mindestumfang für die genaue Standortbestimmung ein, um unseren Anforderungen an Nutzerdaten und vertrauliche Berechtigungen gerecht zu werden.
+Angekündigt am 2026-04-15
+Blog
+PolicyBytes-Video
+2027-01-27
+Berechtigungsgruppe „SMS“ oder „Anrufliste“ verwenden
+Gemäß unserer Richtlinie zu SMS- und Anruflistenberechtigungen ist die Kontobestätigung per Telefonanruf kein zulässiger Anwendungsfall mehr für die Berechtigung READ_CALL_LOG . Wenn Sie Konten sicher bestätigen möchten, ohne dass sensible App-Berechtigungen erforderlich sind, verwenden Sie stattdessen die Digital Credentials API , entweder direkt oder über einen darauf basierenden Bestätigungsanbieter, oder die SMS Retriever API . Weitere alternative APIs finden Sie auf dieser Seite.
+Angekündigt am 2026-07-15
+PolicyBytes-Video
+Hilfe
+2027-01-27
+Anforderungen für Dienste im Vordergrund und Full-Screen Intents
+Wir entfernen Geofencing als genehmigten Anwendungsfall für Dienste im Vordergrund . Entwickler können für diesen Anwendungsfall stattdessen die Geofence API verwenden.
+Angekündigt am 2026-04-15
+Play Academy
+Play Academy
+2027-08-25
+Berechtigungen und APIs, die auf vertrauliche Informationen zugreifen
+Berechtigung für lokales Netzwerk : Diese Berechtigung ist auf Apps beschränkt, die sie für die Hauptfunktionen benötigen, wenn Geräteauswahlen nicht ausreichen. Für Apps, die auf Android 17 oder höher (API 37+) ausgerichtet sind, muss eine Play Console-Erklärung eingereicht werden, um diese Berechtigung verwenden zu können.
+Angekündigt am 2026-10-29
+PolicyBytes-Video
+Hilfe
+Play Academy
+2027-08-25
+Berechtigungen und APIs, die auf vertrauliche Informationen zugreifen
+Berechtigung zum Verwalten von Kontakten: Diese Berechtigung ist auf Apps beschränkt, die sie für die Hauptfunktionen benötigen, wenn Systemauswahlen nicht ausreichen. Sie müssen eine Play Console-Erklärung für Apps einreichen, um sie verwenden zu können. Alle anderen Apps müssen Plattform-Intents mit engem Anwendungsbereich verwenden.
+Angekündigt am 2026-10-29
+PolicyBytes-Video
+Hilfe
+Play Academy
+2027-04-14
+Berechtigungen und APIs, die auf vertrauliche Informationen zugreifen
+AppFunctions API: Entwicklerinnen und Entwickler, die AppFunctions erstellen, müssen alle bestehenden Google Play-Richtlinien einhalten. AppFunctions dürfen KI-Agenten nicht täuschen oder manipulieren, Sicherheitskontrollen nicht umgehen und andere Anwendungen nicht beeinträchtigen.
+Angekündigt am 2026-10-29
+PolicyBytes-Video
+Play Academy
+2027-01-27
+Abonnements
+Abonnements mit laufenden rabattierten Preisen, die auf bestimmten Voraussetzungen beruhen : Bei Abonnements mit laufenden rabattierten Preisen, die auf bestimmten Voraussetzungen beruhen, z. B. Studierendentarife, müssen die Teilnahmevoraussetzungen, das Bestätigungsverfahren sowie Preis- und Leistungsvorteile nach Ablauf der Berechtigung klar angegeben werden.
+Angekündigt am 2026-10-29
+PolicyBytes-Video
+Play Academy
+2027-02-15
+Produktanforderungen
+Optimierung der Arbeitsspeichernutzung : Apps und Spiele müssen unter den angegebenen Grenzwerten des 90. Perzentils für anonyme RSS und Auslagerung sowie die Nutzung des Bitmap-Arbeitsspeichers bleiben.
+DEX-Codeoptimierung : Apps mit mehr als 10 MB DEX-Code und Spiele mit mehr als 50 MB müssen eine Abdeckung von mindestens 25 % bei den relevanten Messwerten für Optimierung, Verkleinerung und Verschleierung erreichen. Hierzu sind Tools wie R8 zu nutzen, um die Installationsgröße und die Arbeitsspeichernutzung zu verringern.
+Angekündigt am 2026-12-09
+Arbeitsspeichernutzung
+Blogpost: Elevating app quality: Reducing memory usage and improving device migration
+Blogpost: Preparing your app for broader memory limits
+2026-09-30
+Vorgaben zur Nutzung der Play Console
+Entwicklerinnen und Entwickler müssen ihre App-Paketnamen registrieren, um die Anforderungen an die Bestätigung für Android-Entwicklerinnen und Android-Entwickler zu erfüllen. Um Ihnen die Arbeit zu erleichtern, haben wir über 99 % der Google Play-Apps automatisch registriert. Dieses Update betrifft nur die verbleibenden Apps, um Installationsfehler bei Nutzerinnen und Nutzern zu vermeiden und die Sicherheit des Ökosystems zu erhöhen. Rufen Sie die Startseite der Play Console auf, um den Bestätigungsstatus Ihrer App zu prüfen, und registrieren Sie Apps , die Sie weiterhin vertreiben möchten und die nicht automatisch registriert wurden.
+Eine Vorschau des aktualisierten Artikels „Vorgaben zur Nutzung der Play Console“ finden Sie auf dieser Seite .
+Angekündigt am 2026-07-15
+PolicyBytes-Video
+Play Academy
+Probieren Sie es mit Ihren Suchbegriffen in der Google Websuche .

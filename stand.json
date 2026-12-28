@@ -1,0 +1,36 @@
+{
+ "Gesetz: Impressum (§ 5 DDG)": {
+  "fehler": 0,
+  "summe": "c8c61995855abbd4ed314b97e7fc5f7d476d0c50b73e248c5f1eb1db476ecd69"
+ },
+ "Gesetz: Informationspflichten für Webseiten und Apps (§ 18 MStV)": {
+  "fehler": 0,
+  "summe": "18a5697d06617140cfe6318090a3adcabd9764317b2916266f71d7279127c9ce"
+ },
+ "Gesetz: Inhalt der Datenschutzerklärung (Art. 13 DSGVO)": {
+  "fehler": 0,
+  "summe": "bc8528f210fc44622c41d545cf6a6e166f0db6f9b3027db7f7b1e70cfcba6bc2"
+ },
+ "Gesetz: Speichern und Lesen auf dem Gerät (§ 25 TDDDG)": {
+  "fehler": 0,
+  "summe": "43afbadd0fe54cfa9803bc2d12edc37b724f5ac735d482483daa9cc2daedda20"
+ },
+ "Google Play: Fristen für neue Regeln": {
+  "fehler": 0,
+  "summe": "ec2b6b7dc90ef6e634bbc80b48550918a2813c07cd1616b451e1643a5123b837"
+ },
+ "Google Play: Welche Android-Version Apps unterstützen müssen": {
+  "fehler": 0,
+  "summe": "7ff61ffc13992d96ae57c0b7a235437c295b9c51356a6c2bf54458d6790c3854"
+ },
+ "Oracle: Bedingungen für den kostenlosen Server": {
+  "fehler": 0,
+  "summe": "3f096c06ab0c065510ceafc6e2ed1cf38304ba230f06d40ace434b6814985aae"
+ },
+ "frist:36:2027-08-31": {
+  "stufe": 0
+ },
+ "frist:36:2028-08-31": {
+  "stufe": 0
+ }
+}
