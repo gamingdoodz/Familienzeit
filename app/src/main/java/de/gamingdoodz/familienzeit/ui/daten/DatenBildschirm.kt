@@ -1,17 +1,16 @@
 package de.gamingdoodz.familienzeit.ui.daten
 
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
-import androidx.compose.ui.text.style.TextAlign
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.font.FontWeight
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,13 +23,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -47,12 +47,15 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -68,6 +71,8 @@ import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Sicherung
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.kalender.Zeitraum
+import de.gamingdoodz.familienzeit.ui.einstellungen.Gruppe
+import de.gamingdoodz.familienzeit.ui.einstellungen.Kachel
 import de.gamingdoodz.familienzeit.ui.konto.KontoSymbole
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.termin.PersonenWahl
@@ -202,14 +207,18 @@ fun DatenInhalt(
     onAlsDatei: () -> Unit,
     onAusDatei: () -> Unit,
     leiste: SnackbarHostState = remember { SnackbarHostState() },
+    /** Gleich die Seite „Sicherung“ zeigen (für die Bilder). */
+    startSicherung: Boolean = false,
 ) {
+    var sicherung by rememberSaveable { mutableStateOf(startSicherung) }
+    BackHandler(enabled = sicherung) { sicherung = false }
     var alleStaende by remember { mutableStateOf(false) }
     Scaffold(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             TopAppBar(
-                title = { Text("Sichern und Umziehen", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
+                title = { Text(if (sicherung) "Sicherung" else "Sichern und Umziehen", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+                navigationIcon = { IconButton(onClick = { if (sicherung) sicherung = false else onZurueck() }) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
         },
@@ -218,34 +227,26 @@ fun DatenInhalt(
             Modifier
                 .padding(innen)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                // Jede Seite fängt oben an
+                .verticalScroll(key(sicherung) { rememberScrollState() })
+                .padding(bottom = 32.dp),
         ) {
-            if (darfSchreiben) {
-                ImportKnopf(onImportieren)
-            }
-            Ueberschrift("Termine weitergeben")
-            Eintrag(
-                KontoSymbole.Teilen,
-                "Als Kalenderdatei exportieren",
-                "Für jeden anderen Kalender",
-                onExport,
-            )
-            Ueberschrift("Sicherung")
-            SicherungsKarte(staende.firstOrNull())
-            // Erst nur die neuesten: zehn Zeilen drängen sonst die Knöpfe darunter weg
-            staende.take(if (alleStaende) Sicherung.BEHALTEN else WENIGE).forEach { s -> StandZeile(s, darfSchreiben) { onZurueckholen(s) } }
-            if (!alleStaende && staende.size > WENIGE) {
-                TextButton(onClick = { alleStaende = true }, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Ältere zeigen") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = onJetztSichern, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { KnopfText("Jetzt sichern", textAlign = TextAlign.Center) }
-                OutlinedButton(onClick = onAlsDatei, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { KnopfText("Als Datei", textAlign = TextAlign.Center) }
-            }
-            if (darfSchreiben) {
-                TextButton(onClick = onAusDatei, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
-                    KnopfText("Sicherung aus Datei zurückholen")
+            if (sicherung) {
+                SicherungsSeite(
+                    staende, darfSchreiben, alleStaende, { alleStaende = true },
+                    onZurueckholen, onJetztSichern, onAlsDatei, onAusDatei,
+                )
+            } else {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (darfSchreiben) {
+                        WegKarte(Symbole.Importieren, "Importieren", "Aus ICS-Datei, Link, Foto oder anderer App", onImportieren)
+                    }
+                    WegKarte(Symbole.Exportieren, "Exportieren", "Termine als ICS-Datei weitergeben", onExport)
+                    WegKarte(
+                        Symbole.Sicherung,
+                        "Sicherung",
+                        staende.firstOrNull()?.let { "Automatisch, zuletzt ${wann(it.erstellt)}" } ?: "Automatisch jeden Tag",
+                    ) { sicherung = true }
                 }
             }
         }
@@ -254,26 +255,85 @@ fun DatenInhalt(
 
 private const val WENIGE = 3
 
-/** Der eine Knopf zum Importieren: führt Schritt für Schritt durch den Umzug aus einer anderen App. */
+/** Eine Karte zum Antippen: Symbol, Name, eine Zeile Erklärung. Alle Wege hier und beim Importieren sehen so aus. */
 @Composable
-private fun ImportKnopf(onClick: () -> Unit) {
-    val form = MaterialTheme.shapes.extraLarge
-    Surface(onClick = onClick, shape = form, color = kartenFarbe(), modifier = Modifier.fillMaxWidth().padding(top = 6.dp).weicherSchatten(form)) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(52.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Symbole.Weiter, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
-            }
+internal fun WegKarte(symbol: ImageVector, titel: String, text: String, onClick: () -> Unit) {
+    val form = MaterialTheme.shapes.large
+    val haptik = rememberHaptik()
+    Surface(
+        onClick = { haptik.tippen(); onClick() },
+        shape = form,
+        color = kartenFarbe(),
+        modifier = Modifier.fillMaxWidth().weicherSchatten(form, 3.dp),
+    ) {
+        Row(Modifier.heightIn(min = 76.dp).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Kachel(symbol)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                Text("Importieren", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(
-                    "Termine, Einkaufsliste und Aufgaben aus FamilyWall, Cozi, Google, Bring! und anderen",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text(titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(Symbole.Weiter, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Stand der täglichen Sicherung, frühere Stände und die Sicherung als Datei. */
+@Composable
+private fun SicherungsSeite(
+    staende: List<Sicherung.Stand>,
+    darfSchreiben: Boolean,
+    alle: Boolean,
+    onAlle: () -> Unit,
+    onZurueckholen: (Sicherung.Stand) -> Unit,
+    onJetztSichern: () -> Unit,
+    onAlsDatei: () -> Unit,
+    onAusDatei: () -> Unit,
+) {
+    Gruppe {
+        Zeile(
+            Symbole.Haken,
+            "Automatisch jeden Tag",
+            staende.firstOrNull()?.let { "Zuletzt ${wann(it.erstellt)}" } ?: "Noch keine Sicherung",
+            Modifier.padding(top = 6.dp),
+        )
+        Zeile(Symbole.Sicherung, "Jetzt sichern", "Zusätzlich, auf diesem Handy", onClick = onJetztSichern)
+    }
+    if (staende.isNotEmpty()) {
+        Gruppe {
+            Ueberschrift(if (darfSchreiben) "Früheren Stand zurückholen" else "Frühere Stände")
+            // Erst nur die neuesten: zehn Zeilen drängen sonst den Rest weg
+            staende.take(if (alle) Sicherung.BEHALTEN else WENIGE).forEach { s ->
+                Zeile(
+                    null,
+                    wann(s.erstellt).replaceFirstChar { it.uppercase() },
+                    (if (s.termine == 1) "1 Termin" else "${s.termine} Termine") + " · " + s.anlass,
+                    onClick = if (darfSchreiben) ({ onZurueckholen(s) }) else null,
                 )
+            }
+            if (!alle && staende.size > WENIGE) {
+                TextButton(onClick = onAlle, modifier = Modifier.padding(horizontal = 4.dp).heightIn(min = 48.dp)) { KnopfText("Ältere zeigen") }
             }
         }
     }
+    Gruppe {
+        Ueberschrift("Als Datei")
+        Zeile(Symbole.Exportieren, "In Datei speichern", "Zum Aufheben oder für ein neues Handy", onClick = onAlsDatei)
+        if (darfSchreiben) Zeile(Symbole.Importieren, "Aus Datei zurückholen", "Gespeicherte Sicherung auswählen", onClick = onAusDatei)
+    }
+}
+
+@Composable
+private fun Zeile(symbol: ImageVector?, titel: String, text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text(titel) },
+        supportingContent = { Text(text) },
+        leadingContent = symbol?.let { { Kachel(it) } },
+        trailingContent = onClick?.let { { Icon(Symbole.Weiter, contentDescription = null) } },
+        modifier = (if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).then(modifier),
+    )
 }
 
 @Composable
@@ -282,70 +342,20 @@ private fun Ueberschrift(text: String) {
         text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() },
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 2.dp).semantics { heading() },
     )
 }
 
+/** Überschrift über einer Reihe von [WegKarte]n. */
 @Composable
-private fun Eintrag(symbol: ImageVector, titel: String, text: String, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(symbol, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
-            }
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(titel, style = MaterialTheme.typography.titleMedium)
-                Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Symbole.Weiter, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun SicherungsKarte(letzte: Sicherung.Stand?) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Symbole.Haken, contentDescription = null, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text("Automatisch jeden Tag", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    (letzte?.let { "Zuletzt ${wann(it.erstellt)}. " } ?: "") +
-                        "Du musst nichts tun. Hier holst du einen früheren Stand zurück.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StandZeile(s: Sicherung.Stand, darfSchreiben: Boolean, onZurueckholen: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 4.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(wann(s.erstellt).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleSmall)
-            Text(
-                (if (s.termine == 1) "1 Termin" else "${s.termine} Termine") + " · " + s.anlass,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (darfSchreiben) {
-            TextButton(onClick = onZurueckholen, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Zurückholen") }
-        }
-    }
+internal fun Abschnitt(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
+    )
 }
 
 private val uhr = DateTimeFormatter.ofPattern("H:mm", Zeitraum.DEUTSCH)
@@ -403,7 +413,7 @@ private fun ExportBlatt(daten: Kalenderdaten, familienName: String, onSchliessen
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("Als Kalenderdatei exportieren", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            Text("Exportieren", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             Text("Wessen Termine?", style = MaterialTheme.typography.titleMedium)
             if (daten.personen.isNotEmpty()) {
                 PersonenWahl(daten.personen, personen) { personen = it }

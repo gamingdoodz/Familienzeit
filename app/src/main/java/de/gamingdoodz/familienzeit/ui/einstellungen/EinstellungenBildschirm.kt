@@ -145,7 +145,7 @@ private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
         ),
         "Mehr" to listOf(
             KachelEintrag(Ziel.KINDER, Symbole.Kinder, "Kinder und Wand"),
-            KachelEintrag(Ziel.DATEN, Symbole.Wiederholen, "Sichern und Umziehen"),
+            KachelEintrag(Ziel.DATEN, Symbole.Sicherung, "Sichern und Umziehen"),
             KachelEintrag(Ziel.UEBER, Symbole.Herz, "Über die App"),
         ),
     )
@@ -200,7 +200,8 @@ private val SUCHE = listOf(
     Treffer(KARTEN_TITEL, "Im Menü oben rechts", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß karte verschicken"),
     Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
     Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
-    Treffer("Import und Export", "Sichern und Umziehen", Ziel.DATEN, "ics datei familywall cozi timetree"),
+    Treffer("Importieren", "Sichern und Umziehen", Ziel.DATEN, "import ics ical datei link foto umzug familywall cozi timetree bring apple outlook samsung google"),
+    Treffer("Exportieren", "Sichern und Umziehen", Ziel.DATEN, "export ics ical datei weitergeben teilen"),
     Treffer("Sicherung", "Sichern und Umziehen", Ziel.DATEN, "backup zurückholen wiederherstellen"),
     Treffer("Google Kalender", "Andere Kalender", Ziel.GOOGLE, "spiegeln assistant gemini nest auto alexa"),
     Treffer("Im Kalender des Handys", "Andere Kalender", Ziel.GOOGLE, "handy kalender normal samsung eigener ohne google spiegeln"),
@@ -550,49 +551,9 @@ private fun Eintrag(symbol: ImageVector, titel: String, text: String, onClick: (
 
 @Composable
 private fun AussehenEinstellungen(einstellungen: Einstellungen) {
-    Gruppe {
-        Ueberschrift("Design")
-        DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit == null })
-        if (hintergrundFarbenMoeglich) {
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                headlineContent = { Text("Farben vom Hintergrundbild") },
-                supportingContent = { Text("Farben deines Handys") },
-                trailingContent = { Switch(checked = einstellungen.hintergrundFarben, onCheckedChange = null) },
-                modifier = Modifier.schalterZeile(einstellungen.hintergrundFarben, einstellungen::setzeHintergrundFarben),
-            )
-        }
-    }
-    // Zusammen in einer Spalte: auf dem Foldable steht so links das Design und rechts der Rest
+    val haptik = rememberHaptik()
+    // Was man am häufigsten sucht, zuerst; auf dem Foldable steht es links, die Designs rechts
     Column {
-        Gruppe {
-            Ueberschrift("Zur Jahreszeit")
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                headlineContent = { Text("Mit der Jahreszeit wechseln") },
-                supportingContent = { Text("Gerade ${einstellungen.jahreszeit.titel}") },
-                trailingContent = { Switch(checked = einstellungen.mitJahreszeit, onCheckedChange = null) },
-                modifier = Modifier.schalterZeile(einstellungen.mitJahreszeit, einstellungen::setzeMitJahreszeit),
-            )
-            DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit != null })
-        }
-        Gruppe {
-            Ueberschrift("Bewegung")
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                headlineContent = { Text("Animationen") },
-                supportingContent = { Text("Beim Wechseln, Abhaken und Eintragen") },
-                trailingContent = { Switch(checked = einstellungen.animationen, onCheckedChange = null) },
-                modifier = Modifier.schalterZeile(einstellungen.animationen, einstellungen::setzeAnimationen),
-            )
-            if (einstellungen.animationen) ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                headlineContent = { Text("Bewegter Hintergrund") },
-                supportingContent = { Text("Blüten, Blätter, Schnee, Feuerwerk") },
-                trailingContent = { Switch(checked = einstellungen.bewegterHintergrund, onCheckedChange = null) },
-                modifier = Modifier.schalterZeile(einstellungen.bewegterHintergrund, einstellungen::setzeBewegterHintergrund),
-            )
-        }
         Gruppe {
             Ueberschrift("Hell oder dunkel")
             Umschalter(
@@ -606,15 +567,53 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
         Gruppe {
             Ueberschrift("Gut lesbar")
             SchriftEinstellung(einstellungen)
-            ListItem(
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                headlineContent = { Text("Mehr Kontrast") },
-                supportingContent = { Text("Leichter zu lesen") },
-                trailingContent = { Switch(checked = einstellungen.mehrKontrast, onCheckedChange = null) },
-                modifier = Modifier.schalterZeile(einstellungen.mehrKontrast, einstellungen::setzeMehrKontrast),
-            )
+            Schaltzeile("Mehr Kontrast", "Leichter zu lesen", einstellungen.mehrKontrast, einstellungen::setzeMehrKontrast)
         }
     }
+    Column {
+        Gruppe {
+            Ueberschrift("Design")
+            DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit == null })
+            if (hintergrundFarbenMoeglich) {
+                Schaltzeile("Farben vom Hintergrundbild", "Farben deines Handys", einstellungen.hintergrundFarben, einstellungen::setzeHintergrundFarben)
+            }
+        }
+        Gruppe {
+            Ueberschrift("Zur Jahreszeit")
+            Schaltzeile("Mit der Jahreszeit wechseln", "Gerade ${einstellungen.jahreszeit.titel}", einstellungen.mitJahreszeit, einstellungen::setzeMitJahreszeit)
+            // Sechs weitere Kacheln erst auf Wunsch, außer eine davon ist fest gewählt
+            var alle by rememberSaveable { mutableStateOf(!einstellungen.mitJahreszeit && einstellungen.design.jahreszeit != null) }
+            if (alle) {
+                DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit != null })
+            } else {
+                ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    headlineContent = { Text("Selbst eine aussuchen") },
+                    supportingContent = { Text("Frühling bis Silvester") },
+                    trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
+                    modifier = Modifier.clickable(role = Role.Button) { haptik.tippen(); alle = true },
+                )
+            }
+        }
+        Gruppe {
+            Ueberschrift("Bewegung")
+            Schaltzeile("Animationen", "Beim Wechseln, Abhaken und Eintragen", einstellungen.animationen, einstellungen::setzeAnimationen)
+            if (einstellungen.animationen) {
+                Schaltzeile("Bewegter Hintergrund", "Blüten, Blätter, Schnee, Feuerwerk", einstellungen.bewegterHintergrund, einstellungen::setzeBewegterHintergrund)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Schaltzeile(titel: String, text: String, an: Boolean, onAendern: (Boolean) -> Unit) {
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text(titel) },
+        supportingContent = { Text(text) },
+        trailingContent = { Switch(checked = an, onCheckedChange = null) },
+        modifier = Modifier.schalterZeile(an, onAendern),
+    )
 }
 
 @Composable

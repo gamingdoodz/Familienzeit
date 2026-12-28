@@ -53,7 +53,7 @@ private data class Eintrag(val funktion: Funktion, val bild: String, val titel: 
 
 private val FUNKTIONEN = listOf(
     Eintrag(Funktion.EINKAUF, "🛒", "Einkaufsliste", ""),
-    Eintrag(Funktion.AUFGABEN, "✅", "Aufgaben und Ämtchen", ""),
+    Eintrag(Funktion.AUFGABEN, "✅", "Aufgaben", ""),
     Eintrag(Funktion.ESSEN, "🍽️", "Essensplan", ""),
     Eintrag(Funktion.INFOS, "📌", "Wichtige Infos", ""),
 )

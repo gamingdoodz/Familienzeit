@@ -20,9 +20,6 @@ object Umzug {
         /** Die App gleicht mit dem Handy-Kalender ab: von dort holen. */
         HANDY,
 
-        /** Kalenderdatei (.ics) wählen, oder Link. */
-        DATEI,
-
         /** Die App gibt Termine nicht heraus. */
         KEINER,
 
@@ -57,6 +54,8 @@ object Umzug {
     )
 
     private val ABTIPPEN = "Kein Teilen? Dann tipp die Sachen einfach mit Komma ein: „Milch, Brot, 6 Eier“."
+
+    const val ANDERE = "andere"
 
     val APPS: List<App> = listOf(
         App(
@@ -113,12 +112,6 @@ object Umzug {
             ),
         ),
         App(
-            "samsung", "Samsung Kalender", "Termine direkt vom Handy", "S", 0xFF1428A0,
-            mapOf(
-                Teil.TERMINE to Anleitung(Weg.HANDY, listOf("Tippe unten auf „Kalender auswählen“ und hak die Samsung-Kalender an.")),
-            ),
-        ),
-        App(
             "outlook", "Outlook", "Termine vom Handy oder per Link", "O", 0xFF0F6CBD,
             mapOf(
                 Teil.TERMINE to Anleitung(
@@ -127,7 +120,7 @@ object Umzug {
                         "In der Outlook-App: Einstellungen → dein Konto → „Kalender synchronisieren“ anschalten.",
                         "Dann hier „Kalender auswählen“ und die Outlook-Kalender anhaken.",
                     ),
-                    hinweis = "Ohne Outlook-App: Im Web unter Einstellungen → Kalender → Freigegebene Kalender → „Kalender veröffentlichen“ den ICS-Link kopieren und bei „Andere App“ einfügen.",
+                    hinweis = "Ohne Outlook-App: Im Web unter Einstellungen → Kalender → Freigegebene Kalender → „Kalender veröffentlichen“ den ICS-Link kopieren und beim Importieren unter „Kalender-Link“ einfügen.",
                 ),
                 Teil.AUFGABEN to liste("Microsoft To Do"),
             ),
@@ -167,13 +160,14 @@ object Umzug {
             ),
         ),
         App(
-            "andere", "Andere App oder Datei", "Kalender-Link, .ics-Datei oder Text", "…", 0xFF7A8A8F,
+            // Ohne eigene Kachel: für den direkten Weg „Kalender-Link“ und für geteilten Text
+            ANDERE, "Andere App", "Kalender-Link oder Text", "…", 0xFF7A8A8F,
             mapOf(
                 Teil.TERMINE to Anleitung(
-                    Weg.DATEI,
+                    Weg.LINK,
                     listOf(
-                        "Such in der App nach „Exportieren“, „iCal“, „ICS“ oder „Kalender teilen“.",
-                        "Bekommst du einen Link, füg ihn hier ein. Bekommst du eine Datei, wähl sie aus.",
+                        "Such in der anderen App nach „Kalender teilen“, „iCal“ oder „ICS“ und kopiere den Link.",
+                        "Füg ihn hier ein.",
                     ),
                 ),
                 Teil.EINKAUF to liste("der App", ABTIPPEN),
@@ -181,6 +175,9 @@ object Umzug {
             ),
         ),
     )
+
+    /** Apps mit eigener Kachel und Anleitung. */
+    val KACHELN: List<App> = APPS.filter { it.schluessel != ANDERE }
 
     fun app(schluessel: String?): App? = APPS.firstOrNull { it.schluessel == schluessel }
 }

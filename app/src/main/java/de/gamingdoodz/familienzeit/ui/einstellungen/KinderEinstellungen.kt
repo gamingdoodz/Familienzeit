@@ -66,12 +66,15 @@ fun CountdownEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composab
         einstellungen.countdownZeigen,
         einstellungen::setzeCountdownZeigen,
     )
-    Schalter(
-        "Geburtstage mitzählen",
-        "Ab 6 Wochen vorher",
-        einstellungen.geburtstagCountdown,
-        einstellungen::setzeGeburtstagCountdown,
-    )
+    // Zählt nur, wenn der Countdown überhaupt da ist
+    if (einstellungen.countdownZeigen) {
+        Schalter(
+            "Geburtstage mitzählen",
+            "Ab 6 Wochen vorher",
+            einstellungen.geburtstagCountdown,
+            einstellungen::setzeGeburtstagCountdown,
+        )
+    }
 }
 
 @Composable

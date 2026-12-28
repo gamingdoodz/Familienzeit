@@ -55,7 +55,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -284,35 +283,16 @@ fun GoogleKalenderInhalt(
                 .padding(start = 16.dp, end = 16.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Kopf()
+            Text(
+                "Eure Termine auch bei Google und Alexa, auf dem iPhone oder am Computer.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
             Ueberschrift("Im Kalender des Handys")
             SpiegelTeil(ansicht, personenListe, mitFamilie, waehlen, abgelehnt, onSchalter, onZiel, onPersonen, onGeburtstage, onEinstellungen, onKalenderAnlegen, onEigener)
             Ueberschrift("Abo-Link für andere Kalender")
             AboTeil(personenListe, mitFamilie, abos, aboFehler, aboLaeuft, aboAktionen, onKopieren, onTeilen, onBeiGoogle)
-        }
-    }
-}
-
-@Composable
-private fun Kopf() {
-    val schema = MaterialTheme.colorScheme
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = schema.primaryContainer, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-        Box(Modifier.background(Brush.linearGradient(listOf(schema.primaryContainer, schema.tertiaryContainer.copy(alpha = 0.75f))))) {
-            Column(Modifier.padding(20.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(56.dp).background(schema.surface.copy(alpha = 0.65f), CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(Symbole.Heute, contentDescription = null, tint = schema.primary, modifier = Modifier.size(30.dp))
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    Text("Eure Termine überall", style = MaterialTheme.typography.titleLarge, color = schema.onPrimaryContainer)
-                }
-                Spacer(Modifier.size(10.dp))
-                Text(
-                    "Im normalen Kalender des Handys, bei Google und Alexa, auf dem iPhone oder am Computer.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = schema.onPrimaryContainer,
-                )
-            }
         }
     }
 }
@@ -456,7 +436,7 @@ private fun EigenerZeile(gewaehlt: Boolean, name: String?, onClick: () -> Unit) 
                 Text(
                     if (name != null) name else "Eigener Kalender „FamilienZeit“",
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(

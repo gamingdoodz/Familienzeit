@@ -700,7 +700,14 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 if (q == null) {
                     LaunchedEffect(Unit) { navigator.zurueck() }
                 } else {
-                    ImportBildschirm(kalender, konto.darfSchreiben, q, onFertig = navigator::zurueck, onUebernommen = UmzugStand::termineFertig)
+                    ImportBildschirm(kalender, konto.darfSchreiben, q, onUebernommen = UmzugStand::termineFertig, onFertig = {
+                        navigator.zurueck()
+                        // Datei, Link oder Handy-Kalender direkt übernommen: nicht noch einmal „Woher?“ zeigen
+                        if (navigator.aktuell == Ziel.UMZUG && UmzugStand.direktFertig) {
+                            UmzugStand.neu()
+                            navigator.zurueck()
+                        }
+                    })
                 }
             }
             Ziel.WILLKOMMEN -> {
