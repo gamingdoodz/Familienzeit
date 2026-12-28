@@ -1,0 +1,66 @@
+/* „Wer kommt?“ für Gäste: gleicher Stil wie die App. */
+@font-face { font-family: Nunito; src: url(nunito_regular.ttf) format("truetype"); font-weight: 400; font-display: swap }
+@font-face { font-family: Nunito; src: url(nunito_bold.ttf) format("truetype"); font-weight: 700; font-display: swap }
+@font-face { font-family: Nunito; src: url(nunito_extrabold.ttf) format("truetype"); font-weight: 800; font-display: swap }
+:root {
+  --hg: #F7F6F2; --karte: #FFFFFF; --text: #1A1D1C; --leise: #474B49; --rand: #7B827F; --linie: #E3E4DF;
+  --prim: #1F6B5E; --aufprim: #FFFFFF; --primc: #BCEFE2; --aufprimc: #00201B; --flaeche: #EDECE6; --fehler: #BA1A1A;
+  --schatten: 0 1px 2px rgba(40, 35, 20, .06), 0 6px 24px rgba(40, 35, 20, .07);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hg: #0E1413; --karte: #151C1B; --text: #DEE4E1; --leise: #BEC9C5; --rand: #899390; --linie: #2C3433;
+    --prim: #8AD5C4; --aufprim: #003730; --primc: #005046; --aufprimc: #A6F2E0; --flaeche: #222A29; --fehler: #FFB4AB;
+    --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { margin: 0; min-height: 100% }
+body { font: 17px/1.45 Nunito, system-ui, sans-serif; background: var(--hg); color: var(--text); padding: 24px 16px 40px; -webkit-font-smoothing: antialiased }
+main { max-width: 460px; margin: 0 auto }
+.laedt { text-align: center; color: var(--leise); margin-top: 30vh }
+.von { margin: 8px 4px 2px; color: var(--prim); font-weight: 800 }
+h1 { margin: 0 4px 10px; font-size: 32px; line-height: 1.15; font-weight: 800; letter-spacing: -.5px; overflow-wrap: anywhere }
+h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.25; font-weight: 800; overflow-wrap: anywhere }
+.wann { margin: 0 4px; font-weight: 700; overflow-wrap: anywhere }
+.wo { margin: 2px 4px 0; color: var(--leise); overflow-wrap: anywhere }
+.karte { background: var(--karte); border-radius: 24px; box-shadow: var(--schatten); padding: 20px; margin: 20px 0 0 }
+.karte p { margin: 0 0 14px }
+button, input, textarea { font: inherit; color: inherit }
+button { cursor: pointer }
+button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid var(--prim); outline-offset: 2px }
+.antworten { display: grid; gap: 10px }
+.wahl { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 16px; border: 2px solid var(--linie); border-radius: 18px; background: none; font-weight: 700; text-align: left; overflow-wrap: anywhere }
+.wahl span { flex: 1; min-width: 0 }
+.wahl::before { content: ""; flex: none; width: 24px; height: 24px; border: 2px solid var(--rand); border-radius: 50% }
+.wahl.kasten::before { border-radius: 7px }
+.wahl[aria-checked=true] { border-color: var(--prim); background: var(--primc); color: var(--aufprimc) }
+.wahl[aria-checked=true]::before { border-color: var(--prim); background: var(--prim); box-shadow: inset 0 0 0 4px var(--primc) }
+.karte-link { justify-self: start; margin: -6px 0 4px 16px; padding: 6px 0; color: var(--prim); font-size: 15px; font-weight: 700 }
+label { display: block; font-weight: 700; margin: 18px 0 6px }
+label small { font-weight: 400; color: var(--leise) }
+input, textarea { width: 100%; min-height: 54px; padding: 13px 16px; border: 2px solid var(--rand); border-radius: 16px; background: var(--karte) }
+textarea { min-height: 80px; resize: vertical; display: block }
+.zahl { display: flex; align-items: center; gap: 14px }
+.zahl button { width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--flaeche); font-size: 26px; font-weight: 700; line-height: 1 }
+.zahl b { min-width: 32px; text-align: center; font-size: 24px }
+.knopf { display: block; width: 100%; min-height: 58px; margin-top: 20px; border: 0; border-radius: 99px; background: var(--prim); color: var(--aufprim); font-weight: 800; font-size: 18px }
+.knopf:disabled { opacity: .5; cursor: default }
+.neben { display: block; width: 100%; min-height: 50px; margin-top: 8px; border: 0; border-radius: 99px; background: none; color: var(--prim); font-weight: 700 }
+.neben.rand { border: 2px solid var(--linie); margin-top: 16px }
+.fehler { color: var(--fehler); font-weight: 700; margin: 14px 0 0 !important }
+.liste { list-style: none; margin: 0; padding: 0 }
+.liste li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-top: 1px solid var(--linie) }
+.liste li:first-child { border-top: 0 }
+.liste b { min-width: 0; overflow-wrap: anywhere }
+.liste span { flex: none; color: var(--leise) }
+.balken { margin: 0 0 14px }
+.balken div { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; overflow-wrap: anywhere }
+.balken small { display: block; color: var(--leise); overflow-wrap: anywhere }
+.balken i { display: block; height: 10px; margin: 5px 0; border-radius: 99px; background: var(--flaeche); overflow: hidden }
+.balken i::before { content: ""; display: block; height: 100%; width: calc(var(--teil) * 100%); border-radius: 99px; background: var(--prim) }
+.klein { color: var(--leise); font-size: 14px; margin: 22px 4px 0 }
+.klein a { color: var(--prim); font-weight: 700 }
