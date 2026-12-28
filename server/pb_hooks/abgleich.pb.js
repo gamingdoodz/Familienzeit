@@ -12,7 +12,8 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   const antwort = {
     ich: { family: fam, role: e.auth.getString("role"), state: "", behalten: 0 },
     lage: lib.lage(e.app),
-    kann: ["sicht", "sicht_mit", "geteilt"], // „Wer sieht das?“: der Server hält verborgene Termine zurück; „Auch zeigen in“
+    kann: ["sicht", "sicht_mit", "geteilt", "umfragen"], // „Wer sieht das?“: der Server hält verborgene Termine zurück; geteilt: „Auch zeigen in“; umfragen: „Wer kommt?“
+    umfragen: "", // Stand der Umfragen: nur wenn er sich ändert, holt das Handy sie (umfrage.pb.js)
     jetzt: lib.zeit(),
     mehr: false,
     persons: [], events: [], templates: [], shopping: [], tasks: [], task_log: [], meals: [], infos: [], tombstones: [],
@@ -32,6 +33,7 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   lib.appMerken(e.app, e.auth, v === "5" ? 4 : v === "4" ? 3 : v === "3" ? 2 : 0)
   if (["2", "3", "4", "5"].indexOf(v) >= 0) antwort.tresor = lib.tresorLage(e.app, e.auth, fam)
   if (String(q.get("nur") || "") === "tresor") return e.json(200, antwort)
+  antwort.umfragen = require(`${__hooks}/umfrage.js`).stand(e.app, fam)
   if (e.auth.getString("role") === "ersteller") antwort.beitritte = lib.beitritte(e.app, fam)
   const sauber = (s) => /^[0-9TZ:. \-]{0,30}$/.test(s) ? s : ""
   for (const [coll, k] of [["persons", "p"], ["events", "e"], ["templates", "t"], ["shopping", "s"], ["tasks", "a"], ["task_log", "l"], ["meals", "m"], ["infos", "i"], ["tombstones", "g"]]) {

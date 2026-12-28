@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -91,6 +92,9 @@ import de.gamingdoodz.familienzeit.ui.druck.DruckBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_WOCHEN
+import de.gamingdoodz.familienzeit.ui.kalender.LocalUmfragen
+import de.gamingdoodz.familienzeit.ui.kalender.WerKommt
+import de.gamingdoodz.familienzeit.ui.kalender.WerKommtBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.FreieZeitBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.GeburtstagsBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.KalenderBildschirm
@@ -151,7 +155,7 @@ private fun StartOderKalender(einstellungen: Einstellungen, konto: Konto, kalend
         label = "Start",
     ) { erledigt ->
         if (erledigt) {
-            Hauptteil(einstellungen, konto, kalender)
+            CompositionLocalProvider(LocalUmfragen provides kalender.umfragen.liste) { Hauptteil(einstellungen, konto, kalender) }
         } else {
             WillkommenBildschirm(
                 konto,
@@ -326,6 +330,18 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         auswahlVorn = vorn
         navigator.geheZu(Ziel.AUSWAHL)
     }
+    // „Wer kommt?“ und Abstimmungen: aus „Teilen“, dem Termin, dem Menü oder einer Benachrichtigung
+    var werKommtTermin by rememberSaveable { mutableStateOf("") }
+    var werKommtTag by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(WerKommt.auftrag, kalender.geladen) {
+        val stelle = WerKommt.auftrag ?: return@LaunchedEffect
+        if (!kalender.geladen || navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
+        WerKommt.auftrag = null
+        if (navigator.aktuell == Ziel.WER_KOMMT) navigator.zurueck()
+        werKommtTermin = stelle.termin
+        werKommtTag = stelle.tag?.toString().orEmpty()
+        navigator.geheZu(Ziel.WER_KOMMT)
+    }
     // Text an FamilienZeit geteilt: Kalendertext oder -Link übernehmen, sonst als Liste in den Umzugs-Assistenten
     LaunchedEffect(Uebergabe.text) {
         val text = Uebergabe.text ?: return@LaunchedEffect
@@ -452,6 +468,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Punkt.FREIE_ZEIT -> oeffneFreieZeit()
             Punkt.DRUCKEN -> navigator.geheZu(Ziel.DRUCKEN)
             Punkt.KARTEN -> oeffneKarten()
+            Punkt.ABSTIMMUNGEN -> WerKommt.oeffnenAbstimmungen()
             Punkt.KINDER -> navigator.geheZu(Ziel.KINDER)
             Punkt.WAND -> navigator.geheZu(Ziel.WAND)
             Punkt.ERINNERUNGEN, Punkt.AUSSEHEN -> {
@@ -736,6 +753,27 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     onZurueck = navigator::zurueck,
                 )
             }
+            Ziel.WER_KOMMT -> {
+                val roh = kalender.daten.termin(werKommtTermin)?.takeIf { !it.imPapierkorb }
+                // Inzwischen gelöscht (auch von jemand anderem): zurück
+                LaunchedEffect(roh == null) { if (werKommtTermin.isNotEmpty() && roh == null && navigator.aktuell == Ziel.WER_KOMMT) navigator.zurueck() }
+                val tag = werKommtTag.ifEmpty { null }?.let(LocalDate::parse)
+                // key: beim Wechsel zu einem anderen Termin fängt die Seite frisch an
+                if (werKommtTermin.isEmpty() || roh != null) key(werKommtTermin, werKommtTag) {
+                    WerKommtBildschirm(
+                        kalender.umfragen,
+                        kalender.daten,
+                        ich = konto.nutzerId,
+                        meinName = konto.name,
+                        darfSchreiben = konto.darfSchreiben,
+                        // Serie: das angetippte Mal
+                        termin = roh?.let { t -> if (t.wiederholung != null && tag != null) t.vorkommenAm(tag) ?: t else t },
+                        onZurueck = navigator::zurueck,
+                        onTermin = oeffneTermin,
+                        onVerschieben = { kalender.terminSpeichern(it) },
+                    )
+                }
+            }
             Ziel.FREIE_ZEIT -> FreieZeitBildschirm(
                 kalender.daten,
                 einstellungen,
@@ -874,7 +912,7 @@ private val FORMULARE = setOf(Ziel.TERMIN, Ziel.PERSON, Ziel.VORLAGE)
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(
-    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.EINLADUNGSKARTE, Ziel.SICHERHEIT,
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.EINLADUNGSKARTE, Ziel.SICHERHEIT, Ziel.WER_KOMMT,
 )
 
 @Composable

@@ -5,6 +5,8 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 28.12.2026
+Wer kommt? | Fragt bei einem Termin, wer dabei ist. Auch Oma oder Freunde ohne App antworten über einen Link, den du zum Beispiel per WhatsApp schickst. Termin öffnen → Teilen → Wer kommt?
+Abstimmungen | Welcher Tag passt, was gibt es zu essen, wo treffen wir uns? Die Familie und Gäste stimmen ab, und der beste Tag ist mit einem Tipp eingetragen. Menü oben rechts → Abstimmungen.
 Beitritte bestätigen | Löst jemand eine Einladung ein, fragt dich die App erst. Bis du zustimmst, ist von eurem Kalender nichts zu sehen. Gilt für die Person, die die Familie gegründet hat. Abschalten: Familie.
 Personen sperren | Wer die Familie gegründet hat, kann jemanden sperren und später wieder entsperren, ganz ohne neue Einladung. Unter Familie die Person antippen, dann ihr Handy.
 Termin in mehreren Gruppen | Bist du in mehreren Familien, zeigst du einen einzelnen Termin mit einem Tipp auch in den anderen. Alles Übrige bleibt privat. Änderst oder löschst du ihn, ändert er sich überall mit. Termin öffnen → Teilen → Auch zeigen in.

@@ -175,6 +175,10 @@ fun TerminDetailsInhalt(
             }
             // Das Geburtsjahr steht schon oben beim Tag
             (if (termin.geburtstagName != null) Geburtstage.ohneJahr(termin.notiz).ifBlank { null } else termin.notiz)?.let { Zeile(Symbole.Notiz, it) }
+            // Schon gefragt: was dabei herauskommt
+            if (onSeite != null) WerKommt.kurz(LocalUmfragen.current, termin)?.let {
+                Zeile(Symbole.Aufgaben, it, "Antippen für $WER_KOMMT_TITEL", onClick = { WerKommt.oeffnen(termin); onSeite() })
+            }
             if (personen.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     personen.forEach { p ->

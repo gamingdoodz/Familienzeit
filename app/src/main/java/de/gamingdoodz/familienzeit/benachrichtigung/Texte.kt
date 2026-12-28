@@ -2,6 +2,9 @@ package de.gamingdoodz.familienzeit.benachrichtigung
 
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Umfrage
+import de.gamingdoodz.familienzeit.daten.UmfrageAntwort
+import de.gamingdoodz.familienzeit.daten.Zusage
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -15,6 +18,25 @@ object Texte {
     private val UHR = DateTimeFormatter.ofPattern("H:mm", DEUTSCH)
     private val DATUM = DateTimeFormatter.ofPattern("EEE, d. MMM", DEUTSCH)
     private val DATUM_LANG = DateTimeFormatter.ofPattern("EEEE, d. MMM", DEUTSCH)
+
+    /** Titel und Text zu neuen [antworten], ohne Antworten: jemand hat eine Abstimmung angelegt. */
+    fun umfrage(u: Umfrage, antworten: List<UmfrageAntwort>, daten: Kalenderdaten): Pair<String, String> {
+        val i = u.inhalt
+        val worum = i.titel.ifEmpty { i.frage }
+        if (antworten.isEmpty()) return "${i.von.ifEmpty { "Jemand" }} fragt: ${i.frage}" to (if (i.titel.isEmpty()) "Antippen zum Abstimmen" else "${i.titel}. Antippen zum Abstimmen")
+        fun name(a: UmfrageAntwort) = daten.personen.firstOrNull { !a.gast && it.nutzer == a.user }?.name ?: a.name.ifEmpty { "Ein Gast" }
+        if (!i.zusage) {
+            val wer = antworten.joinToString(", ", transform = ::name)
+            return "$wer ${if (antworten.size == 1) "hat" else "haben"} abgestimmt" to i.frage
+        }
+        val a = antworten.singleOrNull() ?: return "$worum: ${antworten.size} neue Antworten" to u.ergebnis()
+        val was = when (a.zusage) {
+            Zusage.JA -> if (a.anzahl > 1) "kommt (${a.anzahl} Personen)" else "kommt"
+            Zusage.VIELLEICHT -> "kommt vielleicht"
+            else -> "kommt nicht"
+        }
+        return "${name(a)} $was" to listOf(worum, a.nachricht.takeIf { it.isNotEmpty() }?.let { "„$it“" }).filterNotNull().joinToString(": ")
+    }
 
     fun uhrzeit(t: Termin): String = when {
         t.ganztaegig && t.mehrtaegig -> "bis ${t.ende.format(DATUM)}"

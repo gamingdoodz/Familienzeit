@@ -22,12 +22,12 @@ class FuehrungTest {
 
     @Test fun kindSiehtNurWasEsDarf() {
         val p = Fuehrung.punkte(Fuehrung.Lage(mitFamilie = true, ersteller = false, schreiben = false))
-        assertEquals(listOf(Punkt.INFOS, Punkt.KINDER, Punkt.WAND, Punkt.DRUCKEN, Punkt.GEBURTSTAGE, Punkt.FREIE_ZEIT, Punkt.KARTEN, Punkt.WIDGET, Punkt.ERINNERUNGEN, Punkt.AUSSEHEN), p)
+        assertEquals(listOf(Punkt.INFOS, Punkt.KINDER, Punkt.WAND, Punkt.DRUCKEN, Punkt.GEBURTSTAGE, Punkt.FREIE_ZEIT, Punkt.KARTEN, Punkt.ABSTIMMUNGEN, Punkt.WIDGET, Punkt.ERINNERUNGEN, Punkt.AUSSEHEN), p)
     }
 
     @Test fun ohneFamilieUndOhneInfos() {
         val p = Fuehrung.punkte(Fuehrung.Lage(mitFamilie = false, ersteller = false, schreiben = true, infos = false, widget = false))
-        assertFalse(Punkt.EINLADEN in p || Punkt.PERSONEN in p || Punkt.COMPUTER in p || Punkt.INFOS in p || Punkt.WIDGET in p)
+        assertFalse(Punkt.EINLADEN in p || Punkt.PERSONEN in p || Punkt.COMPUTER in p || Punkt.INFOS in p || Punkt.WIDGET in p || Punkt.ABSTIMMUNGEN in p)
         assertTrue(Punkt.FERIEN in p && Punkt.MUELL in p)
     }
 

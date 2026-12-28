@@ -3,6 +3,7 @@ package de.gamingdoodz.familienzeit.ui.fuehrung
 import androidx.compose.ui.graphics.vector.ImageVector
 import de.gamingdoodz.familienzeit.ui.druck.DRUCKEN_TITEL
 import de.gamingdoodz.familienzeit.ui.gruss.KARTEN_TITEL
+import de.gamingdoodz.familienzeit.ui.kalender.ABSTIMMUNGEN_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
@@ -42,6 +43,7 @@ enum class Punkt(val bereich: Bereich, val titel: String, val text: String, symb
     GEBURTSTAGE(Bereich.FUER_DICH, GEBURTSTAGE_TITEL, "Alle auf einen Blick", { Symbole.Torte }),
     FREIE_ZEIT(Bereich.FUER_DICH, FREIE_ZEIT_TITEL, "Wann alle Zeit haben", { Symbole.Uhr }),
     KARTEN(Bereich.FUER_DICH, KARTEN_TITEL, "Grüße und Einladungen", { Symbole.Post }),
+    ABSTIMMUNGEN(Bereich.FUER_DICH, ABSTIMMUNGEN_TITEL, "Auch mit Gästen ohne App", { Symbole.Aufgaben }),
     WIDGET(Bereich.FUER_DICH, "Widget", "Für den Startbildschirm", { Symbole.Woche }),
     ERINNERUNGEN(Bereich.FUER_DICH, "Erinnerungen", "Auch morgens und abends", { Symbole.Glocke }),
     AUSSEHEN(Bereich.FUER_DICH, "Aussehen", "Farben, Jahreszeiten und Schriftgröße", { Symbole.Sonne }),
@@ -72,6 +74,7 @@ object Fuehrung {
             Punkt.FERIEN -> l.schreiben && (!l.mitFamilie || l.ersteller)
             Punkt.MUELL, Punkt.UEBERNEHMEN, Punkt.FOTO, Punkt.SPRACHE, Punkt.VORLAGEN, Punkt.ANDERE_KALENDER -> l.schreiben
             Punkt.INFOS -> l.infos
+            Punkt.ABSTIMMUNGEN -> l.mitFamilie
             Punkt.WIDGET -> l.widget
             Punkt.KINDER, Punkt.WAND, Punkt.DRUCKEN, Punkt.GEBURTSTAGE, Punkt.FREIE_ZEIT, Punkt.KARTEN, Punkt.ERINNERUNGEN, Punkt.AUSSEHEN -> true
         }

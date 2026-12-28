@@ -89,6 +89,8 @@ internal data class SicherheitsLage(
     val laedt: Boolean = false,
     /** Namen der verbundenen Bildschirme. */
     val bildschirme: List<String>? = null,
+    /** So viele Links für Gäste gelten gerade („Wer kommt?“ und Abstimmungen der Familie). */
+    val gaestelinks: Int = 0,
 )
 
 /** Wo man einen Punkt ändern kann. */
@@ -129,6 +131,13 @@ internal fun sicherheitsPunkte(lage: SicherheitsLage): List<SicherheitsPunkt> = 
         },
     )
     if (lage.stand != null) add(aboPunkt(lage))
+    if (lage.gaestelinks > 0) add(
+        SicherheitsPunkt(
+            if (lage.gaestelinks == 1) "1 Link für Gäste ist an" else "${lage.gaestelinks} Links für Gäste sind an",
+            "Wer einen hat, sieht nur diesen einen Termin oder diese Abstimmung und kann antworten. Abschalten: „Wer kommt?“ im Termin oder Abstimmungen im Menü, dort auf „Mehr“.",
+            achtung = true,
+        ),
+    )
     add(
         when (lage.spiegel) {
             SpiegelZiel.AUS -> SicherheitsPunkt(
@@ -282,6 +291,7 @@ internal fun SicherheitBildschirm(
             abos = abos,
             laedt = laedt,
             bildschirme = if (bildschirmeDa) konto.bildschirme.map { it.name } else null,
+            gaestelinks = kalender.umfragen.liste.count { it.aussen },
         ),
         onZurueck = onZurueck,
         onWeg = { weg ->
@@ -356,6 +366,7 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                     Punkt("Termine: Titel, Zeit, Ort und Notiz")
                     Punkt("Was auf der Einkaufsliste, bei Aufgaben, im Essensplan und in den Infos steht")
                     Punkt("Personen: Name im Kalender, Geburtstag und Foto")
+                    Punkt("Abstimmungen: Frage, Antworten, Namen und Nachrichten, auch von Gästen")
                     if (alles) SpaeterVerschluesselt()
                 }
                 if (!alles) {
@@ -371,6 +382,7 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                     Punkt("Namen eurer Geräte und wann sie zuletzt da waren")
                     Punkt("Wer einen Termin sehen darf, wenn ihr das einschränkt")
                     Punkt("Sterne, was erledigt ist und welches Kind etwas abgehakt hat, aber nicht, was es war")
+                    Punkt("Dass es zu einem Termin eine Abstimmung gibt, wie viele geantwortet haben und wer von euch, aber nicht, was")
                     Punkt("Wann zuletzt etwas geändert wurde, aber nicht, was")
                 }
                 ErklaerKarte(Symbole.Link, "Ist ein Abo-Link weniger sicher?", null) {
@@ -379,6 +391,13 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                     Punkt("Holt ein Kalender die Termine ab, schließt der Server sie dafür kurz auf und vergisst sie gleich wieder.")
                     Punkt("Einkaufsliste, Aufgaben, Essensplan und Infos sind nie dabei, eingeschränkte Termine auch nicht.")
                     Punkt("Jeder Link lässt sich befristen und einzeln abschalten.")
+                }
+                ErklaerKarte(Symbole.Aufgaben, "Links für Gäste", null) {
+                    Punkt("Unter „Wer kommt?“ und bei Abstimmungen könnt ihr einen Link verschicken. Gäste antworten im Browser, ohne App und ohne in eure Familie zu kommen.")
+                    Punkt("Sie sehen nur diesen einen Termin oder diese Abstimmung, sonst nichts von euch.")
+                    Punkt("Der Schlüssel steckt im Link und kommt nie zum Server. Deshalb sieht auch die Vorschau im Chat nur „Wer kommt?“.")
+                    Punkt("Der Link gilt, solange ihr wollt, höchstens bis einige Wochen nach dem Termin. Dann löscht der Server alles dazu.")
+                    Punkt("Entfernt oder sperrt ihr jemanden, kennt die Person einen Link weiter, den sie schon hatte. Schaltet ihn dann ab.")
                 }
                 ErklaerKarte(Symbole.Familie, "Wer hineinkommt", null) {
                     Punkt("Nur mit Einladung. Sie gilt einmal und höchstens 48 Stunden.")

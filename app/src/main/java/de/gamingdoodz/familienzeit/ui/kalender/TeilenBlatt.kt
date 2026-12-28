@@ -134,7 +134,14 @@ internal fun TeilenInhalt(
                 onSeite()
             })
         }
-        // Platz für „Wer kommt?“ (Zusagen und Abstimmung): nur mit onSeite, danach onFertig() und onSeite()
+        // Nur eigene Termine: bei anderen Familien gehören die Antworten dorthin
+        if (onSeite != null && !daten.beispiel && termin.familie == null && termin.geburtstagVon == null) {
+            add(Weg(Symbole.Haken, WER_KOMMT_TITEL) {
+                WerKommt.oeffnen(termin)
+                onFertig()
+                onSeite()
+            })
+        }
     }
 
     AnimatedContent(

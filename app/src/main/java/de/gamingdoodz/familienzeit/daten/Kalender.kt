@@ -54,6 +54,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     val tresor = Tresor(context, konto)
     private val abgleich = Abgleich(konto, db, tresor)
     private val fotos = Fotos(context, konto, db, tresor)
+    /** „Wer kommt?“ und Abstimmungen. */
+    val umfragen = Umfragen(context, konto, tresor)
     private val speicher = context.getSharedPreferences(Familien.name("kalender", konto.platz), Context.MODE_PRIVATE)
     private val sperre = Mutex()
     /** Einkaufs-Gewohnheiten der Familie, nur auf diesem Handy (siehe [Gewohnheiten]). */
@@ -161,6 +163,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         konto.nachUmzugInDerFamilie = { alteId -> eigenePersonUebernehmen(alteId) }
         scope.launch {
             neuLaden()
+            umfragen.start()
             // Familie gewechselt, verlassen oder entfernt: lokale Daten passend machen und abgleichen
             snapshotFlow { konto.familieId }.collect { fam -> familieGeaendert(fam) }
         }
@@ -751,6 +754,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                     // Übernommene Geburtstage („Geburtstag von Nora Geburtstag 1992“) zu sauberen jährlichen machen
                     if (runCatching { geburtstageOrdnen() }.getOrDefault(false)) abgleich.senden(fam)
                     if (runCatching { alteAufraeumen(e.behalten, e.jetzt) }.getOrDefault(false)) abgleich.senden(fam)
+                    neuLaden()
+                    runCatching { umfragen.nachAbgleich(e.umfragen, daten::termin) }
                 }
                 letzterAbruf = System.currentTimeMillis()
             }
@@ -828,6 +833,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                         fotos.leeren()
                         gewohnheitenSpeicher.edit().clear().apply()
                     }
+                    umfragen.leeren()
                     speicher.edit().putString(DATEN_FAMILIE, fam).apply()
                 }
                 letzterAbruf = 0

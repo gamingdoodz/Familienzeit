@@ -53,6 +53,8 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         val behalten: Int? = null,
         /** Uhrzeit des Servers bei diesem Abgleich. */
         val jetzt: Instant? = null,
+        /** Stand der Umfragen („Wer kommt?“), leer = keine, null = Server kennt sie noch nicht. */
+        val umfragen: String? = null,
     )
 
     /** Familienschlüssel zum Senden: null = unverschlüsselt senden. Wirft, wenn er noch fehlt (dann nichts senden). */
@@ -126,6 +128,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         var geteilt: Boolean? = null
         var behalten: Int? = null
         var jetzt: Instant? = null
+        var umfragen: String? = null
         while (true) {
             val q = SAMMLUNGEN.joinToString("&") { (coll, k) -> "$k=" + Server.kodiert(db.stand(coll)) }
             val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=5&$q")
@@ -133,6 +136,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
             val kann = antwort.optJSONArray("kann")?.let { k -> (0 until k.length()).map { k.optString(it) } }.orEmpty()
             sicht = "sicht" in kann
             sichtMit = "sicht_mit" in kann
+            umfragen = if ("umfragen" in kann) antwort.optString("umfragen") else null
             geteilt = "geteilt" in kann
 
             val ich = antwort.optJSONObject("ich")
@@ -197,7 +201,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
 
             if (!antwort.optBoolean("mehr") || ++runde >= 20) break
         }
-        Ergebnis(lage, 0, familieGeaendert = false, abos = abos, alteAbos = alteAbos, neuDabei = neuDabei, sicht = sicht, sichtMit = sichtMit, geteilt = geteilt, behalten = behalten, jetzt = jetzt)
+        Ergebnis(lage, 0, familieGeaendert = false, abos = abos, alteAbos = alteAbos, neuDabei = neuDabei, sicht = sicht, sichtMit = sichtMit, geteilt = geteilt, behalten = behalten, jetzt = jetzt, umfragen = umfragen)
     }
 
     // ---------------- Senden ----------------

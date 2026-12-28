@@ -37,8 +37,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.ui.druck.DRUCKEN_TITEL
 import de.gamingdoodz.familienzeit.ui.gruss.KARTEN_TITEL
+import de.gamingdoodz.familienzeit.ui.kalender.ABSTIMMUNGEN_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
+import de.gamingdoodz.familienzeit.ui.kalender.WerKommt
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
@@ -105,6 +107,7 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
                 Punkt(Symbole.Uhr, FREIE_ZEIT_TITEL, werkzeuge.onFreieZeit)
                 Punkt(Symbole.Drucker, DRUCKEN_TITEL, werkzeuge.onDrucken)
                 Punkt(Symbole.Post, KARTEN_TITEL, werkzeuge.onKarten)
+                Punkt(Symbole.Aufgaben, ABSTIMMUNGEN_TITEL, WerKommt::oeffnenAbstimmungen)
                 werkzeuge.onInfos?.let { Punkt(Symbole.Info, "Wichtige Infos", it) }
                 Punkt(Symbole.Einstellungen, "Einstellungen", werkzeuge.onEinstellungen)
             }
