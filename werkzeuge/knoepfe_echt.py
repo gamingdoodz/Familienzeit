@@ -160,8 +160,14 @@ adb("shell", "pm", "clear", PAKET)
 adb("shell", "pm", "grant", PAKET, "android.permission.POST_NOTIFICATIONS")
 # Auf Android 8 fragt die Tastatur mitten im Test nach den Kontakten und verdeckt die App
 adb("shell", "pm", "grant", "com.google.android.inputmethod.latin", "android.permission.READ_CONTACTS")
-adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
-time.sleep(4)
+for _ in range(3):
+    adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
+    time.sleep(4)
+    # Kurz nach dem Hochfahren schiebt sich manchmal der Startbildschirm des Emulators vor die App, dann noch einmal
+    # öffnen. Einen Absturz der App meldet emulator.sh trotzdem (Prüfung des Protokolls).
+    if any(PAKET in z for z in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in z):
+        break
+    print(f"[{NAME}] App ist nicht vorn, noch einmal öffnen")
 tippe(r"^Familie gründen$")
 time.sleep(1)
 # Bis zu drei Versuche: eine Systemmeldung des Emulators („reagiert nicht“) kann die Eingabe verschlucken,
