@@ -69,16 +69,19 @@ fun ErsatzScannerOberflaeche(
     vorschau: @Composable () -> Unit,
     onErlauben: () -> Unit,
     onSchliessen: () -> Unit,
+    /** false: den Code kann man nicht eintippen (Termin), dann steht dort „Abbrechen“. */
+    eintippen: Boolean = true,
 ) {
+    val zurueck = if (eintippen) "Code lieber eintippen" else "Abbrechen"
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         when (zustand) {
             ScannerZustand.KAMERA -> {
                 vorschau()
                 Sucher()
-                Anleitung(onSchliessen, Modifier.align(Alignment.BottomCenter))
+                Anleitung(zurueck, onSchliessen, Modifier.align(Alignment.BottomCenter))
             }
             ScannerZustand.ABGELEHNT, ScannerZustand.GESPERRT ->
-                KameraErlauben(zustand == ScannerZustand.GESPERRT, onErlauben, onSchliessen, Modifier.align(Alignment.Center))
+                KameraErlauben(zustand == ScannerZustand.GESPERRT, zurueck, onErlauben, onSchliessen, Modifier.align(Alignment.Center))
             ScannerZustand.WARTET -> Unit
         }
         FilledTonalIconButton(
@@ -158,7 +161,7 @@ private fun Sucher() {
 }
 
 @Composable
-private fun Anleitung(onSchliessen: () -> Unit, modifier: Modifier = Modifier) {
+private fun Anleitung(zurueck: String, onSchliessen: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -179,13 +182,13 @@ private fun Anleitung(onSchliessen: () -> Unit, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(6.dp))
         TextButton(onClick = onSchliessen, modifier = Modifier.height(48.dp)) {
-            KnopfText("Code lieber eintippen", color = Color.White, style = MaterialTheme.typography.titleMedium)
+            KnopfText(zurueck, color = Color.White, style = MaterialTheme.typography.titleMedium)
         }
     }
 }
 
 @Composable
-private fun KameraErlauben(gesperrt: Boolean, onErlauben: () -> Unit, onSchliessen: () -> Unit, modifier: Modifier = Modifier) {
+private fun KameraErlauben(gesperrt: Boolean, zurueck: String, onErlauben: () -> Unit, onSchliessen: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -216,7 +219,7 @@ private fun KameraErlauben(gesperrt: Boolean, onErlauben: () -> Unit, onSchliess
             KnopfText(if (gesperrt) "Einstellungen öffnen" else "Kamera erlauben")
         }
         TextButton(onClick = onSchliessen, modifier = Modifier.height(48.dp)) {
-            KnopfText("Code lieber eintippen", color = Color.White)
+            KnopfText(zurueck, color = Color.White)
         }
     }
 }

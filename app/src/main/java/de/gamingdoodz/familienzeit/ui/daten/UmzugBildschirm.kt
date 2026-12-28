@@ -219,7 +219,7 @@ object UmzugStand {
 
 /** Ein Knopf „Importieren“: Woher? → Was? → Schritt für Schritt übernehmen. */
 @Composable
-fun UmzugBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, onImport: (ImportQuelle) -> Unit, onFoto: () -> Unit = {}) {
+fun UmzugBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, onImport: (ImportQuelle) -> Unit, onFoto: () -> Unit = {}, onQr: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val haptik = rememberHaptik()
@@ -250,6 +250,7 @@ fun UmzugBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
         onTermineLink = { url -> starten(ImportQuelle.Link(url, UmzugStand.app?.takeIf { !UmzugStand.direkt }?.let { "Aus ${it.name}" })) },
         onTermineHandy = { starten(ImportQuelle.Handy) },
         onFoto = onFoto,
+        onQr = onQr,
         onTermineDatei = { dateiWaehlen.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics", "application/octet-stream", "text/plain")) },
         onListeUebernehmen = { teil, eintraege ->
             laeuft = true
@@ -303,6 +304,7 @@ internal fun UmzugInhalt(
     onRueckgaengig: () -> Unit,
     onFertig: () -> Unit,
     onFoto: () -> Unit = {},
+    onQr: () -> Unit = {},
 ) {
     val s = UmzugStand
     val fortschritt by animateFloatAsState(s.fortschritt, label = "Fortschritt")
@@ -350,7 +352,7 @@ internal fun UmzugInhalt(
             label = "Umzug",
         ) { _ ->
             when (s.phase) {
-                UmzugStand.Phase.WOHER -> Woher(s.app, onTermineDatei, { UmzugStand.linkEinfuegen() }, onTermineHandy, onFoto) { UmzugStand.appWaehlen(it) }
+                UmzugStand.Phase.WOHER -> Woher(s.app, onTermineDatei, { UmzugStand.linkEinfuegen() }, onTermineHandy, onFoto, onQr) { UmzugStand.appWaehlen(it) }
                 UmzugStand.Phase.WAS -> s.app?.let { Was(it, s.auswahl, { a -> s.auswahl = a }, s::los) }
                 UmzugStand.Phase.TEIL -> {
                     val app = s.app
@@ -378,6 +380,7 @@ private fun Woher(
     onLink: () -> Unit,
     onHandy: () -> Unit,
     onFoto: () -> Unit,
+    onQr: () -> Unit,
     onWaehlen: (Umzug.App) -> Unit,
 ) {
     val haptik = rememberHaptik()
@@ -390,6 +393,7 @@ private fun Woher(
         WegKarte(Symbole.Link, "Kalender-Link", "Link aus einem anderen Kalender einfügen", onLink)
         WegKarte(Symbole.Handy, "Kalender auf diesem Handy", "Google, Samsung, Outlook und andere", onHandy)
         WegKarte(Symbole.Kamera, "Foto", "Elternbrief, Terminkarte, Wandkalender", onFoto)
+        WegKarte(Symbole.Scannen, "QR-Code", "Termin von einem anderen Handy scannen", onQr)
         Abschnitt("Aus einer anderen App umziehen")
         Text(
             "Mit Anleitung, auch für Einkaufsliste und Aufgaben.",

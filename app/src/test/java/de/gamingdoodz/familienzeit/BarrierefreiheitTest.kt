@@ -323,7 +323,11 @@ class BarrierefreiheitTest {
             reiter("Woche").tippen(); warten()
             compose.onAllNodes(hasClickAction() and hasContentDescription("Uhr", substring = true)).onFirst().tippen(); warten()
             pruefeMitScrollen()
-            zurueck()
+        }
+        schritt("Teilen") { text("Teilen").tippen(); warten(); pruefe() }
+        schritt("Teilen, QR-Code") { text("QR-Code").apply { performScrollTo() }.tippen(); warten(); pruefe(); cd("Zurück").tippen(); warten() }
+        schritt("Teilen, Kalenderdatei") {
+            text("Kalenderdatei").apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck()
         }
         schritt("Neuer Termin") {
             cd("Neuer Termin").tippen(); warten(); pruefeMitScrollen(); zurueck()

@@ -97,6 +97,12 @@
                 <data android:mimeType="text/x-vcalendar" />
                 <data android:mimeType="application/ics" />
             </intent-filter>
+            <!-- „Zum Kalender hinzufügen“ aus anderen Apps, z. B. nach dem Scannen eines Termins mit der Kamera -->
+            <intent-filter>
+                <action android:name="android.intent.action.INSERT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.dir/event" />
+            </intent-filter>
             <!-- Gespiegelter Termin im Google Kalender: „In FamilienZeit öffnen“ -->
             <intent-filter>
                 <action android:name="android.provider.calendar.action.HANDLE_CUSTOM_EVENT" />

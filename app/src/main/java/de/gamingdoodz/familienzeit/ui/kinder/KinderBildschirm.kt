@@ -316,7 +316,7 @@ fun KinderInhalt(
         }
     }
 
-    offen?.let { t -> TerminDetails(t, daten, onSchliessen = { offen = null }, onBearbeiten = null, gruss = false) }
+    offen?.let { t -> TerminDetails(t, daten, onSchliessen = { offen = null }, onBearbeiten = null, seiten = false) }
 }
 
 // ---------------- Für wen ----------------
