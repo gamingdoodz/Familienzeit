@@ -25,6 +25,7 @@ enum class Design(val titel: String, val text: String, val jahreszeit: Jahreszei
     HERBST("Herbst", "Bunte Blätter", Jahreszeit.HERBST),
     WINTER("Winter", "Eis und Schnee", Jahreszeit.WINTER),
     WEIHNACHTEN("Weihnachten", "Lichter und Tannengrün", Jahreszeit.WEIHNACHTEN),
+    SILVESTER("Silvester", "Nachtblau, Gold, Feuerwerk", Jahreszeit.SILVESTER),
     ;
 
     val werte: DesignWerte get() = when (this) {
@@ -37,6 +38,7 @@ enum class Design(val titel: String, val text: String, val jahreszeit: Jahreszei
         HERBST -> JahreszeitWerte.HERBST
         WINTER -> JahreszeitWerte.WINTER
         WEIHNACHTEN -> JahreszeitWerte.WEIHNACHTEN
+        SILVESTER -> JahreszeitWerte.SILVESTER
     }
 
     companion object {

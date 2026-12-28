@@ -9,7 +9,8 @@ import java.time.LocalDate
 
 /**
  * Jahreszeiten: jede hat ein eigenes [Design], ein kleines Bild hinter den Karten und etwas, das sich
- * leise bewegt (Blüten, Seifenblasen, Blätter, Schnee; siehe ui/jahreszeit).
+ * leise bewegt (Blüten, Seifenblasen, Blätter, Schnee, Feuerwerk; siehe ui/jahreszeit). Feste wie Weihnachten
+ * gelten hier auch als Jahreszeit, wann sie dran sind, steht in [FESTE].
  */
 enum class Jahreszeit(val titel: String) {
     FRUEHLING("Frühling"),
@@ -17,21 +18,36 @@ enum class Jahreszeit(val titel: String) {
     HERBST("Herbst"),
     WINTER("Winter"),
     WEIHNACHTEN("Weihnachten"),
+    SILVESTER("Silvester"),
     ;
 
     val design: Design get() = Design.entries.first { it.jahreszeit == this }
 
     companion object {
-        /** Ganze Monate wie beim Wetter; Weihnachten vom 1. Dezember bis zum Dreikönigstag (6. Januar). */
-        fun am(tag: LocalDate): Jahreszeit = when (tag.monthValue) {
+        /**
+         * Feste gehen den Monaten vor, das erste passende gilt. Bewegliche Feste rechnen aus dem Jahr
+         * (z. B. mit [de.gamingdoodz.familienzeit.daten.Feiertage.ostern]). Das Web kennt dieselben Tage (web/app.js, `jahreszeit`).
+         */
+        private val FESTE = listOf(
+            // Danach bis zum Dreikönigstag noch einmal Weihnachten
+            Fest(SILVESTER, von = { LocalDate.of(it, 12, 30) }, bis = { LocalDate.of(it + 1, 1, 1) }),
+            Fest(WEIHNACHTEN, von = { LocalDate.of(it, 12, 1) }, bis = { LocalDate.of(it + 1, 1, 6) }),
+        )
+
+        /** Ein Fest, sonst ganze Monate wie beim Wetter. */
+        fun am(tag: LocalDate): Jahreszeit = FESTE.firstOrNull { it.umfasst(tag) }?.jahreszeit ?: when (tag.monthValue) {
             3, 4, 5 -> FRUEHLING
             6, 7, 8 -> SOMMER
             9, 10, 11 -> HERBST
-            12 -> WEIHNACHTEN
-            1 -> if (tag.dayOfMonth <= 6) WEIHNACHTEN else WINTER
             else -> WINTER
         }
     }
+}
+
+/** Zeitraum eines Fests, [von] und [bis] einschließlich. Beide bekommen das Jahr, in dem es beginnt. */
+private class Fest(val jahreszeit: Jahreszeit, val von: (Int) -> LocalDate, val bis: (Int) -> LocalDate) {
+    /** Auch das Vorjahr prüfen: Manche Feste gehen über den Jahreswechsel. */
+    fun umfasst(tag: LocalDate) = (tag.year - 1..tag.year).any { tag in von(it)..bis(it) }
 }
 
 /** Farben, Schrift und Formen der Jahreszeiten-Designs. */
@@ -134,6 +150,26 @@ internal object JahreszeitWerte {
         stil = TerminStil.KRAEFTIG,
         familieHell = Color(0xFF2F7A4B), familieDunkel = Color(0xFFA6D3B2),
         schatten = Color(0xFF5A3214),
+    )
+
+    /** Silvester: Nachtblau und Gold, hell auf Champagner. */
+    val SILVESTER = DesignWerte(
+        hell = hell(
+            primaer = Color(0xFF24357D), primaerFlaeche = Color(0xFFDCE1FF), aufPrimaerFlaeche = Color(0xFF00104A), umgekehrt = Color(0xFFFFD777),
+            zweit = Color(0xFF6E5600), zweitFlaeche = Color(0xFFFFE08A), aufZweitFlaeche = Color(0xFF231B00),
+            dritt = Color(0xFF7A5900), drittFlaeche = Color(0xFFFBDF9A), aufDrittFlaeche = Color(0xFF261A00),
+            grund = Color(0xFFFBF6E9), text = Color(0xFF1B1C2B), leise = Color(0xFF4A4A5C), rand = Color(0xFF777688), randLeise = Color(0xFFE4DAC0), ton = Color(0xFFE5D5A6),
+        ),
+        dunkel = dunkel(
+            primaer = Color(0xFFFFD777), aufPrimaer = Color(0xFF3D2E00), primaerFlaeche = Color(0xFF5B4600), aufPrimaerFlaeche = Color(0xFFFFE9B0), umgekehrt = Color(0xFF24357D),
+            zweit = Color(0xFFB9C3FF), aufZweit = Color(0xFF1B2A68), zweitFlaeche = Color(0xFF33417F), aufZweitFlaeche = Color(0xFFDCE1FF),
+            dritt = Color(0xFFA5CFFF), aufDritt = Color(0xFF00325A), drittFlaeche = Color(0xFF1D4A78), aufDrittFlaeche = Color(0xFFD2E5FF),
+            grund = Color(0xFF0B1026), text = Color(0xFFEBEDF9), leise = Color(0xFFBFC4DD), rand = Color(0xFF888EAB), randLeise = Color(0xFF343C62), ton = Color(0xFF414C80),
+        ),
+        schrift = FamilienSchrift, formen = FamilienFormen.runder(4),
+        stil = TerminStil.KRAEFTIG,
+        familieHell = Color(0xFF9A7200), familieDunkel = Color(0xFFFFD777),
+        schatten = Color(0xFF2A2F5A),
     )
 
     /** Alles, was sich zwischen den Jahreszeiten nicht unterscheidet; Flächen entstehen aus [grund] und [ton]. */

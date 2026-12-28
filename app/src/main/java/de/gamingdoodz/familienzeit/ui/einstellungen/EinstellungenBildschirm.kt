@@ -164,9 +164,9 @@ private val SUCHE = listOf(
     Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
     Treffer(SERVER_SICHT_TITEL, "Familie", Ziel.FAMILIE, "verschlüsselung verschlüsselt datensicherheit sicherheit datenschutz privat"),
     Treffer("Design", "Aussehen", Ziel.AUSSEHEN, "farben sonnig ruhig bunt klar thema"),
-    Treffer("Mit der Jahreszeit wechseln", "Aussehen", Ziel.AUSSEHEN, "frühling sommer herbst winter weihnachten advent design thema"),
+    Treffer("Mit der Jahreszeit wechseln", "Aussehen", Ziel.AUSSEHEN, "frühling sommer herbst winter weihnachten advent silvester neujahr design thema"),
     Treffer("Animationen", "Aussehen", Ziel.AUSSEHEN, "bewegung ruhig aus"),
-    Treffer("Bewegter Hintergrund", "Aussehen", Ziel.AUSSEHEN, "animation schnee blüten blätter jahreszeit"),
+    Treffer("Bewegter Hintergrund", "Aussehen", Ziel.AUSSEHEN, "animation schnee blüten blätter feuerwerk jahreszeit"),
     Treffer("Hell oder dunkel", "Aussehen", Ziel.AUSSEHEN, "dunkelmodus nacht schwarz"),
     Treffer("Schriftgröße", "Aussehen", Ziel.AUSSEHEN, "schrift größer kleiner lesen text"),
     Treffer("Mehr Kontrast", "Aussehen", Ziel.AUSSEHEN, "lesbar sehen"),
@@ -561,7 +561,7 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
             if (einstellungen.animationen) ListItem(
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 headlineContent = { Text("Bewegter Hintergrund") },
-                supportingContent = { Text("Blüten, Blätter oder Schnee") },
+                supportingContent = { Text("Blüten, Blätter, Schnee, Feuerwerk") },
                 trailingContent = { Switch(checked = einstellungen.bewegterHintergrund, onCheckedChange = null) },
                 modifier = Modifier.schalterZeile(einstellungen.bewegterHintergrund, einstellungen::setzeBewegterHintergrund),
             )
