@@ -1157,7 +1157,7 @@ private fun rememberMonatsText(zelle: Dp): (Termin) -> MonatsText {
                 val platz = with(dichte) { (zelle - 7.dp - if (torte) 13.dp else if (streifen) 3.dp else 1.dp).toPx() } - 1f
                 val ganz = breite(name)
                 val groessen = MINI_GROESSEN.filter { it * 10 * dichte.fontScale >= 9f }
-                groessen.take(2).firstOrNull { ganz * it <= platz }?.let { return@getOrPut MonatsText(name, 1, it) }
+                groessen.take(2).firstOrNull { ganz * it <= if (it < 1f) platz * 0.95f else platz }?.let { return@getOrPut MonatsText(name, 1, it) }
                 groessen.forEach { g ->
                     MonatsWoche.trennbar(name) { breite(it) * g <= platz }
                         ?.let { return@getOrPut MonatsText(it, ceil(ganz * g / platz).toInt().coerceIn(2, 3), g) }
