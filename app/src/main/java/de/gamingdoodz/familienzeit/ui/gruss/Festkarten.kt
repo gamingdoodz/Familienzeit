@@ -36,7 +36,7 @@ import kotlin.random.Random
 // 400 x 500 gezeichnet. Jede Bewegung hängt nur an t (0 bis 1) und ist bei 0 und 1 gleich, damit das GIF nahtlos läuft.
 
 /** Wo der Text steht und welche Farben er hat. */
-internal class Feld(val farben: Farben, val oben: Float, val unten: Float)
+internal class Feld(val farben: Farben, val oben: Float, val unten: Float, /** So breit darf der Titel höchstens werden. */ val breite: Float = 356f)
 
 internal const val KREIS = 2f * PI.toFloat()
 
@@ -90,6 +90,25 @@ internal fun DrawScope.festbild(k: Karte, t: Float): Feld = when (k.design) {
     Design.FLAMINGO -> flamingo(t)
     Design.GESPENSTER -> gespenster(t)
     Design.MONDKATZE -> mondkatze(t)
+    Design.SCHATZ -> schatzkarte(t)
+    Design.FUSSBALL -> fussball(t)
+    Design.EINHORN -> einhorn(t)
+    Design.SCHLOSS -> schloss(t)
+    Design.MEER -> unterwasser(t)
+    Design.FEUERWEHR -> feuerwehr(t)
+    Design.LICHTER -> gartenlichter(t)
+    Design.DISCO -> tanzflaeche(t)
+    Design.KREIDE -> kreidetafel(t)
+    Design.TICKET -> eintrittskarte(t)
+    Design.FORMEN -> bunteFormen(t)
+    Design.BLAETTER -> grueneZweige(t)
+    Design.TAUBE -> taube(t)
+    Design.KUCHEN -> kaffeetafel(t)
+    Design.GEDECK -> gedeckterTisch(t)
+    Design.HAUS -> neuesZuhause(t)
+    Design.SPIELE -> wuerfelUndKarten(t)
+    Design.KINO -> kino(t)
+    Design.ZELT -> zelten(t)
     Design.GOLD -> gold(t, k.anlass)
     Design.SCHLICHT -> schlicht(t, k.anlass)
     Design.FOTO -> fotoAbzug(t, k.anlass, k.foto)

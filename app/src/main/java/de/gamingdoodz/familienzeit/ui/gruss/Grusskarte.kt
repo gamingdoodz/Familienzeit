@@ -115,6 +115,26 @@ enum class Design(val titel: String) {
     FLAMINGO("Flamingo"),
     GESPENSTER("Gespenster"),
     MONDKATZE("Katze im Mondschein"),
+    // Vor allem für Einladungen (Kinderfeste.kt, Einladungsbilder.kt)
+    SCHATZ("Schatzkarte"),
+    FUSSBALL("Fußball"),
+    EINHORN("Einhorn"),
+    SCHLOSS("Schloss"),
+    MEER("Unterwasser"),
+    FEUERWEHR("Feuerwehr"),
+    LICHTER("Gartenlichter"),
+    DISCO("Tanzfläche"),
+    KREIDE("Kreidetafel"),
+    TICKET("Eintrittskarte"),
+    FORMEN("Bunte Formen"),
+    BLAETTER("Grüne Zweige"),
+    TAUBE("Taube"),
+    KUCHEN("Kaffeetafel"),
+    GEDECK("Gedeckter Tisch"),
+    HAUS("Neues Zuhause"),
+    SPIELE("Würfel und Karten"),
+    KINO("Kino"),
+    ZELT("Zelten"),
     // Zu jedem Anlass (Kartenstile.kt)
     GOLD("Gold"),
     SCHLICHT("Schlicht"),
@@ -135,6 +155,8 @@ data class Karte(
     val alter: Int? = null,
     val anlass: Anlass = Anlass.GEBURTSTAG,
     val foto: Kartenfoto? = null,
+    /** Gesetzt: Einladung mit Tag, Uhrzeit und Ort statt Gruß. */
+    val einladung: Einladung? = null,
 ) {
     val ueberschrift: String get() = when {
         anlass != Anlass.GEBURTSTAG -> anlass.ueberschrift
@@ -183,6 +205,7 @@ fun DrawScope.grusskarteZeichnen(k: Karte, messer: TextMeasurer, zeit: Float = 0
             else -> null
         }
         when {
+            k.einladung != null -> einladungsTexte(k.einladung, k, messer, geburtstag?.let { (f, oben) -> Feld(f, oben - 10f, H - 12f) } ?: festbild(k, zeit))
             geburtstag == null -> festTexte(k, messer, festbild(k, zeit))
             k.anlass == Anlass.GEBURTSTAG && k.name.isNotBlank() -> texte(k, messer, geburtstag.first, geburtstag.second)
             else -> festTexte(k, messer, Feld(geburtstag.first, geburtstag.second - 6f, H - 14f))
