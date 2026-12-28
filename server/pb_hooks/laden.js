@@ -15,6 +15,9 @@ const DATEIEN = {
   "server.tar.gz": { max: 40 * MB, intern: true },
 }
 const MINUTEN = 45
+// So lange nach der Freigabe durch Google wartet der Hinweis in der App: Play verteilt neue Versionen nicht sofort überall,
+// und meist aktualisiert Play in dieser Zeit von selbst.
+const PLAY_WARTEN = 18 * 3600
 
 const basis = (app) => `${app.dataDir()}/..`
 const eingang = (app) => `${basis(app)}/eingang`
@@ -26,6 +29,12 @@ function da(pfad) {
 function stand(app) {
   try { return JSON.parse(toString($os.readFile(`${ordner(app)}/stand.json`))) } catch (_) { return {} }
 }
+
+// Von Google freigegebene Versionen: [{build, seit}], aufsteigend
+function freigaben(app) {
+  try { return JSON.parse(toString($os.readFile(`${ordner(app)}/play.json`))) } catch (_) { return [] }
+}
+const reif = (f) => Date.now() / 1000 - f.seit >= PLAY_WARTEN
 
 module.exports = {
   DATEIEN,
@@ -57,6 +66,22 @@ module.exports = {
       const t = toString($os.readFile(`${__hooks}/../../LIEFERUNG`)).trim().split(" ")
       return { commit: t[0], zeit: Number(t[1]) }
     } catch (_) { return { commit: "", zeit: 0 } }
+  },
+
+  // Neueste Version, die Play seit einer Weile anbietet, sonst 0
+  playStand(app) {
+    return freigaben(app).filter(reif).reduce((a, f) => Math.max(a, f.build), 0)
+  },
+
+  // Google hat diese Version veröffentlicht (Workflow „Freigabe“). Höhere sind dann zurückgezogen.
+  // Ältere bleiben, bis die neue lange genug da ist, sonst käme bei häufigen Versionen nie ein Hinweis.
+  freigeben(app, build) {
+    const alle = freigaben(app).filter((f) => f.build <= build)
+    if (!alle.some((f) => f.build === build)) alle.push({ build, seit: Math.floor(Date.now() / 1000) })
+    const letzte = alle.filter(reif).reduce((a, f) => Math.max(a, f.build), 0)
+    $os.mkdirAll(ordner(app), 0o750)
+    $os.writeFile(`${ordner(app)}/play.json.neu`, JSON.stringify(alle.filter((f) => f.build >= letzte)), 0o640)
+    $os.rename(`${ordner(app)}/play.json.neu`, `${ordner(app)}/play.json`)
   },
 
   // Prüfwert des hinterlegten Namens, leer solange er fehlt

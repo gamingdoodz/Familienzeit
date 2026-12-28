@@ -1,0 +1,29 @@
+name: Freigabe
+
+# Fragt bei Google Play, welche Version geprüft und veröffentlicht ist, und sagt es dem eigenen Server (werkzeuge/play.py freigabe).
+# Danach richtet sich der Hinweis „Neue Version verfügbar“ in der App bei Installationen aus dem Play Store.
+# Ändert nichts in Play und stört keinen Upload.
+on:
+  schedule:
+    - cron: "17 1,7,13,19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: freigabe
+
+jobs:
+  freigabe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install --quiet google-auth requests
+      - name: Freigabe melden
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          ABRUF: ${{ secrets.SICHERUNG_ABRUF }}
+          SERVER: https://familienzeit-app.duckdns.org
+        run: python3 werkzeuge/play.py freigabe

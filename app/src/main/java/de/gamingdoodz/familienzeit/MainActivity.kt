@@ -25,13 +25,14 @@ import de.gamingdoodz.familienzeit.ui.gruss.Grusskarte
 import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import de.gamingdoodz.familienzeit.aktualisierung.NeueVersion
+import de.gamingdoodz.familienzeit.aktualisierung.NeueVersionHinweis
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
-    /** Neuere APK-Version, an die gerade erinnert wird (nur bei APK-Installationen, nie aus Play). */
-    private var neueVersion by androidx.compose.runtime.mutableStateOf<Int?>(null)
+    /** Neuere Version, an die gerade erinnert wird (als APK oder im Play Store). */
+    private var neueVersion by androidx.compose.runtime.mutableStateOf<NeueVersion.Hinweis?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,7 +49,7 @@ class MainActivity : ComponentActivity() {
             dateiAus(intent)
             grussAus(intent)
         }
-        // Als APK installiert (ohne Play): beim Öffnen und solange die App offen ist auf eine neuere Version hinweisen
+        // Beim Öffnen und solange die App offen ist auf eine neuere Version hinweisen
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -77,32 +78,13 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.foundation.LocalOverscrollFactory provides null,
                 ) {
                     FamilienZeitApp(einstellungen, konto, (application as FamilienZeit).kalender)
-                    neueVersion?.let { build ->
-                        val erledigt = {
-                            NeueVersion.gezeigt(this@MainActivity, build)
-                            neueVersion = null
-                        }
-                        androidx.compose.material3.AlertDialog(
-                            onDismissRequest = erledigt,
-                            title = { androidx.compose.material3.Text("Neue Version verfügbar") },
-                            text = {
-                                androidx.compose.material3.Text(
-                                    "Es gibt eine neuere FamilienZeit. Tippe auf „Herunterladen“, öffne danach die Datei " +
-                                        "und tippe auf „Aktualisieren“. Deine Termine bleiben erhalten.",
-                                )
-                            },
-                            confirmButton = {
-                                androidx.compose.material3.TextButton(onClick = {
-                                    erledigt()
-                                    runCatching {
-                                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(NeueVersion.LINK)))
-                                    }
-                                }) { androidx.compose.material3.Text("Herunterladen") }
-                            },
-                            dismissButton = {
-                                androidx.compose.material3.TextButton(onClick = erledigt) {
-                                    androidx.compose.material3.Text("Später")
-                                }
+                    neueVersion?.let { hinweis ->
+                        NeueVersionHinweis(
+                            hinweis.quelle,
+                            onOeffnen = { NeueVersion.oeffnen(this@MainActivity, hinweis.quelle) },
+                            onFertig = {
+                                NeueVersion.gezeigt(this@MainActivity, hinweis)
+                                neueVersion = null
                             },
                         )
                     }

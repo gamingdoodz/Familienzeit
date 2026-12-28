@@ -51,7 +51,8 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 - `GET /api/familienzeit/lage` → `{level: frei|sparsam|pause, platz: ok|knapp|voll}`: bei sparsam/pause gleicht die App seltener ab
 
 - `GET /laden/{datei}` Downloads: `FamilienZeit.apk` (fester Link für Handys ohne Google Play), Sprachpaket, Texterkennung
-- `GET /api/familienzeit/version` → `{build}` der APK
+- `GET /api/familienzeit/version` → `{build, play}`: Version der APK und die, die Google Play seit mindestens 18 Stunden anbietet (0 = keine)
+- `POST /api/familienzeit/freigabe` `{build}` von Google veröffentlichte Version, nur mit Header `X-Abruf` (Workflow „Freigabe“, alle 6 Stunden)
 - `GET /daten/{datei}` freie Daten unter ODbL und CC BY-SA (`ferien.json`, `abfall-orte.json`, `rezepte.json`, `LIZENZ.md`)
 - `GET /api/familienzeit/lieferung`, `POST /api/familienzeit/lieferung/{datei}` `{url, sha256, groesse, build, unterschrift}` Annahme neuer Fassungen, nur mit Header `X-Abruf` (Workflow „Lieferung“)
 

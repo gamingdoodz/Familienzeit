@@ -5,6 +5,11 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -13,6 +18,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import de.gamingdoodz.familienzeit.aktualisierung.NeueVersion
+import de.gamingdoodz.familienzeit.aktualisierung.NeueVersionHinweis
 import de.gamingdoodz.familienzeit.aktualisierung.Neuerungen
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
@@ -69,6 +76,29 @@ class NeuerungenBilder {
         assertEquals(0, compose.onAllNodesWithText("Neu in FamilienZeit").fetchSemanticsNodes().size)
         assertEquals(Neuerungen.laden(compose.activity).first().datum.toString(), einstellungen.neuerungenGesehen)
         assertEquals(Neuerungen.alleSchluessel(Neuerungen.laden(compose.activity)), einstellungen.neuerungenGesehenePunkte)
+    }
+
+    /** Hinweis auf ein Update: aus dem Play Store und als APK installiert. */
+    @Test fun neueVersion() {
+        var quelle by mutableStateOf(NeueVersion.Quelle.PLAY)
+        var geoeffnet = 0
+        var fertig = 0
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    NeueVersionHinweis(quelle, onOeffnen = { geoeffnet++ }, onFertig = { fertig++ })
+                }
+            }
+        }
+        warten()
+        foto("nz_6_update_play")
+        compose.onNode(hasText("Zum Play Store")).performSemanticsAction(SemanticsActions.OnClick); warten()
+        assertEquals(1 to 1, geoeffnet to fertig)
+        compose.onNode(hasText("Später")).performSemanticsAction(SemanticsActions.OnClick); warten()
+        assertEquals(1 to 2, geoeffnet to fertig)
+        quelle = NeueVersion.Quelle.APK; warten()
+        compose.onNode(hasText("Herunterladen")).assertExists()
+        foto("nz_7_update_apk")
     }
 
     @Test fun seite() {

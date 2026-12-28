@@ -1,6 +1,7 @@
 package de.gamingdoodz.familienzeit
 
 import de.gamingdoodz.familienzeit.aktualisierung.NeueVersion
+import de.gamingdoodz.familienzeit.aktualisierung.NeueVersion.Quelle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -10,9 +11,41 @@ import org.junit.Test
 class NeueVersionTest {
     @Test
     fun buildNummerVomServer() {
-        assertEquals(297, NeueVersion.buildNummer("""{"build":297}"""))
-        assertNull(NeueVersion.buildNummer("""{"build":0}"""))
-        assertNull(NeueVersion.buildNummer("<html>"))
+        assertEquals(297, NeueVersion.buildNummer("""{"build":297}""", Quelle.APK))
+        assertNull(NeueVersion.buildNummer("""{"build":0}""", Quelle.APK))
+        assertNull(NeueVersion.buildNummer("<html>", Quelle.APK))
+    }
+
+    @Test
+    fun playUndApkGetrennt() {
+        // Die APK ist neuer als das, was Play schon anbietet: jeder bekommt nur seine Version
+        val antwort = """{"build":697,"play":690}"""
+        assertEquals(697, NeueVersion.buildNummer(antwort, Quelle.APK))
+        assertEquals(690, NeueVersion.buildNummer(antwort, Quelle.PLAY))
+        // Play bietet noch nichts an (oder nicht mehr): zählt als Antwort und führt nie zu einem Hinweis
+        assertEquals(0, NeueVersion.buildNummer("""{"build":697,"play":0}""", Quelle.PLAY))
+        assertFalse(NeueVersion.erinnernPlay(690, 0, 0, jetzt))
+        // Der Server kennt die Angabe noch nicht
+        assertNull(NeueVersion.buildNummer("""{"build":697}""", Quelle.PLAY))
+    }
+
+    @Test
+    fun playHoechstensEinmalAmTag() {
+        assertTrue(NeueVersion.erinnernPlay(690, 697, 0, jetzt))
+        assertFalse(NeueVersion.erinnernPlay(690, 698, jetzt - 23 * stunde, jetzt))
+        assertTrue(NeueVersion.erinnernPlay(690, 698, jetzt - 24 * stunde, jetzt))
+        // Play hat von selbst aktualisiert
+        assertFalse(NeueVersion.erinnernPlay(697, 697, 0, jetzt))
+        assertFalse(NeueVersion.erinnernPlay(698, 697, 0, jetzt))
+    }
+
+    @Test
+    fun quelleDerInstallation() {
+        assertEquals(Quelle.PLAY, NeueVersion.quelle("com.android.vending", uploadSchluessel = false))
+        assertEquals(Quelle.APK, NeueVersion.quelle(null, uploadSchluessel = true))
+        assertEquals(Quelle.APK, NeueVersion.quelle("com.android.packageinstaller", uploadSchluessel = true))
+        assertNull(NeueVersion.quelle(null, uploadSchluessel = false))
+        assertNull(NeueVersion.quelle("com.andere.quelle", uploadSchluessel = false))
     }
 
     private val stunde = 60L * 60 * 1000
