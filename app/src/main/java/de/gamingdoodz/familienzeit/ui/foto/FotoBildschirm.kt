@@ -54,6 +54,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -81,6 +83,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -110,6 +113,7 @@ import de.gamingdoodz.familienzeit.daten.Fototext
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.PaketZustand
 import de.gamingdoodz.familienzeit.daten.Person
+import de.gamingdoodz.familienzeit.daten.Planerfoto
 import de.gamingdoodz.familienzeit.daten.Sicherung
 import de.gamingdoodz.familienzeit.ui.daten.Mitte
 import de.gamingdoodz.familienzeit.ui.daten.Unterleiste
@@ -127,6 +131,7 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import java.io.File
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -142,6 +147,33 @@ enum class FotoSchritt { WAHL, LESEN, PAKET, VORSCHAU, NICHTS, FERTIG, FEHLER }
 /** Eine Familie, in die eingetragen werden kann. */
 data class FotoFamilie(val platz: Int, val name: String, val personen: List<Person>)
 
+/** Ein erkannter Familienplaner: Monat, Spalten und wem sie gehören (Personen-Id, null = noch offen). */
+data class FotoPlaner(
+    val monat: YearMonth,
+    val spalten: List<String>,
+    val zuordnung: Map<String, String?>,
+    /** Uhrzeiten ohne Text je Spalte: Nummern der Vorschläge und der Titel, den sie zusammen bekommen. */
+    val ohneText: Map<String, Set<Int>>,
+    val titel: Map<String, String> = emptyMap(),
+) {
+    companion object {
+        fun aus(e: Planerfoto.Ergebnis, vorschlaege: List<FotoVorschlag>, zuordnung: Map<String, String?>) = FotoPlaner(
+            e.monat,
+            e.spalten.filter { s -> vorschlaege.any { s in it.spalten } }.distinct() +
+                vorschlaege.flatMap { it.spalten }.distinct().filter { it !in e.spalten },
+            zuordnung,
+            vorschlaege.filter { it.ohneTitel && it.termin.titel == "Termin" }.groupBy { it.spalten.first() }.mapValues { (_, l) -> l.map { it.nr }.toSet() },
+        )
+    }
+}
+
+/** Welche Person zu welcher Spaltenüberschrift gehört („Mama“), damit man es nur einmal sagen muss. Nur auf dem Handy. */
+private class Spaltenspeicher(context: android.content.Context, platz: Int) {
+    private val speicher = context.getSharedPreferences("fotospalten_$platz", android.content.Context.MODE_PRIVATE)
+    fun alle(): Map<String, String> = speicher.all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
+    fun merken(spalte: String, person: String?) = speicher.edit().putString(spalte.trim().lowercase(), person).apply()
+}
+
 /** Alles, was der Bildschirm zeigt (auch für die Bilder-Tests ohne Kamera und Texterkennung). */
 class FotoZustand {
     var schritt by mutableStateOf(FotoSchritt.WAHL)
@@ -155,6 +187,10 @@ class FotoZustand {
     var fuerAlle by mutableStateOf<List<String>>(emptyList())
     var familien by mutableStateOf<List<FotoFamilie>>(emptyList())
     var familie by mutableStateOf(0)
+    /** Nur bei einem Familienplaner (Tage als Zeilen, Personen als Spalten). */
+    var planer by mutableStateOf<FotoPlaner?>(null)
+    /** Ein Planer wurde erkannt und wird noch einmal genau gelesen (dauert etwas). */
+    var genau by mutableStateOf(false)
 
     val personen: List<Person> get() = familien.firstOrNull { it.platz == familie }?.personen.orEmpty()
     val anzahl: Int get() = vorschlaege.count { it.an }
@@ -190,13 +226,42 @@ fun FotoBildschirm(kalender: Kalender, darfSchreiben: Boolean, start: Uri?, onFe
     // Foto, das auf die Texterkennung wartet (wird beim ersten Mal erst geladen)
     var wartet by remember { mutableStateOf<Bitmap?>(null) }
 
+    // Dasselbe Foto in voller Größe, falls es ein Familienplaner mit kleiner Schrift ist
+    var quelle by remember { mutableStateOf<Uri?>(null) }
+
     fun erkennen(bitmap: Bitmap) {
         z.schritt = FotoSchritt.LESEN
+        z.genau = false
+        z.planer = null
         wartet = null
         scope.launch {
             val zeilen = runCatching { Texterkennung.zeilen(context, bitmap) }.getOrElse {
                 z.fehler = "Die Texterkennung hat nicht geklappt. Bitte versuch es noch einmal."
                 z.schritt = FotoSchritt.FEHLER
+                return@launch
+            }
+            z.genau = Planerfoto.vermutet(zeilen)
+            // Klappt das genaue Lesen nicht, bleibt der normale Weg
+            val planer = if (!z.genau) null else {
+                try {
+                    Texterkennung.planer(context, zeilen, bitmap, LocalDate.now()) { quelle?.let { bildLaden(context, it, Texterkennung.PLANER_SEITE) } }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                } catch (_: OutOfMemoryError) {
+                    null
+                }
+            }?.takeIf { it.funde.isNotEmpty() }
+            if (planer != null) {
+                val daten = ziel().daten
+                val zuordnung = FotoVorschlag.zuordnen(planer.spalten, z.personen, Spaltenspeicher(context, z.familie).alle())
+                z.text = planer.text
+                z.art = Fototext.Art.LISTE
+                z.vorschlaege = FotoVorschlag.aus(planer.funde, daten, zuordnung = zuordnung)
+                z.planer = FotoPlaner.aus(planer, z.vorschlaege, zuordnung)
+                haptik.fertig()
+                z.schritt = FotoSchritt.VORSCHAU
                 return@launch
             }
             val e = withContext(Dispatchers.Default) { Fototext.lesen(zeilen) }
@@ -213,6 +278,8 @@ fun FotoBildschirm(kalender: Kalender, darfSchreiben: Boolean, start: Uri?, onFe
     fun lesen(uri: Uri) {
         z.schritt = FotoSchritt.LESEN
         z.fuerAlle = emptyList()
+        z.genau = false
+        quelle = uri
         scope.launch {
             val bitmap: Bitmap? = withContext(Dispatchers.IO) { bildLaden(context, uri, Texterkennung.MAX_SEITE) }
             if (bitmap == null) {
@@ -273,7 +340,25 @@ fun FotoBildschirm(kalender: Kalender, darfSchreiben: Boolean, start: Uri?, onFe
             val daten = ziel().daten
             val personen = daten.personen.takeIf { !daten.beispiel }.orEmpty()
             z.fuerAlle = emptyList()
-            z.vorschlaege = z.vorschlaege.map { v -> v.copy(termin = v.termin.copy(personen = FotoVorschlag.personenIn(v.termin.titel, personen))) }
+            val planer = z.planer
+            if (planer != null) {
+                val neu = FotoVorschlag.zuordnen(planer.spalten, personen, Spaltenspeicher(context, platz).alle())
+                z.planer = planer.copy(zuordnung = neu)
+                z.vorschlaege = z.vorschlaege.map { v -> v.copy(termin = v.termin.copy(personen = v.spalten.mapNotNull { neu[it] }.distinct())) }
+            } else {
+                z.vorschlaege = z.vorschlaege.map { v -> v.copy(termin = v.termin.copy(personen = FotoVorschlag.personenIn(v.termin.titel, personen))) }
+            }
+        },
+        onMonat = { monat ->
+            z.planer = z.planer?.copy(monat = monat)
+            z.vorschlaege = FotoVorschlag.imMonat(z.vorschlaege, monat, ziel().daten)
+        },
+        onSpalte = { spalte, person ->
+            z.planer?.let { p ->
+                z.vorschlaege = FotoVorschlag.spalteFuer(z.vorschlaege, spalte, p.zuordnung[spalte], person)
+                z.planer = p.copy(zuordnung = p.zuordnung + (spalte to person))
+                Spaltenspeicher(context, z.familie).merken(spalte, person)
+            }
         },
         onEintragen = {
             val ziel = ziel()
@@ -334,6 +419,8 @@ fun FotoInhalt(
     onEintragen: () -> Unit,
     onRueckgaengig: () -> Unit,
     onSelbst: () -> Unit,
+    onMonat: (YearMonth) -> Unit = {},
+    onSpalte: (String, String?) -> Unit = { _, _ -> },
 ) {
     var textZeigen by remember { mutableStateOf(false) }
     var bildZeigen by remember { mutableStateOf(false) }
@@ -366,9 +453,9 @@ fun FotoInhalt(
                     Button(onClick = onZurueck, modifier = Modifier.heightIn(min = 52.dp)) { KnopfText("Zurück") }
                 }
                 FotoSchritt.WAHL -> Wahl(onKamera, onGalerie)
-                FotoSchritt.LESEN -> Lesen(z.bild)
+                FotoSchritt.LESEN -> Lesen(z.bild, z.genau)
                 FotoSchritt.PAKET -> PaketLaden(paket, onPaketLaden, onPaketAbbrechen)
-                FotoSchritt.VORSCHAU -> Vorschau(z, onFamilie, onEintragen, onBild = { bildZeigen = true }, onText = { textZeigen = true })
+                FotoSchritt.VORSCHAU -> Vorschau(z, onFamilie, onMonat, onSpalte, onEintragen, onBild = { bildZeigen = true }, onText = { textZeigen = true })
                 FotoSchritt.NICHTS -> Mitte(
                     Symbole.Lupe,
                     "Kein Datum gefunden",
@@ -470,7 +557,7 @@ private fun Wahl(onKamera: () -> Unit, onGalerie: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().semantics { heading() },
             )
             Text(
-                "Terminkarte, Elternbrief, Einladung oder ganzer Schulkalender. Du siehst alles vor dem Speichern und kannst es ändern.",
+                "Terminkarte, Elternbrief, Schulkalender oder euer Familienplaner an der Wand. Du siehst alles vor dem Speichern und kannst es ändern.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = schema.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -561,7 +648,7 @@ private fun PaketLaden(paket: PaketAnzeige, onLaden: () -> Unit, onAbbrechen: ()
 // ---------------- Lesen ----------------
 
 @Composable
-private fun Lesen(bild: ImageBitmap?) {
+private fun Lesen(bild: ImageBitmap?, genau: Boolean) {
     val schema = MaterialTheme.colorScheme
     val lauf = rememberInfiniteTransition(label = "Lesen")
     val linie by lauf.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Reverse), label = "Linie")
@@ -598,9 +685,18 @@ private fun Lesen(bild: ImageBitmap?) {
             }
         }
         Spacer(Modifier.height(20.dp))
-        Text("Termine werden gesucht …", style = MaterialTheme.typography.titleMedium)
+        Text(
+            if (genau) "Familienplaner erkannt" else "Termine werden gesucht …",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
         Spacer(Modifier.height(4.dp))
-        Text("Alles passiert auf deinem Handy.", style = MaterialTheme.typography.bodyMedium, color = schema.onSurfaceVariant)
+        Text(
+            if (genau) "Jede Spalte wird genau gelesen, das dauert einen Moment." else "Alles passiert auf deinem Handy.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = schema.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -608,7 +704,15 @@ private fun Lesen(bild: ImageBitmap?) {
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun Vorschau(z: FotoZustand, onFamilie: (Int) -> Unit, onEintragen: () -> Unit, onBild: () -> Unit, onText: () -> Unit) {
+private fun Vorschau(
+    z: FotoZustand,
+    onFamilie: (Int) -> Unit,
+    onMonat: (YearMonth) -> Unit,
+    onSpalte: (String, String?) -> Unit,
+    onEintragen: () -> Unit,
+    onBild: () -> Unit,
+    onText: () -> Unit,
+) {
     val haptik = rememberHaptik()
     val schema = MaterialTheme.colorScheme
     var bearbeiten by remember { mutableStateOf<Int?>(null) }
@@ -681,7 +785,21 @@ private fun Vorschau(z: FotoZustand, onFamilie: (Int) -> Unit, onEintragen: () -
                     }
                 }
             }
-            if (z.personen.isNotEmpty()) {
+            val planer = z.planer
+            if (planer != null) {
+                item(key = "planer") {
+                    PlanerKarte(
+                        planer,
+                        z.personen,
+                        onMonat = { haptik.tippen(); onMonat(it) },
+                        onSpalte = { s, p -> haptik.tippen(); onSpalte(s, p) },
+                        onTitel = { s, t ->
+                            z.planer = planer.copy(titel = planer.titel + (s to t))
+                            z.vorschlaege = FotoVorschlag.titelFuer(z.vorschlaege, planer.ohneText[s].orEmpty(), t)
+                        },
+                    )
+                }
+            } else if (z.personen.isNotEmpty()) {
                 item(key = "fuer") {
                     Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Für wen?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -762,12 +880,115 @@ private fun Vorschau(z: FotoZustand, onFamilie: (Int) -> Unit, onEintragen: () -
     }
 }
 
+private val monatLang = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
+
+/** Familienplaner: welcher Monat, wem gehört welche Spalte und was die Uhrzeiten ohne Text bedeuten. */
+@Composable
+private fun PlanerKarte(
+    planer: FotoPlaner,
+    personen: List<Person>,
+    onMonat: (YearMonth) -> Unit,
+    onSpalte: (String, String?) -> Unit,
+    onTitel: (String, String) -> Unit,
+) {
+    val schema = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.large, color = kartenFarbe(), modifier = Modifier.fillMaxWidth().weicherSchatten(MaterialTheme.shapes.large, 3.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    monatLang.format(planer.monat),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f).semantics { heading(); liveRegion = LiveRegionMode.Polite },
+                )
+                IconButton(onClick = { onMonat(planer.monat.minusMonths(1)) }) { Icon(Symbole.Zurueck, contentDescription = "Einen Monat früher") }
+                IconButton(onClick = { onMonat(planer.monat.plusMonths(1)) }) { Icon(Symbole.Weiter, contentDescription = "Einen Monat später") }
+            }
+            if (personen.isNotEmpty()) {
+                Text("Wem gehört welche Spalte?", style = MaterialTheme.typography.bodyMedium, color = schema.onSurfaceVariant)
+            }
+            planer.spalten.forEach { s ->
+                if (personen.isNotEmpty()) SpalteZeile(s, personen.firstOrNull { it.id == planer.zuordnung[s] }, personen) { onSpalte(s, it) }
+                val zahl = planer.ohneText[s].orEmpty().size
+                if (zahl > 0) {
+                    OutlinedTextField(
+                        value = planer.titel[s].orEmpty(),
+                        onValueChange = { onTitel(s, it.take(120)) },
+                        label = { Text(if (zahl == 1) "$s: 1 Uhrzeit ohne Text" else "$s: $zahl Uhrzeiten ohne Text", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        placeholder = { Text("Was ist das? z. B. Arbeit", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 6.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Eine Spalte des Planers mit der Person, der sie gehört. */
+@Composable
+private fun SpalteZeile(spalte: String, person: Person?, personen: List<Person>, onPerson: (String?) -> Unit) {
+    val schema = MaterialTheme.colorScheme
+    var offen by remember { mutableStateOf(false) }
+    val alle = person == null && spalte.trim().lowercase() in setOf("alle", "familie", "gemeinsam", "wir")
+    Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(spalte, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Box {
+            Surface(
+                onClick = { offen = true },
+                shape = MaterialTheme.shapes.extraLarge,
+                color = if (person == null && !alle) schema.tertiaryContainer else schema.surfaceContainerHigh,
+                modifier = Modifier.heightIn(min = 48.dp).widthIn(max = 200.dp).semantics { role = Role.DropdownList },
+            ) {
+                Row(Modifier.heightIn(min = 48.dp).padding(start = 8.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (person != null) {
+                        PersonBild(person, groesse = 28.dp)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        person?.name ?: if (alle) "Ganze Familie" else "Wer ist das?",
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = if (person == null) 6.dp else 0.dp).weight(1f, fill = false),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Symbole.Weiter, contentDescription = null, modifier = Modifier.size(16.dp).rotate(90f))
+                }
+            }
+            DropdownMenu(
+                expanded = offen,
+                onDismissRequest = { offen = false },
+                shape = MaterialTheme.shapes.large,
+                containerColor = kartenFarbe(),
+                border = BorderStroke(1.dp, schema.outlineVariant),
+            ) {
+                personen.forEach { p ->
+                    DropdownMenuItem(
+                        text = { Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        leadingIcon = { PersonBild(p, groesse = 28.dp) },
+                        onClick = { offen = false; onPerson(p.id) },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text("Niemand bestimmtes") },
+                    leadingIcon = { Icon(Symbole.Familie, contentDescription = null) },
+                    onClick = { offen = false; onPerson(null) },
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun VorschlagKarte(v: FotoVorschlag, personen: List<Person>, zeigeJahr: Boolean, onAn: (Boolean) -> Unit, onOeffnen: () -> Unit) {
     val t = v.termin
     val schema = MaterialTheme.colorScheme
     val form = MaterialTheme.shapes.large
     val wann = when {
+        t.mehrtaegig && t.von != null && t.bis != null -> "${uhrzeit.format(t.von)} Uhr bis ${bisTag.format(t.ende)}, ${uhrzeit.format(t.bis)} Uhr"
         t.mehrtaegig -> "bis " + bisTag.format(t.ende)
         t.ganztaegig -> "Ganztägig"
         t.bis != null -> "${uhrzeit.format(t.von)} – ${uhrzeit.format(t.bis)} Uhr"
