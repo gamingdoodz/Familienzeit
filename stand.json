@@ -89,6 +89,12 @@
   "summe": "8311b4ea34ab9023113ebfefdde0123052753aae729ad8b483b5f6c4c30bf636",
   "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/OFL.txt"
  },
+ "Schrift Pacifico (OFL)": {
+  "datei": "schrift-pacifico-ofl.txt",
+  "fehler": 0,
+  "summe": "f377eccc66a11ee5ffe63494e0b391024aa27dab9fdf667a9e141a9b67c88190",
+  "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/OFL.txt"
+ },
  "Schulferien: OpenHolidays (ODbL)": {
   "datei": "schulferien-openholidays-odbl.txt",
   "fehler": 0,
@@ -121,19 +127,19 @@
  },
  "bibliothek:androidx.activity:activity-compose": {
   "lizenz": "The Apache Software License, Version 2.0",
-  "version": "1.10.1"
+  "version": "1.13.1"
  },
  "bibliothek:androidx.camera:camera-camera2": {
   "lizenz": "The Apache Software License, Version 2.0",
-  "version": "1.5.1"
+  "version": "1.7.0"
  },
  "bibliothek:androidx.camera:camera-lifecycle": {
   "lizenz": "The Apache Software License, Version 2.0",
-  "version": "1.5.1"
+  "version": "1.7.0"
  },
  "bibliothek:androidx.camera:camera-view": {
   "lizenz": "The Apache Software License, Version 2.0",
-  "version": "1.5.1"
+  "version": "1.7.0"
  },
  "bibliothek:androidx.compose:compose-bom": {
   "lizenz": "The Apache Software License, Version 2.0",
@@ -141,7 +147,7 @@
  },
  "bibliothek:androidx.core:core-ktx": {
   "lizenz": "The Apache Software License, Version 2.0",
-  "version": "1.16.0"
+  "version": "1.20.0"
  },
  "bibliothek:androidx.glance:glance-appwidget": {
   "lizenz": "The Apache Software License, Version 2.0",
@@ -149,27 +155,31 @@
  },
  "bibliothek:androidx.lifecycle:lifecycle-runtime-compose": {
   "lizenz": "The Apache Software License, Version 2.0",
-  "version": "2.9.0"
+  "version": "2.11.1"
  },
  "bibliothek:androidx.lifecycle:lifecycle-runtime-ktx": {
   "lizenz": "The Apache Software License, Version 2.0",
-  "version": "2.9.0"
+  "version": "2.11.1"
+ },
+ "bibliothek:androidx.test.espresso:espresso-core": {
+  "lizenz": "The Apache Software License, Version 2.0",
+  "version": "3.7.0"
  },
  "bibliothek:androidx.test.ext:junit": {
   "lizenz": "The Apache Software License, Version 2.0",
-  "version": "1.2.1"
+  "version": "1.3.0"
  },
  "bibliothek:androidx.test:runner": {
   "lizenz": "The Apache Software License, Version 2.0",
-  "version": "1.6.2"
+  "version": "1.7.0"
  },
  "bibliothek:androidx.work:work-runtime-ktx": {
   "lizenz": "The Apache Software License, Version 2.0",
-  "version": "2.10.1"
+  "version": "2.12.0"
  },
  "bibliothek:androidx.work:work-testing": {
   "lizenz": "The Apache Software License, Version 2.0",
-  "version": "2.10.1"
+  "version": "2.12.0"
  },
  "bibliothek:com.alphacephei:vosk-android": {
   "lizenz": "The Apache License, Version 2.0",
