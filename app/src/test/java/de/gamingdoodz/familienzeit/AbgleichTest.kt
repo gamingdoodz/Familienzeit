@@ -57,7 +57,7 @@ class AbgleichTest {
     private val tag = LocalDate.now().plusDays(3)
 
     @Before fun vorbereiten() {
-        assumeTrue("Kein Test-Server", !System.getProperty("familienzeit.server").isNullOrBlank())
+        assumeTrue("Kein Test-Server", !System.getProperty("familienzeit.testserver").isNullOrBlank())
         val app = ApplicationProvider.getApplicationContext<Application>()
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         Zustandsmelder.starten(CoroutineScope(SupervisorJob() + Dispatchers.Default))

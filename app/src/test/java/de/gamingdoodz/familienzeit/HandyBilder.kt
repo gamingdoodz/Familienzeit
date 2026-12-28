@@ -75,6 +75,7 @@ open class HandyBilder {
 
     @Before fun schrift() = RuntimeEnvironment.setFontScale(schriftFaktor)
     @After fun schriftZurueck() = RuntimeEnvironment.setFontScale(1f)
+    @After fun serverZurueck() { de.gamingdoodz.familienzeit.konto.Server.umleitung = null }
 
     @Test fun kalender() {
         starten()
@@ -602,6 +603,9 @@ internal fun kontoFeld(konto: Konto, name: String, typ: Class<*>, wert: Any?) {
 
 /** Familie, in der eine Person (die letzte) gesperrt ist und „Nora“ noch keine Person im Kalender hat. */
 internal fun sperrBeispiel(konto: Konto, personen: List<de.gamingdoodz.familienzeit.daten.Person>) {
+    // Server, der nie antwortet: sonst meldet sich die Seite an und ersetzt das Beispiel durch ein leeres Konto
+    val stumm = java.net.ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"))
+    de.gamingdoodz.familienzeit.konto.Server.umleitung = "http://127.0.0.1:${stumm.localPort}"
     val p = personen.last()
     kontoFeld(konto, "FamilieId", String::class.java, "bild")
     kontoFeld(konto, "FamilienName", String::class.java, "Familie Sommer")

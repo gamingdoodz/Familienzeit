@@ -77,6 +77,7 @@ class BarrierefreiheitTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @After fun schriftZurueck() = RuntimeEnvironment.setFontScale(1f)
+    @After fun serverZurueck() { de.gamingdoodz.familienzeit.konto.Server.umleitung = null }
 
     @Test fun rundgang() = rundgang(Design.STANDARD, 1f)
     @Test fun dunkel() = rundgang(Design.STANDARD, 1f, dunkel = true)
