@@ -199,6 +199,14 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             ?.let { bereich = it }
         while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
     }
+    // Wochenvorschau angetippt: zum Kalender, der zeigt dann die Woche. Ein offenes Formular, die Kinderansicht und
+    // der Wandmodus bleiben stehen, dann kommt die Woche danach.
+    LaunchedEffect(kalender.oeffneWoche) {
+        if (kalender.oeffneWoche == null) return@LaunchedEffect
+        if (navigator.aktuell in listOf(Ziel.WILLKOMMEN, Ziel.TERMIN, Ziel.KINDER, Ziel.WAND)) return@LaunchedEffect
+        bereich = null
+        while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
+    }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
         navigator.geheZu(Ziel.WILLKOMMEN)

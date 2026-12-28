@@ -112,7 +112,7 @@ fun ErlaubnisEinmalAnfragen(aktiv: Boolean) {
 @Composable
 fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composable (String) -> Unit) {
     val erlaubnis = rememberErlaubnis()
-    // Welche Uhrzeit gerade gewählt wird: MORGEN, ABEND oder keine
+    // Welche Uhrzeit gerade gewählt wird: MORGEN, ABEND, WOCHE … oder keine
     var uhrzeitWaehlen by rememberSaveable { mutableStateOf<String?>(null) }
 
     AnimatedVisibility(
@@ -175,7 +175,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
     }
     if (einstellungen.erinnerungen) Gruppe { ErinnerungVorschlagEinstellungen(einstellungen, ueberschrift) }
     Gruppe {
-        ueberschrift("Jeden Tag")
+        ueberschrift("Überblick")
         Schalter(
             titel = "Morgens: was heute ansteht",
             text = "Alle Termine des Tages",
@@ -201,6 +201,19 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
             exit = fadeOut() + shrinkVertically(),
         ) {
             UhrzeitZeile(Symbole.Mond, einstellungen.abendZeit) { uhrzeitWaehlen = ABEND }
+        }
+        Schalter(
+            titel = "Sonntags: nächste Woche",
+            text = "Was ansteht, Tag für Tag",
+            an = einstellungen.wochenvorschau,
+            onAendern = einstellungen::setzeWochenvorschau,
+        )
+        AnimatedVisibility(
+            visible = einstellungen.wochenvorschau,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            UhrzeitZeile(Symbole.Mond, einstellungen.wochenvorschauZeit) { uhrzeitWaehlen = WOCHE }
         }
     }
     Gruppe {
@@ -250,6 +263,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
     uhrzeitWaehlen?.let { welche ->
         val minuten = when (welche) {
             ABEND -> einstellungen.abendZeit
+            WOCHE -> einstellungen.wochenvorschauZeit
             RUHE_VON -> einstellungen.ruheVon
             RUHE_BIS -> einstellungen.ruheBis
             else -> einstellungen.morgenZeit
@@ -265,6 +279,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
                 Text(
                     when (welche) {
                         ABEND -> "Abend-Hinweis um"
+                        WOCHE -> "Wochenvorschau um"
                         RUHE_VON -> "Ruhezeit ab"
                         RUHE_BIS -> "Ruhezeit bis"
                         else -> "Morgen-Hinweis um"
@@ -277,6 +292,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
                     val neu = zustand.hour * 60 + zustand.minute
                     when (welche) {
                         ABEND -> einstellungen.setzeAbendZeit(neu)
+                        WOCHE -> einstellungen.setzeWochenvorschauZeit(neu)
                         RUHE_VON -> einstellungen.setzeRuheVon(neu)
                         RUHE_BIS -> einstellungen.setzeRuheBis(neu)
                         else -> einstellungen.setzeMorgenZeit(neu)
@@ -311,6 +327,7 @@ private fun UhrzeitZeile(symbol: androidx.compose.ui.graphics.vector.ImageVector
 
 private const val MORGEN = "morgen"
 private const val ABEND = "abend"
+private const val WOCHE = "woche"
 private const val RUHE_VON = "ruhe_von"
 private const val RUHE_BIS = "ruhe_bis"
 

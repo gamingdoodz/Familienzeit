@@ -226,6 +226,15 @@ fun KalenderBildschirm(
         }
     }
 
+    // Wochenvorschau angetippt: die Woche zeigen
+    LaunchedEffect(kalender.oeffneWoche) {
+        val tag = kalender.oeffneWoche ?: return@LaunchedEffect
+        kalender.oeffneWoche = null
+        val wochen = ChronoUnit.WEEKS.between(Zeitraum.montag(heute), Zeitraum.montag(tag)).toInt()
+        wochenSeiten.requestScrollToPage(Zeitraum.START + wochen)
+        ansicht = Ansicht.WOCHE
+    }
+
     // Rückmeldung nach Speichern oder Löschen, beim Löschen mit "Rückgängig"
     val leiste = remember { SnackbarHostState() }
     LaunchedEffect(meldung) {

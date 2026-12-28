@@ -18,12 +18,14 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import de.gamingdoodz.familienzeit.MainActivity
 import de.gamingdoodz.familienzeit.R
+import de.gamingdoodz.familienzeit.daten.BesondereTage
 import de.gamingdoodz.familienzeit.daten.Feiertage
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Muell
 import de.gamingdoodz.familienzeit.daten.Vorschau
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Wochenvorschau
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import de.gamingdoodz.familienzeit.konto.Familien
@@ -36,10 +38,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
 
 /**
  * Benachrichtigungen ganz ohne Firebase und ohne ständig laufenden Dienst.
@@ -84,6 +88,8 @@ class Benachrichtigungen(
                     einstellungen.abendZeit,
                     einstellungen.geburtstage,
                     einstellungen.feste,
+                    einstellungen.wochenvorschau,
+                    einstellungen.wochenvorschauZeit,
                     andere.map { it.daten to it.konto.familieId },
                 )
             }.collect { s ->
@@ -91,7 +97,7 @@ class Benachrichtigungen(
                 runCatching { aenderungenPruefen() }
                 runCatching { planen() }
                 val irgendeine = s.familie != null || s.weitere.any { it.second != null }
-                runCatching { NachsehenArbeit.einrichten(context, irgendeine && (s.erinnerungen || s.aenderungen || s.morgen || s.spiegel || s.abend)) }
+                runCatching { NachsehenArbeit.einrichten(context, irgendeine && (s.erinnerungen || s.aenderungen || s.morgen || s.spiegel || s.abend || s.woche)) }
             }
         }
     }
@@ -105,6 +111,8 @@ class Benachrichtigungen(
         val abendZeit: Int = 18 * 60,
         val geburtstage: Boolean = true,
         val feste: Boolean = true,
+        val woche: Boolean = true,
+        val wochenZeit: Int = 19 * 60,
         val weitere: List<Pair<Kalenderdaten, String?>> = emptyList(),
     )
 
@@ -159,6 +167,7 @@ class Benachrichtigungen(
         }
         naechsterMorgen(jetzt)?.let(kandidaten::add)
         naechsterAbend(jetzt)?.let(kandidaten::add)
+        naechsteWochenvorschau(jetzt)?.let(kandidaten::add)
         naechsterGeburtstag(jetzt)?.let(kandidaten::add)
         naechstesFest(jetzt)?.let(kandidaten::add)
         schlummern().minOfOrNull { it.zeit }?.let(kandidaten::add)
@@ -215,6 +224,7 @@ class Benachrichtigungen(
             runCatching { geburtstagPruefen(jetzt) }
             runCatching { festPruefen(jetzt) }
             datenVon(k)?.let { d -> runCatching { abendPruefen(d, jetzt) } }
+            runCatching { wochenvorschauPruefen(jetzt) }
         }
         planen()
     }
@@ -517,7 +527,7 @@ class Benachrichtigungen(
         val morgen = heute.plusDays(1)
         val termine = alle.mapNotNull { q -> datenVon(q)?.let { q to it } }
             .flatMap { (q, dq) -> dq.am(morgen).filter(filter(dq, q.konto)) }
-        val hinweise = Vorschau.hinweise(d.personen, aufgaben, k.haken, essen, heute, ich, termine)
+        val hinweise = Vorschau.hinweise(d.personen, aufgaben, k.haken, essen, heute, ich, termine, mitWochenvorschau = einstellungen.wochenvorschau)
         if (hinweise.isEmpty()) return
         val titel = Vorschau.titel(hinweise)
         val zeilen = hinweise.filter { it.text != titel }.map { it.zeile }
@@ -534,6 +544,72 @@ class Benachrichtigungen(
             .setAutoCancel(true)
             .setContentIntent(oeffnen(null, heute.plusDays(1), ID_ABEND))
         NotificationManagerCompat.from(context).notify(ID_ABEND, b.build())
+    }
+
+    // ---------------- Sonntags: was nächste Woche ansteht ----------------
+
+    private fun wochenvorschauZeit(tag: LocalDate): Instant =
+        tag.atTime(einstellungen.wochenvorschauZeit / 60, einstellungen.wochenvorschauZeit % 60).atZone(zone).toInstant()
+
+    private fun naechsteWochenvorschau(jetzt: Instant): Instant? {
+        if (!einstellungen.wochenvorschau || konto.familieId == null) return null
+        val heute = jetzt.atZone(zone).toLocalDate()
+        val sonntag = heute.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
+        val schonGezeigt = speicher.getString(WOCHE_GEZEIGT, null) == sonntag.toString()
+        return wochenvorschauZeit(sonntag).takeIf { !schonGezeigt && it.isAfter(jetzt) } ?: wochenvorschauZeit(sonntag.plusWeeks(1))
+    }
+
+    private suspend fun wochenvorschauPruefen(jetzt: Instant) {
+        if (!einstellungen.wochenvorschau || konto.familieId == null) return
+        val heute = jetzt.atZone(zone).toLocalDate()
+        if (heute.dayOfWeek != DayOfWeek.SUNDAY || speicher.getString(WOCHE_GEZEIGT, null) == heute.toString()) return
+        val zeit = wochenvorschauZeit(heute)
+        // Nur rund um die eingestellte Uhrzeit, nicht Stunden später nachholen
+        if (jetzt.plusSeconds(30).isBefore(zeit) || jetzt.isAfter(zeit.plus(Duration.ofHours(3)))) return
+        if (kalender?.let(::datenVon) == null) return
+        speicher.edit().putString(WOCHE_GEZEIGT, heute.toString()).apply()
+        wochenvorschauZeigen(heute)
+    }
+
+    /** Die Wochenvorschau für die Woche nach dem [sonntag] zeigen, wenn etwas ansteht. */
+    @SuppressLint("MissingPermission")
+    internal suspend fun wochenvorschauZeigen(sonntag: LocalDate) {
+        if (!erlaubt()) return
+        val k = kalender ?: return
+        // Hat der Wecker die App gerade erst gestartet, kommen Feiertage und Ferien kurz nach den Terminen
+        withTimeoutOrNull(2_000) { snapshotFlow { k.daten.besondere }.first { it !== BesondereTage.KEINE } }
+        val d = datenVon(k) ?: return
+        val ich = d.personen.firstOrNull { it.nutzer != null && it.nutzer == konto.nutzerId }?.id
+        // Aus allen Familien auf dem Handy, mit „nur meine“; Geburtstage immer
+        val quellen = alle.mapNotNull { q -> datenVon(q)?.let { it to filter(it, q.konto) } }
+        val zeilen = Wochenvorschau.zeilen(
+            sonntag,
+            termineAm = { tag ->
+                quellen.flatMap { (dq, f) -> dq.am(tag).filter { it.istGeburtstag || f(it) } }
+                    .sortedWith(compareBy({ !it.ganztaegig }, { !it.istGeburtstag }, { it.von }))
+            },
+            besondere = d.besondere,
+            aufgaben = if (einstellungen.an(Funktion.AUFGABEN)) k.aufgaben else emptyList(),
+            haken = k.haken,
+            personen = d.personen,
+            essen = if (einstellungen.an(Funktion.ESSEN)) k.essen else emptyList(),
+            ich = ich,
+        )
+        if (zeilen.isEmpty()) return
+        val antippen = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(MainActivity.WOCHE, Wochenvorschau.montag(sonntag).toString())
+        val b = NotificationCompat.Builder(context, KANAL_WOCHE)
+            .setSilent(einstellungen.istRuhezeit())
+            .setSmallIcon(R.drawable.ic_benachrichtigung)
+            .setContentTitle(Wochenvorschau.titel(sonntag))
+            .setContentText(zeilen.joinToString(" · "))
+            // Fließtext statt InboxStyle: lange Zeilen brechen um, statt abgeschnitten zu werden
+            .setStyle(NotificationCompat.BigTextStyle().bigText(zeilen.joinToString("\n")))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(context, ID_WOCHE, antippen, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        NotificationManagerCompat.from(context).notify(ID_WOCHE, b.build())
     }
 
     // ---------------- Änderungen anderer ----------------
@@ -660,6 +736,8 @@ class Benachrichtigungen(
                     .apply { description = "Morgens eine kurze Übersicht des Tages" },
                 NotificationChannel(KANAL_ABEND, "Für morgen", NotificationManager.IMPORTANCE_DEFAULT)
                     .apply { description = "Abends kurz, was morgen ansteht: Termine, Geburtstage, Aufgaben, Essen" },
+                NotificationChannel(KANAL_WOCHE, "Nächste Woche", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "Sonntagabends kurz, was in der nächsten Woche ansteht" },
                 NotificationChannel(KANAL_GEBURTSTAG, "Geburtstage", NotificationManager.IMPORTANCE_DEFAULT)
                     .apply { description = "Am Geburtstag morgens, mit Knopf „Gruß senden“" },
                 NotificationChannel(KANAL_FESTE, "Grüße zu Festen", NotificationManager.IMPORTANCE_DEFAULT)
@@ -673,6 +751,7 @@ class Benachrichtigungen(
         const val KANAL_AENDERUNG = "aenderungen"
         const val KANAL_MORGEN = "morgen"
         const val KANAL_ABEND = "abend"
+        const val KANAL_WOCHE = "woche"
         const val KANAL_GEBURTSTAG = "geburtstage"
         const val KANAL_FESTE = "feste"
         private const val ID_FEST = 9
@@ -687,6 +766,8 @@ class Benachrichtigungen(
         private const val ID_MORGEN = 3
         private const val ID_NEU_DABEI = 8
         private const val ID_ABEND = 4
+        internal const val ID_WOCHE = 10
+        private const val WOCHE_GEZEIGT = "woche_gezeigt"
         private const val ABEND_GEZEIGT = "abend_gezeigt"
 
         private const val ERINNERT_BIS = "erinnert_bis"
