@@ -65,7 +65,7 @@ class Einstellungen(context: Context) {
         private set
 
     /** Geburtstage der angezeigten Familie; null, solange der Kalender noch nicht geladen ist. */
-    private var geburtstage: List<Person>? = null
+    private var feiernde: List<Person>? = null
 
     /**
      * Welche Jahreszeit oder welches Fest gerade ist. Neu geprüft, wenn die App nach vorn kommt und solange sie offen
@@ -80,8 +80,8 @@ class Einstellungen(context: Context) {
      * Personen der Familie, sobald sie geladen sind oder sich ändern. Gemerkt wird nur der Tag des nächsten Geburtstags,
      * damit am Tag selbst schon der erste Bildschirm (und das Widget) richtig aussieht.
      */
-    fun setzeGeburtstage(personen: List<Person>, heute: LocalDate = LocalDate.now()) {
-        geburtstage = personen
+    fun merkeGeburtstage(personen: List<Person>, heute: LocalDate = LocalDate.now()) {
+        feiernde = personen
         val naechster = personen.mapNotNull { it.naechsterGeburtstag(heute) }.minOrNull()?.toString()
         if (naechster != speicher.getString(NAECHSTER_GEBURTSTAG, null)) speicher.edit().putString(NAECHSTER_GEBURTSTAG, naechster).apply()
         jahreszeitPruefen(heute)
@@ -89,7 +89,7 @@ class Einstellungen(context: Context) {
 
     private fun jahreszeitAm(tag: LocalDate): Jahreszeit = Jahreszeit.am(
         tag,
-        geburtstag = geburtstage?.any { it.naechsterGeburtstag(tag) == tag } ?: (speicher.getString(NAECHSTER_GEBURTSTAG, null) == tag.toString()),
+        geburtstag = feiernde?.any { it.naechsterGeburtstag(tag) == tag } ?: (speicher.getString(NAECHSTER_GEBURTSTAG, null) == tag.toString()),
     )
 
     /** Design der App (Farben, Schrift, Formen), das gerade gilt. */

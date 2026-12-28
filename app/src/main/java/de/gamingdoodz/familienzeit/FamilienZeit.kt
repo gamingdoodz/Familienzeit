@@ -89,7 +89,7 @@ open class FamilienZeit : Application() {
             snapshotFlow { if (kalender.geladen) kalender.daten.let { if (it.beispiel) emptyList() else it.personen } else null }
                 .filterNotNull()
                 .distinctUntilChanged()
-                .collect { einstellungen.setzeGeburtstage(it) }
+                .collect { einstellungen.merkeGeburtstage(it) }
         }
     }
     /**
