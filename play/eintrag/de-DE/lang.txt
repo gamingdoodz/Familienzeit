@@ -28,11 +28,21 @@ NICHTS MEHR VERGESSEN
 
 GEMEINSAM, ABER PRIVAT
 • Einladen per Link oder QR-Code. Jede Einladung gilt nur einmal und höchstens 48 Stunden.
-• Was ihr eintragt, liegt verschlüsselt auf dem Server. Den Schlüssel haben nur eure Geräte.
-• Die App zeigt genau, was der Server sehen kann und was nicht.
 • Kinder können ansehen und abhaken, aber keine Termine ändern.
 • Funktioniert auch offline und gleicht später ab.
-• Server in Deutschland (Frankfurt). Kein Tracking, keine Werbung.
+
+OFFEN UND EHRLICH: DEINE DATEN
+• Verschlüsselt: Titel, Zeiten, Orte und Notizen von Terminen, Einkaufsliste, Aufgaben, Essensplan, Infos, Geburtstage und Fotos. Den Schlüssel haben nur die Geräte, die zu eurer Familie gehören.
+• Lesbar für den Server: Familienname, eure Kontonamen und Rollen, Bundesland, Farben, Gerätenamen und wann sie zuletzt da waren, wer einen eingeschränkten Termin sehen darf, Sterne und ob etwas abgehakt ist.
+• Wer zu einem Termin gehört und wann Aufgaben fällig sind, wird verschlüsselt, etwa zwei Tage nachdem alle in der Familie die neueste App haben.
+• Abo-Link für andere Kalender: Wer den Link hat, kann diese Termine lesen. Beim Abruf öffnet der Server sie kurz. Du kannst jeden Link befristen und abschalten.
+• Google Kalender: Nur wenn du ihn einschaltest. Dann kann Google diese Termine lesen.
+• Verbindungen: Die App spricht mit unserem Server in Frankfurt. Beim Müllkalender fragt sie direkt euren Abfallbetrieb, er sieht dabei Ort, Straße und IP-Adresse.
+• Sprache: Je nach Handy hilft die Spracherkennung des Herstellers, meist Google. Fotos für die Texterkennung bleiben auf dem Handy.
+• Sicherungen: täglich, eine zusätzlich verschlüsselte Kopie liegt 30 Tage bei GitHub.
+• Keine Werbung, kein Tracking, keine Käufe in der App.
+• Der Programmcode ist auf GitHub öffentlich einsehbar.
+• Kein System ist unangreifbar. Mehr dazu steht in der Datenschutzerklärung und in der App unter „Sicherheit und Datenschutz“.
 
 AUF JEDEM BILDSCHIRM
 • Handy, Tablet und aufklappbares Handy, hochkant und quer.
