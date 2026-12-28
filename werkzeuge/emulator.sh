@@ -4,6 +4,7 @@ set -u
 PAKET=de.gamingdoodz.familienzeit
 mkdir -p ausgabe-emulator
 fehler=0
+adb reverse tcp:8399 tcp:8399 # der Test-Server ist für das Handy unter 127.0.0.1 erreichbar
 
 absturz() { # $1 = Name, prüft das Protokoll auf Abstürze der App
   adb logcat -d > "ausgabe-emulator/$1-logcat.txt"
@@ -76,6 +77,11 @@ geraetetest foto FotoErkennung 6
 # Offener Dialog mit Textfeld darf nicht ständig neu zeichnen
 geraetetest dialogruhe DialogRuhe 2
 grep -h "RUHE " "ausgabe-emulator/dialogruhe-logcat.txt" | sed "s/^.*RUHE /  Dialog: Änderungen /" || true
+# Drehen, Auf- und Zuklappen: nichts Getipptes geht verloren
+geraetetest aufklappen DrehenUndAufklappen 6
+grep -A 25 "KLAPPT" ausgabe-emulator/aufklappen-logcat.txt | grep -E "KLAPPT|\sat " | cut -c1-220 | head -60 || true
+# Spracherkennung ohne Google: Bibliothek und Sprachpaket laufen auf diesem Android
+geraetetest sprache SpracheOffline 6
 # Eigener Kalender „FamilienZeit“ ohne Google-Konto im echten Android-Kalender
 geraetetest handykalender HandyKalenderSpiegel 4
 grep -h "FOTO " "ausgabe-emulator/foto.txt" | sed 's/^.*FOTO /  /' || true

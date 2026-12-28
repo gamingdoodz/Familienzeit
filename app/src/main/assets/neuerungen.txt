@@ -9,6 +9,7 @@ Sicherheit und Datenschutz | Eigener Punkt in den Einstellungen: Du siehst sofor
 Silvester-Design | Nachtblau und Gold mit Feuerwerk hinter dem Kalender. Kommt vom 30. Dezember bis 1. Januar von selbst, wenn „Mit der Jahreszeit wechseln“ an ist. Einstellungen → Aussehen.
 Alte Termine aufräumen | Auf Wunsch kommen vergangene Termine nach 1, 2 oder 5 Jahren von selbst in den Papierkorb. Geburtstage und laufende Serien bleiben. Einstellungen → Kalender → Alte Termine.
 Hinweis auf neue Versionen | Hat dein Handy FamilienZeit nicht von selbst aktualisiert, sagt dir die App Bescheid und bringt dich mit einem Tipp zum Update.
+Drehen und Aufklappen | Drehst du das Handy oder klappst es auf, bleibt alles stehen, was du gerade getippt hast.
 
 == 27.12.2026
 Viel mehr Grußkarten | Rentier mit roter Nase, Dino, Partykater, Faultier und viele mehr: Zu jedem Anlass gibt es jetzt lustige, elegante und schlichte Karten.

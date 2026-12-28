@@ -17,7 +17,7 @@ env:
 
 jobs:
   holen:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - name: Holen
@@ -59,7 +59,7 @@ jobs:
           echo "Sicherung ist lesbar und vollständig."
 
       - name: Aufheben (30 Tage)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sicherung-${{ steps.holen.outputs.tag }}
           path: sicherung.p7m

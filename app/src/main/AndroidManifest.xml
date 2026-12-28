@@ -42,8 +42,11 @@
         android:supportsRtl="true"
         android:usesCleartextTraffic="${klartext}"
         android:theme="@style/Theme.FamilienZeit">
+        <!-- Drehen, Auf- und Zuklappen, Fenstergröße: die App passt sich selbst an und startet nicht neu.
+             So bleibt alles, was gerade offen oder halb getippt ist (Google-Pflicht für Foldables ab April 2027). -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation"
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>
