@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import de.gamingdoodz.familienzeit.ui.familie.SERVER_SICHT_TITEL
 import de.gamingdoodz.familienzeit.ui.theme.Umschalter
 import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.schalterZeile
@@ -109,7 +108,7 @@ internal enum class Seite(val titel: String) {
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
-private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, KARTEN, INFOS }
+private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, KARTEN, INFOS, SICHERHEIT }
 
 private fun Ziel.seite(): Seite? = when (this) {
     Ziel.AUSSEHEN -> Seite.AUSSEHEN
@@ -162,7 +161,7 @@ private val SUCHE = listOf(
     Treffer("Familie und Mitglieder", "Familie", Ziel.FAMILIE, "einladen mitglied person code entfernen verlassen"),
     Treffer("Wichtige Infos", "Im Menü oben rechts", Ziel.INFOS, "kinderarzt kita wlan telefon nummer"),
     Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
-    Treffer(SERVER_SICHT_TITEL, "Familie", Ziel.FAMILIE, "verschlüsselung verschlüsselt datensicherheit sicherheit datenschutz privat"),
+    Treffer(SICHERHEIT_TITEL, "Einstellungen", Ziel.SICHERHEIT, "verschlüsselung verschlüsselt datensicherheit privat server sieht lesen sicher schlüssel hacker bildschirmsperre abo-link"),
     Treffer("Design", "Aussehen", Ziel.AUSSEHEN, "farben sonnig ruhig bunt klar thema"),
     Treffer("Mit der Jahreszeit wechseln", "Aussehen", Ziel.AUSSEHEN, "frühling sommer herbst winter weihnachten advent silvester neujahr design thema"),
     Treffer("Animationen", "Aussehen", Ziel.AUSSEHEN, "bewegung ruhig aus"),
@@ -210,7 +209,7 @@ private val SUCHE = listOf(
     Treffer("Neuerungen", "Über die App", Ziel.UEBER, "neu was ist neu version update aktualisierung versionshinweise änderungen"),
     Treffer("Fehlerbericht", "Über die App", Ziel.UEBER, "fehler absturz"),
     Treffer("Lizenzen und Quellen", "Über die App", Ziel.UEBER, "open source lizenz quellen schriften symbole"),
-    Treffer("Datenschutzerklärung", "Über die App", Ziel.UEBER, "datenschutz dsgvo daten privatsphäre"),
+    Treffer("Datenschutzerklärung", SICHERHEIT_TITEL, Ziel.SICHERHEIT, "dsgvo daten privatsphäre"),
     Treffer("Impressum", "Über die App", Ziel.UEBER, "anbieter kontakt anschrift entwickler"),
 )
 
@@ -242,6 +241,7 @@ internal fun EinstellungenBildschirm(
     onGoogle: () -> Unit = {},
     onMuell: () -> Unit = {},
     onFamilie: () -> Unit = {},
+    onSicherheit: () -> Unit = {},
     onFuehrung: () -> Unit = {},
     onGeburtstage: () -> Unit = {},
     onKarten: () -> Unit = {},
@@ -263,6 +263,7 @@ internal fun EinstellungenBildschirm(
             Ziel.PAPIERKORB -> onPapierkorb()
             Ziel.MUELL -> onMuell()
             Ziel.FAMILIE -> onFamilie()
+            Ziel.SICHERHEIT -> onSicherheit()
             Ziel.DATEN -> onDaten()
             Ziel.GOOGLE -> onGoogle()
             Ziel.FUEHRUNG -> onFuehrung()
@@ -305,7 +306,7 @@ internal fun EinstellungenBildschirm(
         ) { s ->
             Column(Modifier.fillMaxSize().verticalScroll(if (s == null) startRollen else rememberScrollState())) {
                 Spacer(Modifier.height(4.dp))
-                if (s == null) Startseite(einstellungen, konto, papierkorb, frage, { frage = it }, oeffnen)
+                if (s == null) Startseite(einstellungen, konto, kalender, papierkorb, frage, { frage = it }, oeffnen)
                 // Foldable und Tablet quer: Karten in zwei Spalten
                 else KartenSpalten { when (s) {
                     Seite.AUSSEHEN -> AussehenEinstellungen(einstellungen)
@@ -349,12 +350,6 @@ internal fun EinstellungenBildschirm(
                             modifier = Modifier.padding(top = 6.dp),
                         )
                         Eintrag(Symbole.Stern, "Neuerungen", "Was zuletzt dazukam") { seite = Seite.NEUERUNGEN }
-                        val context = androidx.compose.ui.platform.LocalContext.current
-                        Eintrag(Symbole.Schloss, "Datenschutzerklärung", "Welche Daten wofür gespeichert werden") {
-                            runCatching {
-                                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("${de.gamingdoodz.familienzeit.BuildConfig.SERVER.trimEnd('/')}/datenschutz")))
-                            }
-                        }
                         Eintrag(Symbole.Info, "Lizenzen und Quellen", "Freie Bausteine, Schriften, Symbole und Daten") { seite = Seite.LIZENZEN }
                         Eintrag(Symbole.Person, "Impressum", "Wer die App anbietet, Kontakt") { seite = Seite.IMPRESSUM }
                         Fehlerbericht()
@@ -378,6 +373,7 @@ internal fun EinstellungenBildschirm(
 private fun Startseite(
     einstellungen: Einstellungen,
     konto: Konto,
+    kalender: Kalender?,
     papierkorb: Int,
     frage: String,
     onFrage: (String) -> Unit,
@@ -438,7 +434,7 @@ private fun Startseite(
         )
     }
     val spalten = if (LocalConfiguration.current.screenWidthDp >= 600) 4 else 2
-    GRUPPEN.forEach { (name, kacheln) ->
+    GRUPPEN.forEachIndexed { i, (name, kacheln) ->
         Text(
             name,
             style = MaterialTheme.typography.titleMedium,
@@ -463,6 +459,37 @@ private fun Startseite(
                 repeat(spalten - reihe.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+        // Zu „Du und deine Familie“: breit, damit der Stand daneben Platz hat
+        if (i == 0) SicherheitKarte(konto, kalender) { haptik.tippen(); onOeffnen(Ziel.SICHERHEIT) }
+    }
+}
+
+/** „Sicherheit und Datenschutz“ mit dem Stand auf einen Blick. */
+@Composable
+private fun SicherheitKarte(konto: Konto, kalender: Kalender?, onClick: () -> Unit) {
+    val app = LocalContext.current.applicationContext as FamilienZeit
+    @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender?.zustand // Stand ändert sich mit dem Abgleich
+    val familie = konto.familieId
+    val tresor = kalender?.tresor
+    Gruppe {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            headlineContent = { Text(SICHERHEIT_TITEL, fontWeight = FontWeight.SemiBold) },
+            supportingContent = {
+                Text(
+                    sicherheitKurz(
+                        stand = if (familie != null) tresor?.stand(familie) else null,
+                        stufe = if (familie != null) tresor?.stufe(familie) ?: 1 else 1,
+                        sperreFehlt = sperreFehlt(),
+                        spiegel = spiegelZielJetzt(app.spiegel),
+                        aboAktiv = kalender?.aboAktiv,
+                    ),
+                )
+            },
+            leadingContent = { Kachel(Symbole.Schloss) },
+            trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
+            modifier = Modifier.clickable(role = Role.Button, onClick = onClick).padding(top = 6.dp),
+        )
     }
 }
 

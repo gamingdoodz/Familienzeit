@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.semantics.semantics
-import de.gamingdoodz.familienzeit.konto.Tresor
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -110,8 +109,6 @@ fun FamilieBildschirm(
     onEinladen: () -> Unit,
     onPerson: (String) -> Unit,
     onWeitere: () -> Unit = {},
-    /** „Was sieht der Server?“ */
-    onServerSicht: () -> Unit = {},
 ) {
     val familien = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
     val laden = rememberAktion()
@@ -231,11 +228,6 @@ fun FamilieBildschirm(
                     }
                     val rest: LazyListScope.() -> Unit = {
                     item(key = "bildschirme") { BildschirmeKarte(konto, Modifier.padding(top = if (zwei) 0.dp else 16.dp)) }
-                    // Erst die Menschen, dann die Technik
-                    item(key = "tresor") {
-                        @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
-                        VerschluesselungKarte(konto.familieId?.let { kalender.tresor.stand(it) }, onServerSicht)
-                    }
                     // Mehrere Familien auf einem Handy (z. B. die eigene und die von Freunden)
                     if (familien.mehrere) {
                         item { Abschnitt("Deine Familien") }
@@ -413,28 +405,6 @@ private fun EinladenKarte(onClick: () -> Unit) {
             }
             Icon(KontoSymbole.Weiter, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-    }
-}
-
-@Composable
-private fun AnsichtZeile(symbol: androidx.compose.ui.graphics.vector.ImageVector, titel: String, text: String, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-    ) {
-        Box(
-            Modifier.size(48.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { Icon(symbol, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp)) }
-        Spacer(Modifier.size(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(titel, style = MaterialTheme.typography.titleMedium)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Icon(KontoSymbole.Weiter, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -676,22 +646,6 @@ internal fun MitgliedBlatt(konto: Konto, mitglied: Mitglied, onSchliessen: () ->
             onJa = { a.starte({ entfernen = false; onEntfernt() }) { konto.entfernen(mitglied) } },
             onAbbrechen = { entfernen = false },
         )
-    }
-}
-
-/** Stand der Verschlüsselung, Antippen öffnet „Was sieht der Server?“ ([ServerSichtBildschirm]). */
-@Composable
-internal fun VerschluesselungKarte(stand: Tresor.Stand?, onClick: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = MaterialTheme.shapes.large,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.large),
-    ) {
-        Column(Modifier.padding(vertical = 6.dp)) {
-            AnsichtZeile(Symbole.Schloss, verschluesselungKurz(stand), SERVER_SICHT_TITEL, onClick)
-        }
     }
 }
 
