@@ -91,7 +91,7 @@ class BarrierefreiheitTest {
     @Test fun knoepfeEinzeiligZweitesGeraet() = zweitesGeraet(KNOPF_SCHRIFT)
     @Test fun knoepfeEinzeiligMeineGeraete() = meineGeraete(KNOPF_SCHRIFT)
     @Test fun knoepfeEinzeiligZutaten() = zutaten(KNOPF_SCHRIFT)
-    @Test fun knoepfeEinzeiligServerSicht() = serverSicht(KNOPF_SCHRIFT)
+    @Test fun knoepfeEinzeiligSicherheit() = sicherheit(KNOPF_SCHRIFT)
 
     // Neue Person: Umschalter Symbol/Buchstabe/Foto (im Rundgang nicht dabei: Beispielfamilie)
     @Test fun neuePerson() = neuePerson(KNOPF_SCHRIFT)
@@ -124,11 +124,11 @@ class BarrierefreiheitTest {
     @Test fun zutaten() = zutaten(1f)
     @Test fun zutatenGrosseSchrift() = zutaten(2f)
 
-    // „Was sieht der Server?“ in allen drei Ständen der Verschlüsselung (im Rundgang nicht dabei: Beispielfamilie)
-    @Test fun serverSicht() = serverSicht(1f)
-    @Test fun serverSichtGrosseSchrift() = serverSicht(2f)
+    // „Sicherheit und Datenschutz“ in allen drei Ständen der Verschlüsselung, mit und ohne Warnungen (im Rundgang nicht dabei: Beispielfamilie)
+    @Test fun sicherheit() = sicherheit(1f)
+    @Test fun sicherheitGrosseSchrift() = sicherheit(2f)
 
-    private fun serverSicht(schrift: Float) {
+    private fun sicherheit(schrift: Float) {
         this.schrift = schrift
         RuntimeEnvironment.setFontScale(schrift)
         val staende = de.gamingdoodz.familienzeit.konto.Tresor.Stand.entries
@@ -136,18 +136,22 @@ class BarrierefreiheitTest {
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
                 androidx.compose.runtime.key(stand.value) {
-                    de.gamingdoodz.familienzeit.ui.familie.ServerSichtBildschirm(stand.value) {}
+                    de.gamingdoodz.familienzeit.ui.einstellungen.SicherheitInhalt(
+                        if (stand.value == de.gamingdoodz.familienzeit.konto.Tresor.Stand.BEREIT) SICHERHEIT_ALLES_AN
+                        else de.gamingdoodz.familienzeit.ui.einstellungen.SicherheitsLage(stand.value, abos = emptyList(), bildschirme = emptyList()),
+                        onZurueck = {}, onWeg = {},
+                    )
                 }
             }
         }
         staende.forEach { s ->
-            schritt("Was sieht der Server? ($s)") {
+            schritt("Sicherheit und Datenschutz ($s)") {
                 compose.runOnUiThread { stand.value = s }
                 warten()
                 pruefeMitScrollen()
             }
         }
-        assertTrue("Barrierefreiheit (Server, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+        assertTrue("Barrierefreiheit (Sicherheit, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
     }
 
     private fun zutaten(schrift: Float) {
@@ -328,7 +332,7 @@ class BarrierefreiheitTest {
         // Einstellungen mit allen Unterseiten
         schritt("Einstellungen") { compose.ausMenue("Einstellungen"); warten(); pruefeMitScrollen() }
         schritt("Das kann die App") { text("Das kann die App").tippen(); warten(); pruefeMitScrollen(); zurueck() }
-        listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto und Geräte", "Über die App").forEach { s ->
+        listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto und Geräte", "Sicherheit und Datenschutz", "Über die App").forEach { s ->
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }
         schritt("Lizenzen und Quellen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Lizenzen und Quellen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }

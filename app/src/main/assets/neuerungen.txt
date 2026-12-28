@@ -5,6 +5,7 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 28.12.2026
+Sicherheit und Datenschutz | Eigener Punkt in den Einstellungen: Du siehst sofort, ob eure Daten verschlüsselt sind und was deine Einstellungen daran ändern, zum Beispiel ein Abo-Link oder Google Kalender.
 Silvester-Design | Nachtblau und Gold mit Feuerwerk hinter dem Kalender. Kommt vom 30. Dezember bis 1. Januar von selbst, wenn „Mit der Jahreszeit wechseln“ an ist. Einstellungen → Aussehen.
 Alte Termine aufräumen | Auf Wunsch kommen vergangene Termine nach 1, 2 oder 5 Jahren von selbst in den Papierkorb. Geburtstage und laufende Serien bleiben. Einstellungen → Kalender → Alte Termine.
 Hinweis auf neue Versionen | Hat dein Handy FamilienZeit nicht von selbst aktualisiert, sagt dir die App Bescheid und bringt dich mit einem Tipp zum Update.
@@ -19,7 +20,7 @@ Kalender besser lesbar | Lange Titel brechen in Woche und Monat um, statt abgesc
 Mehr auf einen Blick | In der Woche stehen Schulferien einmal oben statt an jedem Tag, Ferientage sind am Datum eingefärbt. Die Tagesansicht zeigt das Datum nicht mehr doppelt. So passen mehr Termine ins Bild.
 Neu dabei | Kommt jemand in eure Familie, sagt euch das Handy Bescheid. So fällt auf, wenn jemand dabei ist, den ihr nicht kennt.
 Bildschirmsperre | Hat dein Handy keine, erinnert dich FamilienZeit einmal daran. So bleibt euer Kalender auch geschützt, wenn das Handy weg ist.
-Was sieht der Server? | Die Seite erklärt jetzt einfacher, wo eure Daten liegen und wer sie lesen kann: Einstellungen → Familie.
+Was sieht der Server? | Die Seite erklärt jetzt einfacher, wo eure Daten liegen und wer sie lesen kann: Einstellungen → Sicherheit und Datenschutz.
 Schneller einladen | „Einladung senden“ steht jetzt ganz oben, der QR-Code gleich darunter. Wer den Link antippt, gibt nur noch seinen Namen ein.
 Neuer Termin kürzer | Titel, Personen und Zeit stehen oben. Wiederholen, Erinnern, Ort, Notiz und der Rest sind je eine Zeile, die beim Antippen aufgeht.
 
@@ -55,7 +56,7 @@ Feinschliff | Die Einstellungen merken sich, wo du warst. Namen im Countdown sin
 == 22.12.2026
 Mehrere Handys | Wer FamilienZeit auf zwei oder mehr Handys nutzt, steht trotzdem nur einmal im Kalender.
 Meine Geräte | Unter Einstellungen → Konto und Geräte: deine Handys ansehen und ein verlorenes Handy abmelden. Danach gibt es gleich einen neuen Wiederherstellungscode.
-Was sieht der Server? | Einfach erklärt, was verschlüsselt ist und was nicht: Einstellungen → Familie.
+Was sieht der Server? | Einfach erklärt, was verschlüsselt ist und was nicht: Einstellungen → Sicherheit und Datenschutz.
 Noch privater | Der Server sieht jetzt auch nicht mehr, wer zu Terminen und Aufgaben gehört und wann etwas fällig ist. Startet von selbst, etwa zwei Tage nachdem alle die neue App haben.
 Stabiler | Die App konnte in seltenen Fällen einfrieren. Das ist behoben.
 

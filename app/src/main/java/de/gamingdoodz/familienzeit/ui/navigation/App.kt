@@ -561,16 +561,15 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     navigator.geheZu(Ziel.PERSON)
                 },
                 onWeitere = { starteWeitere(Schritt.START, null) },
-                onServerSicht = { navigator.geheZu(Ziel.SERVERSICHT) },
             )
-            Ziel.SERVERSICHT -> {
-                @Suppress("UNUSED_VARIABLE") val neuZeichnen = kalender.zustand // Stand ändert sich mit dem Abgleich
-                de.gamingdoodz.familienzeit.ui.familie.ServerSichtBildschirm(
-                    konto.familieId?.let { kalender.tresor.stand(it) },
-                    stufe = konto.familieId?.let { kalender.tresor.stufe(it) } ?: 1,
-                    onZurueck = navigator::zurueck,
-                )
-            }
+            Ziel.SICHERHEIT -> de.gamingdoodz.familienzeit.ui.einstellungen.SicherheitBildschirm(
+                konto,
+                kalender,
+                (LocalContext.current.applicationContext as FamilienZeit).spiegel,
+                onZurueck = navigator::zurueck,
+                onAndereKalender = { navigator.geheZu(Ziel.GOOGLE) },
+                onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
+            )
             Ziel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
             Ziel.KARTEN -> KartenBildschirm(
                 onZurueck = navigator::zurueck,
@@ -614,6 +613,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onGoogle = { navigator.geheZu(Ziel.GOOGLE) },
                 onMuell = { navigator.geheZu(Ziel.MUELL) },
                 onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
+                onSicherheit = { navigator.geheZu(Ziel.SICHERHEIT) },
                 onFuehrung = {
                     scope.launch { fuehrungScroll.scrollTo(0) }
                     navigator.geheZu(Ziel.FUEHRUNG)
@@ -751,7 +751,7 @@ private fun Rahmen(ziel: Ziel, inhalt: @Composable () -> Unit) {
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(
-    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.KARTEN, Ziel.GRUSS,
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.KARTEN, Ziel.GRUSS, Ziel.SICHERHEIT,
 )
 
 @Composable
