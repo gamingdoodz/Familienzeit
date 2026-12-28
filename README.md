@@ -1,0 +1,76 @@
+# FamilienZeit
+
+Ein übersichtlicher, kostenloser Familienkalender für Android.
+
+Diese Seite ist die Anleitung für den Betrieb: was von allein läuft, was bei Problemen zu tun ist und wie später jemand weitermachen kann. Alles hier geht mit dem Handy im Browser.
+
+## Was von allein läuft
+
+| Was | Wann |
+|---|---|
+| App und Abgleich in der Familie | immer |
+| Sicherung aller Daten, auch an einem zweiten Ort | täglich |
+| Prüfung, ob der Server erreichbar ist | täglich |
+| Sicherheitsupdates des Servers | täglich |
+| Sicherheitsprüfung des Servers | täglich, Ergebnis montags |
+| Neue Versionen der Datenbank, mit Test und Rückweg | mittwochs |
+| Prüfung der Lizenzen freier Quellen | montags |
+| Rechtsprüfung: Google-Regeln, Gesetze, Fristen, eigene Seiten | am 1. des Monats |
+| Schulferien | am 3. des Monats |
+| Müllkalender-Orte | am 5. des Monats |
+
+Die genaue Uhrzeit schwankt, manchmal um einige Stunden. Das ist normal.
+
+## Wenn eine E-Mail von GitHub kommt
+
+**„Run failed“** heißt: Eine dieser Aufgaben hat nicht geklappt.
+1. Einmal ist meist harmlos, zum Beispiel wenn eine Internetseite kurz weg war. Warte auf den nächsten Lauf.
+2. Kommt dieselbe Meldung mehrmals hintereinander, öffne den Link in der E-Mail und tippe auf den Punkt mit dem roten Kreuz. Dort steht der Grund.
+3. Noch einmal starten: im [Bereich „Actions“](../../actions) links die Aufgabe wählen, dann „Run workflow“.
+
+| Name in der E-Mail | Was dahintersteckt | Wie eilig |
+|---|---|---|
+| Server | App-Server nicht erreichbar oder Platz knapp | sofort nachsehen |
+| Sicherung | die tägliche Sicherung fehlt | in den nächsten Tagen |
+| Sicherheit | am Server ist etwas offen, der Grund steht im Protokoll | in den nächsten Tagen |
+| Lieferung | neue Dateien sind nicht auf dem Server angekommen | kann warten |
+| PocketBase | neue Version der Datenbank hat den Test nicht bestanden, die alte läuft weiter | kann warten |
+| Ferien, Müllkalender-Orte, Rezepte | Daten konnten nicht erneuert werden, die alten gelten weiter | kann warten |
+
+**Ein neues „Issue“** ist eine Meldung in normaler Sprache, zum Beispiel von der Rechtsprüfung oder der Lizenz-Wache. Darin steht, was du tun kannst. Wenn du fertig bist, tippe unten auf „Close issue“. Alle Meldungen: [Issues](../../issues).
+
+Das letzte Ergebnis der Rechtsprüfung steht immer [hier](../../tree/rechtspruefung).
+
+## Wenn die App keine Verbindung hat
+
+1. [Diese Seite](https://familienzeit-app.duckdns.org/api/health) öffnen. Steht dort „API is healthy“, läuft der Server und es liegt am Handy oder am Internet.
+2. Öffnet sich nichts: eine Stunde warten und noch einmal probieren. Der Kalender auf den Handys geht solange weiter, Änderungen werden später abgeglichen.
+3. Hilft das nicht: bei [Oracle Cloud](https://cloud.oracle.com) anmelden, Menü → Compute → Instances → den Server öffnen → „Reboot“. Dort laufen auch andere Projekte, die dann ein paar Minuten weg sind.
+4. Hat der Server dort eine neue IP-Adresse, muss sie bei [DuckDNS](https://www.duckdns.org) eingetragen werden.
+
+## Diese Zugänge brauchst du dauerhaft
+
+- **GitHub:** hier liegt der Code, von hier laufen alle Prüfungen und Sicherungen
+- **Google Play Console:** die App im Play Store
+- **Oracle Cloud:** der Server
+- **DuckDNS:** die Internet-Adresse
+
+Lies E-Mails von diesen Anbietern. Sie kündigen dort Fristen und Änderungen an. Google kann lange ungenutzte Entwicklerkonten nach einer Warnung schließen, melde dich deshalb ab und zu in der Play Console an. Halte bei allen die E-Mail-Adresse und die Zwei-Faktor-Anmeldung aktuell.
+
+## Was nicht von allein geht
+
+- **Neue Funktionen und Fehler in der App.** Dafür braucht es jemanden, der programmieren kann.
+- **Die jährliche Anpassung an neues Android.** Nach dem bisherigen Rhythmus von Google heißt das:
+  - Ab 31. August 2027 nimmt Google Play neue Versionen nur noch mit Anpassung an.
+  - Ab 31. August 2028 finden Leute mit neueren Handys die App ohne Anpassung nicht mehr im Play Store. Wer sie schon hat, kann sie weiter nutzen.
+  - Die Rechtsprüfung erinnert vier Monate und einen Monat vorher.
+- **Der Neustart des Servers nach manchen Updates.** Die Updates sind dann schon eingespielt, wirken aber erst danach ganz. Die Prüfung „Sicherheit“ meldet es.
+- **Ein neues Betriebssystem für den Server.** Das jetzige bekommt bis 2029 Sicherheitsupdates, die Prüfung „Sicherheit“ meldet sich vorher.
+- **Die Freigabe für alle im Play Store.** Die App ist im geschlossenen Test. Google verlangt für die Freigabe 12 Tester, die 14 Tage am Stück dabei sind.
+
+## Wenn später jemand weitermacht
+
+1. In den [Einstellungen des Repositorys](../../settings/access) unter „Collaborators“ den GitHub-Namen eintragen.
+2. Zuerst lesen: [KONTEXT.md](KONTEXT.md) (App, Entscheidungen, Aufbau) und [server/README.md](server/README.md) (Server).
+3. Ein Computer ist nicht nötig. Jede Änderung wird hier gebaut und getestet. Was auf `main` landet und alle Tests besteht, kommt von selbst zu den Testern in Google Play und auf den Server.
+4. Die Schlüssel liegen in den [Einstellungen unter „Secrets“](../../settings/secrets/actions). Man kann sie dort nur ersetzen, nicht ansehen. **Nie löschen oder neu erzeugen:** sonst lassen sich alte Sicherungen nicht mehr öffnen und die App ohne Play Store nicht mehr aktualisieren.

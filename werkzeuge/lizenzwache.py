@@ -39,9 +39,9 @@ def holen(url, versuche=3):
     raise RuntimeError(f"{url}: {letzter}")
 
 
-def sichtbarer_text(roh):
+def sichtbarer_text(roh, marken=("article", "main")):
     """Sichtbarer Text einer Webseite, nur der Hauptteil (<article> oder <main>), eine Zeile je Absatz/Tabellenzeile."""
-    for marke in ("article", "main"):
+    for marke in marken:
         m = re.search(rf"<{marke}\b.*?</{marke}>", roh, re.S | re.I)
         if m:
             roh = m.group(0)
@@ -57,12 +57,14 @@ def sichtbarer_text(roh):
 
 def text_einer_quelle(q):
     roh = holen(q["url"])
-    text = sichtbarer_text(roh) if q.get("art") == "html" else "\n".join(z.rstrip() for z in roh.replace("\r", "").split("\n")).strip()
+    text = sichtbarer_text(roh, q.get("teil", ["article", "main"])) if q.get("art") == "html" else "\n".join(z.rstrip() for z in roh.replace("\r", "").split("\n")).strip()
     if q.get("suche"):
         wort = q["suche"].lower()
         text = "\n".join(z for z in text.split("\n") if wort in z.lower())
         if not text:
             raise RuntimeError(f"„{q['suche']}“ steht nicht mehr auf der Seite")
+    if q.get("muss") and q["muss"].lower() not in text.lower():
+        raise RuntimeError(f"„{q['muss']}“ steht nicht auf der Seite, vielleicht ist sie umgebaut")
     return text
 
 
@@ -183,7 +185,8 @@ def main():
         return
     teile = ["Die wöchentliche Lizenz-Wache hat etwas gefunden. Meist ist es harmlos (neue Jahreszahl, Umformulierung). "
              "Wichtig ist es, wenn eine Quelle nicht mehr frei ist, kommerzielle Nutzung oder Apps verbietet oder eine neue Namensnennung verlangt.\n"
-             "Zum Prüfen: in einem FamilienZeit-Chat schreiben „Schau dir die Meldung der Lizenz-Wache an“.\n"]
+             "Was dann zu tun ist: Nur wenn das so ist, muss die Quelle aus der App oder die Namensnennung angepasst werden, dafür brauchst du jemanden, der programmieren kann. "
+             "Sonst nichts tun und unten auf „Close issue“ tippen.\n"]
     if aenderungen:
         teile.append("## Geändert\n\n" + "\n\n".join(aenderungen))
     if warnungen:
