@@ -2,6 +2,7 @@ package de.gamingdoodz.familienzeit.daten
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -114,10 +115,26 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         private set
 
     /** Termin, den die Ansicht öffnen soll (z. B. nach Tippen auf eine Erinnerung): id und Tag. */
-    var oeffnen by mutableStateOf<Pair<String, LocalDate?>?>(null)
+    var oeffnen: Pair<String, LocalDate?>?
+        get() = oeffnenZiel
+        set(wert) {
+            oeffnenZiel = wert
+            if (wert != null) angetippt++
+        }
+    private var oeffnenZiel by mutableStateOf<Pair<String, LocalDate?>?>(null)
 
     /** Woche mit diesem Tag zeigen (Tippen auf die Wochenvorschau). */
-    var oeffneWoche by mutableStateOf<LocalDate?>(null)
+    var oeffneWoche: LocalDate?
+        get() = wocheZiel
+        set(wert) {
+            wocheZiel = wert
+            if (wert != null) angetippt++
+        }
+    private var wocheZiel by mutableStateOf<LocalDate?>(null)
+
+    /** Zählt jedes Antippen mit, damit auch derselbe Termin ein zweites Mal aufgeht. */
+    var angetippt by mutableIntStateOf(0)
+        private set
 
     /** Neuen Termin an diesem Tag anlegen (Plus-Knopf im Widget). */
     var neuAnlegen by mutableStateOf<LocalDate?>(null)
