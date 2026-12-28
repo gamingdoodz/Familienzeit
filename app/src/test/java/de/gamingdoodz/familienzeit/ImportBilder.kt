@@ -42,7 +42,7 @@ import java.time.LocalDate
 /** Bilder von Import, Export und Sicherung (hell, dunkel, große Schrift), dazu Bedienbarkeit. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "de-rDE-w400dp-h800dp-xxhdpi")
+@Config(sdk = [37], qualifiers = "de-rDE-w400dp-h800dp-xxhdpi")
 class ImportBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 
 /** Schalter „Animationen“: aus = jede Animation ist sofort am Ziel. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [37])
 class AnimationsTempoTest {
     private var an = true
     private val tempo = AnimationsTempo(RuntimeEnvironment.getApplication()) { an }

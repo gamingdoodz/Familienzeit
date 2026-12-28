@@ -60,6 +60,8 @@ import androidx.compose.material3.ripple
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
@@ -151,13 +153,17 @@ fun Hauptrahmen(
             }
         } }
     }
+    // Beim Drehen oder Aufklappen wandert die Leiste. Der Inhalt zieht mit um, statt neu zu beginnen:
+    // sonst wären halb Getipptes und offene Fenster (Aufgabe, Gericht, Einkauf) weg.
+    val anzeigeJetzt by rememberUpdatedState(anzeige)
+    val umziehbar = remember { movableContentOf { m: Modifier -> anzeigeJetzt(m) } }
     // Tablet, Foldable, Querformat: Leiste seitlich, damit der Kalender die ganze Höhe hat
     if (fenster().gross && listen.isNotEmpty()) {
         Row(Modifier.fillMaxSize()) {
             SeitenLeiste(bereich, listen, zahl, platz.aktion, wechseln)
             // Handy quer mit Navigationstasten rechts: nichts darunter legen (galt vorher nur für den Kalender).
             // Der Abstand wird hier für alle Bereiche verbraucht, darum rechnet ihn keiner doppelt.
-            anzeige(
+            umziehbar(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -170,7 +176,7 @@ fun Hauptrahmen(
     Column(Modifier.fillMaxSize()) {
         // Die Leiste unten hält schon Abstand zur Gestenleiste des Handys; darüber nicht noch einmal
         val unten = if (listen.isNotEmpty()) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
-        anzeige(Modifier.weight(1f).fillMaxWidth().then(unten))
+        umziehbar(Modifier.weight(1f).fillMaxWidth().then(unten))
         if (listen.isNotEmpty()) UntereLeiste(bereich, listen, zahl, platz.aktion, wechseln)
     }
 }

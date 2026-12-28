@@ -31,7 +31,7 @@ import java.time.LocalDate
 /** Bilder des Umzugs-Assistenten (Importieren) in Kevs Handygröße, hell und dunkel. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
 class UmzugBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

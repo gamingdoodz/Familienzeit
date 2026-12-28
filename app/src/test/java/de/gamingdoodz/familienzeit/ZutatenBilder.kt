@@ -29,7 +29,7 @@ import java.time.LocalDate
 /** Essensplan: Zutaten werden vorgeschlagen, dann „Was fehlt noch?“ zum Abhaken. Wie auf Kevs S25 Ultra. Dateien „z_“. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
 class ZutatenBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

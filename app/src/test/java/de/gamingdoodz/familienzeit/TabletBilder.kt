@@ -39,7 +39,7 @@ import org.robolectric.shadows.ShadowLooper
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36])
+@Config(sdk = [37])
 class TabletBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

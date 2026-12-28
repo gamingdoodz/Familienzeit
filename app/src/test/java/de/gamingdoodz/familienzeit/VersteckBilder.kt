@@ -61,7 +61,7 @@ import kotlin.random.Random
 /** Versteckte Überraschungen: jede Stelle wirklich antippen, dazu Bilder in Kevs Handygröße (v_*.png). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
 class VersteckBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

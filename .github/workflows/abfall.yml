@@ -20,10 +20,10 @@ concurrency:
 
 jobs:
   orte:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Liste der Betriebe holen
         run: git clone -q --depth 1 https://github.com/mampfes/hacs_waste_collection_schedule /tmp/wcs
       - name: Orte abfragen
@@ -43,7 +43,7 @@ jobs:
   echt:
     # Echte Abfrage bei einigen Betrieben mit dem App-Code (Munningen, AbfallNavi, Jumomind, Abfall+), mit dem frischen Verzeichnis
     needs: orte
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5

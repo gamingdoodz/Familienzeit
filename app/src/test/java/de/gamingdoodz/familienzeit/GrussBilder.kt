@@ -43,7 +43,7 @@ import java.time.LocalDate
 /** Grußkarten: Bildschirme in Kevs Handygröße (g*.png) und jede Karte so, wie sie verschickt wird. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
 class GrussBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

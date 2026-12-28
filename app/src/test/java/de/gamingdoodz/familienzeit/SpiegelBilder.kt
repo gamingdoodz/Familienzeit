@@ -37,7 +37,7 @@ import java.time.LocalDate
 /** Bilder von „Andere Kalender“ (aus, an, große Schrift, ohne Google mit Sailfish-Anleitung), dazu Bedienbarkeit. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "de-rDE-w400dp-h800dp-xxhdpi")
+@Config(sdk = [37], qualifiers = "de-rDE-w400dp-h800dp-xxhdpi")
 class SpiegelBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

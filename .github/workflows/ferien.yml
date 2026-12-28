@@ -14,10 +14,10 @@ permissions:
 
 jobs:
   ferien:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Daten holen
         run: git clone -q --depth 1 https://github.com/openpotato/openholidaysapi.data /tmp/oh
       - name: Umwandeln

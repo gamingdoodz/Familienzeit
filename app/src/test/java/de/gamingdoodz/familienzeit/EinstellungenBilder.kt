@@ -41,7 +41,7 @@ import org.robolectric.shadows.ShadowLooper
 /** Alle Einstellungsseiten auf einem sehr hohen Bild, damit man jede Seite ganz sieht (e_*.png). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h1400dp-320dpi")
+@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h1400dp-320dpi")
 class EinstellungenBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

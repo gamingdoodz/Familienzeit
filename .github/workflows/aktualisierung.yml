@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   update:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     env:
       SERVER: http://10.0.2.2:8399
@@ -84,7 +84,7 @@ jobs:
 
       - name: Ergebnisse
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: Aktualisierung-${{ github.run_number }}
           path: ausgabe-emulator/

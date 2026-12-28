@@ -4,10 +4,13 @@
 Aufruf:  python3 werkzeuge/storebilder.py <ordner mit den App-Bildern>
 Braucht: Playwright mit Chromium (Node), Schrift Nunito aus app/src/main/res/font.
 
-Schreibt play/eintrag/bilder/handy/*.png (1080 x 1920) und play/eintrag/bilder/feature.png (1024 x 500).
+Schreibt play/eintrag/bilder/handy/*.png (1080 x 1920, ein Bild quer 1920 x 1080), play/eintrag/bilder/faltbar/*.png
+(aufklappbare Handys, siehe Test StoreBilder) und play/eintrag/bilder/feature.png (1024 x 500).
+Die Bilder in faltbar/ nimmt Google nur in der Play Console an (die API kennt sie noch nicht, Stand 12/2026).
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -127,7 +130,15 @@ const {chromium} = require('playwright');
     skript = os.path.join(arbeit, "zeichnen.js")
     open(skript, "w").write(js)
     subprocess.run(["node", skript], check=True)
-    print("\n".join(a[1] for a in auftraege))
+    # Aufklappbare Handys und Handy quer: reine App-Bilder, schon im verlangten Format
+    faltbar = os.path.join(ZIEL, "faltbar")
+    shutil.rmtree(faltbar, ignore_errors=True)
+    os.makedirs(faltbar)
+    kopien = [(d, os.path.join(faltbar, d.removeprefix("store_falt_"))) for d in sorted(os.listdir(quelle)) if d.startswith("store_falt_")]
+    kopien.append(("store_quer_16zu9.png", os.path.join(handy, "bild_8_quer_hell.png")))
+    for name, ziel in kopien:
+        shutil.copyfile(os.path.join(quelle, name), ziel)
+    print("\n".join([a[1] for a in auftraege] + [z for _, z in kopien]))
 
 
 if __name__ == "__main__":

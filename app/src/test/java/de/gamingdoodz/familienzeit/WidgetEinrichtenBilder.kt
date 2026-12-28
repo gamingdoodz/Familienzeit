@@ -26,7 +26,7 @@ import java.time.LocalDate
 /** Bild vom Einrichten eines Widgets, in der Größe von Kevs Handy (384 dp, Schrift 115 %). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
 class WidgetEinrichtenBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
