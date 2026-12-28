@@ -16,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
+import de.gamingdoodz.familienzeit.daten.Ics
 import de.gamingdoodz.familienzeit.daten.Spiegel
 import de.gamingdoodz.familienzeit.konto.BildschirmCode
 import de.gamingdoodz.familienzeit.konto.EinladungsCode
@@ -149,6 +150,20 @@ class MainActivity : ComponentActivity() {
                 Uebergabe.text = text
                 return
             }
+        }
+        // „Zum Kalender hinzufügen“ aus einer anderen App, z. B. nach dem Scannen mit der Kamera: Vorschau zeigen
+        if (intent?.action == Intent.ACTION_INSERT) {
+            val beginn = intent.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0L).takeIf { it > 0 }?.let(java.time.Instant::ofEpochMilli) ?: java.time.Instant.now()
+            Uebergabe.text = Ics.ausEinfuegen(
+                titel = intent.getStringExtra(CalendarContract.Events.TITLE),
+                ort = intent.getStringExtra(CalendarContract.Events.EVENT_LOCATION),
+                notiz = intent.getStringExtra(CalendarContract.Events.DESCRIPTION),
+                beginn = beginn,
+                ende = intent.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, 0L).takeIf { it > 0 }?.let(java.time.Instant::ofEpochMilli),
+                ganztaegig = intent.getBooleanExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, false),
+                regel = intent.getStringExtra(CalendarContract.Events.RRULE),
+            )
+            return
         }
         // Bild geteilt (Einladung aus WhatsApp, Foto vom Elternbrief): Termine darin suchen
         if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {

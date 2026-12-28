@@ -7,6 +7,11 @@
 == 28.12.2026
 Beitritte bestätigen | Löst jemand eine Einladung ein, fragt dich die App erst. Bis du zustimmst, ist von eurem Kalender nichts zu sehen. Gilt für die Person, die die Familie gegründet hat. Abschalten: Familie.
 Personen sperren | Wer die Familie gegründet hat, kann jemanden sperren und später wieder entsperren, ganz ohne neue Einladung. Unter Familie die Person antippen, dann ihr Handy.
+Termin in mehreren Gruppen | Bist du in mehreren Familien, zeigst du einen einzelnen Termin mit einem Tipp auch in den anderen. Alles Übrige bleibt privat. Änderst oder löschst du ihn, ändert er sich überall mit. Termin öffnen → Teilen → Auch zeigen in.
+Gibt es den schon? | Trägst du einen Termin ein, den es am selben Tag schon gibt, sagt dir die App Bescheid. Speichern kannst du trotzdem.
+Teilen aufgeräumt | Im Termin gibt es nur noch einen Knopf „Teilen“. Dahinter liegt alles übersichtlich als Kacheln.
+Termin als QR-Code | Zeig den Termin auf deinem Handy, andere scannen ihn und haben ihn im Kalender, auch ohne FamilienZeit. Selbst scannen: neuer Termin → QR-Code.
+Mehrere Termine senden | Zum Beispiel alle Fußballspiele ankreuzen und zusammen als Kalenderdatei schicken. Termin öffnen → Teilen → Kalenderdatei.
 Familienplaner abfotografieren | Hängt bei euch ein Planer mit einer Spalte pro Person? Abfotografieren, und jeder Termin landet beim richtigen Tag und bei der richtigen Person. Vorher siehst du alles und kannst es ändern.
 Kalender zum Ausdrucken | Familienplaner mit einer Spalte pro Person, Monat, Woche, Jahreskalender mit eigenen Fotos und Geburtstagsliste, in neun Designs von Tierfreunde bis Weltall. Eure Termine stehen schon drin, oder das Blatt bleibt leer zum Selberschreiben. In A4 oder A3, direkt drucken oder als PDF. Menü oben rechts → Drucken.
 Benachrichtigung öffnet den Termin | Tippst du auf eine Benachrichtigung oder ein Widget, geht der Termin jetzt immer auf, auch wenn in der App gerade etwas anderes offen war.

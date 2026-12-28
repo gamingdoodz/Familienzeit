@@ -169,6 +169,65 @@ class BarrierefreiheitTest {
         assertTrue("Barrierefreiheit (Neue Person, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
     }
 
+    // Teilen im Termin: Blatt mit Kacheln und QR-Code
+    @Test fun teilen() = teilen(1f)
+    @Test fun teilenGrosseSchrift() = teilen(2f)
+    @Test fun knoepfeEinzeiligTeilen() = teilen(KNOPF_SCHRIFT)
+
+    private fun teilen(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val heute = java.time.LocalDate.now()
+        val daten = de.gamingdoodz.familienzeit.daten.Beispieldaten.erzeugen(heute)
+        val termin = de.gamingdoodz.familienzeit.daten.Termin(
+            "fest", "Sommerfest", heute, von = java.time.LocalTime.of(15, 0), ort = "Kita Sonnenblume", personen = listOf("lena"),
+        )
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                // Seite dahinter: gibt der Prüfung die Bildschirmgröße
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize())
+                de.gamingdoodz.familienzeit.ui.kalender.TerminDetails(termin, daten, onSchliessen = {}, onBearbeiten = {})
+            }
+        }
+        warten(1500)
+        schritt("Termin") { pruefe() }
+        schritt("Teilen") { text("Teilen").tippen(); warten(1500); text("Kalenderdatei").fetchSemanticsNode(); pruefe() }
+        schritt("QR-Code") { text("QR-Code").tippen(); warten(1500); cd("Zurück").fetchSemanticsNode(); pruefe() }
+        schritt("Zurück zu den Kacheln") { cd("Zurück").tippen(); warten(1500); text("Kalenderdatei").fetchSemanticsNode() }
+        assertTrue("Barrierefreiheit (Teilen, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
+    // Teilen-Blatt, Seite „Auch zeigen in“ mit anderen eigenen Gruppen
+    @Test fun auchZeigenIn() = auchZeigenIn(1f)
+    @Test fun auchZeigenInGrosseSchrift() = auchZeigenIn(2f)
+
+    private fun auchZeigenIn(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val heute = java.time.LocalDate.now()
+        val termin = de.gamingdoodz.familienzeit.daten.Termin("fest", "Sommerfest", heute, von = java.time.LocalTime.of(15, 0))
+        val gruppen = listOf(
+            de.gamingdoodz.familienzeit.ui.termin.Gruppenschalter("Oma und Opa", true),
+            de.gamingdoodz.familienzeit.ui.termin.Gruppenschalter("Freunde", false, termin.copy(id = "gleich")),
+        )
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                androidx.compose.material3.Surface(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    de.gamingdoodz.familienzeit.ui.kalender.TeilenInhalt(
+                        termin, de.gamingdoodz.familienzeit.daten.Beispieldaten.erzeugen(heute), onSeite = {}, onFertig = {},
+                        modifier = androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                        gruppen = de.gamingdoodz.familienzeit.ui.termin.Gruppenwahl(gruppen, serie = true, fehler = null) { _, _ -> },
+                    )
+                }
+            }
+        }
+        warten(1500)
+        schritt("Auch zeigen in") {
+            text("Auch zeigen in").apply { performScrollTo() }.tippen(); warten(1500); text("Freunde").fetchSemanticsNode(); pruefe()
+        }
+        assertTrue("Barrierefreiheit (Auch zeigen in, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
     // Eine Person, zwei Geräte: Begrüßung, Konto holen, Warnung bei gleichem Namen, QR-Code zum Verbinden
     @Test fun zweitesGeraet() = zweitesGeraet(1f)
     @Test fun zweitesGeraetGrosseSchrift() = zweitesGeraet(2f)
@@ -381,6 +440,10 @@ class BarrierefreiheitTest {
             compose.onAllNodes(hasClickAction() and hasContentDescription("Uhr", substring = true)).onFirst().tippen(); warten()
             pruefeMitScrollen()
             zurueck()
+        }
+        schritt("Kalenderdatei") {
+            compose.runOnUiThread { de.gamingdoodz.familienzeit.ui.daten.TerminAuswahl.oeffnen() }
+            warten(1500); text("Termine ankreuzen").fetchSemanticsNode(); pruefeMitScrollen(); zurueck()
         }
         schritt("Neuer Termin") {
             cd("Neuer Termin").tippen(); warten(); pruefeMitScrollen(); zurueck()

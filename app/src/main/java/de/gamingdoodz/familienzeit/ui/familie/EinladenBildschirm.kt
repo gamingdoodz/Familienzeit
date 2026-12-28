@@ -537,18 +537,23 @@ private fun restText(rest: Duration): String {
     }
 }
 
+/** Bildschirm ganz hell, solange das hier zu sehen ist (QR-Code zum Scannen), danach wieder wie vorher. */
+@Composable
+internal fun HellerBildschirm() {
+    val context = LocalContext.current
+    val fenster = (LocalView.current.parent as? DialogWindowProvider)?.window ?: context.findActivity()?.window
+    DisposableEffect(fenster) {
+        val vorher = fenster?.attributes?.screenBrightness
+        fenster?.let { w -> w.attributes = w.attributes.apply { screenBrightness = 1f } }
+        onDispose { fenster?.let { w -> w.attributes = w.attributes.apply { screenBrightness = vorher ?: -1f } } }
+    }
+}
+
 /** QR-Code bildschirmfüllend und hell, damit ein Handy daneben ihn sofort liest. */
 @Composable
 internal fun QrGross(einladung: Einladung, rolle: Rolle, onZu: () -> Unit) {
-    val context = LocalContext.current
     Dialog(onDismissRequest = onZu, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        // Bildschirm für die Zeit ganz hell, danach wieder wie vorher
-        val fenster = (LocalView.current.parent as? DialogWindowProvider)?.window ?: context.findActivity()?.window
-        DisposableEffect(fenster) {
-            val vorher = fenster?.attributes?.screenBrightness
-            fenster?.let { w -> w.attributes = w.attributes.apply { screenBrightness = 1f } }
-            onDispose { fenster?.let { w -> w.attributes = w.attributes.apply { screenBrightness = vorher ?: -1f } } }
-        }
+        HellerBildschirm()
         Surface(
             color = Color.White,
             contentColor = Color.Black,
@@ -593,14 +598,16 @@ internal fun QrCode(text: String, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val n = matrix.width
         val z = size.minDimension / n
+        // Dichte Codes ohne Lücken zwischen den Punkten
+        val luecke = if (n > 41) 0f else 0.06f
         fun istAuge(x: Int, y: Int) = (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7)
         for (y in 0 until n) for (x in 0 until n) {
             if (matrix[x, y] && !istAuge(x, y)) {
                 drawRoundRect(
                     punkt,
-                    topLeft = Offset(x * z + z * 0.06f, y * z + z * 0.06f),
-                    size = Size(z * 0.88f, z * 0.88f),
-                    cornerRadius = CornerRadius(z * 0.4f),
+                    topLeft = Offset(x * z + z * luecke, y * z + z * luecke),
+                    size = Size(z * (1 - 2 * luecke), z * (1 - 2 * luecke)),
+                    cornerRadius = CornerRadius(z * if (luecke == 0f) 0.2f else 0.4f),
                 )
             }
         }
@@ -623,12 +630,18 @@ internal fun QrCode(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-private fun qrMatrix(text: String): BitMatrix = QRCodeWriter().encode(
+internal fun qrMatrix(text: String): BitMatrix = QRCodeWriter().encode(
     text,
     BarcodeFormat.QR_CODE,
     0,
     0,
-    mapOf(EncodeHintType.MARGIN to 0, EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M),
+    buildMap<EncodeHintType, Any> {
+        put(EncodeHintType.MARGIN, 0)
+        // Viel Text (Termin): weniger Reserve, dafür größere Punkte, das liest eine Kamera vom Bildschirm leichter
+        put(EncodeHintType.ERROR_CORRECTION, if (text.length > 120) ErrorCorrectionLevel.L else ErrorCorrectionLevel.M)
+        // Umlaute und Emojis (Termine): ohne Angabe schreibt ZXing Latin-1 und macht aus Unbekanntem „?“
+        if (text.any { it.code > 127 }) put(EncodeHintType.CHARACTER_SET, "UTF-8")
+    },
 )
 
 // ---------------- Listen ----------------

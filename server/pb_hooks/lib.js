@@ -104,7 +104,7 @@ function passwortStimmt(u, codePasswort) {
 // Ende-zu-Ende-Verschlüsselung: diese Felder dürfen in verschlüsselten Familien nur verschlüsselt ("fz1:…") kommen,
 // die gebündelten (Zeiten, Geburtstag) nur leer (sie stehen verschlüsselt in "geheim"). Gleiche Liste in Geheimfelder.kt.
 const GEHEIM_TEXT = {
-  events: ["title", "location", "note"],
+  events: ["title", "location", "note", "geteilt"],
   templates: ["title", "location", "note", "symbol"],
   persons: ["name", "symbol"],
   shopping: ["title", "amount", "category"],

@@ -12,7 +12,7 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   const antwort = {
     ich: { family: fam, role: e.auth.getString("role"), state: "", behalten: 0 },
     lage: lib.lage(e.app),
-    kann: ["sicht", "sicht_mit"], // „Wer sieht das?“: der Server hält verborgene Termine zurück
+    kann: ["sicht", "sicht_mit", "geteilt"], // „Wer sieht das?“: der Server hält verborgene Termine zurück; „Auch zeigen in“
     jetzt: lib.zeit(),
     mehr: false,
     persons: [], events: [], templates: [], shopping: [], tasks: [], task_log: [], meals: [], infos: [], tombstones: [],

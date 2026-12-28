@@ -240,7 +240,7 @@ fun WandInhalt(
         }
     }
 
-    offen?.let { (t, _) -> TerminDetails(t, daten, onSchliessen = { offen = null }, onBearbeiten = null, gruss = false) }
+    offen?.let { (t, _) -> TerminDetails(t, daten, onSchliessen = { offen = null }, onBearbeiten = null, seiten = false) }
 }
 
 private val LINKS = PaddingValues(start = 24.dp, top = 4.dp, bottom = 24.dp)
