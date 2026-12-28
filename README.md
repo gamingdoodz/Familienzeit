@@ -34,6 +34,7 @@ Die genaue Uhrzeit schwankt, manchmal um einige Stunden. Das ist normal.
 | Sicherung | die tägliche Sicherung fehlt | in den nächsten Tagen |
 | Sicherheit | am Server ist etwas offen, der Grund steht im Protokoll | in den nächsten Tagen |
 | Lieferung | neue Dateien sind nicht auf dem Server angekommen | kann warten |
+| Freigabe | der Server weiß nicht, welche Version im Play Store freigegeben ist. Der Hinweis auf neue Versionen kommt dann später | kann warten |
 | PocketBase | neue Version der Datenbank hat den Test nicht bestanden, die alte läuft weiter | kann warten |
 | Ferien, Müllkalender-Orte, Rezepte | Daten konnten nicht erneuert werden, die alten gelten weiter | kann warten |
 
