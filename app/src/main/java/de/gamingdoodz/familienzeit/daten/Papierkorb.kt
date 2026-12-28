@@ -39,10 +39,16 @@ object Papierkorb {
         else -> "Noch $n Tage"
     }
 
-    /** Überschriften nach Löschzeit: Heute, Gestern, Diese Woche, Früher. Reihenfolge wie die Liste (neueste zuerst). */
+    const val AUFGERAEUMT = "Automatisch aufgeräumt"
+
+    /**
+     * Überschriften nach Löschzeit: Heute, Gestern, Diese Woche, Früher. Reihenfolge wie die Liste (neueste zuerst).
+     * Von selbst Aufgeräumtes ([Aufraeumen]) steht für sich am Ende, damit man selbst Gelöschtes dazwischen noch findet.
+     */
     fun gruppen(liste: List<Termin>, heute: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<Pair<String, List<Termin>>> =
-        liste.sortedByDescending { it.geloeschtAm }
+        liste.sortedWith(compareBy<Termin> { it.raeumen == Aufraeumen.AUTO }.thenByDescending { it.geloeschtAm })
             .groupBy { t ->
+                if (t.raeumen == Aufraeumen.AUTO) return@groupBy AUFGERAEUMT
                 val tag = t.geloeschtAm!!.atZone(zone).toLocalDate()
                 when (ChronoUnit.DAYS.between(tag, heute)) {
                     in Long.MIN_VALUE..0L -> "Heute gelöscht"

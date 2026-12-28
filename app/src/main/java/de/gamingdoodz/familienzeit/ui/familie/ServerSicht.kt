@@ -111,7 +111,7 @@ fun ServerSichtBildschirm(stand: Tresor.Stand?, stufe: Int = 1, onZurueck: () ->
                 "Damit Einladungen und Abgleich funktionieren.",
             ) {
                 Punkt("Familienname, eure Kontonamen und wer dazugehört")
-                Punkt("Bundesland und Farben")
+                Punkt("Bundesland, Farben und wie lange ihr alte Termine behaltet")
                 Punkt("Namen eurer Geräte und wann sie zuletzt da waren")
                 Punkt("Wer einen Termin sehen darf, wenn ihr das einschränkt")
                 Punkt("Sterne, was erledigt ist und welches Kind etwas abgehakt hat, aber nicht, was es war")

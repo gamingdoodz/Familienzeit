@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
 
 /** Lage der Serverabsprache, wie der Server sie meldet. */
 enum class Lage(val wert: String) {
@@ -46,6 +47,10 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         val sicht: Boolean? = null,
         /** Server kann „Nur für …“ (sicht "mit"). */
         val sichtMit: Boolean? = null,
+        /** So viele Jahre bleiben vergangene Termine (0 = alles). null = Server kennt das noch nicht. */
+        val behalten: Int? = null,
+        /** Uhrzeit des Servers bei diesem Abgleich. */
+        val jetzt: Instant? = null,
     )
 
     /** Familienschlüssel zum Senden: null = unverschlüsselt senden. Wirft, wenn er noch fehlt (dann nichts senden). */
@@ -116,6 +121,8 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         val neuDabei = mutableListOf<String>()
         var sicht: Boolean? = null
         var sichtMit: Boolean? = null
+        var behalten: Int? = null
+        var jetzt: Instant? = null
         while (true) {
             val q = SAMMLUNGEN.joinToString("&") { (coll, k) -> "$k=" + Server.kodiert(db.stand(coll)) }
             val antwort = konto.anfrage("GET", "/api/familienzeit/abgleich?v=4&$q")
@@ -128,6 +135,8 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
             val fam = ich?.optString("family").orEmpty().ifBlank { null }
             // Bundesland der Familie zieht mit (ältere Server schicken es noch nicht)
             if (ich?.has("state") == true && ich.optString("family") == familie) konto.bundeslandVomServer(ich.optString("state"))
+            if (ich?.has("behalten") == true && fam == familie) behalten = ich.optInt("behalten").also(konto::behaltenVomServer)
+            jetzt = Umwandlung.zeit(antwort.optString("jetzt"))
             if (fam != familie || ich?.optString("role").orEmpty() != konto.rolle?.wert.orEmpty()) {
                 // Rolle geändert, entfernt oder Familie gelöscht: Konto auffrischen, der Kalender reagiert darauf
                 runCatching { konto.mitgliederLaden() }
@@ -182,7 +191,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
 
             if (!antwort.optBoolean("mehr") || ++runde >= 20) break
         }
-        Ergebnis(lage, 0, familieGeaendert = false, abos = abos, alteAbos = alteAbos, neuDabei = neuDabei, sicht = sicht, sichtMit = sichtMit)
+        Ergebnis(lage, 0, familieGeaendert = false, abos = abos, alteAbos = alteAbos, neuDabei = neuDabei, sicht = sicht, sichtMit = sichtMit, behalten = behalten, jetzt = jetzt)
     }
 
     // ---------------- Senden ----------------

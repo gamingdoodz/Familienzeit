@@ -130,6 +130,8 @@ data class Termin(
     val verborgenVor: List<String> = emptyList(),
     /** Bei [Sicht.NUR_FUER]: Personen, die ihn sehen (dazu immer, wer es eingestellt hat). */
     val nurFuer: List<String> = emptyList(),
+    /** Merker beim Aufräumen alter Termine ([Aufraeumen.AUTO], [Aufraeumen.NIE] oder leer), schreibt nur der [Kalender]. */
+    val raeumen: String = "",
 ) {
     /** Nicht für alle sichtbar: erscheint nie auf gemeinsamen Bildschirmen (Wand, Kinderansicht, Abo, Google). */
     val privat: Boolean get() = sicht != Sicht.ALLE

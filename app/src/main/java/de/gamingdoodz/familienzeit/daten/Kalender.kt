@@ -23,6 +23,7 @@ import org.json.JSONObject
 import java.security.SecureRandom
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 enum class AbgleichZustand {
     /** Alles abgeglichen (oder noch keine Familie). */
@@ -152,7 +153,9 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     /** Termin anlegen oder ändern. Neue Termine bekommen eine id, wenn [Termin.id] leer ist. */
     suspend fun terminSpeichern(t: Termin): Termin = schreiben {
         val neu = if (t.id.isBlank()) t.copy(id = neueId()) else t
-        speichern(Abgleich.TERMINE, neu.id, Umwandlung.felder(neu))
+        // Von Hand eingetragen oder geändert, obwohl er schon alt ist: dann soll er auch bleiben
+        val raeumen = if (Aufraeumen.zuAlt(neu, konto.behalten, LocalDate.now())) Aufraeumen.NIE else ""
+        speichern(Abgleich.TERMINE, neu.id, Umwandlung.felder(neu).put("raeumen", raeumen))
         Frisch.merken(neu.id)
         neu
     }
@@ -163,7 +166,12 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     }
 
     suspend fun ausPapierkorb(id: String) = schreiben {
-        db.lokalAendern(Abgleich.TERMINE, id, JSONObject().put("deleted_at", ""))
+        val felder = JSONObject().put("deleted_at", "")
+        daten.termin(id)?.let { t ->
+            if (Aufraeumen.zuAlt(t, konto.behalten, LocalDate.now())) felder.put("raeumen", Aufraeumen.NIE)
+            else if (t.raeumen.isNotEmpty()) felder.put("raeumen", "")
+        }
+        db.lokalAendern(Abgleich.TERMINE, id, felder)
     }
 
     suspend fun endgueltigLoeschen(id: String) = schreiben { db.lokalLoeschen(Abgleich.TERMINE, id) }
@@ -676,6 +684,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                     aboKopieFehlt = runCatching { AboKopie.auffrischen(konto, db, tresor, e.abos, e.alteAbos) }.isFailure
                     // Übernommene Geburtstage („Geburtstag von Nora Geburtstag 1992“) zu sauberen jährlichen machen
                     if (runCatching { geburtstageOrdnen() }.getOrDefault(false)) abgleich.senden(fam)
+                    if (runCatching { alteAufraeumen(e.behalten, e.jetzt) }.getOrDefault(false)) abgleich.senden(fam)
                 }
                 letzterAbruf = System.currentTimeMillis()
             }
@@ -715,6 +724,27 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
             o.behalten.forEach { speichern(Abgleich.TERMINE, it.id, Umwandlung.felder(it)) }
             val jetzt = Umwandlung.text(Instant.now())
             o.doppelt.forEach { db.lokalAendern(Abgleich.TERMINE, it.id, JSONObject().put("deleted_at", jetzt)) }
+        }
+        return true
+    }
+
+    /**
+     * Vergangene Termine nach der Einstellung der Familie in den Papierkorb legen, bei einer längeren Einstellung wieder
+     * zurückholen ([Aufraeumen]). Nur mit frischem Stand und der Uhr des Servers: Eine falsch gestellte Handyuhr räumt nichts weg.
+     */
+    private suspend fun alteAufraeumen(jahre: Int?, jetzt: Instant?): Boolean {
+        if (jahre == null || jetzt == null || !konto.darfSchreiben) return false
+        neuLaden()
+        val d = daten
+        if (d.beispiel) return false
+        val heute = jetzt.atZone(ZoneOffset.UTC).toLocalDate()
+        val weg = Aufraeumen.weg(d.termine, jahre, heute).take(Aufraeumen.AUF_EINMAL)
+        val zurueck = Aufraeumen.zurueck(d.papierkorb, jahre, heute).take(Aufraeumen.AUF_EINMAL)
+        if (weg.isEmpty() && zurueck.isEmpty()) return false
+        withContext(Dispatchers.IO) {
+            val zeit = Umwandlung.text(jetzt)
+            weg.forEach { db.lokalAendern(Abgleich.TERMINE, it.id, JSONObject().put("deleted_at", zeit).put("raeumen", Aufraeumen.AUTO)) }
+            zurueck.forEach { db.lokalAendern(Abgleich.TERMINE, it.id, JSONObject().put("deleted_at", "").put("raeumen", "")) }
         }
         return true
     }

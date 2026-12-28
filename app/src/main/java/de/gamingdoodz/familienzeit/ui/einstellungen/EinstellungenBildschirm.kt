@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
+import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.ui.konto.Bestaetigen
 import de.gamingdoodz.familienzeit.ui.konto.CodeKarte
 import de.gamingdoodz.familienzeit.ui.konto.GeraetVerbindenDialog
@@ -154,6 +155,8 @@ private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
 /** Suchbare Einstellungen: was man eintippt, wie es heißt, wohin es führt. */
 private data class Treffer(val titel: String, val wo: String, val ziel: Ziel, val woerter: String = "")
 
+private const val ALTE_TERMINE = "Alte Termine aufräumen"
+
 private val SUCHE = listOf(
     Treffer(FUEHRUNG_TITEL, "Einstellungen", Ziel.FUEHRUNG, "führung hilfe anleitung rundgang tour funktionen erklärung start"),
     Treffer("Familie und Mitglieder", "Familie", Ziel.FAMILIE, "einladen mitglied person code entfernen verlassen"),
@@ -182,6 +185,7 @@ private val SUCHE = listOf(
     Treffer("Countdown", "Kalender", Ziel.KALENDER, "urlaub tage zählen"),
     Treffer("Bundesland", "Kalender", Ziel.KALENDER, "land region"),
     Treffer("Feiertage und Schulferien", "Kalender", Ziel.KALENDER, "ferien schule"),
+    Treffer(ALTE_TERMINE, "Kalender", Ziel.KALENDER, "vergangene vergangenheit behalten löschen automatisch jahre datenschutz"),
     Treffer("Dein Name", "Konto und Geräte", Ziel.KONTO, "umbenennen heißen"),
     Treffer("Wiederherstellungscode", "Konto und Geräte", Ziel.KONTO, "neues handy code passwort"),
     Treffer("Weiteres Gerät verbinden", "Konto und Geräte", Ziel.KONTO, "tablet zweites handy gerät qr zwei geräte"),
@@ -245,6 +249,8 @@ internal fun EinstellungenBildschirm(
     onInfos: (() -> Unit)? = null,
     /** Gleich diese Unterseite zeigen; Zurück führt dann wieder dorthin, wo man herkam. */
     startSeite: Seite? = null,
+    /** Für „Alte Termine“ (wie viele es sind); null nur in Bildern und Tests. */
+    kalender: Kalender? = null,
 ) {
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var seite by rememberSaveable { mutableStateOf(startSeite) }
@@ -307,6 +313,7 @@ internal fun EinstellungenBildschirm(
                         Gruppe { KalenderEinstellungen(einstellungen) { Ueberschrift(it) } }
                         Gruppe { FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) } }
                         Gruppe { CountdownEinstellungen(einstellungen) { Ueberschrift(it) } }
+                        if (konto.hatFamilie && kalender != null) Gruppe { AlteTermineEinstellungen(konto, kalender) { Ueberschrift(it) } }
                     }
                     Seite.BENACHRICHTIGUNGEN -> {
                         BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) }
@@ -397,7 +404,8 @@ private fun Startseite(
             .padding(horizontal = 16.dp, vertical = 6.dp),
     )
     if (frage.isNotBlank()) {
-        val treffer = suchen(frage)
+        // „Alte Termine“ gibt es erst mit Familie
+        val treffer = suchen(frage).filter { konto.hatFamilie || it.titel != ALTE_TERMINE }
         Gruppe {
             if (treffer.isEmpty()) {
                 Text(

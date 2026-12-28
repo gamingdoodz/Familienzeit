@@ -79,6 +79,9 @@ class Konto(
     /** Bundesland der Familie (für Feiertage und Ferien), legt der Ersteller fest. */
     var bundesland by mutableStateOf(Bundesland.aus(speicher.getString(BUNDESLAND, null)))
         private set
+    /** So viele Jahre behält die Familie vergangene Termine, 0 = alles (siehe Aufraeumen). */
+    var behalten by mutableStateOf(speicher.getInt(BEHALTEN, 0))
+        private set
     var rolle by mutableStateOf(Rolle.aus(speicher.getString(ROLLE, null)))
         private set
     var mitglieder by mutableStateOf(ladeMitglieder())
@@ -564,6 +567,7 @@ class Konto(
         if (fam == null) {
             familienName = ""
             bundesland = null
+            behalten = 0
             mitglieder = emptyList()
             if (vorher != null) hinweis = "Du bist nicht mehr in der Familie."
         }
@@ -577,6 +581,7 @@ class Konto(
             .putString(FAMILIE, familieId)
             .putString(FAMILIEN_NAME, familienName)
             .putString(BUNDESLAND, bundesland?.name)
+            .putInt(BEHALTEN, behalten)
             .putString(ROLLE, rolle?.wert)
             .putString(MITGLIEDER, JSONArray(mitglieder.map {
                 JSONObject().put("id", it.id).put("name", it.name).put("role", it.rolle?.wert ?: "")
@@ -599,6 +604,7 @@ class Konto(
         familieId = null
         familienName = ""
         bundesland = null
+        behalten = 0
         rolle = null
         mitglieder = emptyList()
     }
@@ -613,6 +619,7 @@ class Konto(
         val familie = mitToken("GET", "/api/collections/families/records/$fam")
         familienName = familie.optString("name")
         bundesland = Bundesland.aus(familie.optString("state"))
+        behalten = familie.optInt("behalten")
         val filter = Server.kodiert("family='$fam'")
         val liste = mitToken("GET", "/api/collections/users/records?filter=$filter&perPage=200&fields=id,name,role,bildschirm,gekoppelt_von")
             .getJSONArray("items")
@@ -708,6 +715,18 @@ class Konto(
         }
     }
 
+    /** Einstellen, wie viele Jahre vergangene Termine bleiben (Erwachsene, gilt für die ganze Familie). */
+    suspend fun behaltenAendern(jahre: Int) {
+        behalten = mitToken("POST", "/api/familienzeit/behalten", JSONObject().put("jahre", jahre)).optInt("behalten")
+        speichern()
+    }
+
+    fun behaltenVomServer(jahre: Int) {
+        if (jahre == behalten) return
+        behalten = jahre
+        speichern()
+    }
+
     suspend fun rolleAendern(mitglied: Mitglied, neu: Rolle) {
         mitToken("POST", "/api/familienzeit/mitglied", JSONObject().put("user", mitglied.id).put("aktion", "rolle").put("role", neu.wert))
         mitglieder = mitglieder.map { if (it.id == mitglied.id) it.copy(rolle = neu) else it }
@@ -735,6 +754,7 @@ class Konto(
         familieId = null
         familienName = ""
         bundesland = null
+        behalten = 0
         rolle = null
         mitglieder = emptyList()
         speichern()
@@ -840,6 +860,7 @@ class Konto(
         const val FAMILIE = "familie"
         const val FAMILIEN_NAME = "familien_name"
         const val BUNDESLAND = "bundesland"
+        const val BEHALTEN = "behalten"
         const val ROLLE = "rolle"
         const val PIN = "pin"
         const val MITGLIEDER = "mitglieder"

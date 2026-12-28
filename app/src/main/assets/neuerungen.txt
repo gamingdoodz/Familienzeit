@@ -4,6 +4,9 @@
 # Der Workflow „Play“ macht daraus die Versionshinweise (neueste Punkte, höchstens 500 Zeichen).
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
+== 28.12.2026
+Alte Termine aufräumen | Auf Wunsch kommen vergangene Termine nach 1, 2 oder 5 Jahren von selbst in den Papierkorb. Geburtstage und laufende Serien bleiben. Einstellungen → Kalender → Alte Termine.
+
 == 27.12.2026
 Viel mehr Grußkarten | Rentier mit roter Nase, Dino, Partykater, Faultier und viele mehr: Zu jedem Anlass gibt es jetzt lustige, elegante und schlichte Karten.
 Eigenes Foto auf der Karte | Bild aus der Galerie aussuchen, als Abzug mit Rahmen oder über die ganze Karte. Das Foto bleibt auf deinem Handy, bis du die Karte verschickst.
