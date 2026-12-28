@@ -17,7 +17,7 @@ import org.robolectric.annotation.Config
  * Aufgeklapptes, fast quadratisches Foldable (851 x 882 dp): alle Bilder aus [HandyBilder] und [QuerBilder] noch einmal.
  * Listen, Einstellungen und Formulare stehen in zwei Spalten. Dateien beginnen mit „fold_“.
  */
-@Config(sdk = [37], qualifiers = "de-rDE-w851dp-h882dp-xhdpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w851dp-h882dp-xhdpi")
 class FoldBilder : QuerBilder() {
     override val schriftFaktor = 1.15f
 

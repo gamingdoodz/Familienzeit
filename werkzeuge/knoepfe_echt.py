@@ -153,6 +153,8 @@ else:
 adb("logcat", "-c")
 adb("shell", "pm", "clear", PAKET)
 adb("shell", "pm", "grant", PAKET, "android.permission.POST_NOTIFICATIONS")
+# Auf Android 8 fragt die Tastatur mitten im Test nach den Kontakten und verdeckt die App
+adb("shell", "pm", "grant", "com.google.android.inputmethod.latin", "android.permission.READ_CONTACTS")
 adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
 time.sleep(4)
 tippe(r"^Familie gründen$")
@@ -335,6 +337,9 @@ def neue_teile():
     # ---------- Termine vom Foto: Texterkennung laden und ein Beispielfoto lesen ----------
     adb("push", "app/src/androidTest/assets/fotos/druck_schulkalender.jpg", "/sdcard/Pictures/schulkalender.jpg")
     adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
+    # Vor Android 11 gibt es scan_volume nicht, dort liest diese Meldung das Bild ein
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", "file:///sdcard/Pictures/schulkalender.jpg")
     time.sleep(3)
     zeilen = adb("shell", "content", "query", "--uri", "content://media/external/images/media", "--projection", "_id:_display_name")
     m = re.search(r"_id=(\d+), _display_name=schulkalender", zeilen)

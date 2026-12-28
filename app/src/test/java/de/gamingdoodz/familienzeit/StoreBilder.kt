@@ -34,7 +34,7 @@ import org.robolectric.shadows.ShadowLooper
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37])
+@Config(sdk = [36])
 class StoreBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
@@ -45,7 +45,7 @@ class StoreBilder {
     @Config(qualifiers = "de-rDE-w960dp-h720dp-land-xhdpi")
     @Test fun innenVierZuDrei() = bild("Monat", "store_falt_2_innen_4zu3")
 
-    @Config(qualifiers = "de-rDE-w450dp-h720dp-port-xhdpi")
+    @Config(qualifiers = "de-rDE-w480dp-h768dp-port-xhdpi")
     @Test fun aussen() = bild("Woche", "store_falt_3_aussen_10zu16")
 
     @Config(qualifiers = "de-rDE-w960dp-h540dp-land-xhdpi")

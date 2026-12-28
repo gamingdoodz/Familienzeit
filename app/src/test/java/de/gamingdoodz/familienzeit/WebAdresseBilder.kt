@@ -25,7 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Karte „Am PC und an der Wand“: Die Web-Adresse darf auch bei großer Schrift nicht mitten im Wort umbrechen. Dateien „wa_“. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
 class WebAdresseBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

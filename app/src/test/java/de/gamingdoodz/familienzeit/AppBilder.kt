@@ -88,7 +88,7 @@ import de.gamingdoodz.familienzeit.ui.vorlagen.VorlagenInhalt
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "de-rDE-w400dp-h800dp-xxhdpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w400dp-h800dp-xxhdpi")
 class AppBilder {
 
     @get:Rule
@@ -375,27 +375,27 @@ class AppBilder {
 
     /** Wandmodus auf einem Tablet quer (drei Spalten). */
     @Test
-    @Config(sdk = [37], qualifiers = "de-rDE-w1280dp-h800dp-land-mdpi")
+    @Config(sdk = [36], qualifiers = "de-rDE-w1280dp-h800dp-land-mdpi")
     fun wandTablet() = wand(dunkel = false, name = "20_wand_tablet")
 
     /** Wandmodus auf dem Tablet, umgeschaltet auf die Kinderansicht. */
     @Test
-    @Config(sdk = [37], qualifiers = "de-rDE-w1280dp-h800dp-land-mdpi")
+    @Config(sdk = [36], qualifiers = "de-rDE-w1280dp-h800dp-land-mdpi")
     fun wandTabletKinder() = wand(dunkel = false, name = "20_wand_tablet_kinder", kinder = true)
 
     /** Wandmodus auf einem Fernseher oder Monitor (Full HD, 960 x 540 dp). */
     @Test
-    @Config(sdk = [37], qualifiers = "de-rDE-w960dp-h540dp-land-xhdpi")
+    @Config(sdk = [36], qualifiers = "de-rDE-w960dp-h540dp-land-xhdpi")
     fun wandFernseher() = wand(dunkel = false, name = "20_wand_fernseher")
 
     /** Wandmodus auf einem großen Bildschirm (1920 x 1080 dp), dunkel. */
     @Test
-    @Config(sdk = [37], qualifiers = "de-rDE-w1920dp-h1080dp-land-mdpi")
+    @Config(sdk = [36], qualifiers = "de-rDE-w1920dp-h1080dp-land-mdpi")
     fun wandGross() = wand(dunkel = true, name = "20_wand_gross")
 
     /** Wandmodus auf einem Tablet hochkant (zwei Spalten). */
     @Test
-    @Config(sdk = [37], qualifiers = "de-rDE-w800dp-h1280dp-port-mdpi")
+    @Config(sdk = [36], qualifiers = "de-rDE-w800dp-h1280dp-port-mdpi")
     fun wandHochkant() = wand(dunkel = false, name = "20_wand_hochkant")
 
     private fun wand(dunkel: Boolean, name: String, kinder: Boolean = false) {

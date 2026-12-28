@@ -30,7 +30,7 @@ import java.time.LocalTime
  * Alle Bilder aus [HandyBilder] noch einmal quer, dazu die Bildschirme, die dort fehlen.
  * Hier darf nichts abgeschnitten sein oder sich überlappen. Dateien beginnen mit „q_“.
  */
-@Config(sdk = [37], qualifiers = "de-rDE-w891dp-h411dp-land-420dpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w891dp-h411dp-land-420dpi")
 open class QuerBilder : HandyBilder() {
     override val schriftFaktor = 1.3f
 
@@ -125,7 +125,7 @@ open class QuerBilder : HandyBilder() {
 }
 
 /** Kevs S25 Ultra quer: 832 x 384 dp, Schrift 130 %, Leisten oben und rechts. Dateien beginnen mit „k_“. */
-@Config(sdk = [37], qualifiers = "de-rDE-w832dp-h384dp-land-450dpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w832dp-h384dp-land-450dpi")
 class QuerKleinBilder : QuerBilder() {
     override val schriftFaktor = 1.3f
 

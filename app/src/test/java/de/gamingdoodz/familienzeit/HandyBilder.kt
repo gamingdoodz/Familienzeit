@@ -62,7 +62,7 @@ import org.robolectric.shadows.ShadowLooper
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
 open class HandyBilder {
     /** Schriftgröße des Handys (Kev: 115 %). */
     protected open val schriftFaktor = 1.15f

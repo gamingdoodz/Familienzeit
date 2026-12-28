@@ -40,7 +40,7 @@ import java.time.LocalDate
 /** Bilder von „Termine vom Foto“ in Kevs Handygröße, hell und dunkel (f*.png). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
 class FotoBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

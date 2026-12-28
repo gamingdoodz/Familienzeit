@@ -58,7 +58,7 @@ import java.time.YearMonth
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "de-rDE-w400dp-h800dp-xhdpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w400dp-h800dp-xhdpi")
 class WidgetGroessenBilder {
 
     private val jetzt = LocalDate.now().atTime(10, 0)

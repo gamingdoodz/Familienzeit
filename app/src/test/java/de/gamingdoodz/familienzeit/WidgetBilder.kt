@@ -48,7 +48,7 @@ import java.time.LocalDate
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "de-rDE-w400dp-h800dp-xxhdpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w400dp-h800dp-xxhdpi")
 class WidgetBilder {
 
     @Test fun heuteHell() = heute(Darstellung.HELL)

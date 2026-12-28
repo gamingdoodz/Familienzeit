@@ -34,7 +34,7 @@ import java.time.LocalDate
 /** „Alte Termine“: Zeile und Auswahl in den Einstellungen, Aufgeräumtes im Papierkorb (at_*.png). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-320dpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-320dpi")
 class AlteTermineBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

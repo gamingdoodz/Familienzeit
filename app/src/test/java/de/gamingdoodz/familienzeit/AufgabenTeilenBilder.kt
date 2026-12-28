@@ -27,7 +27,7 @@ import java.time.LocalDate
 /** Aufgaben für mehrere Personen (jeder / abwechselnd / gemeinsam), wie auf Kevs S25 Ultra. Dateien „mt_“. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
 class AufgabenTeilenBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

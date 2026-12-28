@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 /** „Was sieht der Server?“ und die Karte dazu unter Familie, wie auf Kevs S25 Ultra (384 dp, Schrift 115 %). Dateien „sv_“. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
 class ServerSichtBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()

@@ -2,6 +2,7 @@ package de.gamingdoodz.familienzeit
 
 import android.app.UiAutomation
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import android.view.KeyEvent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -42,7 +43,8 @@ class DrehenUndAufklappen {
 
     private fun tippe(matcher: SemanticsMatcher) {
         compose.waitUntilAtLeastOneExists(matcher, 20_000)
-        runCatching { compose.onAllNodes(matcher).onFirst().performScrollTo() }
+        // Nicht jedes Ziel liegt in einer Liste
+        runCatching { compose.onAllNodes(matcher).onFirst().performScrollTo() }.onFailure { Log.i("KLAPPT", "Ohne Rollen: ${it.message?.lineSequence()?.first()}") }
         compose.onAllNodes(matcher).onFirst().performClick()
         compose.waitForIdle()
     }
@@ -76,11 +78,22 @@ class DrehenUndAufklappen {
         assertTrue("„$text“ ist weg nach: $wann", da)
     }
 
-    private fun alleLagen(text: String) {
-        quer(); stehtNochDa(text, "quer gedreht")
-        hochkant(); stehtNochDa(text, "zurückgedreht")
-        aufklappen(); stehtNochDa(text, "aufgeklappt")
-        zuklappen(); stehtNochDa(text, "zugeklappt")
+    /** Beim Messen kann ein Fehler im Test landen und kurz danach die App mit einem anderen abstürzen: den ersten festhalten. */
+    private fun mitProtokoll(was: String, schritt: () -> Unit) {
+        Log.i("KLAPPT", was)
+        try {
+            schritt()
+        } catch (e: Throwable) {
+            Log.e("KLAPPT", "Fehler bei: $was", e)
+            throw e
+        }
+    }
+
+    private fun alleLagen(text: String) = mitProtokoll(text) {
+        quer(); Log.i("KLAPPT", "quer"); stehtNochDa(text, "quer gedreht")
+        hochkant(); Log.i("KLAPPT", "hochkant"); stehtNochDa(text, "zurückgedreht")
+        aufklappen(); Log.i("KLAPPT", "aufklappen"); stehtNochDa(text, "aufgeklappt")
+        zuklappen(); Log.i("KLAPPT", "zuklappen"); stehtNochDa(text, "zugeklappt")
     }
 
     private fun zurueck() {
@@ -89,7 +102,7 @@ class DrehenUndAufklappen {
         Thread.sleep(800)
     }
 
-    @Test fun getipptesBleibt() {
+    @Test fun getipptesBleibt() = mitProtokoll("Ablauf") {
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             instr.uiAutomation.grantRuntimePermission(BuildConfig.APPLICATION_ID, android.Manifest.permission.POST_NOTIFICATIONS)
         }

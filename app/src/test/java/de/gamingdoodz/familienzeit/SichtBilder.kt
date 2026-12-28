@@ -38,7 +38,7 @@ import java.time.LocalTime
 /** „Wer sieht das?“ im Termin, wie auf Kevs S25 Ultra (384 dp, Schrift 115 %). Dateien „s_“. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [37], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
+@Config(sdk = [36], qualifiers = "de-rDE-w384dp-h832dp-450dpi")
 class SichtBilder {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
