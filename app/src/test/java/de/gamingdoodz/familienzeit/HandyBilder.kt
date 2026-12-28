@@ -192,7 +192,7 @@ open class HandyBilder {
         compose.onNodeWithContentDescription("Schließen").tippen(); warten(1500)
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Wer soll Zeit haben?")); warten()
         compose.onAllNodes(hasText("Ganzer Tag") and isSelectable()).onFirst().tippen(); warten()
-        compose.onAllNodes(hasText("Nur Wochenende und Feiertage")).onFirst().tippen(); warten()
+        compose.onAllNodes(hasText("Nur am Wochenende")).onFirst().tippen(); warten()
         foto("h_43_freie_zeit_ganzer_tag")
     }
 

@@ -202,7 +202,10 @@ private fun Suche(daten: Kalenderdaten, wer: List<String>, einstellungen: Einste
                         Modifier.fillMaxWidth().schalterZeile(einstellungen.freieZeitWochenende, einstellungen::setzeFreieZeitWochenende),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Nur Wochenende und Feiertage", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Column(Modifier.weight(1f)) {
+                            Text("Nur am Wochenende", style = MaterialTheme.typography.bodyLarge)
+                            Text("Und an Feiertagen", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Spacer(Modifier.width(12.dp))
                         Switch(checked = einstellungen.freieZeitWochenende, onCheckedChange = null)
                     }
@@ -241,7 +244,7 @@ private fun TagKarte(t: FreieZeit.Tag, heute: LocalDate, daten: Kalenderdaten, a
     Surface(shape = form, color = kartenFarbe(), modifier = Modifier.weicherSchatten(form, 3.dp).fillMaxWidth()) {
         Row(Modifier.padding(12.dp)) {
             Column(
-                Modifier.widthIn(min = 48.dp).clearAndSetSemantics { contentDescription = tagLang.format(t.tag) },
+                Modifier.widthIn(min = 56.dp).clearAndSetSemantics { contentDescription = tagLang.format(t.tag) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("${t.tag.dayOfMonth}", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1)
@@ -270,7 +273,7 @@ private fun TagKarte(t: FreieZeit.Tag, heute: LocalDate, daten: Kalenderdaten, a
 
 @Composable
 private fun FensterZeile(tag: LocalDate, f: FreieZeit.Fenster, onClick: (() -> Unit)?) {
-    val zeit = if (f.ganzerTag) "Ganzer Tag" else "${uhrzeit.format(f.von)}–${uhrzeit.format(f.bis)} Uhr"
+    val zeit = if (f.ganzerTag) "Ganzer Tag" else spanne(f)
     val vorlesen = tagLang.format(tag) + ", " + (if (f.ganzerTag) "ganzer Tag" else "${uhrzeit.format(f.von)} bis ${uhrzeit.format(f.bis)} Uhr") + " frei"
     val farbe = MaterialTheme.colorScheme.primaryContainer
     val inhalt: @Composable () -> Unit = {
@@ -278,7 +281,7 @@ private fun FensterZeile(tag: LocalDate, f: FreieZeit.Fenster, onClick: (() -> U
             Modifier.clearAndSetSemantics {}.heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(zeit, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
+            KnopfText(zeit, textAlign = TextAlign.Start, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
             if (!f.ganzerTag) {
                 Spacer(Modifier.width(8.dp))
                 Text(stunden(f.minuten), style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -304,6 +307,10 @@ private fun FensterZeile(tag: LocalDate, f: FreieZeit.Fenster, onClick: (() -> U
         ) { inhalt() }
     }
 }
+
+/** „16–21 Uhr“, mit Minuten „16:30–21:00“: passt auch mit großer Schrift in eine Zeile. */
+private fun spanne(f: FreieZeit.Fenster): String =
+    if (f.von.minute == 0 && f.bis.minute == 0) "${f.von.hour}–${f.bis.hour} Uhr" else "${uhrzeit.format(f.von)}–${uhrzeit.format(f.bis)}"
 
 /** „5 Std.“ oder „2:30 Std.“. */
 private fun stunden(minuten: Long): String =
