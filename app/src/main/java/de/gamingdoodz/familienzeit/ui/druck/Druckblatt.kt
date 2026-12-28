@@ -62,14 +62,14 @@ data class Druckauftrag(
     /** Ohne: leeres Blatt zum Ausfüllen mit der Hand, auch ohne Geburtstage, Essen und Aufgaben (Feiertage und Ferien stehen da). */
     val mitTerminen: Boolean = true,
     val mitPrivaten: Boolean = false,
-    /** Gezeichneter Hintergrund, ohne spart Tinte. */
-    val mitBild: Boolean = true,
+    val design: Druckdesign = Druckdesign.JAHRESZEIT,
     val mitEssen: Boolean = true,
     val mitAufgaben: Boolean = true,
     /** Leerer Familienplaner: Namen über den Spalten, sonst schreibt man auch die selbst. */
     val mitNamen: Boolean = true,
 ) {
     val leer: Boolean get() = !mitTerminen
+    val mitBild: Boolean get() = design != Druckdesign.SCHLICHT
 
     val seiten: Int
         get() = when (vorlage) {
@@ -178,6 +178,8 @@ class Stift(private val messer: TextMeasurer) {
         ausrichtung: TextAlign = TextAlign.Start,
         /** Zeilenhöhe im Verhältnis zur Schrift. */
         luft: Float = 1.16f,
+        /** Abstand zwischen den Buchstaben im Verhältnis zur Schrift. */
+        sperrung: Float = 0f,
     ): Satz {
         var g = groesse
         while (true) {
@@ -186,6 +188,7 @@ class Stift(private val messer: TextMeasurer) {
                 style = TextStyle(
                     color = farbe, fontFamily = schrift, fontWeight = dicke, fontSize = (g * Satz.SCHARF).sp,
                     lineHeight = (g * luft * Satz.SCHARF).sp, textAlign = ausrichtung, textMotion = TextMotion.Animated,
+                    letterSpacing = (g * sperrung * Satz.SCHARF).sp,
                 ),
                 overflow = TextOverflow.Ellipsis,
                 softWrap = zeilen > 1,
@@ -200,8 +203,8 @@ class Stift(private val messer: TextMeasurer) {
 
     fun satz(
         text: String, groesse: Float, farbe: Color = TINTE, dicke: FontWeight = FontWeight.SemiBold, breite: Float = 2000f, zeilen: Int = 1,
-        klein: Float = groesse, schrift: FontFamily = Nunito, ausrichtung: TextAlign = TextAlign.Start, luft: Float = 1.16f,
-    ): Satz = satz(AnnotatedString(text), groesse, farbe, dicke, breite, zeilen, klein, schrift, ausrichtung, luft)
+        klein: Float = groesse, schrift: FontFamily = Nunito, ausrichtung: TextAlign = TextAlign.Start, luft: Float = 1.16f, sperrung: Float = 0f,
+    ): Satz = satz(AnnotatedString(text), groesse, farbe, dicke, breite, zeilen, klein, schrift, ausrichtung, luft, sperrung)
 }
 
 internal val TINTE = Color(0xFF26302E)

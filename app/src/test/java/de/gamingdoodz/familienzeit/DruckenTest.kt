@@ -13,6 +13,7 @@ import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.druck.Druck
 import de.gamingdoodz.familienzeit.ui.druck.Druckauftrag
 import de.gamingdoodz.familienzeit.ui.druck.Druckausgabe
+import de.gamingdoodz.familienzeit.ui.druck.Druckdesign
 import de.gamingdoodz.familienzeit.ui.druck.Druckvorlage
 import de.gamingdoodz.familienzeit.ui.druck.Papier
 import de.gamingdoodz.familienzeit.ui.druck.druckBeginn
@@ -92,6 +93,15 @@ class DruckenTest {
             Termin("4", "Ohne Person", tag),
         )
         assertEquals(setOf("Anna allein", "Beide", "Ohne Person"), druck(auftrag(Druckvorlage.MONAT, "a"), *termine).am(tag).map { it.titel }.toSet())
+    }
+
+    /** Jedes Design passt auf jede Vorlage und in jeden Monat. */
+    @Test fun alleDesignsZeichnen() {
+        Druckdesign.entries.forEach { design ->
+            Druckvorlage.entries.forEach { v -> Druckausgabe.bild(druck(auftrag(v).copy(design = design)), auftrag(v).seiten - 1, 200) }
+            val jahr = auftrag(Druckvorlage.PLANER).copy(design = design, anzahl = 12)
+            for (nr in 0 until 12) Druckausgabe.bild(druck(jahr), nr, 120)
+        }
     }
 
     /** Jede Vorlage lässt sich zeichnen, mit Terminen, ohne Personen und in beiden Größen. */

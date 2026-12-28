@@ -52,15 +52,18 @@ private fun Druck.farben(t: Termin): List<Color> =
 /** Zart auf Weiß, ohne Durchsicht. */
 private fun Color.zart(kraft: Float): Color = copy(alpha = kraft).compositeOver(Color.White)
 
-private fun DrawScope.grund(d: Druck, j: Jahreszeit, blatt: Size, oben: Float) {
-    if (d.auftrag.mitBild) landschaftsBild(j, blatt, oben)
-}
+private fun DrawScope.grund(d: Druck, j: Jahreszeit, f: Flaeche) = hintergrund(d.auftrag.design, f, j)
 
-/** Überschrift in Schreibschrift, mittig bei [x], in der Höhe [hoch]. Mit weißem Schein, damit sie auf jedem Bild gut lesbar ist. */
+/** Überschrift im Stil des Designs, mittig bei [x], in der Höhe [hoch]. Auf Bildern mit hellem Schein, damit sie überall gut lesbar ist. */
 private fun DrawScope.titel(d: Druck, text: String, x: Float, y: Float, hoch: Float, farbe: Color, breite: Float) {
-    val s = d.stift.satz(text, hoch * 0.6f, farbe, FontWeight.Normal, breite = breite, klein = 14f, schrift = Pacifico, luft = 1.7f)
-    if (d.auftrag.mitBild) {
-        val w = d.stift.satz(text, hoch * 0.6f, Color.White, FontWeight.Normal, breite = breite, klein = 14f, schrift = Pacifico, luft = 1.7f)
+    val t = d.auftrag.design.titelstil(farbe)
+    fun satz(f: Color) = d.stift.satz(
+        if (t.gesperrt) text.uppercase(Zeitraum.DEUTSCH) else text, hoch * t.gross, f, t.dicke, breite = breite, klein = 12f, schrift = t.schrift,
+        luft = if (t.schrift == Pacifico) 1.7f else 1.2f, sperrung = if (t.gesperrt) 0.2f else 0f,
+    )
+    val s = satz(t.farbe)
+    if (t.schein != null) {
+        val w = satz(t.schein)
         for (dx in -1..1) for (dy in -1..1) if (dx != 0 || dy != 0) setzeMittig(w, x + dx * 1.3f, y + (hoch - w.hoehe) / 2 + dy * 1.3f)
     }
     setzeMittig(s, x, y + (hoch - s.hoehe) / 2)
@@ -90,12 +93,13 @@ private fun Druck.ferienBeginn(tag: LocalDate, von: LocalDate): String? =
 /** Wie der gekaufte Wandkalender: eine Zeile pro Tag, eine Spalte pro Person, dazu eine für alle. */
 internal fun DrawScope.planer(d: Druck, erster: LocalDate, blatt: Size) {
     val j = jahreszeitFuer(erster)
-    val akzent = akzent(j)
+    val akzent = d.auftrag.design.akzent(erster)
     val stift = d.stift
     val bild = d.auftrag.mitBild
     val oben = if (bild) 92f else 66f
-    grund(d, j, blatt, oben)
-    titel(d, monatJahr.format(erster), blatt.width / 2, 16f, oben - 22f, akzent, blatt.width - 120f)
+    val f = Flaeche(blatt, oben, if (bild) 62f else RAND, erster)
+    grund(d, j, f)
+    titel(d, monatJahr.format(erster), blatt.width / 2, 16f, oben - 22f, akzent, blatt.width * 0.56f)
 
     val tage = YearMonth.from(erster).lengthOfMonth()
     val tabelle = Rect(RAND, oben, blatt.width - RAND, blatt.height - if (bild) 62f else RAND)
@@ -111,7 +115,7 @@ internal fun DrawScope.planer(d: Druck, erster: LocalDate, blatt: Size) {
     fun zeileY(i: Int) = tabelle.top + kopf + i * zeile
     val termine = List(tage) { d.am(erster.plusDays(it.toLong())) }
 
-    feld(tabelle)
+    feld(tabelle, deckung = d.auftrag.design.deckung)
     clipPath(rund(tabelle)) {
         // Namen
         drawRect(akzent.zart(0.14f), tabelle.topLeft, Size(datum, kopf))
@@ -141,6 +145,7 @@ internal fun DrawScope.planer(d: Druck, erster: LocalDate, blatt: Size) {
         spalten.indices.forEach { drawLine(akzent, Offset(spalteX(it), tabelle.top), Offset(spalteX(it), tabelle.bottom), 1.3f) }
     }
     rahmen(tabelle, akzent, 1.6f)
+    vordergrund(d.auftrag.design, f, tabelle)
 }
 
 /** „Fr 1“, darunter klein Feiertag oder Ferien, montags die Kalenderwoche, rechts ein Streifen für die Ferien. */
@@ -227,16 +232,17 @@ private fun eintrag(d: Druck, t: Termin, farbe: Color, g: Float, breite: Float, 
 /** Der Monat für den Kühlschrank: quer, ein Kästchen pro Tag, Mehrtägiges als Balken. */
 internal fun DrawScope.monat(d: Druck, erster: LocalDate, blatt: Size) {
     val j = jahreszeitFuer(erster)
-    val akzent = akzent(j)
+    val akzent = d.auftrag.design.akzent(erster)
     val stift = d.stift
     val oben = 66f
-    grund(d, j, blatt, oben)
-    titel(d, monatJahr.format(erster), blatt.width / 2, 12f, oben - 16f, akzent, blatt.width - 160f)
-
     val leute = d.auftrag.personen.mapNotNull { d.daten.person(it) }
+    val f = Flaeche(blatt, oben, if (d.auftrag.mitBild || leute.isNotEmpty() && !d.auftrag.leer) 42f else RAND, erster)
+    grund(d, j, f)
+    titel(d, monatJahr.format(erster), blatt.width / 2, 12f, oben - 16f, akzent, blatt.width * 0.5f)
+
     val kw = 20f
     val kopf = 17f
-    val tabelle = Rect(RAND, oben, blatt.width - RAND, blatt.height - if (leute.isEmpty()) RAND else 42f)
+    val tabelle = Rect(RAND, oben, blatt.width - RAND, blatt.height - f.unten)
     val start = Woche.beginn(erster)
     val letzter = erster.plusMonths(1).minusDays(1)
     val wochen = generateSequence(start) { it.plusWeeks(1) }.takeWhile { it <= letzter }.toList()
@@ -245,7 +251,7 @@ internal fun DrawScope.monat(d: Druck, erster: LocalDate, blatt: Size) {
     fun x(i: Int) = tabelle.left + kw + i * breit
     fun y(i: Int) = tabelle.top + kopf + i * hoch
 
-    feld(tabelle)
+    feld(tabelle, deckung = d.auftrag.design.deckung)
     clipPath(rund(tabelle)) {
         drawRect(akzent.zart(0.16f), tabelle.topLeft, Size(tabelle.width, kopf))
         Woche.tage().forEachIndexed { i, t ->
@@ -278,6 +284,7 @@ internal fun DrawScope.monat(d: Druck, erster: LocalDate, blatt: Size) {
         for (i in 0..6) drawLine(akzent.copy(alpha = 0.55f), Offset(x(i), tabelle.top), Offset(x(i), tabelle.bottom), 0.8f)
     }
     rahmen(tabelle, akzent, 1.6f)
+    vordergrund(d.auftrag.design, f, tabelle)
     if (leute.isNotEmpty() && !d.auftrag.leer) legende(d, leute, blatt.width / 2, blatt.height - 31f, blatt.width - 2 * RAND)
 }
 
@@ -350,26 +357,28 @@ private fun DrawScope.legende(d: Druck, leute: List<Person>, mitte: Float, y: Fl
 internal fun DrawScope.woche(d: Druck, montag: LocalDate, blatt: Size) {
     // Die Wochenmitte entscheidet, zu welchem Monat die Woche gehört
     val j = jahreszeitFuer(montag.plusDays(3).withDayOfMonth(1))
-    val akzent = akzent(j)
+    val akzent = d.auftrag.design.akzent(montag.plusDays(3))
     val stift = d.stift
     val oben = 66f
-    grund(d, j, blatt, oben)
+    val f = Flaeche(blatt, oben, if (d.auftrag.mitBild) 34f else RAND, montag.plusDays(3))
+    grund(d, j, f)
     val sonntag = montag.plusDays(6)
     val von = if (montag.month == sonntag.month) "${montag.dayOfMonth}." else tagMonat.format(montag)
-    titel(d, "$von bis ${tagMonat.format(sonntag)} ${sonntag.year}", blatt.width / 2, 12f, oben - 16f, akzent, blatt.width - 200f)
-    val kw = stift.satz(Zeitraum.kwText(montag), 13f, akzent, FontWeight.ExtraBold)
-    feld(Rect(RAND, 25f, RAND + kw.breite + 18f, 47f), 11f)
-    setze(kw, RAND + 9f, 36f - kw.hoehe / 2)
+    titel(d, "$von bis ${tagMonat.format(sonntag)} ${sonntag.year}", blatt.width / 2, 15f, oben - 20f, akzent, blatt.width * 0.5f)
+    val kw = stift.satz(Zeitraum.kwText(montag), 9.5f, akzent, FontWeight.ExtraBold)
+    // Über der Überschrift, die Ecken gehören dem Bild
+    if (d.auftrag.mitBild) feld(Rect(Offset(blatt.width / 2 - kw.breite / 2 - 8f, 4f), Size(kw.breite + 16f, 14f)), 7f)
+    setzeMittig(kw, blatt.width / 2, 11f - kw.hoehe / 2)
 
     val luecke = 8f
-    val unten = blatt.height - if (d.auftrag.mitBild) 34f else RAND
+    val unten = blatt.height - f.unten
     val b = (blatt.width - 2 * RAND - 3 * luecke) / 4
     val h = (unten - oben - luecke) / 2
     val essen = if (d.auftrag.mitEssen && !d.auftrag.leer) Essen.woche(d.essen, montag).toMap() else emptyMap()
     val bekannt = d.daten.personen.map { it.id }.toSet()
     repeat(8) { i ->
         val r = Rect(Offset(RAND + (i % 4) * (b + luecke), oben + (i / 4) * (h + luecke)), Size(b, h))
-        feld(r, 9f, 0.95f)
+        feld(r, 9f, maxOf(0.95f, d.auftrag.design.deckung))
         if (i < 7) {
             val tag = montag.plusDays(i.toLong())
             val pflichten = if (d.auftrag.mitAufgaben && !d.auftrag.leer) {
@@ -386,6 +395,7 @@ internal fun DrawScope.woche(d: Druck, montag: LocalDate, blatt: Size) {
         }
         rahmen(r, akzent, 1.2f, 9f)
     }
+    vordergrund(d.auftrag.design, f, Rect(RAND, oben, blatt.width - RAND, unten))
 }
 
 private fun DrawScope.tagesFeld(d: Druck, tag: LocalDate, montag: LocalDate, r: Rect, akzent: Color, pflichten: List<String>, essen: List<Pair<String, String>>) {
@@ -510,25 +520,39 @@ internal fun DrawScope.deckblatt(d: Druck, jahr: LocalDate, blatt: Size) {
 
 /** Oben das Bild, darunter der Monat mit Geburtstagen, Feiertagen und Ferien und viel Platz zum Schreiben. */
 internal fun DrawScope.jahresblatt(d: Druck, erster: LocalDate, blatt: Size) {
-    val akzent = akzent(jahreszeitFuer(erster))
+    val design = d.auftrag.design
+    val akzent = design.akzent(erster)
     val stift = d.stift
     val bild = blatt.width * 0.72f
-    jahresbild(d, erster.monthValue, Rect(0f, 0f, blatt.width, bild))
-    val titel = stift.satz(monatName.format(erster), 34f, akzent, FontWeight.Normal, schrift = Pacifico, luft = 1.7f)
+    // „Jahreszeiten“ und „Schlicht“: Bild bis an den Rand. Sonst liegt es gerahmt auf dem Papier des Designs
+    val gerahmt = design != Druckdesign.JAHRESZEIT && design != Druckdesign.SCHLICHT
+    val f = Flaeche(blatt, bild * 0.24f, if (gerahmt) 46f else RAND, erster)
+    if (gerahmt) {
+        hintergrund(design, f, jahreszeitFuer(erster))
+        val rahmen = Rect(RAND, RAND, blatt.width - RAND, bild)
+        drawRoundRect(Color.White, rahmen.topLeft - Offset(5f, 5f), Size(rahmen.width + 10f, rahmen.height + 10f), CornerRadius(12f))
+        clipPath(rund(rahmen, 9f)) { jahresbild(d, erster.monthValue, rahmen) }
+    } else {
+        jahresbild(d, erster.monthValue, Rect(0f, 0f, blatt.width, bild))
+    }
+    val stil = design.titelstil(akzent)
+    val name = monatName.format(erster).let { if (stil.gesperrt) it.uppercase(Zeitraum.DEUTSCH) else it }
+    val titel = stift.satz(name, if (stil.gesperrt) 25f else 34f, stil.farbe, stil.dicke, schrift = stil.schrift, luft = if (stil.schrift == Pacifico) 1.7f else 1.2f, sperrung = if (stil.gesperrt) 0.2f else 0f)
     setze(titel, RAND + 2f, bild + 24f - titel.hoehe / 2 + 1f)
-    val jahr = stift.satz("${erster.year}", 22f, LEISE, FontWeight.Bold)
+    val jahr = stift.satz("${erster.year}", 22f, when (design) { Druckdesign.WELTALL -> Color.White; Druckdesign.MEER -> akzent; else -> LEISE }, FontWeight.Bold)
     setze(jahr, blatt.width - RAND - 2f - jahr.breite, bild + 24f - jahr.hoehe / 2)
 
     val start = Woche.beginn(erster)
     val letzter = erster.plusMonths(1).minusDays(1)
     val wochen = generateSequence(start) { it.plusWeeks(1) }.takeWhile { it <= letzter }.toList()
-    val tabelle = Rect(RAND, bild + 50f, blatt.width - RAND, blatt.height - RAND)
+    val tabelle = Rect(RAND, bild + 50f, blatt.width - RAND, blatt.height - f.unten)
     val kopf = 16f
     val breit = tabelle.width / 7
     val hoch = (tabelle.height - kopf) / wochen.size
     val geburtstage = d.geburtstage(erster.year)
     fun x(i: Int) = tabelle.left + i * breit
     fun y(i: Int) = tabelle.top + kopf + i * hoch
+    if (gerahmt) feld(tabelle, deckung = design.deckung)
     clipPath(rund(tabelle)) {
         drawRect(akzent.zart(0.15f), tabelle.topLeft, Size(tabelle.width, kopf))
         Woche.tage().forEachIndexed { i, t ->
@@ -570,14 +594,17 @@ internal fun DrawScope.jahresblatt(d: Druck, erster: LocalDate, blatt: Size) {
 
 /** Alle Geburtstage des Jahres auf einer Seite, nach Monaten, mit Platz für neue. */
 internal fun DrawScope.geburtstagsblatt(d: Druck, jahr: LocalDate, blatt: Size) {
-    val akzent = akzent(Jahreszeit.GEBURTSTAG)
+    // Bei den anderen Designs richtet sich das Bild nach dem Sommer, der ist am buntesten
+    val sommer = jahr.withMonth(6)
+    val akzent = if (d.auftrag.design == Druckdesign.JAHRESZEIT) akzent(Jahreszeit.GEBURTSTAG) else d.auftrag.design.akzent(sommer)
     val stift = d.stift
     val oben = if (d.auftrag.mitBild) 100f else 70f
-    grund(d, Jahreszeit.GEBURTSTAG, blatt, 44f)
-    titel(d, "Geburtstage ${jahr.year}", blatt.width / 2, oben - 66f, 56f, akzent, blatt.width - 90f)
+    val f = Flaeche(blatt, if (d.auftrag.design == Druckdesign.JAHRESZEIT) 44f else oben, if (d.auftrag.mitBild) 72f else RAND, sommer)
+    grund(d, Jahreszeit.GEBURTSTAG, f)
+    titel(d, "Geburtstage ${jahr.year}", blatt.width / 2, oben - 66f, 56f, akzent, blatt.width * 0.56f)
     val alle = d.geburtstage(jahr.year)
     val luecke = 9f
-    val unten = blatt.height - if (d.auftrag.mitBild) 72f else RAND
+    val unten = blatt.height - f.unten
     val b = (blatt.width - 2 * RAND - 2 * luecke) / 3
     // Zeilen so hoch, wie der vollste Monat sie braucht, damit nichts wegfällt
     val reihen = (0..3).map { r -> (1..3).maxOf { m -> alle.count { it.key.monthValue == r * 3 + m } }.coerceAtLeast(5) + 1.6f }
@@ -591,13 +618,14 @@ internal fun DrawScope.geburtstagsblatt(d: Druck, jahr: LocalDate, blatt: Size) 
         }
         y += hoch * jeZeile + luecke
     }
+    vordergrund(d.auftrag.design, f, Rect(RAND, oben, blatt.width - RAND, unten))
 }
 
 private fun DrawScope.geburtstagsMonat(d: Druck, monat: LocalDate, liste: List<Termin>, r: Rect, zeile: Float) {
     val stift = d.stift
-    val akzent = akzent(jahreszeitFuer(monat))
+    val akzent = if (d.auftrag.design == Druckdesign.JAHRESZEIT || d.auftrag.design == Druckdesign.AQUARELL) d.auftrag.design.akzent(monat) else d.auftrag.design.akzent(monat.withMonth(6))
     val kopf = zeile * 1.35f
-    feld(r, 8f, 0.95f)
+    feld(r, 8f, maxOf(0.95f, d.auftrag.design.deckung))
     clipPath(rund(r, 8f)) { drawRect(akzent.zart(0.17f), r.topLeft, Size(r.width, kopf)) }
     val titel = stift.satz(monatName.format(monat), (kopf * 0.58f).coerceIn(6f, 14f), akzent, FontWeight.ExtraBold)
     setze(titel, r.left + 9f, r.top + (kopf - titel.hoehe) / 2)

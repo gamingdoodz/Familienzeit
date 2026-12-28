@@ -74,6 +74,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -160,7 +161,7 @@ fun DruckBildschirm(
     var mitTerminen by rememberSaveable { mutableStateOf(true) }
     var mitNamen by rememberSaveable { mutableStateOf(true) }
     var mitPrivaten by rememberSaveable { mutableStateOf(false) }
-    var mitBild by rememberSaveable { mutableStateOf(true) }
+    var design by rememberSaveable { mutableStateOf(Druckdesign.JAHRESZEIT) }
     var mitEssen by rememberSaveable { mutableStateOf(true) }
     var mitAufgaben by rememberSaveable { mutableStateOf(true) }
     var fotoUris by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -172,7 +173,7 @@ fun DruckBildschirm(
     val ab = weiter(vorlage, druckBeginn(vorlage, heute), versatz)
     val auftrag = Druckauftrag(
         vorlage, ab, anzahl, daten.personen.map { it.id }.filter { it !in ohne }, papier,
-        mitTerminen, mitPrivaten, mitBild, mitEssen, mitAufgaben, mitNamen,
+        mitTerminen, mitPrivaten, design, mitEssen, mitAufgaben, mitNamen,
     )
     val fotos = remember(fotoUris) { if (fotoUris.isEmpty()) null else GalerieFotos(context.applicationContext, fotoUris) }
     // Jeder Ablauf bekommt seinen eigenen Textmesser: Vorschau und Druck laufen auch gleichzeitig
@@ -257,7 +258,11 @@ fun DruckBildschirm(
             Modifier.padding(innen).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
         ) {
             Zweispaltig(abstand = 16.dp, auchQuer = true, links = {
-                VorlagenWahl(vorlage, daten, aufgaben, essen, heute) { v ->
+                val leute = daten.personen.map { it.id }
+                BlattWahl(
+                    remember(daten, heute) { Druckvorlage.entries.map { it to Druckauftrag(it, druckBeginn(it, heute), personen = leute) } },
+                    vorlage, { it.titel }, 84.dp, ::bauen, daten,
+                ) { v ->
                     haptik.tippen()
                     if (v != vorlage) {
                         vorlage = v
@@ -268,6 +273,18 @@ fun DruckBildschirm(
                 }
                 Vorschau(vorschau, auftrag, nr, onSeite = { seite = it }, onGross = { gross = true })
             }, rechts = {
+                Karte {
+                    Ueberschrift("Design")
+                    BlattWahl(
+                        remember(auftrag.copy(design = Druckdesign.JAHRESZEIT, anzahl = 1, papier = Papier.A4)) {
+                            Druckdesign.entries.map { it to auftrag.copy(design = it, anzahl = 1, papier = Papier.A4) }
+                        },
+                        design, { it.titel }, if (vorlage.quer) 72.dp else 104.dp, ::bauen, daten,
+                    ) {
+                        haptik.tippen()
+                        design = it
+                    }
+                }
                 Karte {
                     Umschalter(
                         listOf(true, false), mitTerminen,
@@ -323,13 +340,12 @@ fun DruckBildschirm(
                     }
                     if (fotoUris.isNotEmpty()) TextButton(onClick = { fotoUris = emptyList() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { KnopfText("Wieder Zeichnungen") }
                 }
-                if (vorlage != Druckvorlage.JAHR || mitTerminen) Karte {
+                if (vorlage == Druckvorlage.WOCHE || mitTerminen) Karte {
                     if (vorlage == Druckvorlage.WOCHE) {
                         Schalter("Essensplan", if (mitTerminen) null else "Ein Feld zum Eintragen", mitEssen) { mitEssen = it }
                         if (mitTerminen) Schalter("Aufgaben", "Mit Kästchen zum Abhaken", mitAufgaben) { mitAufgaben = it }
                     }
                     if (mitTerminen) Schalter("Private Termine", "Auch drucken, was nicht alle in der Familie sehen", mitPrivaten) { mitPrivaten = it }
-                    if (vorlage != Druckvorlage.JAHR) Schalter("Hintergrundbild", "Ohne sparst du Tinte", mitBild) { mitBild = it }
                 }
             })
         }
@@ -337,24 +353,23 @@ fun DruckBildschirm(
     if (gross) GrosseVorschau(auftrag, nr, ::bauen) { gross = false }
 }
 
-/** Alle Vorlagen als kleine Blätter mit den eigenen Terminen. */
+/** Auswahl aus kleinen Blättern mit den eigenen Terminen, drei nebeneinander. [auftraege]: was auf dem Blatt der Kachel steht. */
 @Composable
-private fun VorlagenWahl(gewaehlt: Druckvorlage, daten: Kalenderdaten, aufgaben: List<Aufgabe>, essen: List<Gericht>, heute: LocalDate, onWahl: (Druckvorlage) -> Unit) {
-    val schriften = LocalFontFamilyResolver.current
-    val bilder = remember { mutableStateMapOf<Druckvorlage, ImageBitmap>() }
-    LaunchedEffect(daten) {
-        Druckvorlage.entries.forEach { v ->
+private fun <T> BlattWahl(
+    auftraege: List<Pair<T, Druckauftrag>>, gewaehlt: T, titel: (T) -> String, hoehe: Dp,
+    bauen: (Druckauftrag) -> Druck, daten: Any, onWahl: (T) -> Unit,
+) {
+    val bilder = remember { mutableStateMapOf<T, ImageBitmap>() }
+    LaunchedEffect(auftraege, daten) {
+        auftraege.forEach { (wert, a) ->
             withContext(Dispatchers.Default) {
-                runCatching {
-                    val a = Druckauftrag(v, druckBeginn(v, heute), personen = daten.personen.map { it.id })
-                    // Beim Jahreskalender zeigt ein Monatsblatt mehr als das Deckblatt
-                    Druckausgabe.bild(Druck(a, daten, aufgaben, essen, null, TextMeasurer(schriften, Density(1f), LayoutDirection.Ltr, cacheSize = 0)), if (v == Druckvorlage.JAHR) 1 else 0, 260)
-                }.getOrNull()
-            }?.let { bilder[v] = it }
+                // Beim Jahreskalender zeigt ein Monatsblatt mehr als das Deckblatt
+                runCatching { Druckausgabe.bild(bauen(a), if (a.vorlage == Druckvorlage.JAHR) 1 else 0, 260) }.getOrNull()
+            }?.let { bilder[wert] = it }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Druckvorlage.entries.chunked(3).forEach { reihe ->
+        auftraege.map { it.first }.chunked(3).forEach { reihe ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 reihe.forEach { v ->
                     val an = v == gewaehlt
@@ -371,10 +386,10 @@ private fun VorlagenWahl(gewaehlt: Druckvorlage, daten: Kalenderdaten, aufgaben:
                             .semantics { selected = an }
                             .padding(horizontal = 4.dp, vertical = 8.dp),
                     ) {
-                        Box(Modifier.fillMaxWidth().height(84.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth().height(hoehe), contentAlignment = Alignment.Center) {
                             bilder[v]?.let { Image(it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.border(1.dp, Color(0x22000000))) }
                         }
-                        KnopfText(v.titel, style = MaterialTheme.typography.labelMedium, color = if (an) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+                        KnopfText(titel(v), style = MaterialTheme.typography.labelMedium, color = if (an) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
                     }
                 }
                 repeat(3 - reihe.size) { Spacer(Modifier.weight(1f)) }

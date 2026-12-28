@@ -18,6 +18,7 @@ import de.gamingdoodz.familienzeit.daten.Wiederholung
 import de.gamingdoodz.familienzeit.ui.druck.Druck
 import de.gamingdoodz.familienzeit.ui.druck.Druckauftrag
 import de.gamingdoodz.familienzeit.ui.druck.Druckausgabe
+import de.gamingdoodz.familienzeit.ui.druck.Druckdesign
 import de.gamingdoodz.familienzeit.ui.druck.Druckvorlage
 import de.gamingdoodz.familienzeit.ui.druck.Papier
 import kotlinx.coroutines.runBlocking
@@ -46,13 +47,17 @@ class DruckenAlsPdf {
 
     @Test fun alleVorlagen() = runBlocking {
         val messer = TextMeasurer(createFontFamilyResolver(app), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
-        Druckvorlage.entries.forEach { v ->
-            Papier.entries.forEach { p ->
-                val auftrag = Druckauftrag(v, ab, personen = daten.personen.map { it.id }, papier = p)
+        // Jede Vorlage in beiden Größen, dazu jedes Design einmal
+        val alle = Druckvorlage.entries.flatMap { v -> Papier.entries.map { p -> Druckauftrag(v, ab, personen = daten.personen.map { it.id }, papier = p) } } +
+            Druckdesign.entries.map { Druckauftrag(Druckvorlage.PLANER, ab, personen = daten.personen.map { p -> p.id }, design = it) }
+        alle.forEach { auftrag ->
+            val v = auftrag.vorlage
+            val p = auftrag.papier
+            run {
                 val datei = File(app.cacheDir, "druck.pdf")
                 val start = System.currentTimeMillis()
                 datei.outputStream().use { Druckausgabe.pdf(Druck(auftrag, daten, messer = messer), it) }
-                Log.i("DRUCK", "${v.titel} ${p.titel}: ${auftrag.seiten} Seiten, ${datei.length() / 1024} KB in ${System.currentTimeMillis() - start} ms")
+                Log.i("DRUCK", "${v.titel} ${auftrag.design.titel} ${p.titel}: ${auftrag.seiten} Seiten, ${datei.length() / 1024} KB in ${System.currentTimeMillis() - start} ms")
                 assertTrue("${v.titel} ${p.titel} ist zu groß zum Verschicken", datei.length() < 15_000_000)
                 PdfRenderer(ParcelFileDescriptor.open(datei, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
                     assertEquals(auftrag.seiten, pdf.pageCount)
@@ -65,7 +70,7 @@ class DruckenAlsPdf {
                         val farben = (0 until bild.height step 7).flatMap { y -> (0 until bild.width step 7).map { x -> bild.getPixel(x, y) } }.toSet()
                         assertTrue("${v.titel} Blatt ${nr + 1} ist leer", farben.size > 10)
                         // Zum Ansehen, emulator.sh holt die Bilder ab
-                        if (nr <= 1) File(app.getExternalFilesDir(null), "druck_${v.name.lowercase()}_${p.titel}_$nr.png").outputStream().use { bild.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        if (nr <= 1) File(app.getExternalFilesDir(null), "druck_${v.name.lowercase()}_${auftrag.design.name.lowercase()}_${p.titel}_$nr.png").outputStream().use { bild.compress(Bitmap.CompressFormat.PNG, 100, it) }
                         bild.recycle()
                     }
                 }
