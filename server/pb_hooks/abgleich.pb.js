@@ -2,7 +2,7 @@
 // Sparsamer Abgleich: ein Aufruf liefert alle Änderungen der eigenen Familie seit dem letzten Stand.
 // GET /api/familienzeit/abgleich?p=<stand>&e=<stand>&t=<stand>&s=<stand>&a=<stand>&l=<stand>&m=<stand>&i=<stand>&g=<stand>
 //   p = persons, e = events, t = templates, s = shopping (Einkaufsliste), a = tasks (Aufgaben), l = task_log (Haken), m = meals (Essensplan), i = infos (Wichtige Infos), g = tombstones (Löschliste); leer = alles (g: nichts, erst ab jetzt)
-// Antwort: { ich: {family, role, state}, tresor (bei v=2, siehe lib.tresorLage), lage, jetzt, mehr, persons: [...], events: [...], templates: [...], shopping: [...], tasks: [...], task_log: [...], meals: [...], infos: [...], tombstones: [...] }
+// Antwort: { ich: {family, role, state, behalten (Jahre, 0 = alles)}, tresor (bei v=2, siehe lib.tresorLage), lage, jetzt, mehr, persons: [...], events: [...], templates: [...], shopping: [...], tasks: [...], task_log: [...], meals: [...], infos: [...], tombstones: [...] }
 // "mehr" = es gibt noch mehr, gleich noch mal mit den neuen Ständen fragen (höchstens 300 je Sammlung pro Aufruf).
 routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   const lib = require(`${__hooks}/lib.js`)
@@ -10,7 +10,7 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   const fam = e.auth.getString("family")
   const q = e.request.url.query()
   const antwort = {
-    ich: { family: fam, role: e.auth.getString("role"), state: "" },
+    ich: { family: fam, role: e.auth.getString("role"), state: "", behalten: 0 },
     lage: lib.lage(e.app),
     kann: ["sicht", "sicht_mit"], // „Wer sieht das?“: der Server hält verborgene Termine zurück
     jetzt: lib.zeit(),
@@ -19,7 +19,11 @@ routerAdd("GET", "/api/familienzeit/abgleich", (e) => {
   }
   e.response.header().set("Cache-Control", "no-store")
   if (!fam) return e.json(200, antwort)
-  try { antwort.ich.state = e.app.findRecordById("families", fam).getString("state") } catch (_) {}
+  try {
+    const f = e.app.findRecordById("families", fam)
+    antwort.ich.state = f.getString("state")
+    antwort.ich.behalten = f.getInt("behalten") // so viele Jahre bleiben vergangene Termine
+  } catch (_) {}
   // v=2: App mit Verschlüsselung, sie bekommt die Lage dazu. v=3: kann auch Stufe 2. v=4: auch Abo-Links ohne lesbare Kopie. nur=tresor: nur das (ohne Daten).
   const v = String(q.get("v") || "")
   lib.appMerken(e.app, e.auth, v === "4" ? 3 : v === "3" ? 2 : 0)

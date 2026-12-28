@@ -24,10 +24,10 @@ Die frühere Adresse https://familienzeit.valdrakor.duckdns.org bleibt dauerhaft
 - `users`: Konto. Ohne Anmeldung: die App legt beim ersten Start ein Gerätekonto an
   (zufällige E-Mail `…@geraet.invalid`, zufälliges Passwort). Beides zusammen ist der Wiederherstellungscode.
   E-Mail optional später. `family` und `role` (ersteller, erwachsener, kind) setzt nur der Server.
-- `families`: name, owner, state (Bundesland, setzt der Ersteller; der Abgleich meldet es unter `ich.state`). Ein Nutzer ist in höchstens einer Familie.
+- `families`: name, owner, state (Bundesland, setzt der Ersteller; der Abgleich meldet es unter `ich.state`), behalten (so viele Jahre bleiben vergangene Termine, 0 = alles; `ich.behalten`). Ein Nutzer ist in höchstens einer Familie.
 - `persons`: Personen im Kalender, auch ohne Handy (Farbe, Symbol, Foto, Geburtstag, optional Konto).
 - `events`: Termine (start_at, end_at, all_day, persons, brings, picks_up, location, note, repeat,
-  repeat_until, skip_dates, reminders, countdown, deleted_at für den Papierkorb), `sicht` ""/ich/ohne mit `sicht_von` (setzt der Server) und `sicht_ohne` (Personen): verborgene Termine gibt der Server Ausgeschlossenen und Bildschirmen gar nicht heraus, der Abgleich meldet sie nur als `verborgen` mit Kennung und Zeit).
+  repeat_until, skip_dates, reminders, countdown, deleted_at für den Papierkorb, `raeumen` "auto" = automatisch aufgeräumt, "nie" = bewusst behalten), `sicht` ""/ich/ohne mit `sicht_von` (setzt der Server) und `sicht_ohne` (Personen): verborgene Termine gibt der Server Ausgeschlossenen und Bildschirmen gar nicht heraus, der Abgleich meldet sie nur als `verborgen` mit Kennung und Zeit).
 - `templates`: Vorlagen (Titel, Symbol, feste Uhrzeit `start_time` als "HH:mm", Länge, Personen, Bringen/Abholen, Ort, Notiz, Wiederholung, Erinnerungen, `sort`). `shopping`: Einkaufsliste (Titel, Menge `amount`, Abteilung `category`, `done`; `created_by` setzt der Server, Abgehaktes wird nach 30 Tagen gelöscht). `tasks`: Aufgaben (Titel, `persons`, `due` "yyyy-MM-dd", `repeat` ""/daily/weekdays/weekly, `stars`). `task_log`: erledigt (Aufgabe, Person, Tag `day`, Sterne vom Server), auch Kinder dürfen anlegen und ihre eigenen löschen, nach 400 Tagen weg. `meals`: Essensplan (`day`, `slot` frueh/mittag/abend, `title`, `ingredients` als Text), nach 400 Tagen weg. `infos`: Wichtige Infos (`title`, `phone`, `note`, `symbol`, `pinned`). `invites`: Einladungscodes. `abos`: Abo-Links (Geheimnis pro Konto und Person, nur der Server liest sie). `tombstones`: endgültig Gelöschtes für den Abgleich.
 
 Abgleich: ein Aufruf `GET /api/familienzeit/abgleich?p=&e=&t=&s=&a=&l=&m=&i=&g=` (Stände je Sammlung) liefert alle Änderungen seit dem letzten Stand,
@@ -35,6 +35,7 @@ dazu Familie/Rolle und Lage (`pb_hooks/abgleich.pb.js`). Eigene Änderungen gehe
 
 ## Eigene Endpunkte
 - `POST /api/familienzeit/beitreten` `{code}` Einladung einlösen
+- `POST /api/familienzeit/behalten` `{jahre: 0|1|2|5}` wie lange vergangene Termine bleiben (Erwachsene). Aufräumen tun die Handys, die Zeiten sind verschlüsselt
 - `GET /api/familienzeit/einladung/{code}` Vorschau ohne Konto: Familie, wer einlädt, Rolle, Mitglieder (404 wenn ungültig)
 - `GET /e/{code}` Einladungsseite für den Link (öffnet die App, zeigt sonst Code und Download)
 - `GET /.well-known/assetlinks.json` Android App Links für `/e/`

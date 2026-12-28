@@ -53,7 +53,7 @@ onRecordUpdateRequest((e) => {
   lib.pruefePersonen(e.app, e.record)
   if (e.record.collection().name === "events" && e.auth) {
     e.record.set("created_by", e.record.original().getString("created_by"))
-    const umgestellt = lib.nurUmstellung(e)
+    const umgestellt = lib.nurUmstellung(e) || lib.nurAufgeraeumt(e)
     e.record.set("updated_by", umgestellt ? e.record.original().getString("updated_by") : e.auth.id)
     e.record.set("umgestellt", umgestellt)
   }
@@ -184,6 +184,21 @@ routerAdd("POST", "/api/familienzeit/beitreten", (e) => {
 
 // ---------- Mitglieder verwalten (nur Ersteller) ----------
 // { user, aktion: "entfernen" } oder { user, aktion: "rolle", role: "erwachsener"|"kind" }
+// Wie lange vergangene Termine bleiben (Jahre, 0 = alles): gilt für die ganze Familie, stellen nur Erwachsene ein.
+// Das Aufräumen selbst machen die Handys beim Abgleich, der Server kann die Zeiten nicht lesen.
+routerAdd("POST", "/api/familienzeit/behalten", (e) => {
+  const fam = e.auth.getString("family")
+  if (!fam || e.auth.getBool("bildschirm") || ["ersteller", "erwachsener"].indexOf(e.auth.getString("role")) < 0) {
+    throw new ForbiddenError("Nur Erwachsene der Familie.")
+  }
+  const jahre = (e.requestInfo().body || {}).jahre
+  if ([0, 1, 2, 5].indexOf(jahre) < 0) throw new BadRequestError("Diese Dauer gibt es nicht.")
+  const f = e.app.findRecordById("families", fam)
+  f.set("behalten", jahre)
+  e.app.save(f)
+  return e.json(200, { behalten: jahre })
+}, $apis.requireAuth("users"))
+
 routerAdd("POST", "/api/familienzeit/mitglied", (e) => {
   const body = e.requestInfo().body || {}
   const me = e.auth

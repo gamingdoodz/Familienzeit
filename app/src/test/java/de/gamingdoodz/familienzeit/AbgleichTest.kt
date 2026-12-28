@@ -431,6 +431,42 @@ class AbgleichTest {
         assertTrue(b.kalender.daten.papierkorb.isEmpty())
     }
 
+    @Test fun alteTermineRäumenSichAufUndKommenZurück() {
+        val (a, b) = familie()
+        val frueher = LocalDate.now().minusYears(3)
+        speichern(a, Termin("", "Ausflug", frueher))
+        speichern(a, Termin("", "Einschulung", frueher))
+        speichern(a, Termin("", "Geburtstag von Nora", frueher))
+        speichern(a, Termin("", "Zahnarzt", tag))
+        a.abgleichen(); b.abgleichen()
+        assertNotNull("Ab Werk bleibt alles", b.termin("Ausflug"))
+
+        // B stellt ein, A räumt beim nächsten Abgleich auf
+        runBlocking { b.konto.behaltenAendern(1) }
+        a.abgleichen()
+        assertEquals(1, a.konto.behalten)
+        assertEquals(setOf("Ausflug", "Einschulung"), a.kalender.daten.papierkorb.map { it.titel }.toSet())
+        assertNotNull(a.termin("Zahnarzt"))
+        assertTrue("Geburtstag bleibt", a.termine().any { "Nora" in it.titel })
+        b.abgleichen()
+        assertEquals(2, b.kalender.daten.papierkorb.size)
+        assertTrue("Kein Hinweis über Aufgeräumtes", b.kalender.daten.papierkorb.all { it.geaendertVon == null })
+
+        // Zurückgeholtes und nachträglich Eingetragenes bleibt
+        runBlocking { b.kalender.ausPapierkorb(b.kalender.daten.papierkorb.first { it.titel == "Einschulung" }.id) }
+        speichern(b, Termin("", "Umzug", frueher))
+        b.abgleichen(); a.abgleichen(); b.abgleichen()
+        assertNotNull(a.termin("Einschulung"))
+        assertNotNull(a.termin("Umzug"))
+        assertEquals(listOf("Ausflug"), a.kalender.daten.papierkorb.map { it.titel })
+
+        // Länger behalten: Aufgeräumtes kommt von selbst zurück
+        runBlocking { a.konto.behaltenAendern(5) }
+        a.abgleichen(); b.abgleichen()
+        assertNotNull(b.termin("Ausflug"))
+        assertTrue(b.kalender.daten.papierkorb.isEmpty())
+    }
+
     @Test fun kindSiehtAllesDarfAberNichtsÄndern() {
         val (a, _) = familie()
         speichern(a, Termin("", "Ballett", tag))

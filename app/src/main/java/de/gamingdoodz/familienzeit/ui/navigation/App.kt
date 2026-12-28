@@ -622,6 +622,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onKarten = oeffneKarten,
                 onInfos = oeffneInfos,
                 startSeite = einstellungsSeite,
+                kalender = kalender,
             ) }
             Ziel.GEBURTSTAGE -> {
                 val eigene = kalender.daten

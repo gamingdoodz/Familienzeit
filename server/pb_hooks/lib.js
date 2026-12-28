@@ -228,6 +228,12 @@ function nurUmstellung(e) {
   return String(e.record.getString("title")).indexOf("fz1:") === 0
 }
 
+// Nur aufgeräumt (alter Termin in den Papierkorb oder wieder zurück, siehe families.behalten)? Auch das meldet kein Handy.
+function nurAufgeraeumt(e) {
+  const keys = Object.keys(e.requestInfo().body || {})
+  return keys.indexOf("raeumen") >= 0 && keys.every((k) => ["raeumen", "deleted_at", "geaendert"].indexOf(k) >= 0)
+}
+
 // Lage der Verschlüsselung für den Abgleich: Kennung, mein öffentlicher Schlüssel, meine eingepackten Schlüssel,
 // wer noch einen braucht, ob alle Mitglieder die neue App haben, meine Abo-Links: abos = noch nicht umgestellt
 // (Person und Stand der lesbaren Kopie), abosNeu = Kopie nur mit dem Link zu öffnen (ohne abgelaufene).
@@ -334,6 +340,7 @@ module.exports = {
   tresorLage,
   geheimPruefen,
   nurUmstellung,
+  nurAufgeraeumt,
   STIL,
   esc,
   FARBEN,

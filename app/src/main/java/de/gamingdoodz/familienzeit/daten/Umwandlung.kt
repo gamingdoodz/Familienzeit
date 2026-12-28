@@ -81,6 +81,7 @@ object Umwandlung {
             sicht = Sicht.aus(j.optString("sicht")),
             verborgenVor = liste(j.optJSONArray("sicht_ohne")),
             nurFuer = liste(j.optJSONArray("sicht_mit")),
+            raeumen = j.optString("raeumen"),
         ).let {
             when {
                 it.sicht == Sicht.OHNE && it.verborgenVor.isEmpty() -> it.copy(sicht = Sicht.ALLE)
