@@ -88,6 +88,7 @@ import de.gamingdoodz.familienzeit.ui.konto.NameAendern
 import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.kopieren
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
+import de.gamingdoodz.familienzeit.ui.druck.DRUCKEN_TITEL
 import de.gamingdoodz.familienzeit.ui.fuehrung.FUEHRUNG_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
@@ -109,7 +110,7 @@ internal enum class Seite(val titel: String) {
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
-private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, FREIE_ZEIT, KARTEN, INFOS, SICHERHEIT }
+private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, FREIE_ZEIT, DRUCKEN, KARTEN, INFOS, SICHERHEIT }
 
 private fun Ziel.seite(): Seite? = when (this) {
     Ziel.AUSSEHEN -> Seite.AUSSEHEN
@@ -200,6 +201,7 @@ private val SUCHE = listOf(
     Treffer("Kinderschutz und PIN", "Kinder und Wand", Ziel.KINDER, "pin sperre kind"),
     Treffer(GEBURTSTAGE_TITEL, "Im Menü oben rechts", Ziel.GEBURTSTAGE, "geburtstage alter liste alle jubiläum"),
     Treffer(FREIE_ZEIT_TITEL, "Im Menü oben rechts", Ziel.FREIE_ZEIT, "gemeinsam zeit haben frei lücke termin finden ausflug"),
+    Treffer(DRUCKEN_TITEL, "Im Menü oben rechts", Ziel.DRUCKEN, "drucker ausdrucken papier pdf wandkalender familienplaner jahreskalender kühlschrank fotokalender a4 a3"),
     Treffer(KARTEN_TITEL, "Im Menü oben rechts", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß karte verschicken"),
     Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
     Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
@@ -249,6 +251,7 @@ internal fun EinstellungenBildschirm(
     onFuehrung: () -> Unit = {},
     onGeburtstage: () -> Unit = {},
     onFreieZeit: () -> Unit = {},
+    onDrucken: () -> Unit = {},
     onKarten: () -> Unit = {},
     /** null = ausgeschaltet: dann führt die Suche zu den Funktionen. */
     onInfos: (() -> Unit)? = null,
@@ -274,6 +277,7 @@ internal fun EinstellungenBildschirm(
             Ziel.FUEHRUNG -> onFuehrung()
             Ziel.GEBURTSTAGE -> onGeburtstage()
             Ziel.FREIE_ZEIT -> onFreieZeit()
+            Ziel.DRUCKEN -> onDrucken()
             Ziel.KARTEN -> onKarten()
             Ziel.INFOS -> if (onInfos != null) onInfos() else seite = Seite.FUNKTIONEN
             else -> seite = z.seite()

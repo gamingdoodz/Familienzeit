@@ -81,6 +81,7 @@ import de.gamingdoodz.familienzeit.ui.listen.Werkzeuge
 import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import java.time.LocalDate
+import de.gamingdoodz.familienzeit.ui.druck.DruckBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.EinladenBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_WOCHEN
@@ -396,6 +397,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Punkt.INFOS -> navigator.geheZu(Ziel.INFOS)
             Punkt.GEBURTSTAGE -> oeffneGeburtstage()
             Punkt.FREIE_ZEIT -> oeffneFreieZeit()
+            Punkt.DRUCKEN -> navigator.geheZu(Ziel.DRUCKEN)
             Punkt.KARTEN -> oeffneKarten()
             Punkt.KINDER -> navigator.geheZu(Ziel.KINDER)
             Punkt.WAND -> navigator.geheZu(Ziel.WAND)
@@ -457,6 +459,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     onEinstellungen = oeffneEinstellungen,
                     onGeburtstage = oeffneGeburtstage,
                     onFreieZeit = oeffneFreieZeit,
+                    onDrucken = { navigator.geheZu(Ziel.DRUCKEN) },
                     onKarten = oeffneKarten,
                     onInfos = oeffneInfos,
                 )
@@ -498,6 +501,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 onSuche = werkzeuge.onSuche,
                                 onGeburtstage = werkzeuge.onGeburtstage,
                                 onFreieZeit = werkzeuge.onFreieZeit,
+                                onDrucken = werkzeuge.onDrucken,
                                 onKarten = werkzeuge.onKarten,
                                 onInfos = werkzeuge.onInfos,
                                 countdown = einstellungen.countdownZeigen,
@@ -641,6 +645,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 },
                 onGeburtstage = oeffneGeburtstage,
                 onFreieZeit = oeffneFreieZeit,
+                onDrucken = { navigator.geheZu(Ziel.DRUCKEN) },
                 onKarten = oeffneKarten,
                 onInfos = oeffneInfos,
                 startSeite = einstellungsSeite,
@@ -659,6 +664,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     stand = geburtstagsStand,
                 )
             }
+            Ziel.DRUCKEN -> DruckBildschirm(kalender.daten, kalender.aufgaben, kalender.essen, onZurueck = navigator::zurueck)
             Ziel.FREIE_ZEIT -> FreieZeitBildschirm(
                 kalender.daten,
                 einstellungen,
@@ -792,7 +798,7 @@ private fun Rahmen(ziel: Ziel, inhalt: @Composable () -> Unit) {
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(
-    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.KARTEN, Ziel.GRUSS, Ziel.SICHERHEIT,
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.SICHERHEIT,
 )
 
 @Composable
