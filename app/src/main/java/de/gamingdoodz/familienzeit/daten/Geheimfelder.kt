@@ -27,7 +27,7 @@ object Geheimfelder {
     private val PERSONEN_FELDER = setOf("persons", "brings", "picks_up", "person")
 
     private val TEXT = mapOf(
-        "events" to listOf("title", "location", "note"),
+        "events" to listOf("title", "location", "note", "geteilt"),
         "templates" to listOf("title", "location", "note", "symbol"),
         "persons" to listOf("name", "symbol"),
         "shopping" to listOf("title", "amount", "category"),

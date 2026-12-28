@@ -140,6 +140,37 @@ class BarrierefreiheitTest {
         assertTrue("Barrierefreiheit (Teilen, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
     }
 
+    // Teilen-Blatt, Seite „Auch zeigen in“ mit anderen eigenen Gruppen
+    @Test fun auchZeigenIn() = auchZeigenIn(1f)
+    @Test fun auchZeigenInGrosseSchrift() = auchZeigenIn(2f)
+
+    private fun auchZeigenIn(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        val heute = java.time.LocalDate.now()
+        val termin = de.gamingdoodz.familienzeit.daten.Termin("fest", "Sommerfest", heute, von = java.time.LocalTime.of(15, 0))
+        val gruppen = listOf(
+            de.gamingdoodz.familienzeit.ui.termin.Gruppenschalter("Oma und Opa", true),
+            de.gamingdoodz.familienzeit.ui.termin.Gruppenschalter("Freunde", false, termin.copy(id = "gleich")),
+        )
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                androidx.compose.material3.Surface(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    de.gamingdoodz.familienzeit.ui.kalender.TeilenInhalt(
+                        termin, de.gamingdoodz.familienzeit.daten.Beispieldaten.erzeugen(heute), onSeite = {}, onFertig = {},
+                        modifier = androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                        gruppen = de.gamingdoodz.familienzeit.ui.termin.Gruppenwahl(gruppen, serie = true, fehler = null) { _, _ -> },
+                    )
+                }
+            }
+        }
+        warten(1500)
+        schritt("Auch zeigen in") {
+            text("Auch zeigen in").apply { performScrollTo() }.tippen(); warten(1500); text("Freunde").fetchSemanticsNode(); pruefe()
+        }
+        assertTrue("Barrierefreiheit (Auch zeigen in, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
     // Eine Person, zwei Geräte: Begrüßung, Konto holen, Warnung bei gleichem Namen, QR-Code zum Verbinden
     @Test fun zweitesGeraet() = zweitesGeraet(1f)
     @Test fun zweitesGeraetGrosseSchrift() = zweitesGeraet(2f)

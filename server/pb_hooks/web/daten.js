@@ -42,7 +42,7 @@
   const SAMMLUNGEN = [["persons", "p"], ["events", "e"], ["templates", "t"], ["shopping", "s"], ["tasks", "a"], ["task_log", "l"], ["meals", "m"], ["infos", "i"], ["tombstones", "g"]]
   // Gleiche Listen wie Geheimfelder.kt und server/pb_hooks/lib.js
   const TEXT = {
-    events: ["title", "location", "note"], templates: ["title", "location", "note", "symbol"], persons: ["name", "symbol"],
+    events: ["title", "location", "note", "geteilt"], templates: ["title", "location", "note", "symbol"], persons: ["name", "symbol"],
     shopping: ["title", "amount", "category"], tasks: ["title"], meals: ["title", "ingredients"], infos: ["title", "phone", "note", "symbol"],
   }
   const BUENDEL = {
@@ -360,6 +360,7 @@
       personen: (j.persons || []).filter(Boolean), ort: j.location || "", notiz: jahrZweifelhaft(j.note, beginn, j.repeat) ? j.note.replace(/^Geboren \d{4}\n?/, "") : j.note || "",
       bringt: j.brings || "", holt: j.picks_up || "", wiederholung: j.repeat || "", wiederholenBis: tagVon(j.repeat_until),
       ausgelassen: new Set((j.skip_dates || []).map((x) => String(x).slice(0, 10))), erinnerungen: (j.reminders || []).map(Number).filter((x) => !isNaN(x)),
+      kopie: /"kopie"\s*:\s*true/.test(j.geteilt || ""), // aus einer anderen Gruppe geteilt: nur ansehen
       countdown: !!j.countdown, geloescht: !!j.deleted_at, zone: j.time_zone || "",
     }
   }

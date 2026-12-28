@@ -82,7 +82,7 @@ object Umwandlung {
             verborgenVor = liste(j.optJSONArray("sicht_ohne")),
             nurFuer = liste(j.optJSONArray("sicht_mit")),
             raeumen = j.optString("raeumen"),
-        ).let {
+        ).let { Teilen.lesen(it, j.optString("geteilt")) }.let {
             when {
                 it.sicht == Sicht.OHNE && it.verborgenVor.isEmpty() -> it.copy(sicht = Sicht.ALLE)
                 it.sicht == Sicht.NUR_FUER && it.nurFuer.isEmpty() -> it.copy(sicht = Sicht.NUR_ICH)
@@ -124,6 +124,7 @@ object Umwandlung {
         j.put("sicht", t.sicht.wert)
         j.put("sicht_ohne", JSONArray(if (t.sicht == Sicht.OHNE) t.verborgenVor else emptyList()))
         j.put("sicht_mit", JSONArray(if (t.sicht == Sicht.NUR_FUER) t.nurFuer else emptyList()))
+        j.put("geteilt", Teilen.schreiben(t))
         return j
     }
 

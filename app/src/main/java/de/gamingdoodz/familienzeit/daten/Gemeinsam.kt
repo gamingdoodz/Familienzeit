@@ -3,6 +3,7 @@ package de.gamingdoodz.familienzeit.daten
 /**
  * Gemeinsame Ansicht mehrerer Familien auf einem Handy: Termine der anderen Familien erscheinen im Kalender
  * der angezeigten Familie, jede andere Familie als eine „Person“ mit Haus-Symbol und eigener Farbe.
+ * Geteilte Termine ([Teilen]) stehen dabei nur einmal da.
  * Fremde Termine sind nur zum Ansehen ([Termin.familie] gesetzt): ändern geht nur in ihrer Familie.
  * Nur für die Kalenderansichten; Erinnerungen, Spiegelung, Sicherung, Suche usw. nutzen weiter nur die eigenen Daten.
  */
@@ -12,7 +13,7 @@ object Gemeinsam {
     fun personId(platz: Int) = "familie-$platz"
 
     fun zusammen(eigene: Kalenderdaten, fremde: List<Fremd>, farben: Int = 10): Kalenderdaten {
-        val echte = fremde.filter { !it.daten.beispiel }
+        val echte = Teilen.nurEinmal(eigene, fremde.filter { !it.daten.beispiel })
         if (echte.isEmpty() || eigene.beispiel) return eigene
         // Farbe, die in der eigenen Familie noch frei ist (von hinten), damit man fremde Termine gleich erkennt
         val belegt = eigene.personen.map { it.farbe.mod(farben) }.toMutableSet()
