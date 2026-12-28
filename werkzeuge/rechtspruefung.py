@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lizenzwache import WURZEL, dateiname, holen, pruefsumme, sichtbarer_text, text_einer_quelle  # noqa: E402
@@ -61,14 +62,21 @@ def eigene_seiten(berechtigungen):
 
 
 def probe(quellen, berechtigungen):
-    schlecht = 0
-    for q in quellen:
+    def zweimal(q):
         try:
-            a, b = text_einer_quelle(q), text_einer_quelle(q)
+            return text_einer_quelle(q), text_einer_quelle(q)
         except Exception as e:  # noqa: BLE001
-            print(f"FEHLER {q['name']}: {e}")
+            return e
+
+    schlecht = 0
+    with ThreadPoolExecutor(8) as pool:
+        ergebnisse = list(pool.map(zweimal, quellen))
+    for q, erg in zip(quellen, ergebnisse):
+        if isinstance(erg, Exception):
+            print(f"FEHLER {q['name']}: {erg}")
             schlecht += 1
             continue
+        a, b = erg
         ok = a == b and len(a) > 300
         schlecht += not ok
         print(f"{'OK    ' if ok else 'FEHLER'} {q['name']}: {len(a)} Zeichen, zweimal gleich: {a == b}")
