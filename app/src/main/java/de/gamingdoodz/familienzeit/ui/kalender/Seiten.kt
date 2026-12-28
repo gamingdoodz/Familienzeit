@@ -1109,10 +1109,10 @@ private val REIHEN_LUFT = 2.dp
 /** So viel wächst die Schrift der kleinen Termine höchstens mit, die Kästchen sind schmal. */
 private const val MINI_SCHRIFT = 1.15f
 
-/** Etwas kleinere Schrift, wenn ein Titel nur knapp nicht passt („Wochen-einkauf“ statt „Wochenei“). */
-private const val MINI_KLEINER = 0.9f
+/** Etwas kleinere Schrift, wenn ein Titel nur knapp nicht passt („Wochen-einkauf“ statt „Wochenei“), nie unter 9 sp. */
+private val MINI_GROESSEN = listOf(1f, 0.9f, 0.82f)
 
-/** Text eines Termins im Monatsraster, die Zeilen, die er braucht (1 bis 3), und seine Schriftgröße (1 oder [MINI_KLEINER]). */
+/** Text eines Termins im Monatsraster, die Zeilen, die er braucht (1 bis 3), und seine Schriftgröße (aus [MINI_GROESSEN]). */
 private data class MonatsText(val text: String, val zeilen: Int, val groesse: Float = 1f)
 
 /** Höhe eines einzeiligen Termins im Monatsraster (gemessen, jede Schriftart ist anders hoch). */
@@ -1153,11 +1153,11 @@ private fun rememberMonatsText(zelle: Dp): (Termin) -> MonatsText {
             else t.geburtstagName ?: t.titel.replace(Regex("(?i)^(kinder)?geburtstag(\\s+(von|vom|bei))?\\s+"), "").ifBlank { t.titel }
             val torte = mitTorte(t)
             gemerkt.getOrPut(name to torte) {
-                // Abzug: Rand 2 x 1,5, Innenabstand 2 x 2, dazu Torte, Streifen oder 1 dp Luft
-                val platz = with(dichte) { (zelle - 7.dp - if (torte) 13.dp else if (streifen) 3.dp else 1.dp).toPx() }
+                // Abzug: Rand 2 x 1,5, Innenabstand 2 x 2, dazu Torte, Streifen oder 1 dp Luft, 1 px fürs Runden
+                val platz = with(dichte) { (zelle - 7.dp - if (torte) 13.dp else if (streifen) 3.dp else 1.dp).toPx() } - 1f
                 val ganz = breite(name)
-                val groessen = listOf(1f, MINI_KLEINER)
-                groessen.firstOrNull { ganz * it <= platz }?.let { return@getOrPut MonatsText(name, 1, it) }
+                val groessen = MINI_GROESSEN.filter { it * 10 * dichte.fontScale >= 9f }
+                groessen.take(2).firstOrNull { ganz * it <= platz }?.let { return@getOrPut MonatsText(name, 1, it) }
                 groessen.forEach { g ->
                     MonatsWoche.trennbar(name) { breite(it) * g <= platz }
                         ?.let { return@getOrPut MonatsText(it, ceil(ganz * g / platz).toInt().coerceIn(2, 3), g) }
