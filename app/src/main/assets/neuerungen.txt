@@ -5,6 +5,7 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 28.12.2026
+Wo liegen unsere Daten? | Einfach erklärt, wo eure Daten liegen, wie lange sie bleiben und was beim Löschen passiert: Einstellungen → Sicherheit und Datenschutz.
 Importieren leichter zu finden | ICS-Datei, Kalender-Link, Handy-Kalender und Foto stehen jetzt gleich obenan. Sicherungen haben eine eigene Seite. Einstellungen → Sichern und Umziehen.
 Einstellungen aufgeräumt | Unter Aussehen kommen Hell oder dunkel und die Schriftgröße zuerst, unter Erinnerungen stehen Geburtstage und Feste für sich.
 Sicherheit und Datenschutz | Eigener Punkt in den Einstellungen: Du siehst sofort, ob eure Daten verschlüsselt sind und was deine Einstellungen daran ändern, zum Beispiel ein Abo-Link oder Google Kalender.

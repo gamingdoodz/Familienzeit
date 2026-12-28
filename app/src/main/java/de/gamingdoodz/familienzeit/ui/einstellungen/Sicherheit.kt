@@ -333,6 +333,20 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                     Punkt("Auf dem Server: Er gleicht euren Kalender zwischen euren Geräten ab, hat aber keinen Schlüssel dafür.")
                     Punkt("Im Browser und an der Wand: genauso wie auf dem Handy. Erst der Browser, den ihr selbst verbunden habt, macht sie lesbar.")
                     Punkt("Andere Familien sehen nichts von euch.")
+                    Punkt("Zum Nachprüfen: Der Programmcode von App und Server ist auf GitHub öffentlich einsehbar.")
+                }
+                // Fristen und Löschen: server/pb_hooks/familie.pb.js (Aufräumen in der Nacht), Sicherung: server/aussensicherung
+                ErklaerKarte(Symbole.Wolke, "Wo eure Daten liegen", null) {
+                    Punkt("Auf euren Handys: eine Kopie, damit der Kalender auch ohne Internet geht.")
+                    Punkt("Auf unserem eigenen Server in Frankfurt: damit alle in der Familie dasselbe sehen.")
+                    Punkt("In Sicherungen, falls der Server ausfällt: 7 Tage auf dem Server, dazu 30 Tage eine zusätzlich verschlüsselte Kopie bei GitHub.")
+                    Punkt("Keine Werbung, kein Tracking, keine Liste mit IP-Adressen.")
+                }
+                ErklaerKarte(Symbole.Loeschen, "Wie lange und was beim Löschen passiert", null) {
+                    Punkt("Termine und Personen bleiben, bis ihr sie löscht. Gelöschte Termine liegen 30 Tage im Papierkorb.")
+                    Punkt("Von selbst weg: Abgehaktes auf der Einkaufsliste nach 30 Tagen, Essensplan und Haken an Aufgaben nach gut einem Jahr.")
+                    Punkt("Löschst du dein Konto, bleibt in der Familie, was du eingetragen hast. Hast du die Familie gegründet, wird sie mit allen Terminen gelöscht.")
+                    Punkt("Gelöschtes verschwindet spätestens nach etwa 30 Tagen auch aus den Sicherungen.")
                 }
                 ErklaerKarte(
                     Symbole.Schloss,
