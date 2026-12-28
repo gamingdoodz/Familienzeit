@@ -550,14 +550,16 @@ internal fun QrCode(text: String, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val n = matrix.width
         val z = size.minDimension / n
+        // Dichte Codes ohne Lücken zwischen den Punkten
+        val luecke = if (n > 41) 0f else 0.06f
         fun istAuge(x: Int, y: Int) = (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7)
         for (y in 0 until n) for (x in 0 until n) {
             if (matrix[x, y] && !istAuge(x, y)) {
                 drawRoundRect(
                     punkt,
-                    topLeft = Offset(x * z + z * 0.06f, y * z + z * 0.06f),
-                    size = Size(z * 0.88f, z * 0.88f),
-                    cornerRadius = CornerRadius(z * 0.4f),
+                    topLeft = Offset(x * z + z * luecke, y * z + z * luecke),
+                    size = Size(z * (1 - 2 * luecke), z * (1 - 2 * luecke)),
+                    cornerRadius = CornerRadius(z * if (luecke == 0f) 0.2f else 0.4f),
                 )
             }
         }
@@ -587,7 +589,8 @@ internal fun qrMatrix(text: String): BitMatrix = QRCodeWriter().encode(
     0,
     buildMap<EncodeHintType, Any> {
         put(EncodeHintType.MARGIN, 0)
-        put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M)
+        // Viel Text (Termin): weniger Reserve, dafür größere Punkte, das liest eine Kamera vom Bildschirm leichter
+        put(EncodeHintType.ERROR_CORRECTION, if (text.length > 120) ErrorCorrectionLevel.L else ErrorCorrectionLevel.M)
         // Umlaute und Emojis (Termine): ohne Angabe schreibt ZXing Latin-1 und macht aus Unbekanntem „?“
         if (text.any { it.code > 127 }) put(EncodeHintType.CHARACTER_SET, "UTF-8")
     },

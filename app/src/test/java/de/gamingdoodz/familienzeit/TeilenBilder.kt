@@ -11,9 +11,11 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.Beispieldaten
@@ -81,7 +83,9 @@ class TeilenBilder {
         compose.onNodeWithText("QR-Code").performClick()
         foto("3_qr", m)
         zeige("4_kalenderdatei") { TerminAuswahlBildschirm(daten, "fest", onZurueck = {}) }
-        compose.onAllNodes(androidx.compose.ui.test.hasText("Fußballspiel"))[0].performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Fußballspiel")
+        compose.onNodeWithText("Alle 3 ankreuzen").performClick()
+        compose.onNodeWithText("4 Termine senden").assertExists()
         foto("5_angekreuzt", m)
     }
 
