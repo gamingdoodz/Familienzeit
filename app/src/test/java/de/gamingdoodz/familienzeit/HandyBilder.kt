@@ -183,25 +183,29 @@ open class HandyBilder {
     /** Menü oben rechts → Drucken: jede Vorlage mit Vorschau, das Blatt groß und das PDF-Menü. */
     @Test fun drucken() {
         starten()
-        compose.ausMenue("Drucken"); warten(2500)
+        // Die Blätter entstehen in echter Zeit im Hintergrund, die Uhr des Tests allein bringt sie nicht voran
+        fun gezeichnet() = repeat(6) { Thread.sleep(400); warten(200) }
+        compose.ausMenue("Drucken"); gezeichnet()
         foto("h_44_drucken")
         compose.onAllNodes(hasText("Drucken") and hasClickAction()).onFirst().assertExists()
         listOf("Monat" to "monat", "Woche" to "woche", "Jahreskalender" to "jahr", "Geburtstage" to "geburtstage").forEach { (titel, datei) ->
-            compose.onAllNodes(hasText(titel) and isSelectable()).onFirst().performScrollTo().tippen(); warten(2500)
+            compose.onAllNodes(hasText(titel) and isSelectable()).onFirst().performScrollTo().tippen(); gezeichnet()
             foto("h_44_drucken_$datei")
         }
-        compose.onAllNodes(hasText("Familienplaner") and isSelectable()).onFirst().performScrollTo().tippen(); warten(2000)
+        compose.onAllNodes(hasText("Familienplaner") and isSelectable()).onFirst().performScrollTo().tippen(); gezeichnet()
         compose.onNodeWithText("Private Termine").performScrollTo(); warten()
         foto("h_44_drucken_unten")
-        compose.onNode(hasText("Tierfreunde") and isSelectable()).performScrollTo(); warten(6000)
+        compose.onNode(hasText("Tierfreunde") and isSelectable()).performScrollTo(); gezeichnet()
         foto("h_44_drucken_designs")
-        compose.onNode(hasText("Tierfreunde") and isSelectable()).tippen(); warten(2500)
-        compose.onNode(hasText("Leer") and isSelectable()).performScrollTo().tippen(); warten(2000)
+        compose.onNode(hasText("Tierfreunde") and isSelectable()).tippen(); gezeichnet()
+        compose.onNode(hasText("Leer") and isSelectable()).performScrollTo().tippen(); gezeichnet()
         foto("h_44_drucken_leer_wahl")
         compose.onNodeWithContentDescription("Vorschau: ", substring = true).performScrollTo(); warten()
         foto("h_44_drucken_leer")
-        compose.onNode(hasText("Mit Terminen") and isSelectable()).performScrollTo().tippen(); warten(2000)
-        compose.onNodeWithContentDescription("Vorschau: ", substring = true).performScrollTo().tippen(); warten(2500)
+        compose.onNode(hasText("Mit Terminen") and isSelectable()).performScrollTo().tippen(); gezeichnet()
+        compose.onNodeWithContentDescription("Vorschau: ", substring = true).performScrollTo().tippen()
+        repeat(20) { if (compose.onAllNodes(hasContentDescription("Blatt groß")).fetchSemanticsNodes().isEmpty()) gezeichnet() }
+        compose.onNodeWithContentDescription("Blatt groß").assertExists()
         foto("h_44_drucken_gross")
         compose.onNodeWithContentDescription("Schließen").tippen(); warten(1500)
         compose.onAllNodes(hasText("PDF") and hasClickAction()).onFirst().tippen(); warten(1500)

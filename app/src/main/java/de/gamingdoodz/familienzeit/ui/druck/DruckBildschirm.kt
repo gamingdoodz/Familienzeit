@@ -180,7 +180,8 @@ fun DruckBildschirm(
     fun bauen(a: Druckauftrag = auftrag) = Druck(a, daten, aufgaben, essen, fotos, TextMeasurer(schriften, Density(1f), LayoutDirection.Ltr, cacheSize = 0))
 
     val nr = seite.coerceIn(0, auftrag.seiten - 1)
-    var vorschau by remember { mutableStateOf<ImageBitmap?>(null) }
+    // Neue Vorlage: erst wieder leer, das alte Blatt hat ein anderes Format
+    var vorschau by remember(vorlage) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(auftrag, nr, daten, aufgaben, essen, fotos) {
         vorschau = withContext(Dispatchers.Default) { runCatching { Druckausgabe.bild(bauen(), nr, 1100) }.getOrNull() }
     }
