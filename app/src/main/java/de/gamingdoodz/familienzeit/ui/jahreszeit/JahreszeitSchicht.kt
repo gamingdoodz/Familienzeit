@@ -91,8 +91,8 @@ fun JahreszeitSchicht(hintergrund: Hintergrund, neu: Any?, modifier: Modifier = 
     val oben = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
     hintergrund.bild?.let { j ->
         val farben = remember(schema) { Zart(schema) }
-        // Eigene Ebene: wird nur einmal gezeichnet, nicht bei jedem Bild der Bewegung davor (Akku)
-        Canvas(modifier.fillMaxSize().graphicsLayer()) { landschaft(j, farben, oben) }
+        // Eigene Ebene, am Rand abgeschnitten (daneben liegt auf Tablets die Leiste): wird nur einmal gezeichnet, nicht bei jedem Bild der Bewegung davor (Akku)
+        Canvas(modifier.fillMaxSize().graphicsLayer(clip = true)) { landschaft(j, farben, oben) }
     }
     var zeit by remember { mutableFloatStateOf(0f) }
     var kraft by remember { mutableFloatStateOf(0f) }
@@ -122,7 +122,7 @@ fun JahreszeitSchicht(hintergrund: Hintergrund, neu: Any?, modifier: Modifier = 
     if (treiben != null || hintergrund.bild == Jahreszeit.WEIHNACHTEN) {
         val farben = remember(schema) { Zart(schema, beiwerk = 3.5f) }
         val teile = remember { treibgut() }
-        Canvas(modifier.fillMaxSize().graphicsLayer()) {
+        Canvas(modifier.fillMaxSize().graphicsLayer(clip = true)) {
             if (hintergrund.bild == Jahreszeit.WEIHNACHTEN) lichterkette(farben, oben, zeit, kraft)
             if (treiben != null && kraft > 0f) treibenZeichnen(treiben, teile, zeit, kraft, farben)
         }
