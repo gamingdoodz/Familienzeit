@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit
 
+import de.gamingdoodz.familienzeit.daten.Abfuhr
+import de.gamingdoodz.familienzeit.daten.Muell
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.kalender.MonatsWoche
 import org.junit.Assert.assertEquals
@@ -51,7 +53,8 @@ class MonatsWocheTest {
     }
 
     @Test fun muellFaelltZuerstUnterDenRest() {
-        val w = woche(t("Restmüll", 1), *Array(4) { t("T$it", 1, um = 8 + it) })
+        val muell = t("Restmüll", 1).copy(id = Muell.id("fam", "test", Abfuhr(montag.plusDays(1), "Restmüll")))
+        val w = woche(muell, *Array(4) { t("T$it", 1, um = 8 + it) })
         assertEquals(listOf("T0", "T1", "T2"), w.stuecke.map { it.termin.titel })
     }
 
