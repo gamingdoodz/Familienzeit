@@ -128,6 +128,31 @@ class BarrierefreiheitTest {
     @Test fun sicherheit() = sicherheit(1f)
     @Test fun sicherheitGrosseSchrift() = sicherheit(2f)
 
+    // „Wer kommt?“, Abstimmungen und das Formular (im Rundgang nur der Hinweis für die Beispielfamilie)
+    @Test fun werKommt() = werKommt(1f)
+    @Test fun werKommtGrosseSchrift() = werKommt(2f)
+    @Test fun knoepfeEinzeiligWerKommt() = werKommt(KNOPF_SCHRIFT)
+
+    private fun werKommt(schrift: Float) {
+        this.schrift = schrift
+        RuntimeEnvironment.setFontScale(schrift)
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.kalender.WerKommtBildschirm(
+                    TestUmfragen(TestUmfragen.alle), TestUmfragen.daten, TestUmfragen.ICH, "Papa", darfSchreiben = true, termin = TestUmfragen.fest,
+                    onZurueck = {}, onTermin = {}, onVerschieben = {},
+                )
+            }
+        }
+        warten(1500)
+        schritt("Wer kommt?") { pruefeMitScrollen() }
+        schritt("Abstimmen") { text("Abstimmen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen() }
+        schritt("Mehr") { cd("Mehr").apply { performScrollTo() }.tippen(); warten(); pruefe(); text("Beenden").tippen(); warten() }
+        schritt("Neue Abstimmung") { text("Neue Abstimmung").apply { performScrollTo() }.tippen(); warten(); pruefe() }
+        schritt("Neue Abstimmung, ausgeklappt") { text("Mehr").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen() }
+        assertTrue("Barrierefreiheit (Wer kommt?, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
     private fun sicherheit(schrift: Float) {
         this.schrift = schrift
         RuntimeEnvironment.setFontScale(schrift)
@@ -318,6 +343,7 @@ class BarrierefreiheitTest {
         schritt("Freie Zeit") {
             compose.ausMenue("Freie Zeit"); warten(1500); pruefeMitScrollen(); zurueck()
         }
+        schritt("Abstimmungen") { compose.ausMenue("Abstimmungen"); warten(1500); pruefeMitScrollen(); zurueck() }
         schritt("Wichtige Infos") { compose.ausMenue("Wichtige Infos"); warten(); pruefeMitScrollen(); zurueck() }
         schritt("Termin-Details") {
             reiter("Woche").tippen(); warten()

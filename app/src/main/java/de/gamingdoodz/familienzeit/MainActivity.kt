@@ -27,6 +27,7 @@ import de.gamingdoodz.familienzeit.ui.navigation.FamilienZeitApp
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import de.gamingdoodz.familienzeit.aktualisierung.NeueVersion
 import de.gamingdoodz.familienzeit.aktualisierung.NeueVersionHinweis
+import de.gamingdoodz.familienzeit.ui.kalender.WerKommt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -210,6 +211,13 @@ class MainActivity : ComponentActivity() {
             (application as FamilienZeit).kalender.oeffneWoche = it
             return
         }
+        // Neue Antwort oder neue Abstimmung
+        if (intent?.hasExtra(UMFRAGE) == true) {
+            WerKommt.auftrag = WerKommt.Stelle(
+                intent.getStringExtra(TERMIN).orEmpty(), intent.getStringExtra(TAG)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            )
+            return
+        }
         val termin = intent?.getStringExtra(TERMIN)
         val tag = intent?.getStringExtra(TAG)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         // Plus-Knopf im Widget: gleich einen neuen Termin anlegen
@@ -246,6 +254,7 @@ class MainActivity : ComponentActivity() {
         } else {
             intent.getStringExtra(TERMIN)?.let { weiter.putExtra(TERMIN, it) }
             intent.getStringExtra(TAG)?.let { weiter.putExtra(TAG, it) }
+            if (intent.hasExtra(UMFRAGE)) weiter.putExtra(UMFRAGE, true)
         }
         familien.wechseln(platz, extras = weiter, activity = this)
         return true
@@ -266,6 +275,8 @@ class MainActivity : ComponentActivity() {
         const val NEU = "neu"
         /** Liste öffnen ("einkauf", "aufgaben"), aus den Widgets. */
         const val LISTE = "liste"
+        /** Mit [TERMIN] und [TAG]: „Wer kommt?“ zu diesem Termin öffnen, ohne sie alle Abstimmungen. */
+        const val UMFRAGE = "umfrage"
         /** Familie (Platz auf diesem Handy), zu der ein Termin aus einer Benachrichtigung gehört. */
         const val PLATZ = "platz"
         /** Nach dem Wechsel der Familie gesetzt. */

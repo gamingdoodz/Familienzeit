@@ -12,6 +12,12 @@ import de.gamingdoodz.familienzeit.daten.Abo
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Umfrage
+import de.gamingdoodz.familienzeit.daten.UmfrageAntwort
+import de.gamingdoodz.familienzeit.daten.UmfrageGeheimnis
+import de.gamingdoodz.familienzeit.daten.UmfrageInhalt
+import de.gamingdoodz.familienzeit.daten.Umfragen
+import de.gamingdoodz.familienzeit.daten.Zusage
 import de.gamingdoodz.familienzeit.daten.Zustandsmelder
 import de.gamingdoodz.familienzeit.konto.Familien
 import de.gamingdoodz.familienzeit.konto.Konto
@@ -191,6 +197,43 @@ class AbgleichTest {
         Thread.sleep(3_300)
         runBlocking { f.konto.mitgliederLaden() }
         assertEquals(1, f.konto.mitglieder.size)
+    }
+
+    /** „Wer kommt?“: A fragt, B und ein Gast über den Link antworten, der Server sieht nur Verschlossenes. */
+    @Test fun werKommt() {
+        val (a, b) = familie()
+        val t = speichern(a, Termin("", "Sommerfest", tag, von = LocalTime.of(15, 0)))
+        assertTrue(a.abgleichen())
+        warte("B hat den Termin") { b.abgleichen(); b.termin("Sommerfest") != null }
+        val ua = a.kalender.umfragen
+        val ub = b.kalender.umfragen
+        val neuBeiA = mutableListOf<Umfragen.Neu>()
+        ua.neues = { neuBeiA += it }
+        val u = runBlocking { ua.anlegen(Umfrage.mitTermin(UmfrageInhalt(zusage = true, von = "Anna"), t), t.ende) }
+        warte("B sieht die Frage") { b.abgleichen(); ub.liste.size == 1 }
+        val beiB = ub.liste.single()
+        assertEquals("Sommerfest", beiB.inhalt.titel)
+        assertEquals(u.geheimnis, beiB.geheimnis)
+        runBlocking { ub.antworten(beiB, UmfrageAntwort("", "", "Ben", Zusage.JA, 2)) }
+
+        // Gast: gleicher Weg wie die Webseite. Ohne freigegebenen Link gibt es nichts zu sehen.
+        val pfad = "/api/familienzeit/umfrage/" + UmfrageGeheimnis.kennung(u.geheimnis)
+        assertEquals(404, runCatching { runBlocking { Server.anfrage("GET", pfad) } }.exceptionOrNull().let { (it as ServerFehler).status })
+        runBlocking { ua.aendern(u, aussen = true) }
+        val gast = runBlocking { Server.anfrage("GET", pfad) }
+        assertFalse("Sommerfest" in gast.toString())
+        val antwort = Verschluesselung.verschluesseln(UmfrageGeheimnis.schluessel(u.geheimnis), Umfrage.aad(u.id, "antwort"), UmfrageAntwort("", "", "Oma", Zusage.NEIN).text())
+        runBlocking { Server.anfrage("POST", pfad, JSONObject().put("schein", "s".repeat(32)).put("inhalt", antwort)) }
+        warte("A sieht beide Antworten") { a.abgleichen(); ua.liste.single().antworten.size == 2 }
+        assertEquals("2 kommen, 1 nicht", ua.liste.single().ergebnis())
+        assertEquals(setOf(b.konto.nutzerId, ""), neuBeiA.mapNotNull { it.antwort?.user }.toSet())
+
+        // Termin umbenannt: die Seite für Gäste zieht mit
+        speichern(a, t.copy(titel = "Gartenfest"))
+        warte("Frage heißt neu") { a.abgleichen(); ua.liste.single().inhalt.titel == "Gartenfest" }
+        // Termin gelöscht: Frage und Antworten sind auf dem Server weg
+        runBlocking { a.kalender.endgueltigLoeschen(t.id) }
+        warte("alles weg") { a.abgleichen(); ua.liste.isEmpty() }
     }
 
     /** Ende-zu-Ende: auf dem Server liegt nur Geheimtext, die Handys der Familie lesen alles. */

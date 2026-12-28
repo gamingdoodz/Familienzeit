@@ -17,7 +17,7 @@ import java.time.Instant
 internal val SICHERHEIT_ALLES_AN = SicherheitsLage(
     Stand.BEREIT, stufe = 2, sperreFehlt = true, spiegel = SpiegelZiel.GOOGLE,
     abos = listOf(Abo.Link("", "u", id = "a"), Abo.Link("", "u", id = "b", bis = Instant.now().plusSeconds(99_999))),
-    bildschirme = listOf("Küche"),
+    bildschirme = listOf("Küche"), gaestelinks = 2,
 )
 
 class SicherheitTest {
@@ -28,7 +28,7 @@ class SicherheitTest {
     @Test fun jedeWeitergabeWarntUndFuehrtHin() {
         val warnungen = sicherheitsPunkte(SICHERHEIT_ALLES_AN).filter { it.achtung }
         assertEquals(
-            listOf(SicherheitsWeg.ANDERE_KALENDER, SicherheitsWeg.ANDERE_KALENDER, SicherheitsWeg.FAMILIE, SicherheitsWeg.SPERRE),
+            listOf(SicherheitsWeg.ANDERE_KALENDER, null, SicherheitsWeg.ANDERE_KALENDER, SicherheitsWeg.FAMILIE, SicherheitsWeg.SPERRE),
             warnungen.map { it.weg },
         )
         assertEquals("2 Abo-Links sind an", warnungen.first().titel)

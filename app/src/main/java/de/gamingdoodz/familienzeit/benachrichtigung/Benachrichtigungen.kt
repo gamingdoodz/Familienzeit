@@ -25,6 +25,7 @@ import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Muell
 import de.gamingdoodz.familienzeit.daten.Vorschau
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Umfragen
 import de.gamingdoodz.familienzeit.daten.Wochenvorschau
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
@@ -75,6 +76,7 @@ class Benachrichtigungen(
         weitere = andere
         runCatching { kanaeleAnlegen() }
         for (q in alle) q.neuDabei = { namen -> runCatching { neuDabeiZeigen(namen, q) } }
+        for (q in alle) q.umfragen.neues = { neu -> runCatching { umfragenZeigen(neu, q) } }
         // Vorher holen, nicht erst im snapshotFlow (dort angelegte Zustände wären danach ungültig)
         val spiegel = (context.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit)?.spiegel
         scope.launch {
@@ -724,6 +726,31 @@ class Benachrichtigungen(
         NotificationManagerCompat.from(context).notify(ID_NEU_DABEI, b.build())
     }
 
+    /** Neue Antworten auf eigene Fragen und neue Abstimmungen der Familie, je Umfrage eine Benachrichtigung. */
+    @SuppressLint("MissingPermission")
+    private fun umfragenZeigen(neu: List<Umfragen.Neu>, q: Kalender) {
+        if (!erlaubt() || !einstellungen.aenderungen || (q === kalender && q.sichtbar)) return
+        for ((id, liste) in neu.groupBy { it.umfrage.id }) {
+            val u = liste.first().umfrage
+            val (titel, text) = Texte.umfrage(u, liste.mapNotNull { it.antwort }, q.daten)
+            val i = Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(MainActivity.PLATZ, q.konto.platz).putExtra(MainActivity.UMFRAGE, true)
+                .putExtra(MainActivity.TERMIN, u.inhalt.event)
+            (u.inhalt.tag ?: q.daten.termin(u.inhalt.event)?.beginn)?.let { i.putExtra(MainActivity.TAG, it.toString()) }
+            val b = NotificationCompat.Builder(context, KANAL_AENDERUNG)
+                .setSilent(einstellungen.istRuhezeit())
+                .setSmallIcon(R.drawable.ic_benachrichtigung)
+                .setCategory(NotificationCompat.CATEGORY_EVENT)
+                .setAutoCancel(true)
+                .setContentTitle(familieVon(q)?.let { "$it: $titel" } ?: titel)
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(PendingIntent.getActivity(context, id.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            NotificationManagerCompat.from(context).notify(id, ID_UMFRAGE, b.build())
+        }
+    }
+
     private fun kanaeleAnlegen() {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannels(
@@ -767,6 +794,7 @@ class Benachrichtigungen(
         private const val ID_NEU_DABEI = 8
         private const val ID_ABEND = 4
         internal const val ID_WOCHE = 10
+        private const val ID_UMFRAGE = 11
         private const val WOCHE_GEZEIGT = "woche_gezeigt"
         private const val ABEND_GEZEIGT = "abend_gezeigt"
 

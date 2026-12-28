@@ -361,7 +361,7 @@ internal fun Pille(text: String, onClick: () -> Unit, betont: Boolean = false) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TagDialog(start: LocalDate, fruehestens: LocalDate?, onWeg: () -> Unit, onTag: (LocalDate) -> Unit) {
+internal fun TagDialog(start: LocalDate, fruehestens: LocalDate?, onWeg: () -> Unit, onTag: (LocalDate) -> Unit) {
     val ab = fruehestens?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
     val zustand = rememberDatePickerState(
         initialSelectedDateMillis = start.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
