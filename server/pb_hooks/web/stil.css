@@ -431,6 +431,17 @@ h2.abschnitt { font-size: 1.05em; font-weight: 800; color: var(--leise); margin:
   --prim: #FFB3AF; --aufprim: #5F0912; --primc: #82202A; --aufprimc: #FFDAD8; --akzent: #EFC867; --akzentc: #5A4400;
   --flaeche: #25342B; --flaeche2: #304035; --familie: #A6D3B2; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
 }
+:root[data-design="silvester"] {
+  --hg: #FBF6E9; --karte: #FFFFFF; --text: #1B1C2B; --leise: #4A4A5C; --blass: #777688; --linie: #E4DAC0;
+  --prim: #24357D; --aufprim: #FFFFFF; --primc: #DCE1FF; --aufprimc: #00104A; --akzent: #7A5900; --akzentc: #FBDF9A;
+  --flaeche: #F3EAD2; --flaeche2: #EFE4C4; --familie: #9A7200;
+  --schatten: 0 1px 2px rgba(42, 47, 90, .07), 0 6px 24px rgba(42, 47, 90, .10); --rund: 26px;
+}
+:root.dunkel[data-design="silvester"] {
+  --hg: #0B1026; --karte: #161C38; --text: #EBEDF9; --leise: #BFC4DD; --blass: #888EAB; --linie: #343C62;
+  --prim: #FFD777; --aufprim: #3D2E00; --primc: #5B4600; --aufprimc: #FFE9B0; --akzent: #A5CFFF; --akzentc: #1D4A78;
+  --flaeche: #1E2546; --flaeche2: #272F55; --familie: #FFD777; --schatten: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 24px rgba(0, 0, 0, .25);
+}
 :root[data-design="bunt"] {
   --hg: #FFF6E9; --karte: #FFFFFF; --text: #2B2340; --leise: #5E5470; --blass: #7D7290; --linie: #E3D5C2;
   --prim: #6C3CE0; --aufprim: #FFFFFF; --primc: #E6DCFF; --aufprimc: #22005D; --akzent: #B04A00; --akzentc: #FFDBC6;
@@ -457,12 +468,12 @@ h2.abschnitt { font-size: 1.05em; font-weight: 800; color: var(--leise); margin:
 :root[data-design="klar"] body { font-family: Inter, system-ui, sans-serif }
 
 /* Termine je Design: Sonnig und Jahreszeiten kräftige Fläche, Bunt voll gefüllt, Klar nur Streifen */
-:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille { border-left-width: 0; background: color-mix(in srgb, var(--f) 26%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
-:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille:hover, :root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille.ganz { background: color-mix(in srgb, var(--f) 34%, var(--karte)) }
-:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille .zeit, :root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille .wo { color: inherit }
-:root.dunkel:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .pille { background: color-mix(in srgb, var(--f) 32%, var(--karte)); color: var(--text) }
-:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .mbalken { border-left-width: 0; background: color-mix(in srgb, var(--f) 28%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
-:root.dunkel:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"]) .mbalken { background: color-mix(in srgb, var(--f) 34%, var(--karte)); color: var(--text) }
+:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille { border-left-width: 0; background: color-mix(in srgb, var(--f) 26%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
+:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille:hover, :root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille.ganz { background: color-mix(in srgb, var(--f) 34%, var(--karte)) }
+:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille .zeit, :root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille .wo { color: inherit }
+:root.dunkel:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .pille { background: color-mix(in srgb, var(--f) 32%, var(--karte)); color: var(--text) }
+:root:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .mbalken { border-left-width: 0; background: color-mix(in srgb, var(--f) 28%, var(--karte)); color: color-mix(in srgb, var(--f) 45%, #000) }
+:root.dunkel:is([data-design="sonnig"], [data-design="fruehling"], [data-design="sommer"], [data-design="herbst"], [data-design="winter"], [data-design="weihnachten"], [data-design="silvester"]) .mbalken { background: color-mix(in srgb, var(--f) 34%, var(--karte)); color: var(--text) }
 
 :root[data-design="bunt"] .pille, :root[data-design="bunt"] .mbalken { border-left-width: 0; background: color-mix(in srgb, var(--f) 82%, #000); color: #FFFFFF; border-radius: 16px }
 :root[data-design="bunt"] .mbalken { border-radius: 8px }

@@ -77,6 +77,8 @@ class DesignBilder {
     @Test fun herbst() = rundgang(Design.HERBST)
     @Test fun winter() = rundgang(Design.WINTER)
     @Test fun weihnachten() = rundgang(Design.WEIHNACHTEN)
+    @Test fun silvester() = rundgang(Design.SILVESTER)
+    @Test fun silvesterDunkel() = rundgang(Design.SILVESTER, dunkel = true)
     @Test fun fruehlingDunkel() = rundgang(Design.FRUEHLING, dunkel = true)
     @Test fun sommerDunkel() = rundgang(Design.SOMMER, dunkel = true)
     @Test fun herbstDunkel() = rundgang(Design.HERBST, dunkel = true)

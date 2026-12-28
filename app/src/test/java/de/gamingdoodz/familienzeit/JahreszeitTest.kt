@@ -23,6 +23,11 @@ class JahreszeitTest {
         assertEquals(Jahreszeit.HERBST, am(9, 1))
         assertEquals(Jahreszeit.HERBST, am(11, 30))
         assertEquals(Jahreszeit.WEIHNACHTEN, am(12, 1))
+        assertEquals(Jahreszeit.WEIHNACHTEN, am(12, 29))
+        assertEquals(Jahreszeit.SILVESTER, am(12, 30))
+        assertEquals(Jahreszeit.SILVESTER, am(12, 31))
+        assertEquals(Jahreszeit.SILVESTER, am(1, 1))
+        assertEquals(Jahreszeit.WEIHNACHTEN, am(1, 2))
     }
 
     @Test fun jedeJahreszeitHatIhrDesign() {
@@ -31,7 +36,7 @@ class JahreszeitTest {
 
     /** Text bleibt auf dem Hintergrund lesbar, egal welche Farbe dort gerade vorbeizieht, in jedem Design. */
     @Test fun hintergrundStoertDenTextNicht() {
-        val farben = listOf(0xFF6FA8D6, 0xFFEC7FA9, 0xFFD9772B, 0xFF9A6A3A, 0xFF3E9CC4, 0xFFFFC53D, 0xFFFFFFFF, 0xFF9FDCF5).map { Color(it) }
+        val farben = listOf(0xFF6FA8D6, 0xFFEC7FA9, 0xFFD9772B, 0xFF9A6A3A, 0xFF3E9CC4, 0xFFFFC53D, 0xFFFFFFFF, 0xFF9FDCF5, 0xFFD9A21B, 0xFFFFD777, 0xFF5468C9).map { Color(it) }
         Design.entries.forEach { d ->
             listOf(false, true).forEach { dunkel ->
                 val s = d.werte.schema(dunkel)

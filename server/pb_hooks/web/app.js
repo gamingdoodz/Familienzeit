@@ -103,11 +103,12 @@
   // ---------- Grundgerüst ----------
   // Designs wie in der App (Einstellungen > Design und Aussehen)
   const DESIGNS = [["sonnig", "Sonnig – fröhlich und warm"], ["ruhig", "Ruhig – sanftes Grün"], ["bunt", "Bunt – kräftig, für Kinder"], ["klar", "Klar – schlicht und elegant"],
-    ["jahreszeit", "Wechselt mit der Jahreszeit"], ["fruehling", "Frühling"], ["sommer", "Sommer"], ["herbst", "Herbst"], ["winter", "Winter"], ["weihnachten", "Weihnachten"]]
-  // Wie in der App (Jahreszeit.am): ganze Monate, Weihnachten vom 1. Dezember bis zum 6. Januar
+    ["jahreszeit", "Wechselt mit der Jahreszeit"], ["fruehling", "Frühling"], ["sommer", "Sommer"], ["herbst", "Herbst"], ["winter", "Winter"], ["weihnachten", "Weihnachten"], ["silvester", "Silvester"]]
+  // Wie in der App (Jahreszeit.am): ganze Monate, Weihnachten vom 1. Dezember bis zum 6. Januar, dazwischen Silvester vom 30. Dezember bis zum 1. Januar
   function jahreszeit(tag = new Date()) {
-    const m = tag.getMonth() + 1
-    if (m === 12 || (m === 1 && tag.getDate() <= 6)) return "weihnachten"
+    const m = tag.getMonth() + 1, t = tag.getDate()
+    if ((m === 12 && t >= 30) || (m === 1 && t === 1)) return "silvester"
+    if (m === 12 || (m === 1 && t <= 6)) return "weihnachten"
     return m <= 2 ? "winter" : m <= 5 ? "fruehling" : m <= 8 ? "sommer" : "herbst"
   }
   function darstellung() {

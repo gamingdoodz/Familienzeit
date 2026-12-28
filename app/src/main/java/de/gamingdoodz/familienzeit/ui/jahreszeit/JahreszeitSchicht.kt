@@ -19,6 +19,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -203,6 +204,15 @@ fun DrawScope.landschaft(j: Jahreszeit, f: Zart, oben: Float) {
             himmel(f.wahl(0xFFFFE3B8, 0xFF1F3A2A), oben)
             schneeland(f, tannen = f.deckend(0xFFA5CDAE, 0xFF2F5A3F))
         }
+        Jahreszeit.SILVESTER -> {
+            himmel(f.wahl(0xFFFFE6A0, 0xFF26337A), oben)
+            sterne(oben, f)
+            // Drei stehende Feuerwerke hinter der Kopfzeile: auch ohne Bewegung sieht man, was gefeiert wird
+            listOf(Triple(64f, 44f, 40f), Triple(150f, 18f, 27f), Triple(228f, 52f, 20f)).forEachIndexed { i, (rechts, tief, r) ->
+                strahlen(Offset(size.width - rechts * dp, oben + tief * dp), r * dp, 0.75f, 1f, raketenFarbe(i, f), raketenFarbe(i + 1, f))
+            }
+            stadt(f)
+        }
     }
 }
 
@@ -301,6 +311,77 @@ private fun DrawScope.wolke(ort: Offset, r: Float, farbe: Color) {
     }
 }
 
+private val raketenHell = listOf(0xFFD9A21B, 0xFF5468C9, 0xFFD8618A, 0xFF3C9C93)
+private val raketenDunkel = listOf(0xFFFFD777, 0xFF9DB0FF, 0xFFFF9DBE, 0xFF7FE0D2)
+
+private fun raketenFarbe(i: Int, f: Zart): Color = f.wahl(raketenHell[i % raketenHell.size], raketenDunkel[i % raketenDunkel.size])
+
+/** Kleine Sterne am Nachthimmel, nur im dunklen Aussehen. */
+private fun DrawScope.sterne(oben: Float, f: Zart) {
+    if (!f.dunkel) return
+    val farbe = f.wahl(0xFFFFFFFF, 0xFFDCE1FF)
+    reihe(23f) { i, x -> drawCircle(farbe, (0.7f + 0.8f * zufall(i + 2)) * density, Offset(x, (oben + 130f * density) * zufall(i * 3 + 1))) }
+}
+
+/**
+ * Ein aufgegangenes Feuerwerk: [offen] 0..1 wie weit, [alpha] wie hell. Außen lange Funken mit Punkt an der Spitze,
+ * dazwischen kürzere in [innen].
+ */
+private fun DrawScope.strahlen(mitte: Offset, r: Float, offen: Float, alpha: Float, aussen: Color, innen: Color, fall: Float = 0f) {
+    val funken = 14
+    repeat(funken * 2) { i ->
+        val kurz = i % 2 == 1
+        val w = i * PI.toFloat() / funken
+        val weit = r * (0.35f + 0.65f * offen) * if (kurz) 0.62f else 1f
+        val farbe = (if (kurz) innen else aussen).let { it.copy(alpha = it.alpha * alpha) }
+        fun punkt(a: Float) = mitte + Offset(cos(w) * weit * a, sin(w) * weit * a + fall * a * a)
+        drawLine(farbe, punkt(0.3f + 0.35f * offen), punkt(0.88f), 1.7f * density, StrokeCap.Round)
+        if (!kurz) drawCircle(farbe, 1.7f * density, punkt(1.04f))
+    }
+}
+
+/** Dächer einer kleinen Stadt bei Nacht, in vielen Fenstern brennt noch Licht. */
+private fun DrawScope.stadt(f: Zart) {
+    haeuser(58f, 34f, 0, f.deckend(0xFFD5D9F0, 0xFF1B2552), null)
+    haeuser(26f, 42f, 20, f.deckend(0xFFB4BCE3, 0xFF2A3670), f.deckend(0xFFFFE28A, 0xFFC79A34))
+}
+
+/** Eine Häuserzeile über die ganze Breite, [sockel] dp und bis zu 34 dp höher. Jedes fünfte Haus ist ein Kirchturm. */
+private fun DrawScope.haeuser(sockel: Float, breit: Float, start: Int, wand: Color, licht: Color?) {
+    val dp = density
+    reihe(breit) { n, _ ->
+        val i = n + start
+        val links = n * breit * dp
+        val turm = i % 5 == 3
+        val b = breit * dp * if (turm) 0.62f else 1f
+        val hoch = (sockel + if (turm) 30f else 26f * zufall(i)) * dp
+        val o = size.height - hoch
+        val dach = (if (turm) 26f else if (i % 3 == 0) 0f else 11f) * dp
+        // Etwas breiter als nötig, damit zwischen den Häusern keine Lücke blitzt
+        drawPath(
+            Path().apply {
+                moveTo(links, size.height); lineTo(links, o); lineTo(links + b / 2, o - dach); lineTo(links + b, o); lineTo(links + b, size.height); close()
+            },
+            wand,
+        )
+        drawRect(wand, Offset(links + b - 1f, size.height - sockel * dp), Size(breit * dp - b + 2f, sockel * dp))
+        if (licht != null) {
+            val spalten = if (turm) 1 else 3
+            var y = o + 7f * dp
+            var z = 0
+            while (y < size.height - 6f * dp) {
+                repeat(spalten) { s ->
+                    if (zufall(i * 7 + z * 3 + s) > 0.42f) {
+                        drawRoundRect(licht, Offset(links + b * (s + 1) / (spalten + 1) - 2.2f * dp, y), Size(4.4f * dp, 6f * dp), CornerRadius(1.2f * dp))
+                    }
+                }
+                y += 12f * dp
+                z++
+            }
+        }
+    }
+}
+
 /** Ferne Gipfel hinter der Kopfzeile, nach unten im Dunst verschwunden. */
 private fun DrawScope.berge(oben: Float, f: Zart) {
     val dp = density
@@ -379,12 +460,14 @@ fun treibgut(r: Random = Random(5)): List<Treibgut> =
     List(HOECHSTENS) { i -> Treibgut((i * 0.7548777f + 0.08f * r.nextFloat()) % 1f, (i * 0.5698403f + 0.08f * r.nextFloat()) % 1f, r.nextFloat(), r.nextFloat(), i) }
 
 fun DrawScope.treibenZeichnen(j: Jahreszeit, teile: List<Treibgut>, zeit: Float, kraft: Float, f: Zart) {
+    if (j == Jahreszeit.SILVESTER) return raketen(teile, zeit, kraft, f)
     val flaeche = size.width / density * size.height / density
     // Schnee fällt dichter, Blätter und Blasen einzeln
     val platz = when (j) {
         Jahreszeit.WINTER, Jahreszeit.WEIHNACHTEN -> 9_000f
         Jahreszeit.FRUEHLING -> 15_000f
         Jahreszeit.SOMMER, Jahreszeit.HERBST -> 21_000f
+        Jahreszeit.SILVESTER -> return
     }
     val anzahl = (flaeche / platz).toInt().coerceIn(6, teile.size)
     val rand = 24f * density
@@ -419,7 +502,40 @@ fun DrawScope.treibenZeichnen(j: Jahreszeit, teile: List<Treibgut>, zeit: Float,
                     // Kleine Punkte weit hinten, größere als Kristall
                     if (t.nr % 3 == 0) flocke((5f + 4f * t.groesse) * density, farbe) else drawCircle(farbe, (1.6f + 1.8f * t.groesse) * density, Offset.Zero)
                 }
+                Jahreszeit.SILVESTER -> Unit
             }
+        }
+    }
+}
+
+/**
+ * Feuerwerk: ab und zu steigt eine Rakete auf, geht auf und verglüht. Jede wartet zwischendurch, darum sind nie viele
+ * zugleich zu sehen, und alles blendet weich ein und aus (kein Blitzen).
+ */
+private fun DrawScope.raketen(teile: List<Treibgut>, zeit: Float, kraft: Float, f: Zart) {
+    val anzahl = (size.width / density * size.height / density / 55_000f).toInt().coerceIn(3, 14)
+    for (i in 0 until anzahl) {
+        val t = teile[i]
+        val dauer = 6.5f + 3f * t.tempo
+        val lauf = zeit / dauer + t.phase
+        val runde = lauf.toInt()
+        val z = (lauf - runde) * dauer / 3.2f
+        if (z >= 1f) continue
+        // Jede Runde woanders und in anderer Farbe
+        val nr = i * 5 + runde * 7
+        val ort = Offset(size.width * (0.08f + 0.84f * zufall(nr)), size.height * (0.1f + 0.62f * zufall(nr + 3)))
+        val farbe = raketenFarbe(nr, f)
+        val steigen = 0.32f
+        if (z < steigen) {
+            val s = z / steigen
+            val y = ort.y + 150f * density * (1f - s) * (1f - s)
+            val schweif = 22f * density * (1f - s)
+            drawLine(farbe.leiser(kraft * min(1f, s * 3f)), Offset(ort.x, y), Offset(ort.x, y + schweif), 2f * density, StrokeCap.Round)
+        } else {
+            val p = (z - steigen) / (1f - steigen)
+            val offen = 1f - (1f - p) * (1f - p) * (1f - p)
+            val r = (34f + 26f * t.groesse) * density
+            strahlen(ort, r, offen, kraft * min(1f, p * 6f) * (1f - p * p), farbe, raketenFarbe(nr + 1, f), fall = 14f * density * p * p)
         }
     }
 }
