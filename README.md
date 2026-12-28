@@ -65,7 +65,7 @@ Lies E-Mails von diesen Anbietern. Sie kündigen dort Fristen und Änderungen an
   - Die App ist an Android 17 angepasst. Das reicht für neue Versionen voraussichtlich bis 31. August 2028.
   - Ab 31. August 2029 finden Leute mit neueren Handys die App ohne weitere Anpassung nicht mehr im Play Store. Wer sie schon hat, kann sie weiter nutzen.
   - Die Rechtsprüfung erinnert vier Monate und einen Monat vorher.
-- **Angaben in der Play Console.** Manche verlangt Google nur einmal, zum Beispiel ob du Händler bist (Frist 1. Februar 2027) oder Bilder für aufklappbare Handys (ab April 2027, fertig in [play/eintrag/bilder/faltbar](play/eintrag/bilder/faltbar)).
+- **Angaben in der Play Console.** Manche verlangt Google nur einmal, zum Beispiel ob du Händler bist (erledigt, steht auf „Kein Händler“) oder Bilder für aufklappbare Handys (ab April 2027, fertig in [play/eintrag/bilder/faltbar](play/eintrag/bilder/faltbar)).
 - **Der Neustart des Servers nach manchen Updates.** Die Updates sind dann schon eingespielt, wirken aber erst danach ganz. Die Prüfung „Sicherheit“ meldet es.
 - **Ein neues Betriebssystem für den Server.** Das jetzige bekommt bis 2029 Sicherheitsupdates, die Prüfung „Sicherheit“ meldet sich vorher.
 - **Die Freigabe für alle im Play Store.** Die App ist im geschlossenen Test. Google verlangt für die Freigabe 12 Tester, die 14 Tage am Stück dabei sind.
