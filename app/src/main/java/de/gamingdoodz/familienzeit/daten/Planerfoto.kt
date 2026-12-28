@@ -46,7 +46,7 @@ class Planerfoto(private val netz: Schriftleser, private val heute: LocalDate = 
 
         /** Darunter steht „Titel prüfen“ in der Vorschau. */
         private const val LESBAR = 0.85f
-        private val ZWEI_ZEITEN = Regex("\\p{L}{3} +\\d{1,2}[:.]\\d{2} ?\\p{L}{3}|\\d[:. ]\\d{2} ?\\p{L}{3}.*\\d[:. ]\\d{2} ?\\p{L}{3}")
+        private val ZWEI_ZEITEN = Regex("\\p{L}{3} *\\d{1,2}[:.]\\d{2} ?\\p{L}{3}|\\d[:. ]\\d{2} ?\\p{L}{3}.*\\d[:. ]\\d{2} ?\\p{L}{3}")
         private val MIT_ZEIT = Regex("^\\D{0,3}\\d{1,2}[:. ]\\d{2}")
         private val ZEITRAUM = Regex("\\d:\\d{2} ?- ?\\d{1,2}:\\d{2}")
 

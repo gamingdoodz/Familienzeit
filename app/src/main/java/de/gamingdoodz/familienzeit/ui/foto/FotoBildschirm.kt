@@ -901,7 +901,7 @@ private fun PlanerKarte(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f).semantics { heading(); liveRegion = LiveRegionMode.Polite },
                 )
-                IconButton(onClick = { onMonat(planer.monat.minusMonths(1)) }) { Icon(Symbole.Zurueck, contentDescription = "Einen Monat früher") }
+                IconButton(onClick = { onMonat(planer.monat.minusMonths(1)) }) { Icon(Symbole.Weiter, contentDescription = "Einen Monat früher", modifier = Modifier.rotate(180f)) }
                 IconButton(onClick = { onMonat(planer.monat.plusMonths(1)) }) { Icon(Symbole.Weiter, contentDescription = "Einen Monat später") }
             }
             if (personen.isNotEmpty()) {
@@ -911,14 +911,15 @@ private fun PlanerKarte(
                 if (personen.isNotEmpty()) SpalteZeile(s, personen.firstOrNull { it.id == planer.zuordnung[s] }, personen) { onSpalte(s, it) }
                 val zahl = planer.ohneText[s].orEmpty().size
                 if (zahl > 0) {
+                    val frage = if (zahl == 1) "1 Uhrzeit ohne Text. Was ist das?" else "$zahl Uhrzeiten ohne Text. Was ist das?"
+                    Text(frage, style = MaterialTheme.typography.bodyMedium, color = schema.onSurfaceVariant, modifier = Modifier.clearAndSetSemantics {})
                     OutlinedTextField(
                         value = planer.titel[s].orEmpty(),
                         onValueChange = { onTitel(s, it.take(120)) },
-                        label = { Text(if (zahl == 1) "$s: 1 Uhrzeit ohne Text" else "$s: $zahl Uhrzeiten ohne Text", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        placeholder = { Text("Was ist das? z. B. Arbeit", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        placeholder = { Text("Zum Beispiel Arbeit", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 6.dp).semantics { contentDescription = "$s: $frage" },
                     )
                 }
             }
@@ -940,7 +941,7 @@ private fun SpalteZeile(spalte: String, person: Person?, personen: List<Person>,
                 onClick = { offen = true },
                 shape = MaterialTheme.shapes.extraLarge,
                 color = if (person == null && !alle) schema.tertiaryContainer else schema.surfaceContainerHigh,
-                modifier = Modifier.heightIn(min = 48.dp).widthIn(max = 200.dp).semantics { role = Role.DropdownList },
+                modifier = Modifier.heightIn(min = 48.dp).widthIn(max = 230.dp).semantics { role = Role.DropdownList },
             ) {
                 Row(Modifier.heightIn(min = 48.dp).padding(start = 8.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (person != null) {
@@ -988,7 +989,7 @@ private fun VorschlagKarte(v: FotoVorschlag, personen: List<Person>, zeigeJahr: 
     val schema = MaterialTheme.colorScheme
     val form = MaterialTheme.shapes.large
     val wann = when {
-        t.mehrtaegig && t.von != null && t.bis != null -> "${uhrzeit.format(t.von)} Uhr bis ${bisTag.format(t.ende)}, ${uhrzeit.format(t.bis)} Uhr"
+        t.mehrtaegig && t.von != null && t.bis != null -> "${uhrzeit.format(t.von)} bis ${bisTag.format(t.ende)}, ${uhrzeit.format(t.bis)} Uhr"
         t.mehrtaegig -> "bis " + bisTag.format(t.ende)
         t.ganztaegig -> "Ganztägig"
         t.bis != null -> "${uhrzeit.format(t.von)} – ${uhrzeit.format(t.bis)} Uhr"
@@ -1045,7 +1046,7 @@ private fun VorschlagKarte(v: FotoVorschlag, personen: List<Person>, zeigeJahr: 
                     wochentagKurz.format(t.beginn).replaceFirstChar { it.uppercase() } + " · " + wann,
                     style = MaterialTheme.typography.bodyMedium,
                     color = schema.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (hinweis != null) {
