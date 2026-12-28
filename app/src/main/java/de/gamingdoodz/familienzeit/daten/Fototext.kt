@@ -45,6 +45,8 @@ object Fototext {
         val ohneTitel: Boolean = false,
         /** Nur bei Wochentagen ohne Datum: „dienstags“, „jeden Di“, Trainingszeiten. */
         val wiederholung: Wiederholung? = null,
+        /** Nur beim Familienplaner ([Planerfoto]): Überschriften der Spalten, in denen der Termin steht. */
+        val spalten: List<String> = emptyList(),
     )
 
     enum class Art { KEINE, EINZELN, LISTE }
