@@ -289,11 +289,7 @@ open class HandyBilder {
     @Test fun sperren() {
         val konto = Konto(compose.activity).apply { willkommenFertig() }
         val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
-        for (i in 0 until 50) {
-            if (kalender.geladen && kalender.daten.personen.isNotEmpty()) break
-            Thread.sleep(100); warten(100)
-        }
-        sperrBeispiel(konto, kalender.daten.personen)
+        sperrBeispiel(konto, kalender) { warten(it) }
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
                 de.gamingdoodz.familienzeit.ui.familie.FamilieBildschirm(konto, kalender, onZurueck = {}, onWillkommen = {}, onEinladen = {}, onPerson = {})
@@ -602,7 +598,18 @@ internal fun kontoFeld(konto: Konto, name: String, typ: Class<*>, wert: Any?) {
 }
 
 /** Familie, in der eine Person (die letzte) gesperrt ist und „Nora“ noch keine Person im Kalender hat. */
-internal fun sperrBeispiel(konto: Konto, personen: List<de.gamingdoodz.familienzeit.daten.Person>) {
+internal fun sperrBeispiel(konto: Konto, kalender: Kalender, warten: (Long) -> Unit) {
+    fun abwarten(fertig: () -> Boolean) {
+        for (i in 0 until 100) {
+            if (fertig()) return
+            // Noch ohne Oberfläche: sonst merkt der Kalender die geänderte Familie nicht
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            Thread.sleep(100); warten(100)
+        }
+        error("Beispielfamilie nicht fertig")
+    }
+    abwarten { kalender.geladen && kalender.daten.personen.isNotEmpty() }
+    val personen = kalender.daten.personen
     // Server, der nie antwortet: sonst meldet sich die Seite an und ersetzt das Beispiel durch ein leeres Konto
     val stumm = java.net.ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"))
     de.gamingdoodz.familienzeit.konto.Server.umleitung = "http://127.0.0.1:${stumm.localPort}"
@@ -613,4 +620,9 @@ internal fun sperrBeispiel(konto: Konto, personen: List<de.gamingdoodz.familienz
     kontoFeld(konto, "Mitglieder", List::class.java, listOf(de.gamingdoodz.familienzeit.konto.Mitglied("nora", "Nora", de.gamingdoodz.familienzeit.konto.Rolle.ERWACHSENER)))
     kontoFeld(konto, "Gesperrte", List::class.java, listOf(de.gamingdoodz.familienzeit.konto.Gesperrt("weg", p.name, p.id, "2026-12-28 18:00:00.000Z", 1)))
     konto.bildschirme = listOf(de.gamingdoodz.familienzeit.konto.Bildschirm("b1", "Küche", false, "nora"))
+    // Mit der neuen Familie leert der Kalender im Hintergrund die Beispielpersonen: abwarten und wieder einsetzen,
+    // sonst rutscht die Liste mitten im Test
+    abwarten { kalender.daten.personen.isEmpty() }
+    Kalender::class.java.getDeclaredMethod("setDaten", Kalenderdaten::class.java).apply { isAccessible = true }
+        .invoke(kalender, Kalenderdaten(personen, emptyList()))
 }
