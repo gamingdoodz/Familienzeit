@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -122,6 +123,8 @@ fun VorlagenLeiste(
     onAlsVorlage: () -> Unit,
     /** Zusätzlich vorn: Termine vom Foto übernehmen. */
     onFoto: (() -> Unit)? = null,
+    /** Zusätzlich vorn: einen Termin als QR-Code scannen. */
+    onQr: (() -> Unit)? = null,
 ) {
     if (vorlagen.isEmpty() && !alsVorlageMoeglich && onFoto == null) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -136,7 +139,8 @@ fun VorlagenLeiste(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (onFoto != null) FotoChip(onFoto)
+            if (onFoto != null) WegChip(Symbole.Kamera, "Vom Foto", onFoto)
+            if (onQr != null) WegChip(Symbole.Scannen, "QR-Code", onQr)
             vorlagen.forEach { v -> VorlagenChip(v, personen, an = v.id == gewaehlt) { onWahl(v) } }
             AnimatedVisibility(
                 visible = alsVorlageMoeglich,
@@ -164,9 +168,9 @@ fun VorlagenLeiste(
     }
 }
 
-/** „Vom Foto“: Terminkarte, Brief oder Kalender abfotografieren. */
+/** „Vom Foto“ (Terminkarte, Brief oder Kalender abfotografieren) und „QR-Code“ (Termin von einem anderen Handy). */
 @Composable
-private fun FotoChip(onClick: () -> Unit) {
+private fun WegChip(symbol: ImageVector, text: String, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
@@ -177,9 +181,9 @@ private fun FotoChip(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp),
         ) {
-            Icon(Symbole.Kamera, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(symbol, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Vom Foto", style = MaterialTheme.typography.titleSmall)
+            Text(text, style = MaterialTheme.typography.titleSmall)
         }
     }
 }

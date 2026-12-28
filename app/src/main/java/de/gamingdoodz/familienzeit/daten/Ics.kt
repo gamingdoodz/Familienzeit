@@ -302,6 +302,91 @@ object Ics {
     fun einzeln(termin: Termin, daten: Kalenderdaten, zone: ZoneId = ZoneId.systemDefault()): String =
         schreiben(listOf(termin), daten, termin.titel, zone = zone)
 
+    /**
+     * Ein Termin für einen QR-Code, den jede Handykamera versteht: nur Titel, Zeit, Wiederholung und Ort.
+     * Namen, Notiz und Fahrten bleiben weg, weil auch Fremde den Code scannen. Uhrzeiten ohne Zeitzone („15 Uhr“, wie
+     * auf einer Einladung) und keine gefalteten Zeilen: beides verstehen nicht alle Kamera-Apps.
+     * [t] ist das gezeigte Vorkommen, eine Serie beginnt also mit ihm.
+     */
+    fun qr(t: Termin): String = buildList {
+        add("BEGIN:VCALENDAR")
+        add("VERSION:2.0")
+        add("BEGIN:VEVENT")
+        add("SUMMARY:" + escape(kurz(t.titel, 100)))
+        if (t.ganztaegig) {
+            add("DTSTART;VALUE=DATE:" + TAG.format(t.beginn))
+            add("DTEND;VALUE=DATE:" + TAG.format(maxOf(t.ende, t.beginn).plusDays(1)))
+        } else {
+            val (s, e) = zeitraum(t)
+            add("DTSTART:" + ZEIT.format(s))
+            if (e.isAfter(s)) add("DTEND:" + ZEIT.format(e))
+        }
+        t.wiederholung?.let { w ->
+            val bis = t.wiederholenBis?.let { ";UNTIL=" + if (t.ganztaegig) TAG.format(it) else ZEIT.format(it.atTime(23, 59, 59)) }
+            add("RRULE:" + regelText(w) + bis.orEmpty())
+        }
+        t.ort?.let { add("LOCATION:" + escape(kurz(it, 120))) }
+        add("END:VEVENT")
+        add("END:VCALENDAR")
+    }.joinToString("\r\n")
+
+    /**
+     * „Zum Kalender hinzufügen“ aus einer anderen App (z. B. Kamera nach dem Scannen) als Kalendertext.
+     * Alles kommt von außen: Texte werden gekürzt, eine unbekannte Wiederholung fällt weg.
+     */
+    fun ausEinfuegen(
+        titel: String?,
+        ort: String?,
+        notiz: String?,
+        beginn: Instant,
+        ende: Instant?,
+        ganztaegig: Boolean,
+        regel: String?,
+    ): String = buildList {
+        add("BEGIN:VCALENDAR")
+        add("VERSION:2.0")
+        add("BEGIN:VEVENT")
+        add("SUMMARY:" + escape(kurz(titel.orEmpty().ifBlank { "Termin" }, 200)))
+        if (ganztaegig) {
+            // Android gibt ganztägige Termine als Mitternacht UTC an
+            val tag = beginn.atZone(ZoneOffset.UTC).toLocalDate()
+            add("DTSTART;VALUE=DATE:" + TAG.format(tag))
+            ende?.atZone(ZoneOffset.UTC)?.toLocalDate()?.takeIf { it.isAfter(tag) }?.let { add("DTEND;VALUE=DATE:" + TAG.format(it)) }
+        } else {
+            add("DTSTART:" + UTC.format(beginn))
+            ende?.takeIf { it.isAfter(beginn) }?.let { add("DTEND:" + UTC.format(it)) }
+        }
+        regel?.trim()?.takeIf { it.length <= 200 && it.matches(Regex("[A-Za-z0-9=;,+:-]+")) }?.let { add("RRULE:" + it.removePrefix("RRULE:")) }
+        ort?.takeIf { it.isNotBlank() }?.let { add("LOCATION:" + escape(kurz(it, 200))) }
+        notiz?.takeIf { it.isNotBlank() }?.let { add("DESCRIPTION:" + escape(kurz(it, 900))) }
+        add("END:VEVENT")
+        add("END:VCALENDAR")
+    }.joinToString("\r\n")
+
+    /** Höchstens [laenge] Zeichen, ohne ein Zeichen aus zwei Teilen (Emoji) zu zerschneiden. */
+    private fun kurz(text: String, laenge: Int): String {
+        val t = text.trim()
+        if (t.length <= laenge) return t
+        return t.take(if (t[laenge - 1].isHighSurrogate()) laenge - 1 else laenge)
+    }
+
+    /** Beginn und Ende eines Termins mit Uhrzeit; Ende um Mitternacht ist der nächste Tag. */
+    private fun zeitraum(t: Termin): Pair<LocalDateTime, LocalDateTime> {
+        val von = t.von!!
+        val s = t.beginn.atTime(von)
+        var e = maxOf(t.ende, t.beginn).atTime(t.bis ?: von)
+        if (!e.isAfter(s) && t.bis == LocalTime.MIDNIGHT) e = e.plusDays(1)
+        return s to e
+    }
+
+    private fun regelText(w: Wiederholung): String = "FREQ=" + when (w) {
+        Wiederholung.TAEGLICH -> "DAILY"
+        Wiederholung.WOECHENTLICH -> "WEEKLY"
+        Wiederholung.ZWEIWOECHENTLICH -> "WEEKLY;INTERVAL=2"
+        Wiederholung.MONATLICH -> "MONTHLY"
+        Wiederholung.JAEHRLICH -> "YEARLY"
+    }
+
     private fun termin(z: Zeilen, t: Termin, daten: Kalenderdaten, zone: ZoneId, stempel: String) {
         val personen = t.personen.mapNotNull { daten.person(it)?.name }
         val bringt = t.bringt?.let { daten.person(it)?.name }
@@ -317,25 +402,13 @@ object Ics {
             z.add("DTEND;VALUE=DATE:" + TAG.format(maxOf(t.ende, t.beginn).plusDays(1)))
             z.add("TRANSP:TRANSPARENT")
         } else {
-            val von = t.von!!
             val tz = ";TZID=" + zone.id
-            val s = t.beginn.atTime(von)
-            var e = maxOf(t.ende, t.beginn).atTime(t.bis ?: von)
-            if (!e.isAfter(s) && t.bis == LocalTime.MIDNIGHT) e = e.plusDays(1)
+            val (s, e) = zeitraum(t)
             z.add("DTSTART$tz:" + ZEIT.format(s))
             if (e.isAfter(s)) z.add("DTEND$tz:" + ZEIT.format(e))
         }
         t.wiederholung?.let { w ->
-            val regel = StringBuilder("FREQ=")
-            regel.append(
-                when (w) {
-                    Wiederholung.TAEGLICH -> "DAILY"
-                    Wiederholung.WOECHENTLICH -> "WEEKLY"
-                    Wiederholung.ZWEIWOECHENTLICH -> "WEEKLY;INTERVAL=2"
-                    Wiederholung.MONATLICH -> "MONTHLY"
-                    Wiederholung.JAEHRLICH -> "YEARLY"
-                },
-            )
+            val regel = StringBuilder(regelText(w))
             t.wiederholenBis?.let { bis ->
                 // UNTIL ist bei Uhrzeit ein UTC-Zeitpunkt, bei ganztägigen ein Tag
                 regel.append(";UNTIL=")

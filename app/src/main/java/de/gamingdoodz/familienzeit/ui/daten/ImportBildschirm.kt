@@ -120,12 +120,18 @@ sealed interface ImportQuelle {
 
     /** Kalendertext, z. B. an FamilienZeit geteilt. */
     data class Text(val ics: String) : ImportQuelle
+
+    /** Gescannter QR-Code, auch von Fremden: was kein Termin ist, wird nie geöffnet. */
+    data class QrCode(val text: String) : ImportQuelle
 }
 
 internal enum class ImportSchritt { ERLAUBNIS, KALENDER, LADEN, VORSCHAU, FERTIG, FEHLER }
 
 /** Höchstens so viele Termine auf einmal (mehr ist kein Familienkalender, sondern ein Versehen). */
 private const val HOECHSTENS = 3000
+
+/** In einem QR-Code steckt höchstens eine Handvoll Termine. */
+private const val HOECHSTENS_QR = 20
 
 /** Termine übernehmen: Quelle wählen, Vorschau mit Für-wen, übernehmen, bei Bedarf rückgängig. */
 @Composable
@@ -177,6 +183,7 @@ fun ImportBildschirm(
                 when (quelle) {
                     is ImportQuelle.Datei -> text = Dateien.lesen(context, quelle.uri)
                     is ImportQuelle.Text -> text = quelle.ics
+                    is ImportQuelle.QrCode -> text = quelle.text
                     is ImportQuelle.Link -> text = withContext(Dispatchers.IO) {
                         runCatching { KalenderLink.laden(quelle.url) }
                             .onFailure { ohneText = (it as? KalenderLink.Fehler)?.satz ?: "Der Kalender ließ sich nicht holen." }
@@ -189,12 +196,17 @@ fun ImportBildschirm(
                     fehler = when {
                         text == null -> ohneText
                         quelle is ImportQuelle.Link && datei != null -> "Der Kalender ist leer."
+                        quelle is ImportQuelle.QrCode -> "In diesem QR-Code steckt kein Termin."
                         else -> "Darin sind keine Termine. Ist es eine Kalenderdatei (.ics)?"
                     }
                     schritt = ImportSchritt.FEHLER
                 } else {
-                    fremde = datei.termine
-                    name = (quelle as? ImportQuelle.Link)?.name ?: datei.name ?: "Kalenderdatei"
+                    fremde = if (quelle is ImportQuelle.QrCode) datei.termine.take(HOECHSTENS_QR) else datei.termine
+                    name = (quelle as? ImportQuelle.Link)?.name ?: datei.name ?: when (quelle) {
+                        is ImportQuelle.QrCode -> "Aus dem QR-Code"
+                        is ImportQuelle.Text -> "Aus einer anderen App"
+                        else -> "Kalenderdatei"
+                    }
                     schritt = ImportSchritt.VORSCHAU
                 }
             }
@@ -311,6 +323,7 @@ internal fun ImportInhalt(
                         when (quelle) {
                             ImportQuelle.Handy -> "Vom Handy holen"
                             is ImportQuelle.Link -> "Kalender übernehmen"
+                            is ImportQuelle.QrCode, is ImportQuelle.Text -> "Termin übernehmen"
                             else -> "Datei übernehmen"
                         },
                         maxLines = 1,
