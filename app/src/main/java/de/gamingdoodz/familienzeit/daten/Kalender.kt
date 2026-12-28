@@ -116,6 +116,9 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     /** Termin, den die Ansicht öffnen soll (z. B. nach Tippen auf eine Erinnerung): id und Tag. */
     var oeffnen by mutableStateOf<Pair<String, LocalDate?>?>(null)
 
+    /** Woche mit diesem Tag zeigen (Tippen auf die Wochenvorschau). */
+    var oeffneWoche by mutableStateOf<LocalDate?>(null)
+
     /** Neuen Termin an diesem Tag anlegen (Plus-Knopf im Widget). */
     var neuAnlegen by mutableStateOf<LocalDate?>(null)
 

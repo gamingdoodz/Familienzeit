@@ -177,6 +177,7 @@ private val SUCHE = listOf(
     Treffer("Grüße zu Festen", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "gruß karte weihnachten silvester valentinstag ostern muttertag vatertag hinweis"),
     Treffer("Abends: was morgen ansteht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "müll aufgaben"),
     Treffer("Morgens: was heute ansteht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "morgenübersicht tag"),
+    Treffer("Sonntags: die nächste Woche", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "wochenvorschau wochenübersicht vorschau sonntag abend"),
     Treffer("Ruhezeit", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "nacht still leise lautlos"),
     Treffer("Beim Öffnen zeigen", "Kalender", Ziel.KALENDER, "startansicht woche tag monat planer agenda"),
     Treffer("Woche beginnt am", "Kalender", Ziel.KALENDER, "montag sonntag"),
