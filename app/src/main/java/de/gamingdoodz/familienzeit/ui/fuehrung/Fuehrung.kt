@@ -2,6 +2,7 @@ package de.gamingdoodz.familienzeit.ui.fuehrung
 
 import androidx.compose.ui.graphics.vector.ImageVector
 import de.gamingdoodz.familienzeit.ui.gruss.KARTEN_TITEL
+import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 
@@ -37,6 +38,7 @@ enum class Punkt(val bereich: Bereich, val titel: String, val text: String, symb
     COMPUTER(Bereich.ZUHAUSE, "Kalender am Computer", "Im Browser ansehen", { Symbole.Bildschirm }),
 
     GEBURTSTAGE(Bereich.FUER_DICH, GEBURTSTAGE_TITEL, "Alle auf einen Blick", { Symbole.Torte }),
+    FREIE_ZEIT(Bereich.FUER_DICH, FREIE_ZEIT_TITEL, "Wann alle Zeit haben", { Symbole.Uhr }),
     KARTEN(Bereich.FUER_DICH, KARTEN_TITEL, "Bewegt, für jedes Fest", { Symbole.Post }),
     WIDGET(Bereich.FUER_DICH, "Widget", "Für den Startbildschirm", { Symbole.Woche }),
     ERINNERUNGEN(Bereich.FUER_DICH, "Erinnerungen", "Auch morgens und abends", { Symbole.Glocke }),
@@ -69,7 +71,7 @@ object Fuehrung {
             Punkt.MUELL, Punkt.UEBERNEHMEN, Punkt.FOTO, Punkt.SPRACHE, Punkt.VORLAGEN, Punkt.ANDERE_KALENDER -> l.schreiben
             Punkt.INFOS -> l.infos
             Punkt.WIDGET -> l.widget
-            Punkt.KINDER, Punkt.WAND, Punkt.GEBURTSTAGE, Punkt.KARTEN, Punkt.ERINNERUNGEN, Punkt.AUSSEHEN -> true
+            Punkt.KINDER, Punkt.WAND, Punkt.GEBURTSTAGE, Punkt.FREIE_ZEIT, Punkt.KARTEN, Punkt.ERINNERUNGEN, Punkt.AUSSEHEN -> true
         }
     }
 }

@@ -148,6 +148,7 @@ fun KalenderBildschirm(
     onMeldung: (Meldung) -> Unit = {},
     onSuche: () -> Unit = {},
     onGeburtstage: () -> Unit = {},
+    onFreieZeit: () -> Unit = {},
     onKarten: () -> Unit = {},
     /** Wichtige Infos, null = ausgeschaltet. */
     onInfos: (() -> Unit)? = null,
@@ -404,7 +405,7 @@ fun KalenderBildschirm(
                 }
                 }
                 Spacer(Modifier.width(8.dp))
-                WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onGeburtstage, onKarten, onInfos))
+                WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onGeburtstage, onFreieZeit, onKarten, onInfos))
             }
             }
         },

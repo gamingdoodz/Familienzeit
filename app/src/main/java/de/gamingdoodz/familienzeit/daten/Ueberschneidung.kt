@@ -54,7 +54,8 @@ object Ueberschneidungen {
         return ergebnis
     }
 
-    private fun spanne(t: Termin): Pair<LocalDateTime, LocalDateTime> {
+    /** Beginn und Ende, auch ohne eingetragenes Ende oder bis Mitternacht. */
+    internal fun spanne(t: Termin): Pair<LocalDateTime, LocalDateTime> {
         val von = t.von ?: LocalTime.MIDNIGHT
         val s = t.beginn.atTime(von)
         var e = t.bis?.let { t.ende.atTime(it) } ?: s.plusHours(1)
