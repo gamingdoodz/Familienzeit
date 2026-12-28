@@ -3,6 +3,7 @@ package de.gamingdoodz.familienzeit.ui.theme
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.LocalTextStyle
@@ -116,7 +117,7 @@ fun <T> Umschalter(
                     onClick = { onWahl(wert) },
                     enabled = enabled,
                     shape = SegmentedButtonDefaults.itemShape(index = i, count = werte.size),
-                    modifier = Modifier.weight(if (passtGleich) 1f else woerter[i] * faktor + rand),
+                    modifier = Modifier.weight(if (passtGleich) 1f else woerter[i] * faktor + rand).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     icon = {},
                 ) {

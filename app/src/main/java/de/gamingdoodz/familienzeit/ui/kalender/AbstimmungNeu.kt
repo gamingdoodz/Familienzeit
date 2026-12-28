@@ -180,7 +180,7 @@ internal fun AbstimmungNeu(
                     }
                     MehrKarte {
                         KlappZeile(Symbole.Einstellungen, "Mehr", if (mehreres) "Mehreres geht" else "Eine Antwort") {
-                            Schalter("Mehrere Antworten erlaubt", null, mehreres) { mehrere = it }
+                            Schalter("Mehrere Antworten", null, mehreres) { mehrere = it }
                             Schalter("Gäste sehen die Antworten", "Sonst sieht sie nur die Familie", zeigen) { zeigen = it }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Antworten bis", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
