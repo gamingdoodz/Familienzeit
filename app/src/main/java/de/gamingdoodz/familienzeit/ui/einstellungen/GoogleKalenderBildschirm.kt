@@ -123,7 +123,7 @@ fun GoogleKalenderBildschirm(kalender: Kalender, spiegel: Spiegel, konto: Konto,
     LaunchedEffect(konto.familieId) {
         if (konto.familieId == null) return@LaunchedEffect
         runCatching { Abo.laden(konto, kalender.tresor) }
-            .onSuccess { abos = it; aboFehler = null }
+            .onSuccess { l -> abos = l; aboFehler = null; kalender.aboAktiv = l.any { !it.abgelaufen() } }
             .onFailure { aboFehler = "Abo-Links gerade nicht erreichbar." }
     }
 
@@ -147,6 +147,7 @@ fun GoogleKalenderBildschirm(kalender: Kalender, spiegel: Spiegel, konto: Konto,
                 Abo.laden(konto, kalender.tresor)
             }.onSuccess {
                 abos = it
+                kalender.aboAktiv = it.any { l -> !l.abgelaufen() }
                 aboFehler = null
                 melden(if (gefuellt) fertig else "Link ist da, die Termine folgen. Bitte FamilienZeit kurz offen lassen.")
             }.onFailure { melden(it.message ?: "Das hat nicht geklappt.") }

@@ -70,6 +70,9 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         private set
     /** Die Kopie der Termine für einen Abo-Link ließ sich zuletzt nicht ablegen (der Link zeigt dann Altes oder nichts). */
     private var aboKopieFehlt = false
+
+    /** Gibt es gerade eigene Abo-Links, die gelten? null = seit dem Start noch nicht erfahren. */
+    var aboAktiv by mutableStateOf<Boolean?>(null)
     /** Setzen die Benachrichtigungen: jemand ist neu dabei und hat gerade den Familienschlüssel bekommen (Namen). */
     var neuDabei: ((List<String>) -> Unit)? = null
     /** Hinweis, wenn der Server eine Änderung abgelehnt hat. */
@@ -677,6 +680,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                 e.sicht?.let { if (it != sichtMoeglich) { sichtMoeglich = it; speicher.edit().putBoolean(SICHT, it).apply() } }
                 e.sichtMit?.let { if (it != sichtMitMoeglich) { sichtMitMoeglich = it; speicher.edit().putBoolean(SICHT_MIT, it).apply() } }
                 if (!e.familieGeaendert && !wartet) {
+                    e.alteAbos?.let { aboAktiv = it || e.abos.isNotEmpty() }
                     // Beim Holen kann Neu-Verschlüsseln dazugekommen sein (Umstellung bestehender Daten): gleich los
                     if (withContext(Dispatchers.IO) { db.wartend() } > 0) abgleich.senden(fam)
                     fotos.holen(withContext(Dispatchers.IO) { db.alle(Abgleich.PERSONEN) })
