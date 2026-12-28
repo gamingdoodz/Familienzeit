@@ -7,6 +7,7 @@
 == 28.12.2026
 Familienplaner abfotografieren | Hängt bei euch ein Planer mit einer Spalte pro Person? Abfotografieren, und jeder Termin landet beim richtigen Tag und bei der richtigen Person. Vorher siehst du alles und kannst es ändern.
 Kalender zum Ausdrucken | Familienplaner mit einer Spalte pro Person, Monat, Woche, Jahreskalender mit eigenen Fotos und Geburtstagsliste, in neun Designs von Tierfreunde bis Weltall. Eure Termine stehen schon drin, oder das Blatt bleibt leer zum Selberschreiben. In A4 oder A3, direkt drucken oder als PDF. Menü oben rechts → Drucken.
+Benachrichtigung öffnet den Termin | Tippst du auf eine Benachrichtigung oder ein Widget, geht der Termin jetzt immer auf, auch wenn in der App gerade etwas anderes offen war.
 Fünf Fest-Designs | Geburtstag mit Ballons, Karneval, Valentinstag, Ostern und Halloween. Sie kommen an ihren Tagen von selbst, wenn „Mit der Jahreszeit wechseln“ an ist, das Geburtstags-Design bei jedem Geburtstag in der Familie. Einstellungen → Aussehen.
 Monat übersichtlicher | Urlaub und andere Termine über mehrere Tage sind jetzt ein durchgehender Balken. An vollen Tagen passen mehr Termine ins Kästchen, lange Titel sind besser zu lesen.
 Freie Zeit finden | Die App zeigt, wann alle aus der Familie Zeit haben. Antippen, und der Termin ist fast fertig. Menü oben rechts → Freie Zeit.
