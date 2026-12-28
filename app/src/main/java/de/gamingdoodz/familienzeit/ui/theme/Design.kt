@@ -24,6 +24,11 @@ enum class Design(val titel: String, val text: String, val jahreszeit: Jahreszei
     SOMMER("Sommer", "Sonne und Meer", Jahreszeit.SOMMER),
     HERBST("Herbst", "Bunte Blätter", Jahreszeit.HERBST),
     WINTER("Winter", "Eis und Schnee", Jahreszeit.WINTER),
+    GEBURTSTAG("Geburtstag", "Ballons, Torte, Geschenke", Jahreszeit.GEBURTSTAG),
+    KARNEVAL("Karneval", "Konfetti und Luftschlangen", Jahreszeit.KARNEVAL),
+    VALENTINSTAG("Valentinstag", "Herzen und Rosé", Jahreszeit.VALENTINSTAG),
+    OSTERN("Ostern", "Bunte Eier und Hasen", Jahreszeit.OSTERN),
+    HALLOWEEN("Halloween", "Kürbisse und Fledermäuse", Jahreszeit.HALLOWEEN),
     WEIHNACHTEN("Weihnachten", "Lichter und Tannengrün", Jahreszeit.WEIHNACHTEN),
     SILVESTER("Silvester", "Nachtblau, Gold, Feuerwerk", Jahreszeit.SILVESTER),
     ;
@@ -37,6 +42,11 @@ enum class Design(val titel: String, val text: String, val jahreszeit: Jahreszei
         SOMMER -> JahreszeitWerte.SOMMER
         HERBST -> JahreszeitWerte.HERBST
         WINTER -> JahreszeitWerte.WINTER
+        GEBURTSTAG -> JahreszeitWerte.GEBURTSTAG
+        KARNEVAL -> JahreszeitWerte.KARNEVAL
+        VALENTINSTAG -> JahreszeitWerte.VALENTINSTAG
+        OSTERN -> JahreszeitWerte.OSTERN
+        HALLOWEEN -> JahreszeitWerte.HALLOWEEN
         WEIHNACHTEN -> JahreszeitWerte.WEIHNACHTEN
         SILVESTER -> JahreszeitWerte.SILVESTER
     }

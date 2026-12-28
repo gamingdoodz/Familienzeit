@@ -3,6 +3,7 @@ package de.gamingdoodz.familienzeit
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import androidx.compose.runtime.snapshotFlow
 import de.gamingdoodz.familienzeit.benachrichtigung.Benachrichtigungen
 import de.gamingdoodz.familienzeit.daten.Feriendienst
 import de.gamingdoodz.familienzeit.daten.Kalender
@@ -18,6 +19,9 @@ import de.gamingdoodz.familienzeit.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 
 /** Hält Konto, Kalender, Einstellungen und Benachrichtigungen für die ganze App (eins pro Handy). */
@@ -75,6 +79,17 @@ open class FamilienZeit : Application() {
             widgets.start(it)
             spiegel.start(it)
             muell.start(it)
+            geburtstageMelden(it)
+        }
+    }
+
+    /** Das Geburtstags-Design richtet sich nach den Personen der angezeigten Familie, nicht nach der Beispielfamilie. */
+    private fun geburtstageMelden(kalender: Kalender) {
+        scope.launch {
+            snapshotFlow { if (kalender.geladen) kalender.daten.let { if (it.beispiel) emptyList() else it.personen } else null }
+                .filterNotNull()
+                .distinctUntilChanged()
+                .collect { einstellungen.setzeGeburtstage(it) }
         }
     }
     /**

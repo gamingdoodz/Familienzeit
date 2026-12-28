@@ -213,6 +213,11 @@ fun DrawScope.landschaft(j: Jahreszeit, f: Zart, oben: Float) {
             }
             stadt(f)
         }
+        Jahreszeit.GEBURTSTAG -> geburtstag(f, oben)
+        Jahreszeit.KARNEVAL -> karneval(f, oben)
+        Jahreszeit.VALENTINSTAG -> valentinstag(f, oben)
+        Jahreszeit.OSTERN -> ostern(f, oben)
+        Jahreszeit.HALLOWEEN -> halloween(f, oben)
     }
 }
 
@@ -226,20 +231,20 @@ private fun herbstlaub(i: Int, f: Zart): Color = when (i % 3) {
 private fun laub(i: Int, f: Zart): Color = f(laubFarben[i % laubFarben.size])
 
 /** Fester „Zufall“ je Nummer, 0..1: das Bild sieht bei jedem Zeichnen gleich aus. */
-private fun zufall(i: Int): Float = ((i * 0.7548777f + 0.31f) % 1f).let { if (it < 0) it + 1f else it }
+internal fun zufall(i: Int): Float = ((i * 0.7548777f + 0.31f) % 1f).let { if (it < 0) it + 1f else it }
 
-private fun DrawScope.himmel(farbe: Color, oben: Float) {
+internal fun DrawScope.himmel(farbe: Color, oben: Float) {
     drawRect(Brush.verticalGradient(listOf(farbe, farbe.copy(alpha = 0f)), 0f, oben + 170f * density), size = Size(size.width, oben + 170f * density))
 }
 
 /** Etwas im Abstand von [weit] dp über die ganze Breite, leicht versetzt. */
-private inline fun DrawScope.reihe(weit: Float, zeichnen: DrawScope.(Int, Float) -> Unit) {
+internal inline fun DrawScope.reihe(weit: Float, zeichnen: DrawScope.(Int, Float) -> Unit) {
     val schritt = weit * density
     val anzahl = (size.width / schritt).toInt() + 1
     for (i in 0..anzahl) zeichnen(i, (i + 0.6f * zufall(i + 11) - 0.1f) * schritt)
 }
 
-private fun DrawScope.huegel(hoch: Float, lang: Float, phase: Float, farbe: Color) {
+internal fun DrawScope.huegel(hoch: Float, lang: Float, phase: Float, farbe: Color) {
     val form = Path()
     val h = hoch * density
     form.moveTo(0f, size.height)
@@ -272,7 +277,7 @@ private fun DrawScope.wellen(hoch: Float, lang: Float, phase: Float, farbe: Colo
 }
 
 /** Ein Zweig, der von oben rechts hereinragt; [schmuck] zeichnet Blüte oder Blatt an die Stelle. */
-private fun DrawScope.zweig(oben: Float, holz: Color, schmuck: DrawScope.(Int, Float) -> Unit) {
+internal fun DrawScope.zweig(oben: Float, holz: Color, schmuck: DrawScope.(Int, Float) -> Unit) {
     val dp = density
     val von = Offset(size.width + 6f * dp, oben * 0.35f)
     val knick = Offset(size.width - 120f * dp, oben * 0.2f + 2f * dp)
@@ -317,7 +322,7 @@ private val raketenDunkel = listOf(0xFFFFD777, 0xFF9DB0FF, 0xFFFF9DBE, 0xFF7FE0D
 private fun raketenFarbe(i: Int, f: Zart): Color = f.wahl(raketenHell[i % raketenHell.size], raketenDunkel[i % raketenDunkel.size])
 
 /** Kleine Sterne am Nachthimmel, nur im dunklen Aussehen. */
-private fun DrawScope.sterne(oben: Float, f: Zart) {
+internal fun DrawScope.sterne(oben: Float, f: Zart) {
     if (!f.dunkel) return
     val farbe = f.wahl(0xFFFFFFFF, 0xFFDCE1FF)
     reihe(23f) { i, x -> drawCircle(farbe, (0.7f + 0.8f * zufall(i + 2)) * density, Offset(x, (oben + 130f * density) * zufall(i * 3 + 1))) }
@@ -460,24 +465,35 @@ fun treibgut(r: Random = Random(5)): List<Treibgut> =
     List(HOECHSTENS) { i -> Treibgut((i * 0.7548777f + 0.08f * r.nextFloat()) % 1f, (i * 0.5698403f + 0.08f * r.nextFloat()) % 1f, r.nextFloat(), r.nextFloat(), i) }
 
 fun DrawScope.treibenZeichnen(j: Jahreszeit, teile: List<Treibgut>, zeit: Float, kraft: Float, f: Zart) {
-    if (j == Jahreszeit.SILVESTER) return raketen(teile, zeit, kraft, f)
+    // Was nicht fällt oder steigt, hat seinen eigenen Weg
+    when (j) {
+        Jahreszeit.SILVESTER -> return raketen(teile, zeit, kraft, f)
+        Jahreszeit.OSTERN -> return schmetterlinge(teile, zeit, kraft, f)
+        Jahreszeit.HALLOWEEN -> return fledermaeuse(teile, zeit, kraft, f)
+        else -> Unit
+    }
     val flaeche = size.width / density * size.height / density
     // Schnee fällt dichter, Blätter und Blasen einzeln
     val platz = when (j) {
         Jahreszeit.WINTER, Jahreszeit.WEIHNACHTEN -> 9_000f
         Jahreszeit.FRUEHLING -> 15_000f
         Jahreszeit.SOMMER, Jahreszeit.HERBST -> 21_000f
-        Jahreszeit.SILVESTER -> return
+        Jahreszeit.KARNEVAL -> 10_000f
+        Jahreszeit.VALENTINSTAG -> 19_000f
+        Jahreszeit.GEBURTSTAG -> 32_000f
+        else -> return
     }
+    val steigt = j == Jahreszeit.SOMMER || j == Jahreszeit.GEBURTSTAG || j == Jahreszeit.VALENTINSTAG
     val anzahl = (flaeche / platz).toInt().coerceIn(6, teile.size)
-    val rand = 24f * density
+    // Ballons sind mit Schnur höher als alles andere
+    val rand = (if (j == Jahreszeit.GEBURTSTAG) 62f else 24f) * density
     val weg = size.height + 2 * rand
     for (i in 0 until anzahl) {
         val t = teile[i]
         // dp pro Sekunde: gemächlich, auf jedem Bildschirm gleich schnell
         val tempo = (18f + 16f * t.tempo) * density
         val z = (t.phase + zeit * tempo / weg) % 1f
-        val y = if (j == Jahreszeit.SOMMER) size.height + rand - weg * z else -rand + weg * z
+        val y = if (steigt) size.height + rand - weg * z else -rand + weg * z
         val welle = sin((zeit * (0.10f + 0.08f * t.tempo) + t.phase) * 2f * PI.toFloat())
         val x = t.x * size.width + welle * (12f + 14f * t.groesse) * density
         val drehung = zeit * (t.tempo - 0.5f) * 70f + t.phase * 360f
@@ -502,7 +518,10 @@ fun DrawScope.treibenZeichnen(j: Jahreszeit, teile: List<Treibgut>, zeit: Float,
                     // Kleine Punkte weit hinten, größere als Kristall
                     if (t.nr % 3 == 0) flocke((5f + 4f * t.groesse) * density, farbe) else drawCircle(farbe, (1.6f + 1.8f * t.groesse) * density, Offset.Zero)
                 }
-                Jahreszeit.SILVESTER -> Unit
+                Jahreszeit.GEBURTSTAG -> ballonFlug(t, welle, f, kraft)
+                Jahreszeit.VALENTINSTAG -> herzFlug(t, welle, f, kraft)
+                Jahreszeit.KARNEVAL -> rotate(drehung * 1.5f, Offset.Zero) { konfettiFall(t, zeit, f, kraft) }
+                Jahreszeit.SILVESTER, Jahreszeit.OSTERN, Jahreszeit.HALLOWEEN -> Unit
             }
         }
     }

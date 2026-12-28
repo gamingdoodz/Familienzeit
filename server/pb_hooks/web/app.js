@@ -103,17 +103,27 @@
   // ---------- Grundgerüst ----------
   // Designs wie in der App (Einstellungen > Design und Aussehen)
   const DESIGNS = [["sonnig", "Sonnig – fröhlich und warm"], ["ruhig", "Ruhig – sanftes Grün"], ["bunt", "Bunt – kräftig, für Kinder"], ["klar", "Klar – schlicht und elegant"],
-    ["jahreszeit", "Wechselt mit der Jahreszeit"], ["fruehling", "Frühling"], ["sommer", "Sommer"], ["herbst", "Herbst"], ["winter", "Winter"], ["weihnachten", "Weihnachten"], ["silvester", "Silvester"]]
-  // Wie in der App (Jahreszeit.am): ganze Monate, Weihnachten vom 1. Dezember bis zum 6. Januar, dazwischen Silvester vom 30. Dezember bis zum 1. Januar
-  function jahreszeit(tag = new Date()) {
-    const m = tag.getMonth() + 1, t = tag.getDate()
-    if ((m === 12 && t >= 30) || (m === 1 && t === 1)) return "silvester"
-    if (m === 12 || (m === 1 && t <= 6)) return "weihnachten"
-    return m <= 2 ? "winter" : m <= 5 ? "fruehling" : m <= 8 ? "sommer" : "herbst"
+    ["jahreszeit", "Wechselt mit Jahreszeit und Festen"]]
+  const JAHRESZEITEN = [["fruehling", "Frühling"], ["sommer", "Sommer"], ["herbst", "Herbst"], ["winter", "Winter"]]
+  const FESTE = [["geburtstag", "Geburtstag"], ["karneval", "Karneval"], ["valentinstag", "Valentinstag"], ["ostern", "Ostern"], ["halloween", "Halloween"], ["weihnachten", "Weihnachten"], ["silvester", "Silvester"]]
+  const ALLE_DESIGNS = [...DESIGNS, ...JAHRESZEITEN, ...FESTE]
+  // Wie in der App (Jahreszeit.am): Geburtstag in der Familie, dann das kürzere Fest, sonst ganze Monate
+  function jahreszeit(tag = T.heute()) {
+    if (FZ.geburtstageAm(tag).length) return "geburtstag"
+    const o = FZ.ostern(T.jahr(tag)), md = tag.slice(5)
+    const zwischen = (von, bis) => tag >= T.plus(o, von) && tag <= T.plus(o, bis)
+    if (md >= "12-30" || md === "01-01") return "silvester"
+    if (md >= "12-01" || md <= "01-06") return "weihnachten"
+    if (md === "02-13" || md === "02-14") return "valentinstag"
+    if (zwischen(-52, -47)) return "karneval"
+    if (zwischen(-13, 1)) return "ostern"
+    if (md >= "10-25" && md <= "10-31") return "halloween"
+    const m = T.monat(tag)
+    return m <= 2 || m === 12 ? "winter" : m <= 5 ? "fruehling" : m <= 8 ? "sommer" : "herbst"
   }
   function darstellung() {
     const d = E.darstellung === "dunkel" || (E.darstellung === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)
-    const design = E.design === "jahreszeit" ? jahreszeit() : DESIGNS.some(([k]) => k === E.design) ? E.design : "sonnig"
+    const design = E.design === "jahreszeit" ? jahreszeit() : ALLE_DESIGNS.some(([k]) => k === E.design) ? E.design : "sonnig"
     document.documentElement.classList.toggle("dunkel", d)
     document.documentElement.dataset.design = design
     document.documentElement.style.setProperty("--schrift", E.schrift)
@@ -577,7 +587,7 @@
       <section class="karte" style="padding:20px;margin-bottom:16px"><div style="display:flex;gap:14px;align-items:center"><span class="bild" style="--f:var(--prim);font-size:1.5em">${sym("Wand")}</span><div><b style="font-size:1.15em">${e(z.name || "Bildschirm")}</b><div style="color:var(--leise);font-weight:600">${e(z.familie || "")} · ${z.rolle === "kind" ? "Nur ansehen" : "Ansehen und ändern"}</div></div></div>
         <div class="schutz">${sym("Schild")} Ende-zu-Ende-verschlüsselt: Der Schlüssel kam direkt vom Handy, der Server sieht nur Verschlüsseltes. Trennen kannst du jederzeit hier oder in der App unter Einstellungen → Familie.</div></section>
       <section class="karte" style="padding:8px 20px 16px;margin-bottom:16px"><h2 class="abschnitt" style="margin:14px 0 6px">Aussehen</h2>
-        <label class="feld"><span>Design</span><select data-e="design">${opt(DESIGNS, E.design)}</select></label>
+        <label class="feld"><span>Design</span><select data-e="design">${opt(DESIGNS, E.design)}<optgroup label="Jahreszeiten">${opt(JAHRESZEITEN, E.design)}</optgroup><optgroup label="Feste">${opt(FESTE, E.design)}</optgroup></select></label>
         <label class="feld"><span>Darstellung</span><select data-e="darstellung">${opt([["auto", "Wie das Gerät"], ["hell", "Hell"], ["dunkel", "Dunkel"]], E.darstellung)}</select></label>
         <label class="feld"><span>Schriftgröße</span><select data-e="schrift">${opt([["0.9", "Klein"], ["1", "Normal"], ["1.15", "Groß"], ["1.3", "Sehr groß"]], E.schrift)}</select></label>
         <label class="feld"><span>Beim Öffnen zeigen</span><select data-e="start">${opt([["kalender", "Kalender"], ["wand", "Wandansicht"], ["kinder", "Kinderansicht"]], E.start)}</select></label>
@@ -968,12 +978,14 @@
     if (!FZ.zugangLaden()) return koppelnZeigen()
     $("#wurzel").innerHTML = `<div class="koppeln"><span class="lade"></span></div>`
     try { await FZ.abgleichen() } catch (err) { if (S.getrennt) return zeichnen() }
+    darstellung() // jetzt sind auch die Geburtstage bekannt
     zeichnen()
     if (U.bereich === "wand" && !S.wartet) wandZeichnen()
     takt()
   }
 
   FZ.aufAenderung(() => {
+    darstellung() // ein Geburtstag kann dazugekommen sein
     if (!S.zugang || S.getrennt) return zeichnen()
     if (document.querySelector(".schleier")) { const w = $(".wand"); if (w) wandZeichnen(); return }
     zeichnen()
