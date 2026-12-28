@@ -22,10 +22,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import de.gamingdoodz.familienzeit.ui.gruss.Grusskarte
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
@@ -74,7 +78,7 @@ fun TerminDetails(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         TerminDetailsInhalt(
-            termin, daten, onBearbeiten, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+            termin, daten, onBearbeiten, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp), onEntfernt = onSchliessen,
             onGruss = if (gruss) { { onSchliessen() } } else null,
         )
     }
@@ -90,12 +94,15 @@ fun TerminDetailsInhalt(
     modifier: Modifier = Modifier,
     /** Geburtstag: Knopf „Gruß senden“ zeigen; wird nach dem Öffnen der Karte aufgerufen (Blatt schließen). null = kein Knopf. */
     onGruss: (() -> Unit)? = {},
+    /** Ein geteilter Termin wurde aus diesem Kalender entfernt (Details schließen). */
+    onEntfernt: () -> Unit = {},
 ) {
     val context = LocalContext.current
     // Termin einer anderen Familie (gemeinsame Ansicht): nur ansehen, ändern geht dort
     val fremd = termin.familie
+    val darfEntfernen = termin.kopie && fremd == null && onBearbeiten != null
     @Suppress("NAME_SHADOWING")
-    val onBearbeiten = if (fremd != null) null else onBearbeiten
+    val onBearbeiten = if (fremd != null || termin.kopie) null else onBearbeiten
     // Neuer Termin in der Spalte: Frage nach der Serie zurücksetzen
     var serieFragen by remember(termin.id, termin.beginn) { mutableStateOf(false) }
     // Geburtstag: Änderungen gelten für alle Jahre ab dem Geburtsjahr, nicht erst ab dem angetippten
@@ -149,6 +156,16 @@ fun TerminDetailsInhalt(
                 Zeile(Symbole.Ort, ort, "Antippen für die Karte", onClick = { karteOeffnen(context, ort) })
             }
             Texte.bringtHolt(termin, daten)?.let { Zeile(Symbole.Auto, it) }
+            // Erscheint auch in anderen Gruppen (deren Namen kennt nur, wer selbst dabei ist)
+            if (termin.geteiltIn.isNotEmpty() && fremd == null && !termin.privat) {
+                val app = context.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit
+                val namen = app?.weitere.orEmpty().filter { it.konto.familieId in termin.geteiltIn && app!!.gruppen.zeigt(termin, it) }
+                    .map { it.konto.familienName.ifBlank { "Familie" } }
+                val unbekannt = termin.geteiltIn.keys.any { g -> app?.weitere.orEmpty().none { it.konto.familieId == g } }
+                if (namen.isNotEmpty() || unbekannt) {
+                    Zeile(Symbole.Teilen, "Auch in " + (namen + listOfNotNull("einer anderen Gruppe".takeIf { unbekannt })).joinToString(" und "))
+                }
+            }
             // Das Geburtsjahr steht schon oben beim Tag
             (if (termin.geburtstagName != null) Geburtstage.ohneJahr(termin.notiz).ifBlank { null } else termin.notiz)?.let { Zeile(Symbole.Notiz, it) }
             if (personen.isNotEmpty()) {
@@ -187,7 +204,9 @@ fun TerminDetailsInhalt(
             } else {
                 // Weitergeben per WhatsApp, Teilen oder als Kalendereintrag
                 TerminTeilenKnoepfe(termin, daten)
+                de.gamingdoodz.familienzeit.ui.termin.GruppenTeilen(termin)
             }
+            if (termin.kopie && fremd == null) GeteiltHinweis(termin, darfEntfernen, onEntfernt)
             if (fremd != null) {
                 val familien = (context.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
                 val name = daten.person(de.gamingdoodz.familienzeit.daten.Gemeinsam.personId(fremd))?.name ?: "der anderen Familie"
@@ -243,6 +262,48 @@ fun TerminDetailsInhalt(
                 }
             }
         }
+    }
+}
+
+/** Aus einer anderen Gruppe geteilt: geändert wird das Original. Wer dort auch dabei ist, kommt direkt hin. */
+@Composable
+private fun GeteiltHinweis(termin: Termin, darfEntfernen: Boolean, onEntfernt: () -> Unit) {
+    val app = LocalContext.current.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit
+    // Den Namen der anderen Gruppe sieht nur, wer selbst in ihr ist
+    val quelle = app?.weitere?.firstOrNull { k -> k.daten.termine.any { termin.id in it.geteiltIn.values } }
+    val original = quelle?.daten?.termine?.firstOrNull { termin.id in it.geteiltIn.values }
+    val name = quelle?.konto?.familienName?.ifBlank { "Familie" }
+    var fragen by remember(termin.id) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Text(
+        if (name != null) "Geteilt aus $name. Ändern geht nur dort." else "Aus einer anderen Gruppe geteilt. Ändern geht nur dort.",
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (app != null && quelle != null && original != null) {
+        OutlinedButton(
+            onClick = { de.gamingdoodz.familienzeit.ui.familie.Wechsel.starten(app.familien, quelle.konto.platz, original.id) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        ) { KnopfText("Zu $name wechseln") }
+    }
+    if (app != null && darfEntfernen) {
+        TextButton(onClick = { fragen = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            KnopfText("Hier entfernen", color = MaterialTheme.colorScheme.error)
+        }
+    }
+    if (fragen && app != null) {
+        AlertDialog(
+            onDismissRequest = { fragen = false },
+            title = { Text("„${termin.titel}“ hier entfernen?") },
+            text = { Text("Er verschwindet bei allen in dieser Gruppe und liegt 30 Tage im Papierkorb. In der anderen Gruppe bleibt er stehen.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    fragen = false
+                    scope.launch { if (runCatching { app.kalender.inPapierkorb(termin.id) }.isSuccess) onEntfernt() }
+                }) { KnopfText("Entfernen", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { fragen = false }) { KnopfText("Abbrechen") } },
+        )
     }
 }
 

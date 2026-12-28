@@ -384,13 +384,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     val oeffneInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) }
     // Termine der anderen Familien auf diesem Handy, wenn sie mit im Kalender stehen sollen
     val fremde = {
-        if (einstellungen.familienZusammen) {
-            app.weitere.filter { it.konto.familieId != null }.map {
-                de.gamingdoodz.familienzeit.daten.Gemeinsam.Fremd(it.konto.platz, it.konto.familienName, it.daten)
-            }
-        } else {
-            emptyList()
-        }
+        if (einstellungen.familienZusammen) app.andereFamilien() else emptyList()
     }
     val fuehrungZu = { p: Punkt ->
         when (p) {

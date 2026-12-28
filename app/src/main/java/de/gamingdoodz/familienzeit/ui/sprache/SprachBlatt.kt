@@ -94,7 +94,9 @@ import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.PaketZustand
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Sprachsatz
+import de.gamingdoodz.familienzeit.daten.Teilen
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.ui.termin.gleicheText
 import de.gamingdoodz.familienzeit.ui.kalender.FarbStreifen
 import de.gamingdoodz.familienzeit.ui.kalender.PersonenStapel
 import de.gamingdoodz.familienzeit.ui.kalender.Zeitraum
@@ -604,6 +606,8 @@ private fun Vorschau(r: Sprachsatz.Ergebnis, daten: Kalenderdaten, heute: LocalD
                     if (t.erinnerungen.isEmpty()) Symbole.GlockeAus else Symbole.Glocke,
                     erinnerungText(t),
                 )
+                val gleiche = remember(t.titel, t.beginn, t.von, daten) { if (r.hatTitel) Teilen.gleiche(t, daten) else emptyList() }
+                if (gleiche.isNotEmpty()) VorschauZeile(Symbole.Info, gleicheText(gleiche))
             }
         }
     }

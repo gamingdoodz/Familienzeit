@@ -70,6 +70,7 @@ import de.gamingdoodz.familienzeit.daten.Vorlage
 import de.gamingdoodz.familienzeit.daten.Vorlagen
 import de.gamingdoodz.familienzeit.ui.vorlagen.AlsVorlageDialog
 import de.gamingdoodz.familienzeit.ui.vorlagen.VorlagenLeiste
+import de.gamingdoodz.familienzeit.daten.Teilen
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Ueberschneidungen
 import de.gamingdoodz.familienzeit.daten.Umwandlung
@@ -105,6 +106,15 @@ fun TerminBearbeitenBildschirm(
     val kannSpeichern = entwurf.titel.isNotBlank() && !speichert
     val ausser = setOfNotNull(lage.original?.id)
     val ueberschneidungen = remember(entwurf, daten) { Ueberschneidungen.finden(Entwurf.naechstesMal(entwurf, LocalDate.now()), daten, ausser) }
+    // Neuer Termin, den es am selben Tag vielleicht schon gibt, hier oder in einer anderen eigenen Gruppe
+    val app = context.applicationContext as? de.gamingdoodz.familienzeit.FamilienZeit
+    val andere = if (lage.neu && app?.kalender === kalender) app.andereFamilien() else emptyList()
+    val gleiche = remember(entwurf.titel, entwurf.beginn, entwurf.von, daten, andere) {
+        if (lage.neu) Teilen.gleiche(entwurf, daten, andere) else emptyList()
+    }
+    // Der Text bleibt beim Zuklappen stehen
+    var gleicheZuletzt by remember { mutableStateOf(gleiche) }
+    if (gleiche.isNotEmpty()) gleicheZuletzt = gleiche
     // Geburtstag: die ganze Reihe ab dem Geburtsjahr
     val alleJahre = lage.alleJahre && !auftrag.nurDieses
     // Das Geburtsjahr hat ein eigenes Feld, gespeichert steht es in der Notiz
@@ -261,6 +271,14 @@ fun TerminBearbeitenBildschirm(
                     exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
                 ) {
                     UeberschneidungsKarte(ueberschneidungen)
+                }
+
+                AnimatedVisibility(
+                    visible = gleiche.isNotEmpty(),
+                    enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),
+                    exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
+                ) {
+                    GleicheKarte(gleicheZuletzt)
                 }
 
                 }, rechts = {

@@ -209,6 +209,7 @@ class Sicherung(private val context: Context, private val konto: Konto, private 
                 bringt = t.bringt?.let { zuordnung[it] },
                 holtAb = t.holtAb?.let { zuordnung[it] },
                 erstelltVon = null, erstelltAm = null, geaendertVon = null, geaendertAm = null,
+                geteiltIn = emptyMap(), kopie = false, kopieZurueckgezogen = false,
             )
         }
         return Fremd(personen, termine, zuordnung)
