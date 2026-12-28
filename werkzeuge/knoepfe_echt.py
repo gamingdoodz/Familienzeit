@@ -106,6 +106,11 @@ def zurueck(n=1):
         time.sleep(1)
 
 
+def tastatur_weg():
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+        zurueck()
+
+
 def schritt(name, ok):
     print(f"[{NAME}] {name}: {'OK' if ok else 'KEINE WIRKUNG'}")
     if not ok:
@@ -277,6 +282,9 @@ bild("07-abo-vorher")
 tippe(r"^Abo-Link für .* erstellen$")
 # Vor dem Einschalten fragt die App nach (wer den Link hat, kann mitlesen)
 schritt("Abo-Link fragt vorher nach", da(r"^Abo-Link einschalten\?$", 6))
+# Auf Android 8 klappt hier von selbst die Tastatur auf und schiebt den Dialog hoch, der Tipp träfe sonst eine Taste
+time.sleep(2)
+tastatur_weg()
 tippe(r"^Einschalten$")
 time.sleep(4)
 bild("08-abo-nachher")
@@ -293,11 +301,6 @@ def rolle_zu(muster, mal=5):
             return True
         wische_hoch()
     return da(muster, 2)
-
-
-def tastatur_weg():
-    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
-        zurueck()
 
 
 def neue_teile():
