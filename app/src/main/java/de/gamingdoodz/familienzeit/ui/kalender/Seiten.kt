@@ -32,13 +32,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,6 +82,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -115,6 +120,7 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import kotlin.math.ceil
 
 // Platz unten unter dem letzten Eintrag. Sitzt der Plus in der Leiste, verdeckt nichts die Liste: wenig Abstand.
 // Ohne Leiste schwebt der Plus rechts unten (60 dp + Rand): dann so viel Platz, dass der letzte Eintrag frei bleibt.
@@ -826,18 +832,33 @@ fun MonatsSeite(
     // [zeile]: feste Zeilenhöhe (Handy quer, damit der ganze Monat in die Höhe passt), sonst null
     val raster: @Composable (Dp?) -> Unit = { zeile ->
             // Im engen Raster wächst die Schrift nur begrenzt mit, die Zeilen dürfen höher werden.
-            BegrenzteSchrift { Column {
-                repeat(wochen) { woche ->
+            BegrenzteSchrift { BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val beschriftung = if (zeile == null) rememberMonatsText((maxWidth - KW_BREITE) / 7) else null
+                val verteilt = remember(start, daten, beschriftung, zeileMin) {
+                    if (beschriftung == null) emptyList() else (0 until wochen).map { w ->
+                        val montag = start.plusDays(w * 7L)
+                        MonatsWoche.verteilen(
+                            montag, (0..6L).map { daten.am(montag.plusDays(it)) },
+                            hoechstens = 4, mindestens = if (zeileMin > 90.dp) 3 else 2,
+                        ) { beschriftung(it).second }
+                    }
+                }
+                Column { repeat(wochen) { woche ->
                     val zeileHatAuswahl = (0..6).any { start.plusDays((woche * 7 + it).toLong()) == gewaehlterTag }
-                    Row(
+                    val inhalt = verteilt.getOrNull(woche)
+                    val linie = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                    Box(
                         Modifier
                             .fillMaxWidth()
-                            .then(if (zeile != null) Modifier.height(zeile) else Modifier.heightIn(min = zeileMin).height(IntrinsicSize.Min))
+                            .height(zeile ?: maxOf(zeileMin, MONAT_KOPF + (reihenHoehe() + REIHEN_LUFT) * (inhalt?.reihen ?: 0) + 4.dp))
+                            // Feine Linie zwischen den Wochen: in vollen Monaten sieht man sofort, was zu welcher Zeile gehört
+                            .drawBehind { if (zeile == null && woche > 0) drawRect(linie, size = Size(size.width, 1.dp.toPx())) }
                             .onPlaced {
                                 zeilen[woche] = it.positionInParent().y.toInt()
                                 if (zeileHatAuswahl) zeileOben = zeilen[woche]
                             },
                     ) {
+                    Row(Modifier.fillMaxSize()) {
                         // Kalenderwoche vorn in jeder Zeile, schmal und leise
                         val wocheStart = start.plusDays((woche * 7).toLong())
                         Box(
@@ -877,7 +898,15 @@ fun MonatsSeite(
                             )
                         }
                     }
-                }
+                    if (inhalt != null && beschriftung != null) {
+                        WochenTermine(
+                            inhalt, daten, beschriftung,
+                            imMonat = { start.plusDays(woche * 7L + it).month == monat.month },
+                            modifier = Modifier.matchParentSize().padding(start = KW_BREITE, top = MONAT_KOPF),
+                        )
+                    }
+                    }
+                } }
             } }
     }
     val legende: @Composable () -> Unit = {
@@ -1051,7 +1080,7 @@ private fun MonatsZelle(
     ) {
         DatumsKreis(tag.dayOfMonth, istHeute, gedimmt = !imMonat, groesse = kreis, feiertag = besonderes?.feiertag != null)
         Spacer(Modifier.height(if (kompakt) 1.dp else 2.dp))
-        // Termine klein mit Titel in Personenfarbe; Geburtstage mit Torte. Passt nicht alles: „+2“.
+        // Hochkant und auf großen Bildschirmen liegen die Termine als [WochenTermine] über der ganzen Zeile.
         // Handy quer (wenig Höhe): Punkte in Personenfarbe statt Titeln, damit der ganze Monat ins Bild passt.
         // Die Termine des gewählten Tages stehen daneben in der rechten Spalte.
         if (kompakt) {
@@ -1066,24 +1095,110 @@ private fun MonatsZelle(
                 }
                 if (termine.size > 4) Icon(Symbole.PlusRund, null, Modifier.size(8.dp), tint = schema.onSurfaceVariant)
             }
-            return@Column
         }
-        val zeigen = if (termine.size > 3) 2 else 3
-        Column(
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = if (gewaehlt) 1.5.dp else 0.dp, vertical = 2.dp)
-                .graphicsLayer { alpha = if (imMonat) 1f else 0.45f },
-        ) {
-            // Je weniger Termine, desto mehr Zeilen (3, 2, 1), so ist der Titel meist ganz zu lesen
-            termine.take(zeigen).forEach { t -> MiniTermin(t, daten, zeilen = (4 - termine.size).coerceAtLeast(1)) }
-            if (termine.size > zeigen) {
-                Text(
-                    "+${termine.size - zeigen}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = schema.onSurfaceVariant,
-                    maxLines = 1,
-                )
+    }
+}
+
+/** Abstand von der Oberkante einer Woche bis zum ersten Termin (Rand und Datumskreis). */
+private val MONAT_KOPF = 38.dp
+
+/** Lücke zwischen zwei Terminen im Monatsraster. */
+private val REIHEN_LUFT = 2.dp
+
+/** So viel wächst die Schrift der kleinen Termine höchstens mit, die Kästchen sind schmal. */
+private const val MINI_SCHRIFT = 1.15f
+
+/** Höhe eines einzeiligen Termins im Monatsraster. */
+@Composable
+private fun reihenHoehe(): Dp = LocalDensity.current.let { 12.dp * minOf(it.fontScale, MINI_SCHRIFT) } + 2.dp
+
+@Composable
+private fun miniStil() = MaterialTheme.typography.labelSmall.copy(
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 10.sp,
+    lineHeight = 12.sp,
+    letterSpacing = 0.sp,
+    hyphens = Hyphens.Auto,
+    lineBreak = LineBreak.Paragraph,
+)
+
+private fun mitTorte(t: Termin) = t.istGeburtstag || t.titel.contains("geburtstag", ignoreCase = true)
+
+/** Text eines Termins im Kästchen der Breite [zelle] und wie viele Zeilen er braucht (1 bis 3). */
+@Composable
+private fun rememberMonatsText(zelle: Dp): (Termin) -> Pair<String, Int> {
+    val messer = rememberTextMeasurer(0)
+    val stil = miniStil()
+    val dichte = LocalDensity.current.let { Density(it.density, minOf(it.fontScale, MINI_SCHRIFT)) }
+    return remember(zelle, stil, dichte, messer) {
+        val gemerkt = HashMap<Pair<String, Boolean>, Pair<String, Int>>()
+        fun breite(s: String) = messer.measure(s, stil, softWrap = false, maxLines = 1, density = dichte).size.width
+        val text: (Termin) -> Pair<String, Int> = { t ->
+            // Die Torte sagt schon „Geburtstag“: im engen Kästchen nur der Name
+            val name = if (t.geburtstagVon != null) t.titel.substringBefore(" wird ")
+            else t.geburtstagName ?: t.titel.replace(Regex("(?i)^geburtstag(\\s+(von|vom))?\\s+"), "").ifBlank { t.titel }
+            val torte = mitTorte(t)
+            gemerkt.getOrPut(name to torte) {
+                val platz = with(dichte) { (zelle - if (torte) 23.dp else 10.dp).toPx() }
+                val ganz = breite(name)
+                if (ganz <= platz) name to 1
+                else MonatsWoche.trennbar(name) { breite(it) <= platz }
+                    ?.let { it to ceil(ganz / platz).toInt().coerceIn(2, 3) }
+                    // Ein einzelnes langes Wort ohne gute Trennstelle: lieber eine ruhige Zeile als mitten im Wort umbrechen
+                    ?: (name to if (' ' in name) 2 else 1)
+            }
+        }
+        text
+    }
+}
+
+/**
+ * Die Termine einer Woche im Monatsraster, über den Tagen: mehrtägige als ein durchgehender Balken, einzelne im
+ * Kästchen ihres Tages, was nicht passt als „+2“. Antippen geht hindurch auf den Tag darunter, vorgelesen wird der Tag.
+ */
+@Composable
+private fun WochenTermine(
+    woche: MonatsWoche,
+    daten: Kalenderdaten,
+    beschriftung: (Termin) -> Pair<String, Int>,
+    imMonat: (Int) -> Boolean,
+    modifier: Modifier,
+) {
+    val reihe = reihenHoehe() + REIHEN_LUFT
+    BegrenzteSchrift(MINI_SCHRIFT) {
+        Layout(
+            modifier = modifier.clearAndSetSemantics {},
+            content = {
+                woche.stuecke.forEach { s ->
+                    val hell = (s.spalte until s.spalte + s.breite).any(imMonat)
+                    MiniTermin(s, daten, beschriftung(s.termin).first, Modifier.graphicsLayer { alpha = if (hell) 1f else 0.45f })
+                }
+                woche.mehr.forEachIndexed { i, n ->
+                    Text(
+                        if (n > 0) "+$n" else "",
+                        style = miniStil().copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (imMonat(i)) 1f else 0.6f),
+                        maxLines = 1,
+                    )
+                }
+            },
+        ) { teile, platz ->
+            val zelle = platz.maxWidth / 7f
+            val rand = 1.5.dp.roundToPx()
+            val luft = REIHEN_LUFT.roundToPx()
+            val fertig = teile.mapIndexed { i, m ->
+                val breite = woche.stuecke.getOrNull(i)?.breite ?: 1
+                m.measure(Constraints.fixedWidth((zelle * breite).toInt() - 2 * rand))
+            }
+            layout(platz.maxWidth, platz.maxHeight) {
+                var unten = 0
+                fertig.forEachIndexed { i, p ->
+                    val s = woche.stuecke.getOrNull(i)
+                    val spalte = s?.spalte ?: (i - woche.stuecke.size)
+                    val y = if (s?.folgt == true) unten + luft else ((s?.reihe ?: (woche.reihen - 1)) * reihe.toPx()).toInt()
+                    p.place((zelle * spalte).toInt() + rand, y)
+                    unten = y + p.height
+                }
             }
         }
     }
@@ -1091,20 +1206,18 @@ private fun MonatsZelle(
 
 /** Ein Termin im Monatsraster: kurzer Titel auf Personenfarbe, Geburtstag mit Torte und Name. */
 @Composable
-private fun MiniTermin(t: Termin, daten: Kalenderdaten, zeilen: Int) {
-    val personen = daten.personenVon(t)
-    val farbe = farbenVon(t, personen).first()
-    val geburtstag = t.istGeburtstag || t.titel.contains("geburtstag", ignoreCase = true)
-    // Die Torte sagt schon „Geburtstag“: im engen Kästchen nur der Name
-    val text = if (t.geburtstagVon != null) personen.firstOrNull()?.name ?: t.titel
-    else if (t.geburtstagName != null) t.geburtstagName
-    else t.titel.replace(Regex("(?i)^geburtstag(\\s+(von|vom))?\\s+"), "").ifBlank { t.titel }
+private fun MiniTermin(s: MonatsStueck, daten: Kalenderdaten, text: String, modifier: Modifier) {
+    val t = s.termin
+    val farbe = farbenVon(t, daten.personenVon(t)).first()
+    val geburtstag = mitTorte(t)
     val tf = terminFarben(farbe, kraeftig = t.ganztaegig || geburtstag)
+    // Geht der Balken in der Nachbarwoche weiter, ist er dort gerade abgeschnitten
+    val links = if (s.offenLinks) 0.dp else 5.dp
+    val rechts = if (s.offenRechts) 0.dp else 5.dp
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraSmall)
+        modifier = modifier
+            .clip(RoundedCornerShape(topStart = links, bottomStart = links, topEnd = rechts, bottomEnd = rechts))
             .background(tf.flaeche)
             .padding(horizontal = 2.dp, vertical = 1.dp),
     ) {
@@ -1113,25 +1226,23 @@ private fun MiniTermin(t: Termin, daten: Kalenderdaten, zeilen: Int) {
             Spacer(Modifier.width(1.dp))
         } else if (tf.streifen) {
             Box(Modifier.width(2.dp).height(10.dp).clip(RoundedCornerShape(1.dp)).background(farbe))
-            Spacer(Modifier.width(2.dp))
+            Spacer(Modifier.width(1.dp))
         } else {
             Spacer(Modifier.width(1.dp))
         }
-        // Etwas kleinere Schrift und Silbentrennung („Wochen-einkauf“): nie mitten im Buchstaben abgeschnitten
-        BegrenzteSchrift(1.15f) {
-            Text(
-                text,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    letterSpacing = 0.sp,
-                    hyphens = Hyphens.Auto,
-                    lineBreak = LineBreak.Paragraph,
-                ),
-                color = tf.text,
-                maxLines = zeilen,
-                overflow = TextOverflow.Ellipsis,
+        if (s.zeilen > 1) {
+            Text(text, style = miniStil(), color = tf.text, maxLines = s.zeilen, overflow = TextOverflow.Ellipsis)
+        } else {
+            // Zu lang für eine Zeile: läuft weich aus, so sind mehr Buchstaben zu lesen als mit „…“
+            var zuLang by remember(text) { mutableStateOf(false) }
+            val stil = miniStil()
+            BasicText(
+                text.replace("\u00AD", ""),
+                style = if (zuLang) stil.copy(brush = Brush.horizontalGradient(0.75f to tf.text, 1f to tf.text.copy(alpha = 0.1f))) else stil.copy(color = tf.text),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+                onTextLayout = { zuLang = it.hasVisualOverflow },
             )
         }
     }
