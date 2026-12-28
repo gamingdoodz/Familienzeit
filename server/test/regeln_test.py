@@ -578,6 +578,31 @@ if os.environ.get("ABRUF_TEST"):
         if d.get("fehler"): break
     check("Fehler beim Laden wird gemeldet", bool(d.get("fehler")))
     s,d=req("GET","/api/familienzeit/version"); check("Alte APK bleibt bei Fehler", d.get("build")==7)
+# ---------- Freigabe in Google Play (Hinweis in der App) ----------
+def freigeben(build, k=os.environ.get("ABRUF_TEST")):
+    r=urllib.request.Request(B+"/api/familienzeit/freigabe", data=json.dumps({"build":build}).encode(), headers={"X-Forwarded-For":"10.9.0.2","Content-Type":"application/json", **({"X-Abruf":k} if k else {})})
+    try:
+        with urllib.request.urlopen(r) as x: return x.status
+    except urllib.error.HTTPError as e: return e.code
+check("Freigabe ohne Schlüssel verboten", freigeben(9,None)==403)
+check("Freigabe mit falschem Schlüssel verboten", freigeben(9,"falsch")==403)
+if os.environ.get("ABRUF_TEST"):
+    play=lambda: req("GET","/api/familienzeit/version")[1].get("play")
+    PJ=os.path.join(os.environ["PB_DATEN"],"..","laden","play.json")
+    def frueher(stunden):
+        a=json.load(open(PJ))
+        for f in a: f["seit"]-=stunden*3600
+        json.dump(a,open(PJ,"w"))
+    check("Freigabe ohne Version abgelehnt", freigeben(0)==400 and freigeben("x")==400)
+    check("Freigabe gemeldet, noch kein Hinweis", freigeben(9)==200 and play()==0)
+    frueher(17); check("Nach 17 Stunden noch kein Hinweis", play()==0)
+    check("Erneut gemeldet, Wartezeit läuft weiter", freigeben(9)==200)
+    frueher(2); check("Danach Hinweis auf 9", play()==9)
+    check("Neuere Version wartet, 9 bleibt", freigeben(11)==200 and play()==9)
+    frueher(19); check("Danach Hinweis auf 11", freigeben(11)==200 and play()==11)
+    check("Ältere Einträge aufgeräumt", len(json.load(open(PJ)))==1)
+    check("Zurückgezogene Version zählt nicht mehr", freigeben(10)==200 and play()==0)
+    s,d=req("GET","/api/familienzeit/version"); check("APK-Version bleibt davon unberührt", d.get("build")==7)
 # ---------- Meine Geräte: eigener Zugang pro Handy, abmelden, Code erneuern ----------
 import hmac, hashlib, secrets
 Z="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"

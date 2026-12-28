@@ -7,6 +7,8 @@ Aufgaben (Argumente, beliebig kombinierbar):
   intern    App Bundle in den internen Test
   datensicherheit  Angaben zur Datensicherheit aus play/datensicherheit.csv (Vorlage der Play Console)
   pruefen   nur anzeigen, was in Play steht (ändert nichts)
+  freigabe  welche Version Google geprüft und veröffentlicht hat (ändert nichts in Play). Mit SERVER und ABRUF erfährt
+            es der eigene Server, danach richtet sich der Hinweis „Neue Version verfügbar“ (Workflow „Freigabe“)
 
 Umgebung: PLAY_JSON (Dienstkonto), AAB (Pfad), GRUPPE (Google-Gruppe, optional), KONTAKT (E-Mail, optional).
 Solange die App noch nie veröffentlicht war, nimmt Google Releases nur als Entwurf an: dann wird „draft“ gesetzt
@@ -15,6 +17,7 @@ und in der Play Console muss der Release einmal von Hand überprüft und gestart
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from google.auth.transport.requests import AuthorizedSession
@@ -161,8 +164,54 @@ def datensicherheit(s):
     print("Datensicherheit gesetzt")
 
 
+def veroeffentlicht(antwort):
+    """Höchster Versionscode, den Google geprüft und veröffentlicht hat, sonst 0 (in Prüfung oder abgelehnt zählt nicht)."""
+    return max((int(a["versionCode"]) for r in antwort.get("releases", [])
+                if r.get("releaseLifecycleState") == "RELEASE_LIFECYCLE_STATE_PUBLISHED"
+                for a in r.get("activeArtifacts", [])), default=0)
+
+
+def freigabe(s):
+    """Gemeldet wird, was alle bekommen: die öffentliche Version, vor der Veröffentlichung die im geschlossenen Test.
+    Der Stand kommt ohne „edit“ aus, stört also keinen Upload. Achtung: Auch eine Einführung in Prozentschritten gilt
+    als veröffentlicht, dann käme der Hinweis bei manchen zu früh (play.py veröffentlicht immer für alle)."""
+    build = 0
+    for track in ("production", "alpha"):
+        r = s.get(f"{API}/tracks/{track}/releases")
+        if r.status_code == 404:
+            print(f"Track {track}: gibt es nicht")
+            continue
+        d = pruef(r, f"Freigabe {track}")
+        for x in d.get("releases", []):
+            print(f"Track {track}: {x.get('releaseName')} {[a.get('versionCode') for a in x.get('activeArtifacts', [])]} {x.get('releaseLifecycleState')}")
+        build = build or veroeffentlicht(d)
+    print(f"Freigegeben für alle: {build or 'noch nichts'}")
+    server, abruf = os.environ.get("SERVER", "").rstrip("/"), os.environ.get("ABRUF", "").strip()
+    if not (build and server and abruf):
+        return
+    import requests
+    for versuch in range(5):
+        try:
+            r = requests.post(f"{server}/api/familienzeit/freigabe", json={"build": build}, headers={"X-Abruf": abruf}, timeout=60)
+            if r.status_code < 300:
+                print(f"Server: {r.text.strip()}")
+                return
+            grund = f"HTTP {r.status_code}"
+        except requests.RequestException as f:
+            grund = type(f).__name__
+        print(f"Server: {grund}")
+        time.sleep(20 * (versuch + 1))
+    print("::error::Der Server hat die Freigabe nicht angenommen")
+    raise SystemExit(1)
+
+
 def main(aufgaben, entwurf=False):
     s = sitzung()
+    if "freigabe" in aufgaben:
+        freigabe(s)
+        aufgaben = [a for a in aufgaben if a != "freigabe"]
+        if not aufgaben:
+            return
     if "datensicherheit" in aufgaben:
         datensicherheit(s)
         aufgaben = [a for a in aufgaben if a != "datensicherheit"]

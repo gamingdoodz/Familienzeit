@@ -16,11 +16,12 @@ routerAdd("GET", "/laden/{datei}", (e) => {
   return e.fileFS($os.dirFS(l.ordner(e.app)), name)
 })
 
-// Welche Fassung liegt als APK bereit? (fragen nur Handys, auf denen die App nicht aus Google Play kommt)
+// Welche Fassung liegt als APK bereit (build), welche bietet Google Play an (play)? Die App nimmt, was zu ihr passt.
 routerAdd("GET", "/api/familienzeit/version", (e) => {
-  const apk = require(`${__hooks}/laden.js`).stand(e.app)["FamilienZeit.apk"]
+  const l = require(`${__hooks}/laden.js`)
+  const apk = l.stand(e.app)["FamilienZeit.apk"]
   e.response.header().set("Cache-Control", "max-age=300")
-  return e.json(200, { build: apk ? apk.build : 0 })
+  return e.json(200, { build: apk ? apk.build : 0, play: l.playStand(e.app) })
 })
 
 // Verzeichnisse unter freier Lizenz (ODbL, CC BY-SA) müssen öffentlich abrufbar bleiben
@@ -58,6 +59,16 @@ routerAdd("POST", "/api/familienzeit/lieferung/{datei}", (e) => {
   const l = require(`${__hooks}/laden.js`)
   if (!l.darf(e)) throw new ForbiddenError("Kein Zugriff.")
   return e.json(200, l.holen(e, e.request.pathValue("datei"), e.requestInfo().body))
+})
+
+// Diese Version hat Google Play veröffentlicht (Workflow „Freigabe“)
+routerAdd("POST", "/api/familienzeit/freigabe", (e) => {
+  const l = require(`${__hooks}/laden.js`)
+  if (!l.darf(e)) throw new ForbiddenError("Kein Zugriff.")
+  const build = Number((e.requestInfo().body || {}).build)
+  if (!(build > 0) || build !== Math.floor(build)) throw new BadRequestError("Version fehlt.")
+  l.freigeben(e.app, build)
+  return e.json(200, { freigegeben: build, hinweis: l.playStand(e.app) })
 })
 
 // Ergebnis der täglichen Sicherheitsprüfung (server/sicherheit.sh): welche Bereiche offen sind, Einzelheiten nur verschlüsselt
