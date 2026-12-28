@@ -73,7 +73,7 @@ class EinladungBilder {
     /** Ohne Termin: einen aus dem Kalender nehmen. */
     @Test fun ausDemKalender() {
         compose.setContent {
-            FamilienZeitTheme(schrift = 1.15f) {
+            FamilienZeitTheme(dunkel = false, schrift = 1.15f) {
                 EinladungBildschirm(EinladungsAuftrag(Einladungsart.GRILLEN, Einladungskarte.leer(Einladungsart.GRILLEN, LocalDate.now()), false), von = "Kev", daten = daten, onZurueck = {})
             }
         }
@@ -83,7 +83,7 @@ class EinladungBilder {
 
     @Test fun auswahl() {
         compose.setContent {
-            FamilienZeitTheme(schrift = 1.15f) { KartenBildschirm(onZurueck = {}, onAnlass = {}, art = Kartenart.EINLADUNGEN, heute = LocalDate.of(2027, 5, 1)) }
+            FamilienZeitTheme(dunkel = false, schrift = 1.15f) { KartenBildschirm(onZurueck = {}, onAnlass = {}, art = Kartenart.EINLADUNGEN, heute = LocalDate.of(2027, 5, 1)) }
         }
         foto("6_auswahl")
     }
