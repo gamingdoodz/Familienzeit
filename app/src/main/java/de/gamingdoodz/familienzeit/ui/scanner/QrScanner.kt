@@ -22,18 +22,22 @@ sealed interface QrErgebnis {
  * Eigener Scanner ([ErsatzScannerActivity], Kamera + ZXing), ganz ohne Google-Dienste: das Kamerabild wird nur
  * auf dem Handy ausgewertet. Android fragt beim ersten Mal nach der Kamera.
  *
- * Die Aufrufer entscheiden selbst, was der Text bedeutet (Einladung /e/…, Bildschirm koppeln /k/…).
+ * Die Aufrufer entscheiden selbst, was der Text bedeutet (Einladung /e/…, Bildschirm koppeln /k/…, Termin).
  */
 @Composable
-fun rememberQrScanner(onErgebnis: (QrErgebnis) -> Unit): () -> Unit {
+fun rememberQrScanner(
+    /** Den Code kann man auch eintippen: der Scanner bietet das an (sonst „Abbrechen“). */
+    eintippen: Boolean = true,
+    onErgebnis: (QrErgebnis) -> Unit,
+): () -> Unit {
     val context = LocalContext.current
     val ergebnis by rememberUpdatedState(onErgebnis)
     val scanner = rememberLauncherForActivityResult(ErsatzScannerActivity.Vertrag) { text ->
         ergebnis(if (text.isNullOrBlank()) QrErgebnis.Abgebrochen else QrErgebnis.Gelesen(text))
     }
-    return remember(context) {
+    return remember(context, eintippen) {
         {
-            if (hatKamera(context)) runCatching { scanner.launch(Unit) }.onFailure { ergebnis(QrErgebnis.NichtVerfuegbar) }
+            if (hatKamera(context)) runCatching { scanner.launch(eintippen) }.onFailure { ergebnis(QrErgebnis.NichtVerfuegbar) }
             else ergebnis(QrErgebnis.NichtVerfuegbar)
         }
     }

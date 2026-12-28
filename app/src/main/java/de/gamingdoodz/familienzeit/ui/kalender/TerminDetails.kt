@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,6 +21,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import de.gamingdoodz.familienzeit.ui.gruss.Grusskarte
 import androidx.compose.material3.OutlinedButton
@@ -54,6 +56,8 @@ import java.time.format.DateTimeFormatter
 
 private val datumLang = DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", Zeitraum.DEUTSCH)
 private val datumGeburt = DateTimeFormatter.ofPattern("d. MMMM yyyy", Zeitraum.DEUTSCH)
+/** Weniger Rand als sonst: zwei Knöpfe nebeneinander, auch bei großer Schrift einzeilig. */
+private val KNOPF_RAND = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 private val datumKurz = DateTimeFormatter.ofPattern("EE d. MMM", Zeitraum.DEUTSCH)
 
 /**
@@ -67,7 +71,8 @@ fun TerminDetails(
     daten: Kalenderdaten,
     onSchliessen: () -> Unit,
     onBearbeiten: ((Auftrag) -> Unit)? = null,
-    gruss: Boolean = true,
+    /** Ganze Seiten anbieten (Grußkarte, Kalenderdatei …); nicht in Kinderansicht und Wandmodus. */
+    seiten: Boolean = true,
 ) {
     ModalBottomSheet(
         onDismissRequest = onSchliessen,
@@ -75,7 +80,7 @@ fun TerminDetails(
     ) {
         TerminDetailsInhalt(
             termin, daten, onBearbeiten, Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
-            onGruss = if (gruss) { { onSchliessen() } } else null,
+            onSeite = if (seiten) { { onSchliessen() } } else null,
         )
     }
 }
@@ -88,8 +93,8 @@ fun TerminDetailsInhalt(
     daten: Kalenderdaten,
     onBearbeiten: ((Auftrag) -> Unit)?,
     modifier: Modifier = Modifier,
-    /** Geburtstag: Knopf „Gruß senden“ zeigen; wird nach dem Öffnen der Karte aufgerufen (Blatt schließen). null = kein Knopf. */
-    onGruss: (() -> Unit)? = {},
+    /** Wird aufgerufen, wenn von hier eine ganze Seite aufgeht (Grußkarte, Kalenderdatei …): Blatt schließen. null = keine Seiten anbieten. */
+    onSeite: (() -> Unit)? = {},
 ) {
     val context = LocalContext.current
     // Termin einer anderen Familie (gemeinsame Ansicht): nur ansehen, ändern geht dort
@@ -98,6 +103,8 @@ fun TerminDetailsInhalt(
     val onBearbeiten = if (fremd != null) null else onBearbeiten
     // Neuer Termin in der Spalte: Frage nach der Serie zurücksetzen
     var serieFragen by remember(termin.id, termin.beginn) { mutableStateOf(false) }
+    var teilen by remember(termin.id, termin.beginn) { mutableStateOf(false) }
+    if (teilen) TeilenBlatt(termin, daten, onSeite, onSchliessen = { teilen = false })
     // Geburtstag: Änderungen gelten für alle Jahre ab dem Geburtsjahr, nicht erst ab dem angetippten
     val alleJahre = daten.termin(termin.id)?.let(Geburtstage::alleJahre) == true
     val serienStart = daten.termin(termin.id)?.beginn ?: termin.beginn
@@ -172,11 +179,12 @@ fun TerminDetailsInhalt(
             }
             // Geburtstag: schöne Grußkarte statt Termin weitergeben
             val geburtstagskind = if (termin.geburtstagVon != null) personen.firstOrNull()?.name else termin.geburtstagName
-            if (termin.istGeburtstag && onGruss != null && geburtstagskind != null) {
+            val mitGruss = termin.istGeburtstag && onSeite != null && geburtstagskind != null
+            if (termin.istGeburtstag && onSeite != null && geburtstagskind != null) {
                 Button(
                     onClick = {
                         Grusskarte.oeffnen(geburtstagskind, termin.alter)
-                        onGruss()
+                        onSeite()
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) {
@@ -184,9 +192,6 @@ fun TerminDetailsInhalt(
                     Spacer(Modifier.width(10.dp))
                     KnopfText("Gruß senden", style = MaterialTheme.typography.titleMedium)
                 }
-            } else {
-                // Weitergeben per WhatsApp, Teilen oder als Kalendereintrag
-                TerminTeilenKnoepfe(termin, daten)
             }
             if (fremd != null) {
                 val familien = (context.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
@@ -201,43 +206,57 @@ fun TerminDetailsInhalt(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) { KnopfText("Zu $name wechseln") }
             }
-            if (onBearbeiten != null && termin.geburtstagVon == null) {
-                AnimatedContent(targetState = serieFragen, label = "Bearbeiten") { fragen ->
-                    if (!fragen) {
-                        FilledTonalButton(
+            // Zwei Knöpfe nebeneinander: Teilen (alles Weitere im Blatt dahinter) und Bearbeiten
+            val bearbeitbar = onBearbeiten != null && termin.geburtstagVon == null
+            AnimatedContent(targetState = serieFragen && bearbeitbar, label = "Bearbeiten") { fragen ->
+                if (!fragen) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(
+                            onClick = { teilen = true },
+                            // Bei Geburtstagen ist „Gruß senden“ der wichtigste Knopf
+                            colors = if (mitGruss) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
+                            contentPadding = KNOPF_RAND,
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                        ) {
+                            Icon(Symbole.Teilen, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            KnopfText("Teilen", style = MaterialTheme.typography.titleMedium)
+                        }
+                        if (bearbeitbar) FilledTonalButton(
                             onClick = {
                                 when {
-                                    termin.wiederholung == null -> onBearbeiten(Auftrag(termin.id, termin.beginn))
-                                    alleJahre && termin.ganztaegig -> onBearbeiten(Auftrag(termin.id, serienStart))
+                                    termin.wiederholung == null -> onBearbeiten?.invoke(Auftrag(termin.id, termin.beginn))
+                                    alleJahre && termin.ganztaegig -> onBearbeiten?.invoke(Auftrag(termin.id, serienStart))
                                     else -> serieFragen = true
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            contentPadding = KNOPF_RAND,
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                         ) {
                             Icon(Symbole.Stift, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(8.dp))
                             KnopfText("Bearbeiten", style = MaterialTheme.typography.titleMedium)
                         }
-                    } else {
-                        // Serie: nur dieses Mal oder ab hier alle
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Was möchtest du ändern?", style = MaterialTheme.typography.titleSmall)
-                            OutlinedButton(
-                                onClick = { onBearbeiten(Auftrag(termin.id, termin.beginn, nurDieses = true)) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                            ) { KnopfText(if (alleJahre) "Nur dieses Jahr" else "Nur diesen Termin") }
-                            FilledTonalButton(
-                                onClick = { onBearbeiten(Auftrag(termin.id, if (alleJahre) serienStart else termin.beginn, nurDieses = false)) },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                            ) {
-                                KnopfText(
-                                    when {
-                                        alleJahre -> "Alle Jahre"
-                                        termin.beginn.isAfter(serienStart) -> "Diesen und alle folgenden"
-                                        else -> "Alle Termine"
-                                    },
-                                )
-                            }
+                    }
+                } else {
+                    // Serie: nur dieses Mal oder ab hier alle
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Was möchtest du ändern?", style = MaterialTheme.typography.titleSmall)
+                        OutlinedButton(
+                            onClick = { onBearbeiten?.invoke(Auftrag(termin.id, termin.beginn, nurDieses = true)) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        ) { KnopfText(if (alleJahre) "Nur dieses Jahr" else "Nur diesen Termin") }
+                        FilledTonalButton(
+                            onClick = { onBearbeiten?.invoke(Auftrag(termin.id, if (alleJahre) serienStart else termin.beginn, nurDieses = false)) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        ) {
+                            KnopfText(
+                                when {
+                                    alleJahre -> "Alle Jahre"
+                                    termin.beginn.isAfter(serienStart) -> "Diesen und alle folgenden"
+                                    else -> "Alle Termine"
+                                },
+                            )
                         }
                     }
                 }

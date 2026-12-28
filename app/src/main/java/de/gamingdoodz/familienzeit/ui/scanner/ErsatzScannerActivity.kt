@@ -45,9 +45,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class ErsatzScannerActivity : ComponentActivity() {
 
-    /** Startet den Scanner, Ergebnis ist der gelesene Text oder null (abgebrochen). */
-    object Vertrag : ActivityResultContract<Unit, String?>() {
-        override fun createIntent(context: Context, input: Unit) = Intent(context, ErsatzScannerActivity::class.java)
+    /** Startet den Scanner (Eingabe: kann man den Code auch eintippen?), Ergebnis ist der gelesene Text oder null (abgebrochen). */
+    object Vertrag : ActivityResultContract<Boolean, String?>() {
+        override fun createIntent(context: Context, input: Boolean) =
+            Intent(context, ErsatzScannerActivity::class.java).putExtra(EINTIPPEN, input)
         override fun parseResult(resultCode: Int, intent: Intent?): String? =
             if (resultCode == RESULT_OK) intent?.getStringExtra(TEXT) else null
     }
@@ -82,6 +83,7 @@ class ErsatzScannerActivity : ComponentActivity() {
                         else frage.launch(Manifest.permission.CAMERA)
                     },
                     onSchliessen = { finish() },
+                    eintippen = intent.getBooleanExtra(EINTIPPEN, true),
                 )
             }
         }
@@ -110,6 +112,7 @@ class ErsatzScannerActivity : ComponentActivity() {
 
     private companion object {
         const val TEXT = "text"
+        const val EINTIPPEN = "eintippen"
     }
 }
 
