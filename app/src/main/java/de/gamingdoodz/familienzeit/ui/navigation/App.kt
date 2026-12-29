@@ -330,7 +330,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         auswahlVorn = vorn
         navigator.geheZu(Ziel.AUSWAHL)
     }
-    // „Wer kommt?“ und Abstimmungen: aus „Teilen“, dem Termin, dem Menü oder einer Benachrichtigung
+    // „Wer kommt?“ und Abstimmungen: aus dem Termin, dem Menü oder einer Benachrichtigung
     var werKommtTermin by rememberSaveable { mutableStateOf("") }
     var werKommtTag by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(WerKommt.auftrag, kalender.geladen) {
@@ -469,6 +469,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Punkt.DRUCKEN -> navigator.geheZu(Ziel.DRUCKEN)
             Punkt.KARTEN -> oeffneKarten()
             Punkt.ABSTIMMUNGEN -> WerKommt.oeffnenAbstimmungen()
+            Punkt.TERMINE_TEILEN -> TerminAuswahl.oeffnen()
             Punkt.KINDER -> navigator.geheZu(Ziel.KINDER)
             Punkt.WAND -> navigator.geheZu(Ziel.WAND)
             Punkt.ERINNERUNGEN, Punkt.AUSSEHEN -> {

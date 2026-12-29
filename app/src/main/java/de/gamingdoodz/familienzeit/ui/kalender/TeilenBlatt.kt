@@ -50,6 +50,7 @@ import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Wiederholung
 import de.gamingdoodz.familienzeit.ui.daten.Dateien
+import de.gamingdoodz.familienzeit.ui.daten.TERMINE_TEILEN_TITEL
 import de.gamingdoodz.familienzeit.ui.daten.TerminAuswahl
 import de.gamingdoodz.familienzeit.ui.familie.HellerBildschirm
 import de.gamingdoodz.familienzeit.ui.familie.QrCode
@@ -93,7 +94,7 @@ private class Weg(val symbol: ImageVector, val titel: String, val onClick: () ->
 /** Was das Blatt gerade zeigt. */
 internal enum class TeilenSeite { WEGE, QR, GRUPPEN }
 
-/** Inhalt des Blatts: höchstens sechs Kacheln, darunter volle Zeilen. QR-Code zeigt es gleich selbst. */
+/** Inhalt des Blatts: vier Kacheln, darunter volle Zeilen. QR-Code zeigt es gleich selbst. */
 @Composable
 internal fun TeilenInhalt(
     termin: Termin,
@@ -126,22 +127,6 @@ internal fun TeilenInhalt(
             })
         }
         add(Weg(Symbole.QrCode, "QR-Code") { seite = TeilenSeite.QR })
-        // Automatische Geburtstage der Personen sind kein eigener Termin
-        if (onSeite != null && termin.geburtstagVon == null) {
-            add(Weg(Symbole.Datei, "Kalenderdatei") {
-                TerminAuswahl.oeffnen(termin.id)
-                onFertig()
-                onSeite()
-            })
-        }
-        // Nur eigene Termine: bei anderen Familien gehören die Antworten dorthin
-        if (onSeite != null && !daten.beispiel && termin.familie == null && termin.geburtstagVon == null) {
-            add(Weg(Symbole.Haken, WER_KOMMT_TITEL) {
-                WerKommt.oeffnen(termin)
-                onFertig()
-                onSeite()
-            })
-        }
     }
 
     AnimatedContent(
@@ -167,6 +152,14 @@ internal fun TeilenInhalt(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                         reihe.forEach { TeilenKachel(it.symbol, it.titel, Modifier.weight(1f), it.onClick) }
                         if (reihe.size < spalten) Spacer(Modifier.weight(1f))
+                    }
+                }
+                // Automatische Geburtstage der Personen sind kein eigener Termin
+                if (onSeite != null && termin.geburtstagVon == null) {
+                    TeilenZeile(Symbole.Datei, TERMINE_TEILEN_TITEL, "Zum Beispiel alle Fußballspiele") {
+                        TerminAuswahl.oeffnen(termin.id)
+                        onFertig()
+                        onSeite()
                     }
                 }
                 // Weitere eigene Gruppen auf diesem Handy

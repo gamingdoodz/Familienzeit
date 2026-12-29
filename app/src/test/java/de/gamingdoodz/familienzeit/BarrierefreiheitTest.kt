@@ -191,9 +191,9 @@ class BarrierefreiheitTest {
         }
         warten(1500)
         schritt("Termin") { pruefe() }
-        schritt("Teilen") { text("Teilen").tippen(); warten(1500); text("Kalenderdatei").fetchSemanticsNode(); pruefe() }
+        schritt("Teilen") { text("Teilen").tippen(); warten(1500); text("Mehrere Termine teilen").fetchSemanticsNode(); pruefe() }
         schritt("QR-Code") { text("QR-Code").tippen(); warten(1500); cd("Zurück").fetchSemanticsNode(); pruefe() }
-        schritt("Zurück zu den Kacheln") { cd("Zurück").tippen(); warten(1500); text("Kalenderdatei").fetchSemanticsNode() }
+        schritt("Zurück zu den Kacheln") { cd("Zurück").tippen(); warten(1500); text("Mehrere Termine teilen").fetchSemanticsNode() }
         assertTrue("Barrierefreiheit (Teilen, Schrift ${(schrift * 100).toInt()} %): ${fehler.size} Stellen\n" + fehler.joinToString("\n"), fehler.isEmpty())
     }
 
@@ -472,8 +472,8 @@ class BarrierefreiheitTest {
             pruefeMitScrollen()
             zurueck()
         }
-        schritt("Kalenderdatei") {
-            compose.runOnUiThread { de.gamingdoodz.familienzeit.ui.daten.TerminAuswahl.oeffnen() }
+        schritt("Mehrere Termine teilen") {
+            compose.ausMenue("Mehrere Termine teilen")
             warten(1500); text("Termine ankreuzen").fetchSemanticsNode(); pruefeMitScrollen(); zurueck()
         }
         schritt("Neuer Termin") {
