@@ -85,7 +85,7 @@ class TeilenBilder {
         zeige("4_kalenderdatei") { TerminAuswahlBildschirm(daten, "fest", onZurueck = {}) }
         compose.onNode(hasSetTextAction()).performTextInput("Fußballspiel")
         compose.onNodeWithText("Alle 3 ankreuzen").performClick()
-        compose.onNodeWithText("4 Termine senden").assertExists()
+        compose.onNodeWithText("4 Termine teilen").assertExists()
         foto("5_angekreuzt", m)
     }
 

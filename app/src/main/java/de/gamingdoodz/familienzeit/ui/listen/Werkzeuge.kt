@@ -42,6 +42,8 @@ import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.WerKommt
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.daten.TERMINE_TEILEN_TITEL
+import de.gamingdoodz.familienzeit.ui.daten.TerminAuswahl
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
@@ -108,6 +110,7 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
                 Punkt(Symbole.Drucker, DRUCKEN_TITEL, werkzeuge.onDrucken)
                 Punkt(Symbole.Post, KARTEN_TITEL, werkzeuge.onKarten)
                 Punkt(Symbole.Aufgaben, ABSTIMMUNGEN_TITEL, WerKommt::oeffnenAbstimmungen)
+                Punkt(Symbole.Teilen, TERMINE_TEILEN_TITEL) { TerminAuswahl.oeffnen() }
                 werkzeuge.onInfos?.let { Punkt(Symbole.Info, "Wichtige Infos", it) }
                 Punkt(Symbole.Einstellungen, "Einstellungen", werkzeuge.onEinstellungen)
             }

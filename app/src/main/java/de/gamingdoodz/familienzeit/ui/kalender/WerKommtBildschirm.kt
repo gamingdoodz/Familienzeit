@@ -1,6 +1,13 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -54,6 +63,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,6 +84,7 @@ import de.gamingdoodz.familienzeit.ui.daten.Dateien
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.termin.Auftrag
 import de.gamingdoodz.familienzeit.ui.termin.Freiraum
+import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.Umschalter
 import de.gamingdoodz.familienzeit.ui.theme.Zweispaltig
@@ -169,6 +180,8 @@ fun WerKommtBildschirm(
     var teil by rememberSaveable { mutableStateOf(if (termin == null) Teil.ABSTIMMEN else Teil.ZUSAGEN) }
     var neu by rememberSaveable { mutableStateOf(false) }
     var rueckfrage by remember { mutableStateOf<Rueckfrage?>(null) }
+    // Aufgeklappte Abstimmung: null = noch nichts angetippt, "" = alle zu
+    var auf by rememberSaveable { mutableStateOf<String?>(null) }
     var gaesteVon by remember { mutableStateOf<String?>(null) }
     // Eigene Antworten, die gerade zum Server gehen: gleich zeigen, nicht erst wenn er sie bestätigt
     val unterwegs = remember { mutableStateMapOf<String, UmfrageAntwort?>() }
@@ -218,7 +231,10 @@ fun WerKommtBildschirm(
         else copy(antworten = antworten.filter { it.gast || it.user != ich } + listOfNotNull(unterwegs[schluessel]))
 
     val zusage = meine.firstOrNull { it.inhalt.zusage }
-    val abstimmungen = meine.filter { !it.inhalt.zusage }.sortedBy { it.vorbei() }
+    val (beendete, laufende) = meine.filter { !it.inhalt.zusage }.partition { it.vorbei() }
+    val abstimmungen = laufende + beendete
+    // Gibt es nur eine, steht sie gleich offen da
+    val offene = auf ?: abstimmungen.singleOrNull()?.id
 
     suspend fun zusageHolen(): Umfrage {
         val t = termin!!
@@ -280,7 +296,8 @@ fun WerKommtBildschirm(
             onStart = { inhalt, zeigen ->
                 tun {
                     val mit = inhalt.copy(von = name)
-                    quelle.anlegen(if (termin != null) Umfrage.mitTermin(mit, termin) else mit, termin?.ende ?: inhalt.schluss?.atZone(ZoneId.systemDefault())?.toLocalDate(), zeigen = zeigen)
+                    val u = quelle.anlegen(if (termin != null) Umfrage.mitTermin(mit, termin) else mit, termin?.ende ?: inhalt.schluss?.atZone(ZoneId.systemDefault())?.toLocalDate(), zeigen = zeigen)
+                    auf = u.id
                     neu = false
                 }
             },
@@ -361,6 +378,8 @@ fun WerKommtBildschirm(
                     AbstimmungsKarte(
                         u,
                         daten,
+                        aufgeklappt = roh.id == offene,
+                        onKlappen = { auf = if (roh.id == offene) "" else roh.id },
                         ueber = if (termin == null) u.inhalt.titel else "",
                         meineWahl = eigene(roh, roh.id)?.wahl.orEmpty(),
                         onWahl = { wahl -> antworten(roh.id, if (wahl.isEmpty()) null else UmfrageAntwort("", ich.orEmpty(), name, wahl = wahl)) { roh } },
@@ -382,22 +401,30 @@ fun WerKommtBildschirm(
                         }
                     }
                 }
-                if (doppelt()) {
-                    abstimmungen.chunked(2).forEach { paar ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            paar.forEach { Box(Modifier.weight(1f)) { karte(it) } }
-                            if (paar.size == 1) Spacer(Modifier.weight(1f))
+                val zwei = doppelt()
+                val karten: @Composable (List<Umfrage>) -> Unit = { liste ->
+                    if (zwei) {
+                        liste.chunked(2).forEach { paar ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                paar.forEach { Box(Modifier.weight(1f)) { key(it.id) { karte(it) } } }
+                                if (paar.size == 1) Spacer(Modifier.weight(1f))
+                            }
                         }
+                    } else {
+                        liste.forEach { key(it.id) { karte(it) } }
                     }
-                } else {
-                    abstimmungen.forEach { karte(it) }
                 }
+                karten(laufende)
                 if (darfSchreiben) {
                     FilledTonalButton(onClick = { neu = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         KnopfText("Neue Abstimmung", style = MaterialTheme.typography.titleMedium)
                     }
+                }
+                if (beendete.isNotEmpty()) {
+                    Text("Beendet", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() })
+                    karten(beendete)
                 }
             }
         }
@@ -510,15 +537,71 @@ private fun gastPerson(a: UmfrageAntwort) = Person("gast", a.name.ifEmpty { "?" 
 private fun AbstimmungsKarte(
     u: Umfrage,
     daten: Kalenderdaten,
+    aufgeklappt: Boolean,
+    onKlappen: () -> Unit,
     ueber: String,
     meineWahl: Set<String>,
     onWahl: (Set<String>) -> Unit,
     unten: @Composable ColumnScope.() -> Unit,
-) = UmfrageKarte {
+) {
+    val form = MaterialTheme.shapes.large
+    Surface(shape = form, color = kartenFarbe(), modifier = Modifier.weicherSchatten(form, 3.dp).fillMaxWidth()) {
+        Column {
+            Row(
+                Modifier.fillMaxWidth()
+                    .clickable(onClickLabel = if (aufgeklappt) "Zuklappen" else "Aufklappen", role = Role.Button, onClick = onKlappen)
+                    .semantics { stateDescription = if (aufgeklappt) "aufgeklappt" else "zugeklappt" }
+                    .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AbstimmungsKopf(u, aufgeklappt, ueber, abgestimmt = meineWahl.isNotEmpty() || u.gestimmt, Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
+                val drehung by animateFloatAsState(if (aufgeklappt) 90f else 0f, Bewegung.weich(), label = "Pfeil")
+                Icon(Symbole.Weiter, contentDescription = null, modifier = Modifier.size(20.dp).rotate(drehung))
+            }
+            AnimatedVisibility(
+                visible = aufgeklappt,
+                enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),
+                exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
+            ) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Wahl(u, daten, meineWahl, onWahl)
+                    unten()
+                }
+            }
+        }
+    }
+}
+
+/** Zugeklappt reicht ein Blick: Wie viele haben geantwortet, was liegt vorn, fehlt meine Stimme noch? */
+@Composable
+private fun AbstimmungsKopf(u: Umfrage, aufgeklappt: Boolean, ueber: String, abgestimmt: Boolean, modifier: Modifier) {
     val i = u.inhalt
     val offen = !u.vorbei()
-    Column {
+    Column(modifier) {
         Text(i.frage, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        if (!aufgeklappt) {
+            val zahl = if (u.anonym) u.stimmen else u.antworten.size
+            Leise(
+                listOfNotNull(
+                    ueber.ifEmpty { null },
+                    when (zahl) {
+                        0 -> "Noch keine Stimme"
+                        1 -> "1 Stimme"
+                        else -> "$zahl Stimmen"
+                    },
+                    u.vorn()?.let { "Vorn: ${it.text.replace(" Uhr", "\u00A0Uhr")}" },
+                ).joinToString(" · "),
+            )
+            if (offen) {
+                Text(
+                    if (abgestimmt) "Du hast abgestimmt" else "Deine Stimme fehlt noch",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (abgestimmt) FontWeight.Normal else FontWeight.Bold),
+                    color = if (abgestimmt) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                )
+            }
+            return@Column
+        }
         val stand = when {
             !offen -> "Beendet"
             i.schluss != null -> "Bis ${tagMonat.format(i.schluss.minusSeconds(1).atZone(ZoneId.systemDefault()))}"
@@ -527,6 +610,13 @@ private fun AbstimmungsKarte(
         }
         Leise(listOfNotNull(ueber.ifEmpty { null }, "Von ${i.von}".takeIf { i.von.isNotEmpty() }, "Anonym".takeIf { u.anonym }, stand).joinToString(" · "))
     }
+}
+
+/** Die Antworten zum Antippen, mit Zwischenstand. */
+@Composable
+private fun Wahl(u: Umfrage, daten: Kalenderdaten, meineWahl: Set<String>, onWahl: (Set<String>) -> Unit) {
+    val i = u.inhalt
+    val offen = !u.vorbei()
     val teilnehmer = u.antworten.size
     val verdeckt = u.anonym && teilnehmer < Umfrage.ANONYM_AB
     // Schein liegt auf einem anderen Handy: nur dort lässt sich die Stimme ändern
@@ -568,7 +658,6 @@ private fun AbstimmungsKarte(
             },
         )
     }
-    unten()
 }
 
 @Composable

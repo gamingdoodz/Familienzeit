@@ -106,6 +106,7 @@ fun TerminDetailsInhalt(
     // Termin einer anderen Familie (gemeinsame Ansicht): nur ansehen, ändern geht dort
     val fremd = termin.familie
     val darfEntfernen = termin.kopie && fremd == null && onBearbeiten != null
+    val darfFragen = onBearbeiten != null
     @Suppress("NAME_SHADOWING")
     val onBearbeiten = if (fremd != null || termin.kopie) null else onBearbeiten
     // Neuer Termin in der Spalte: Frage nach der Serie zurücksetzen
@@ -175,10 +176,6 @@ fun TerminDetailsInhalt(
             }
             // Das Geburtsjahr steht schon oben beim Tag
             (if (termin.geburtstagName != null) Geburtstage.ohneJahr(termin.notiz).ifBlank { null } else termin.notiz)?.let { Zeile(Symbole.Notiz, it) }
-            // Schon gefragt: was dabei herauskommt
-            if (onSeite != null) WerKommt.kurz(LocalUmfragen.current, termin)?.let {
-                Zeile(Symbole.Aufgaben, it, "Antippen für $WER_KOMMT_TITEL", onClick = { WerKommt.oeffnen(termin); onSeite() })
-            }
             if (personen.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     personen.forEach { p ->
@@ -227,6 +224,14 @@ fun TerminDetailsInhalt(
                     onClick = { de.gamingdoodz.familienzeit.ui.familie.Wechsel.starten(familien, fremd, termin.id) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) { KnopfText("Zu $name wechseln") }
+            }
+            // „Wer kommt?“ mit dem Zwischenstand. Nur eigene Termine: bei anderen Familien gehören die Antworten dorthin
+            if (onSeite != null && !daten.beispiel && fremd == null && termin.geburtstagVon == null) {
+                val stand = WerKommt.kurz(LocalUmfragen.current, termin)
+                if (stand != null || darfFragen) TeilenZeile(Symbole.Haken, WER_KOMMT_TITEL, stand ?: "Familie und Gäste fragen") {
+                    WerKommt.oeffnen(termin)
+                    onSeite()
+                }
             }
             // Zwei Knöpfe nebeneinander: Teilen (alles Weitere im Blatt dahinter) und Bearbeiten
             val bearbeitbar = onBearbeiten != null && termin.geburtstagVon == null

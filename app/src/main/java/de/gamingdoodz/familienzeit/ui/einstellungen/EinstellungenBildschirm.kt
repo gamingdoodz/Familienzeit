@@ -90,6 +90,8 @@ import de.gamingdoodz.familienzeit.ui.konto.kopieren
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.druck.DRUCKEN_TITEL
 import de.gamingdoodz.familienzeit.ui.fuehrung.FUEHRUNG_TITEL
+import de.gamingdoodz.familienzeit.ui.daten.TERMINE_TEILEN_TITEL
+import de.gamingdoodz.familienzeit.ui.daten.TerminAuswahl
 import de.gamingdoodz.familienzeit.ui.kalender.ABSTIMMUNGEN_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.WerKommt
@@ -112,7 +114,7 @@ internal enum class Seite(val titel: String) {
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
-private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, FREIE_ZEIT, DRUCKEN, KARTEN, ABSTIMMUNGEN, INFOS, SICHERHEIT }
+private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, FREIE_ZEIT, DRUCKEN, KARTEN, ABSTIMMUNGEN, TERMINE_TEILEN, INFOS, SICHERHEIT }
 
 private fun Ziel.seite(): Seite? = when (this) {
     Ziel.AUSSEHEN -> Seite.AUSSEHEN
@@ -206,6 +208,7 @@ private val SUCHE = listOf(
     Treffer(DRUCKEN_TITEL, "Im Menü oben rechts", Ziel.DRUCKEN, "drucker ausdrucken papier pdf wandkalender familienplaner jahreskalender kühlschrank fotokalender a4 a3"),
     Treffer(KARTEN_TITEL, "Im Menü oben rechts", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß grußkarten karte verschicken einladung einladungskarte einladen kindergeburtstag hochzeit taufe party grillen"),
     Treffer(ABSTIMMUNGEN_TITEL, "Im Menü oben rechts", Ziel.ABSTIMMUNGEN, "abstimmen umfrage zusage absage wer kommt einladen gäste link doodle termin finden"),
+    Treffer(TERMINE_TEILEN_TITEL, "Im Menü oben rechts", Ziel.TERMINE_TEILEN, "kalenderdatei ics verschicken senden schicken weitergeben mehrere alle kalender auswählen whatsapp"),
     Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
     Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
     Treffer("Importieren", "Sichern und Umziehen", Ziel.DATEN, "import ics ical datei link foto umzug familywall cozi timetree bring apple outlook samsung google"),
@@ -283,6 +286,7 @@ internal fun EinstellungenBildschirm(
             Ziel.DRUCKEN -> onDrucken()
             Ziel.KARTEN -> onKarten()
             Ziel.ABSTIMMUNGEN -> WerKommt.oeffnenAbstimmungen()
+            Ziel.TERMINE_TEILEN -> TerminAuswahl.oeffnen()
             Ziel.INFOS -> if (onInfos != null) onInfos() else seite = Seite.FUNKTIONEN
             else -> seite = z.seite()
         }

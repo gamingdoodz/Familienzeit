@@ -62,6 +62,9 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+/** Heißt überall gleich: im Menü, unter „Teilen“ und auf der Seite selbst. */
+const val TERMINE_TEILEN_TITEL = "Mehrere Termine teilen"
+
 /** Mehrere Termine ankreuzen und zusammen als Kalenderdatei (ICS) schicken. */
 object TerminAuswahl {
     /** Gesetzt, wenn die Seite geöffnet werden soll: id des schon angekreuzten Termins oder leer. */
@@ -131,7 +134,7 @@ fun TerminAuswahlBildschirm(daten: Kalenderdaten, vorn: String, onZurueck: () ->
         modifier = Modifier.imePadding(),
         topBar = {
             TopAppBar(
-                title = { Text("Kalenderdatei", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+                title = { Text(TERMINE_TEILEN_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
             )
@@ -155,8 +158,8 @@ fun TerminAuswahlBildschirm(daten: Kalenderdaten, vorn: String, onZurueck: () ->
                     KnopfText(
                         when (gewaehlt.size) {
                             0 -> "Termine ankreuzen"
-                            1 -> "1 Termin senden"
-                            else -> "${gewaehlt.size} Termine senden"
+                            1 -> "1 Termin teilen"
+                            else -> "${gewaehlt.size} Termine teilen"
                         },
                         style = MaterialTheme.typography.titleMedium,
                     )
@@ -172,7 +175,7 @@ fun TerminAuswahlBildschirm(daten: Kalenderdaten, vorn: String, onZurueck: () ->
             item(key = "kopf") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Für Google, Apple, Outlook und andere Kalender. Kreuze an, was mit soll.",
+                        "Kreuze an, was mit soll. Alles kommt als eine Datei an, die Google, Apple, Outlook und andere Kalender öffnen.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp),
