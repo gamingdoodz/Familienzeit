@@ -175,6 +175,26 @@ object Geburtstage {
     /** Geburtsjahr aus der Notiz, oder null. */
     fun jahrIn(notiz: String?): Int? = notiz?.let { NOTIZ_JAHR.find(it)?.groupValues?.get(1)?.toInt() }
 
+    /**
+     * Geburtsjahr eines gespeicherten Geburtstags, oder null: aus Notiz oder Titel, sonst der Beginn der Reihe,
+     * wenn er sicher das Geburtsjahr ist.
+     */
+    fun jahr(t: Termin): Int? = jahrIn(t.notiz) ?: erkennen(t)?.jahr
+        ?: t.beginn.year.takeIf { t.wiederholung == Wiederholung.JAEHRLICH && it in 1900 until KALENDER_AB }
+
+    /** Was in der Notiz außer dem Geburtsjahr noch steht, sonst leer. */
+    fun eigeneNotiz(notiz: String?): String =
+        notiz.orEmpty().replace(NOTIZ_JAHR, "").trim { it.isWhitespace() || it in ",;.|–-" }
+
+    /** Notiz von [a], ergänzt um Geburtsjahr und Notiz von [n], soweit [a] sie nicht hat (für [Ergaenzen]). */
+    fun notizErgaenzt(a: Termin, n: Termin): String? {
+        val rest = eigeneNotiz(n.notiz).takeIf { it.isNotEmpty() && eigeneNotiz(a.notiz).isEmpty() }
+        val neuesJahr = if (jahr(a) == null) jahr(n) else null
+        if (rest == null && neuesJahr == null) return a.notiz
+        // Steht das Jahr von [a] nur im Titel oder Beginn, bleibt es dort
+        return notizMitJahr(rest ?: a.notiz, neuesJahr ?: jahrIn(a.notiz))
+    }
+
     /** Notiz ohne die Zeile mit dem Geburtsjahr, der Rest unverändert. */
     fun ohneJahr(notiz: String?): String = notiz.orEmpty().replace(JAHR_ZEILE, "")
 
@@ -231,13 +251,16 @@ object Geburtstage {
             // Jahr: aus Titel oder Notiz, sonst Beginn einer Serie, wenn der sicher das Geburtsjahr ist (z. B. Kontakte-Kalender)
             val jahr = sortiert.firstNotNullOfOrNull { it.second.jahr }
                 ?: erster.beginn.year.takeIf { erster.wiederholung == Wiederholung.JAEHRLICH && it in 1900 until minOf(KALENDER_AB, heute.year) }
-            val notiz = notizMitJahr(sortiert.firstNotNullOfOrNull { it.first.notiz?.takeIf(String::isNotBlank) }, jahr)
+            // Notiz: am liebsten eine, in der mehr steht als das Geburtsjahr
+            val notizen = sortiert.mapNotNull { it.first.notiz?.takeIf(String::isNotBlank) }
+            val notiz = notizMitJahr(notizen.firstOrNull { eigeneNotiz(it).isNotEmpty() } ?: notizen.firstOrNull(), jahr)
             val sauber = erster.copy(
                 titel = titel(g.name),
                 ende = erster.beginn,
                 wiederholung = Wiederholung.JAEHRLICH,
                 wiederholenBis = null,
                 notiz = notiz,
+                ort = sortiert.firstNotNullOfOrNull { it.first.ort?.takeIf(String::isNotBlank) },
                 // Personen und Erinnerungen der zusammengefassten zusammenlegen
                 personen = sortiert.flatMap { it.first.personen }.distinct(),
                 erinnerungen = sortiert.flatMap { it.first.erinnerungen }.distinct(),

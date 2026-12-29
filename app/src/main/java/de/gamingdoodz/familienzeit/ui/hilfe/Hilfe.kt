@@ -127,7 +127,7 @@ enum class Thema(
     ),
     IMPORTIEREN(
         Abschnitt.EINTRAGEN, "Termine übernehmen",
-        "Vom Handy-Kalender, aus einer ICS-Datei, über einen Link oder aus einer anderen Familien-App: [Importieren](IMPORTIEREN).",
+        "Vom Handy-Kalender, aus einer ICS-Datei, über einen Link oder aus einer anderen Familien-App: [Importieren](IMPORTIEREN). Fehlt einem Termin etwas, zum Beispiel das Geburtsjahr, wird es ergänzt.",
         { Symbole.Importieren }, "import umzug wechseln google samsung outlook familywall cozi timetree ics", { it.schreiben },
     ),
     WER_SIEHT(

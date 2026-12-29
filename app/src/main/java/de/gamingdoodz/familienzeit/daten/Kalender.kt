@@ -628,6 +628,26 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         }
     }
 
+    /** Vorhandenen Terminen geben, was ihnen fehlt ([Ergaenzen]). Gibt zurück, was sich wirklich geändert hat (für Rückgängig). */
+    suspend fun ergaenzen(liste: List<Ergaenzen.Ergaenzung>): List<Ergaenzen.Ergaenzung> {
+        if (liste.isEmpty()) return emptyList()
+        return schreiben {
+            liste.mapNotNull { e -> daten.termin(e.vorher.id)?.let { Ergaenzen.anwenden(e, it) } }
+                .onEach { speichern(Abgleich.TERMINE, it.nachher.id, Umwandlung.felder(it.nachher)) }
+        }.also { geteilteNachziehen(null) }
+    }
+
+    /** Rückgängig zu [ergaenzen]. Was seitdem jemand geändert hat, bleibt. */
+    suspend fun ergaenzenZurueck(liste: List<Ergaenzen.Ergaenzung>) {
+        if (liste.isEmpty()) return
+        schreiben {
+            liste.forEach { e ->
+                daten.termin(e.vorher.id)?.let { speichern(Abgleich.TERMINE, it.id, Umwandlung.felder(Ergaenzen.zuruecknehmen(e, it))) }
+            }
+        }
+        geteilteNachziehen(null)
+    }
+
     /** Listen aus einer Sicherung anlegen (ids schon vergeben, siehe [Listensicherung.fehlende]). */
     suspend fun listenAnlegen(l: Listen) = schreiben {
         l.aufgaben.forEach { db.lokalAnlegen(Abgleich.AUFGABEN, it.id, Aufgaben.felder(it)) }

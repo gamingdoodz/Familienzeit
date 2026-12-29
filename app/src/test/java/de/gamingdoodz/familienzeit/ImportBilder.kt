@@ -14,11 +14,15 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.Beispieldaten
+import de.gamingdoodz.familienzeit.daten.FremdeZeit
+import de.gamingdoodz.familienzeit.daten.FremderTermin
 import de.gamingdoodz.familienzeit.daten.HandyKalender
 import de.gamingdoodz.familienzeit.daten.Ics
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Sicherung
+import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Uebernahme
+import de.gamingdoodz.familienzeit.daten.Wiederholung
 import de.gamingdoodz.familienzeit.ui.daten.DatenInhalt
 import de.gamingdoodz.familienzeit.ui.daten.ImportInhalt
 import de.gamingdoodz.familienzeit.ui.daten.ImportQuelle
@@ -38,6 +42,8 @@ import java.io.File
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 
 /** Bilder von Import, Export und Sicherung (hell, dunkel, große Schrift), dazu Bedienbarkeit. */
 @RunWith(RobolectricTestRunner::class)
@@ -113,6 +119,36 @@ class ImportBilder {
             schrift = 1f
         }
 
+        // Vorhandenen fehlt etwas: Geburtsjahr, Ort, Notiz; dazu ein vielleicht gleicher Geburtstag
+        val tag = LocalDate.now().plusDays(20)
+        val da = Kalenderdaten(
+            bsp.personen,
+            listOf(
+                Termin("a", "Geburtstag Nora", tag, wiederholung = Wiederholung.JAEHRLICH),
+                Termin("b", "Zahnarzt", tag.plusDays(2), von = LocalTime.of(15, 0)),
+                Termin("c", "Geburtstag Markus", tag.plusDays(5), wiederholung = Wiederholung.JAEHRLICH),
+            ),
+        )
+        fun fremd(titel: String, t: LocalDate, notiz: String) = FremderTermin(titel = titel, start = FremdeZeit(t), notiz = notiz)
+        val zone = ZoneId.systemDefault()
+        val mehr = Uebernahme.umwandeln(
+            listOf(
+                fremd("Nora Geburtstag", tag, "Geburtstag 1992"),
+                fremd("Markus Herbst Geburtstag", tag.plusDays(5), "Geburtstag 1980"),
+                fremd("Zahnarzt", tag, "Karte mitnehmen").copy(
+                    start = FremdeZeit(tag.plusDays(2), tag.plusDays(2).atTime(15, 0).atZone(zone)),
+                    ende = FremdeZeit(tag.plusDays(2), tag.plusDays(2).atTime(15, 30).atZone(zone)),
+                    ort = "Praxis Süd",
+                ),
+            ),
+            da,
+        )
+        assertEquals(2, mehr.ergaenzt.size)
+        schritt = { import(ImportSchritt.VORSCHAU, ergebnis = mehr) }
+        warten(1500)
+        foto("14_import_ergaenzen_$m")
+        if (!dunkel) pruefeBedienbar("Vorschau mit Ergänzungen")
+
         schritt = { import(ImportSchritt.FERTIG) }
         warten(1500)
         foto("15_import_fertig_$m")
@@ -156,7 +192,7 @@ class ImportBilder {
             ohneFamilie = false,
             darfSchreiben = true,
             laeuft = false,
-            onUebernehmen = {},
+            onUebernehmen = { _, _ -> },
             anzahl = 128,
             onRueckgaengig = {},
             onFertig = {},
