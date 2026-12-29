@@ -6,6 +6,7 @@
 
 == 29.12.2026
 Anonym abstimmen | Bei einer neuen Abstimmung unter „Mehr“ auf „Anonym“ stellen. Dann sieht niemand, wer was gewählt hat, auch du nicht. Das Ergebnis erscheint ab 3 Stimmen.
+Abstimmungen übersichtlicher | Jede Abstimmung ist jetzt eine kurze Karte. Du siehst gleich, was vorn liegt und wo deine Stimme noch fehlt. Antippen klappt sie auf.
 
 == 28.12.2026
 Wer kommt? | Fragt bei einem Termin, wer dabei ist. Auch Oma oder Freunde ohne App antworten über einen Link, den du zum Beispiel per WhatsApp schickst. Termin öffnen → Teilen → Wer kommt?

@@ -263,6 +263,8 @@ class BarrierefreiheitTest {
         warten(1500)
         schritt("Wer kommt?") { pruefeMitScrollen() }
         schritt("Abstimmen") { text("Abstimmen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen() }
+        schritt("Anonyme Abstimmung offen") { text("Wohin im Sommer?").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen() }
+        schritt("Abstimmung offen") { text("Welcher Tag passt euch am besten?").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen() }
         schritt("Mehr") { cd("Mehr").apply { performScrollTo() }.tippen(); warten(); pruefe(); text("Beenden").tippen(); warten() }
         schritt("Neue Abstimmung") { text("Neue Abstimmung").apply { performScrollTo() }.tippen(); warten(); pruefe() }
         schritt("Neue Abstimmung, ausgeklappt") { text("Mehr").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen() }

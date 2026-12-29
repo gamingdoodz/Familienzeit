@@ -168,6 +168,8 @@ class WerKommtBilder {
         val q = TestUmfragen(TestUmfragen.alle)
         starten(q, termin = null)
         foto("6_alle")
+        tippe("Was essen wir am Freitag?")
+        foto("6b_offen")
         tippe("Pizza")
         assertEquals(setOf("1"), q.liste.first { it.id == "e" }.antworten.first { it.user == TestUmfragen.ICH }.wahl)
         // Nur eine Antwort erlaubt: die neue ersetzt die alte
@@ -190,6 +192,8 @@ class WerKommtBilder {
         val q = TestUmfragen(TestUmfragen.anonyme)
         starten(q, termin = null)
         foto("11_anonym")
+        tippe("Wer kocht an Silvester?")
+        foto("11b_anonym_offen")
         tippe("Wir bestellen")
         assertEquals(3, q.liste.first { it.id == "w" }.antworten.size)
         foto("12_anonym_ergebnis")
@@ -201,6 +205,19 @@ class WerKommtBilder {
         felder[0].performTextInput("Pizza oder Salat?"); felder[1].performTextInput("Pizza"); felder[2].performTextInput("Salat"); warten()
         tippe("Abstimmung starten")
         assertEquals(true, q.liste.last().inhalt.anonym)
+    }
+
+    /** Mehrere: zugeklappt untereinander, beendete zuletzt, immer nur eine offen. */
+    @Test fun mehrere() {
+        val q = TestUmfragen(TestUmfragen.alle + TestUmfragen.anonyme.first().copy(beendet = true, stimmen = 0))
+        starten(q, dunkel = true, termin = null)
+        assertEquals(0, compose.onAllNodes(hasText("Link verschicken")).fetchSemanticsNodes().size)
+        foto("14_mehrere_dunkel")
+        tippe("Was essen wir am Freitag?")
+        tippe("Welcher Tag passt euch am besten?")
+        assertEquals(1, compose.onAllNodes(hasText("Link verschicken")).fetchSemanticsNodes().size)
+        tippe("Welcher Tag passt euch am besten?")
+        assertEquals(0, compose.onAllNodes(hasText("Link verschicken")).fetchSemanticsNodes().size)
     }
 
     /** Kinder stimmen mit ab, legen aber nichts an und verschicken nichts. */
