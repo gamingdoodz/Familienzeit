@@ -31,6 +31,10 @@ object Stammbaum {
         val geburtsname: String? = null,
         val geburt: LocalDate,
         val verstorben: Boolean = false,
+        /** Sonst fehlt das Jahr und [geburt] steht nur für Tag und Monat (Kontakte, siehe [Kontakte.ohneJahr]). */
+        val jahrBekannt: Boolean = true,
+        /** Name genau so in den Kalender (Kontakte), sonst wird er aus Vor- und Nachnamen gebaut. */
+        val anzeige: String? = null,
     )
 
     data class Datei(
@@ -142,7 +146,7 @@ object Stammbaum {
      * Der angegebene Zeichensatz stimmt in der Praxis oft nicht. Darum je Zeile: gültiges UTF-8 ist UTF-8 (Umlaute in
      * ANSEL und Windows sind das nie), sonst ANSEL, wenn die Datei es sagt, sonst Windows.
      */
-    private fun byteZeilen(b: InputStream): Sequence<String> = sequence {
+    internal fun byteZeilen(b: InputStream): Sequence<String> = sequence {
         val zeile = ByteArrayOutputStream()
         val puffer = ByteArray(64 * 1024)
         var gelesen = 0L
@@ -353,10 +357,10 @@ object Stammbaum {
             val verstorben = m.verstorben || m.geburt.plusYears(HOECHSTALTER).isBefore(heute)
             val woerter = woerter("${m.vornamen} ${m.rufname.orEmpty()} ${m.nachname} ${m.geburtsname.orEmpty()}")
             val person = familie[MonthDay.from(m.geburt)].orEmpty()
-                .any { p -> (p.geburtstag == m.geburt || p.geburtstag!!.year < 1900) && woerter(p.name).let { it.isNotEmpty() && woerter.containsAll(it) } }
+                .any { p -> (p.geburtstag == m.geburt || p.geburtstag!!.year < 1900 || !m.jahrBekannt) && woerter(p.name).let { it.isNotEmpty() && woerter.containsAll(it) } }
             // Steht jemand noch mit Geburtsnamen im Kalender, ist es trotzdem derselbe
             val namen = namen(m)
-            fun termin(name: String) = Termin("", Geburtstage.titel(name), m.geburt, notiz = "Geboren ${m.geburt.year}", wiederholung = Wiederholung.JAEHRLICH)
+            fun termin(name: String) = Termin("", Geburtstage.titel(name), m.geburt, notiz = jahrNotiz(m), wiederholung = Wiederholung.JAEHRLICH)
             val gleicher = namen.firstNotNullOfOrNull { n -> liste.gleicher(termin(n))?.let { n to it } }
             val aehnlicher = if (gleicher != null) null else namen.firstNotNullOfOrNull { n -> liste.aehnlicher(termin(n))?.let { n to it } }
             val name = gleicher?.first ?: aehnlicher?.first ?: namen.first()
@@ -379,6 +383,7 @@ object Stammbaum {
      * dem heutigen Nachnamen. Mehr als vier Wörter erkennt [Geburtstage.erkennen] nicht als Geburtstag.
      */
     private fun namen(m: Mensch): List<String> {
+        if (m.anzeige != null) return listOf(m.anzeige)
         val vornamen = m.vornamen.split(" ")
         val vorn = buildList {
             m.rufname?.let(::add)
@@ -394,12 +399,14 @@ object Stammbaum {
 
     private fun woerter(name: String) = name.lowercase().split(Regex("[^\\p{L}\\p{M}]+")).filter { it.isNotEmpty() }.toSet()
 
+    private fun jahrNotiz(m: Mensch): String? = if (m.jahrBekannt) "Geboren ${m.geburt.year}" else null
+
     /** Für [Uebernahme.umwandeln]: jährlich ab dem Tag der Geburt, das Jahr steht für das Alter in der Notiz. */
     fun fremde(gewaehlt: List<Eintrag>): List<FremderTermin> = gewaehlt.map { e ->
         FremderTermin(
             titel = Geburtstage.titel(e.name),
             start = FremdeZeit(e.mensch.geburt),
-            notiz = "Geboren ${e.mensch.geburt.year}",
+            notiz = jahrNotiz(e.mensch),
             regel = "FREQ=YEARLY",
         )
     }

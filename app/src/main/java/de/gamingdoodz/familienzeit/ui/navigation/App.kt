@@ -303,9 +303,11 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     }
     LaunchedEffect(Uebergabe.datei) {
         val uri = Uebergabe.datei ?: return@LaunchedEffect
+        val weitere = Uebergabe.weitere
         Uebergabe.datei = null
+        Uebergabe.weitere = emptyList()
         if (navigator.aktuell == Ziel.IMPORT) navigator.zurueck()
-        oeffneImport(ImportQuelle.Datei(uri))
+        oeffneImport(ImportQuelle.Datei(uri, weitere))
     }
     // Termine vom Foto: aus dem neuen Termin, dem Import-Assistenten oder ein an FamilienZeit geteiltes Bild
     var fotoStart by remember { mutableStateOf<android.net.Uri?>(null) }
@@ -803,6 +805,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     onMeldungWeg = { meldung = null },
                     stand = geburtstagsStand,
                     onStammbaum = { oeffneImport(ImportQuelle.Stammbaum) },
+                    onKontakte = { oeffneImport(ImportQuelle.Kontakte) },
                 )
             }
             Ziel.DRUCKEN -> DruckBildschirm(kalender.daten, kalender.aufgaben, kalender.essen, onZurueck = navigator::zurueck)

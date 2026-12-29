@@ -250,6 +250,7 @@ fun UmzugBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
         onTermineLink = { url -> starten(ImportQuelle.Link(url, UmzugStand.app?.takeIf { !UmzugStand.direkt }?.let { "Aus ${it.name}" })) },
         onTermineHandy = { starten(ImportQuelle.Handy) },
         onStammbaum = { starten(ImportQuelle.Stammbaum) },
+        onKontakte = { starten(ImportQuelle.Kontakte) },
         onFoto = onFoto,
         onQr = onQr,
         onTermineDatei = { dateiWaehlen.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics", "application/octet-stream", "text/plain")) },
@@ -307,6 +308,7 @@ internal fun UmzugInhalt(
     onFoto: () -> Unit = {},
     onQr: () -> Unit = {},
     onStammbaum: () -> Unit = {},
+    onKontakte: () -> Unit = {},
 ) {
     val s = UmzugStand
     val fortschritt by animateFloatAsState(s.fortschritt, label = "Fortschritt")
@@ -354,7 +356,7 @@ internal fun UmzugInhalt(
             label = "Umzug",
         ) { _ ->
             when (s.phase) {
-                UmzugStand.Phase.WOHER -> Woher(s.app, onTermineDatei, { UmzugStand.linkEinfuegen() }, onTermineHandy, onFoto, onQr, onStammbaum) { UmzugStand.appWaehlen(it) }
+                UmzugStand.Phase.WOHER -> Woher(s.app, onTermineDatei, { UmzugStand.linkEinfuegen() }, onTermineHandy, onFoto, onQr, onStammbaum, onKontakte) { UmzugStand.appWaehlen(it) }
                 UmzugStand.Phase.WAS -> s.app?.let { Was(it, s.auswahl, { a -> s.auswahl = a }, s::los) }
                 UmzugStand.Phase.TEIL -> {
                     val app = s.app
@@ -384,6 +386,7 @@ private fun Woher(
     onFoto: () -> Unit,
     onQr: () -> Unit,
     onStammbaum: () -> Unit,
+    onKontakte: () -> Unit,
     onWaehlen: (Umzug.App) -> Unit,
 ) {
     val haptik = rememberHaptik()
@@ -397,6 +400,7 @@ private fun Woher(
         WegKarte(Symbole.Handy, "Kalender auf diesem Handy", "Google, Samsung, Outlook und andere", onHandy)
         WegKarte(Symbole.Kamera, "Foto", "Elternbrief, Terminkarte, Wandkalender", onFoto)
         WegKarte(Symbole.Scannen, "QR-Code", "Termin von einem anderen Handy scannen", onQr)
+        WegKarte(Symbole.Person, KONTAKTE_TITEL, "Geburtstage, nur von denen, die du auswählst", onKontakte)
         WegKarte(Symbole.Torte, STAMMBAUM_TITEL, "Geburtstage aus MyHeritage, Ancestry und anderen", onStammbaum)
         Abschnitt("Aus einer anderen App umziehen")
         Text(

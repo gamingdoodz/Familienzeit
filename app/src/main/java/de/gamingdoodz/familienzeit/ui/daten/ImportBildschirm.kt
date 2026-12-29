@@ -6,6 +6,8 @@ import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import androidx.compose.ui.semantics.stateDescription
 import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -106,6 +108,9 @@ import java.time.format.DateTimeFormatter
 object Uebergabe {
     var datei by mutableStateOf<Uri?>(null)
 
+    /** Zu [datei] noch weitere: Manche Handys teilen mehrere Kontakte einzeln. Vor [datei] setzen. */
+    var weitere: List<Uri> = emptyList()
+
     /** Text, der an FamilienZeit geteilt wurde (Liste aus einer anderen App, Kalender-Link oder Kalendertext). */
     var text by mutableStateOf<String?>(null)
 }
@@ -116,7 +121,7 @@ sealed interface ImportQuelle {
     data object Handy : ImportQuelle
 
     /** ICS-Datei (gewählt oder mit FamilienZeit geöffnet). */
-    data class Datei(val uri: Uri) : ImportQuelle
+    data class Datei(val uri: Uri, /** Mehrere geteilte Kontakte. */ val weitere: List<Uri> = emptyList()) : ImportQuelle
 
     /** Kalender-Link einer anderen App (FamilyWall, Cozi, iCloud …), wird einmal abgeholt. */
     data class Link(val url: String, val name: String? = null) : ImportQuelle
@@ -126,6 +131,9 @@ sealed interface ImportQuelle {
 
     /** Geburtstage aus einem Stammbaum: erst die Anleitung, dann die Datei. */
     data object Stammbaum : ImportQuelle
+
+    /** Geburtstage aus den Kontakten: nur die, die man auswählt, ohne Zugriff auf das Adressbuch. */
+    data object Kontakte : ImportQuelle
 
     /** Gescannter QR-Code, auch von Fremden: was kein Termin ist, wird nie geöffnet. */
     data class QrCode(val text: String) : ImportQuelle
@@ -158,7 +166,7 @@ fun ImportBildschirm(
         mutableStateOf(
             when (quelle) {
                 ImportQuelle.Handy -> ImportSchritt.ERLAUBNIS
-                ImportQuelle.Stammbaum -> ImportSchritt.ANLEITUNG
+                ImportQuelle.Stammbaum, ImportQuelle.Kontakte -> ImportSchritt.ANLEITUNG
                 else -> ImportSchritt.LADEN
             },
         )
@@ -208,6 +216,44 @@ fun ImportBildschirm(
         return true
     }
 
+    /** Geburtstage aus Kontakten, null = ließ sich nicht lesen. Mit [ausgesucht] sind sie schon einzeln gewählt. */
+    suspend fun kontakteZeigen(datei: Stammbaum.Datei?, ausgesucht: Boolean) {
+        val eintraege = datei?.let { withContext(Dispatchers.Default) { Stammbaum.eintraege(it, kalender.daten) } }.orEmpty()
+        if (datei == null || eintraege.isEmpty()) {
+            fehler = if (datei == null) "Das ist keine Kontaktdatei. Sie endet auf .vcf." else "Bei diesen Kontakten steht kein Geburtstag."
+            schritt = ImportSchritt.FEHLER
+            return
+        }
+        val stand = StammbaumStand(eintraege, datei.unvollstaendig, ausKontakten = true)
+        stammbaum = stand
+        menschen = eintraege.indices.filter { eintraege[it].vorgewaehlt }.toSet()
+        name = KONTAKTE_TITEL
+        // Gerade erst ausgewählt: nur noch einmal fragen, wenn nicht alle dazukommen
+        if (ausgesucht && datei.unvollstaendig == 0 && menschen.size == eintraege.size) {
+            ergebnis = null
+            fremde = Stammbaum.fremde(eintraege)
+            schritt = ImportSchritt.VORSCHAU
+        } else {
+            schritt = ImportSchritt.STAMMBAUM
+        }
+    }
+
+    // Auswahl von Android (ab 17): FamilienZeit bekommt nur Name und Geburtstag der angetippten Kontakte
+    var auswahlGeht by remember { mutableStateOf(KontaktAuswahl.moeglich) }
+    val kontakteWaehlen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { e ->
+        val uri = e.data?.data?.takeIf { e.resultCode == Activity.RESULT_OK }
+        if (uri != null) {
+            schritt = ImportSchritt.LADEN
+            scope.launch { kontakteZeigen(KontaktAuswahl.lesen(context, uri) ?: Stammbaum.Datei(emptyList(), 0), ausgesucht = true) }
+        }
+    }
+    val kontaktDatei = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            schritt = ImportSchritt.LADEN
+            scope.launch { kontakteZeigen(Dateien.kontakte(context, listOf(uri)), ausgesucht = false) }
+        }
+    }
+
     val stammbaumWaehlen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) stammbaumDatei = uri }
     LaunchedEffect(stammbaumDatei) {
         val uri = stammbaumDatei ?: return@LaunchedEffect
@@ -225,7 +271,7 @@ fun ImportBildschirm(
         schritt == ImportSchritt.VORSCHAU && stammbaum != null -> {
             { schritt = ImportSchritt.STAMMBAUM }
         }
-        quelle == ImportQuelle.Stammbaum && (schritt == ImportSchritt.STAMMBAUM || schritt == ImportSchritt.FEHLER) -> {
+        (quelle == ImportQuelle.Stammbaum || quelle == ImportQuelle.Kontakte) && (schritt == ImportSchritt.STAMMBAUM || schritt == ImportSchritt.FEHLER) -> {
             { schritt = ImportSchritt.ANLEITUNG }
         }
         else -> null
@@ -236,9 +282,16 @@ fun ImportBildschirm(
     LaunchedEffect(quelle) {
         when (quelle) {
             ImportQuelle.Handy -> if (handy.erlaubt) kalenderLaden()
-            ImportQuelle.Stammbaum -> Unit
+            ImportQuelle.Stammbaum, ImportQuelle.Kontakte -> Unit
             else -> {
                 if (quelle is ImportQuelle.Datei && alsStammbaum(quelle.uri)) return@LaunchedEffect
+                // Kontakte an FamilienZeit geteilt
+                if (quelle is ImportQuelle.Datei) {
+                    Dateien.kontakte(context, listOf(quelle.uri) + quelle.weitere)?.let {
+                        kontakteZeigen(it, ausgesucht = false)
+                        return@LaunchedEffect
+                    }
+                }
                 var text: String? = null
                 var ohneText = "Die Datei ließ sich nicht öffnen."
                 when (quelle) {
@@ -250,7 +303,7 @@ fun ImportBildschirm(
                             .onFailure { ohneText = (it as? KalenderLink.Fehler)?.satz ?: "Der Kalender ließ sich nicht holen." }
                             .getOrNull()
                     }
-                    ImportQuelle.Handy, ImportQuelle.Stammbaum -> Unit
+                    ImportQuelle.Handy, ImportQuelle.Stammbaum, ImportQuelle.Kontakte -> Unit
                 }
                 val datei = text?.let { t -> withContext(Dispatchers.Default) { runCatching { Ics.lesen(t) }.getOrNull() } }
                 if (datei == null || datei.termine.isEmpty()) {
@@ -353,6 +406,16 @@ fun ImportBildschirm(
         menschen = menschen,
         onMenschen = { menschen = it },
         onStammbaumDatei = { stammbaumWaehlen.launch(arrayOf("*/*")) },
+        auswahlGeht = auswahlGeht,
+        onKontakte = {
+            // Fehlt die Auswahl trotz Android 17, bleibt der Weg über Teilen
+            try {
+                kontakteWaehlen.launch(KontaktAuswahl.intent())
+            } catch (_: ActivityNotFoundException) {
+                auswahlGeht = false
+            }
+        },
+        onKontaktDatei = { kontaktDatei.launch(arrayOf("*/*")) },
         onStammbaumWeiter = {
             val s = stammbaum
             if (s != null) {
@@ -401,6 +464,10 @@ internal fun ImportInhalt(
     onMenschen: (Set<Int>) -> Unit = {},
     onStammbaumDatei: () -> Unit = {},
     onStammbaumWeiter: () -> Unit = {},
+    /** Kontakte: Android kann sie zur Auswahl zeigen (ab 17). */
+    auswahlGeht: Boolean = false,
+    onKontakte: () -> Unit = {},
+    onKontaktDatei: () -> Unit = {},
     /** Pfeil oben links. */
     onZurueck: () -> Unit = onFertig,
 ) {
@@ -410,6 +477,7 @@ internal fun ImportInhalt(
                 title = {
                     Text(
                         when {
+                            quelle == ImportQuelle.Kontakte || stammbaum?.ausKontakten == true -> KONTAKTE_TITEL
                             quelle == ImportQuelle.Stammbaum || stammbaum != null -> STAMMBAUM_TITEL
                             else -> when (quelle) {
                                 ImportQuelle.Handy -> "Vom Handy holen"
@@ -465,13 +533,14 @@ internal fun ImportInhalt(
                         }
                     }
                 }
+                s == ImportSchritt.ANLEITUNG && quelle == ImportQuelle.Kontakte -> KontakteAnleitung(auswahlGeht, onKontakte, onKontaktDatei)
                 s == ImportSchritt.ANLEITUNG -> StammbaumAnleitung(onStammbaumDatei)
                 s == ImportSchritt.STAMMBAUM -> stammbaum?.let { StammbaumWahl(it, menschen, onMenschen, onStammbaumWeiter) }
                 s == ImportSchritt.LADEN -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
                         Spacer(Modifier.height(16.dp))
-                        Text(if (quelle is ImportQuelle.Link) "Kalender wird abgeholt …" else if (quelle == ImportQuelle.Stammbaum) "Stammbaum wird gelesen …" else "Termine werden gelesen …", style = MaterialTheme.typography.bodyLarge)
+                        Text(if (quelle is ImportQuelle.Link) "Kalender wird abgeholt …" else if (quelle == ImportQuelle.Stammbaum) "Stammbaum wird gelesen …" else if (quelle == ImportQuelle.Kontakte) "Geburtstage werden gelesen …" else "Termine werden gelesen …", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 s == ImportSchritt.KALENDER -> KalenderWahl(quellen, gewaehlt, onWaehlen, onKalenderWeiter)

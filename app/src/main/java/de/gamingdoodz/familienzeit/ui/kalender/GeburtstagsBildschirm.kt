@@ -55,6 +55,7 @@ import de.gamingdoodz.familienzeit.daten.Geburtstage
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Vorfreude
+import de.gamingdoodz.familienzeit.ui.daten.KONTAKTE_TITEL
 import de.gamingdoodz.familienzeit.ui.daten.STAMMBAUM_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.termin.Auftrag
@@ -94,6 +95,8 @@ fun GeburtstagsBildschirm(
     heute: LocalDate = LocalDate.now(),
     /** Geburtstage aus einem Stammbaum holen. */
     onStammbaum: (() -> Unit)? = null,
+    /** Geburtstage aus den Kontakten holen. */
+    onKontakte: (() -> Unit)? = null,
 ) {
     val monate = remember(daten, heute) { Geburtstage.alle(daten, heute).groupBy { YearMonth.from(it.beginn) } }
     var offen by remember { mutableStateOf<Termin?>(null) }
@@ -138,6 +141,15 @@ fun GeburtstagsBildschirm(
                         Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         KnopfText("Neuer Geburtstag", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                if (onKontakte != null) {
+                    item(key = "kontakte") {
+                        TextButton(onClick = onKontakte, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Icon(Symbole.Person, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            KnopfText(KONTAKTE_TITEL)
+                        }
                     }
                 }
                 if (onStammbaum != null) {

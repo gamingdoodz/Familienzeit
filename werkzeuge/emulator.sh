@@ -88,6 +88,8 @@ adb pull "/sdcard/Android/data/$PAKET/files" ausgabe-emulator/drucken >/dev/null
 geraetetest sprache SpracheOffline 6
 # Eigener Kalender „FamilienZeit“ ohne Google-Konto im echten Android-Kalender
 geraetetest handykalender HandyKalenderSpiegel 4
+# Geburtstage aus echten Kontakten, ab Android 17 mit der Auswahl von Android
+geraetetest kontakte KontakteAuswaehlen 4
 grep -h "FOTO " "ausgabe-emulator/foto.txt" | sed 's/^.*FOTO /  /' || true
 
 # ---------- 2. Zufallstest mit der Debug-App (mit Familie aus dem Rundgang? nein: frisch) ----------
