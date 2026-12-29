@@ -9,7 +9,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -148,6 +153,12 @@ class ImportBilder {
         warten(1500)
         foto("14_import_ergaenzen_$m")
         if (!dunkel) pruefeBedienbar("Vorschau mit Ergänzungen")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Für wen sind die Termine?", substring = true))
+        warten(1500)
+        compose.onNodeWithText("Ist derselbe, nur ergänzen").performClick()
+        warten(1500)
+        compose.onNodeWithText("3 Termine ergänzen").assertExists()
+        foto("14_import_derselbe_$m")
 
         schritt = { import(ImportSchritt.FERTIG) }
         warten(1500)

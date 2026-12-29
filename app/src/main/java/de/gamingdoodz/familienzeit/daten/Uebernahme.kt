@@ -169,7 +169,7 @@ object Uebernahme {
             }
             aehnlich == null
         }
-        return Ergebnis(ergebnis, doppelt, vergangen, aufgeloest, abgesagt, geburtstage, vielleicht, ergaenzt.values.toList())
+        return Ergebnis(ergebnis, doppelt, vergangen, aufgeloest, abgesagt, geburtstage, vielleicht, ergaenzt.values.sortedBy { (Countdown.naechstes(it.nachher, heute) ?: it.nachher).beginn })
     }
 
     /** Der gespeicherte Termin mit gleichem Titel, Tag und Uhrzeit, am liebsten einer, der sich ergänzen lässt. */
