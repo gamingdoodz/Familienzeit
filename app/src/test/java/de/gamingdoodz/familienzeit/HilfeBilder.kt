@@ -141,6 +141,8 @@ class HilfeBilder {
         knopf("Überspringen").tippen(); warten()
         compose.menueOeffnen()
         foto("hi_menue")
+        compose.menuePunkt("Teilen und drucken")
+        foto("hi_menue_teilen")
         zurueck()
         compose.ausMenue("Hilfe"); warten()
         foto("hi_hilfe_1")

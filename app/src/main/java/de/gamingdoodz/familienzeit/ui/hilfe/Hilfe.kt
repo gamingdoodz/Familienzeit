@@ -9,6 +9,7 @@ import de.gamingdoodz.familienzeit.ui.kalender.ABSTIMMUNGEN_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.WER_KOMMT_TITEL
+import de.gamingdoodz.familienzeit.ui.listen.TEILEN_DRUCKEN_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 
 /** Titel der Seite, des Punkts im Menü oben rechts und des Knopfs bei den Neuerungen. */
@@ -142,8 +143,8 @@ enum class Thema(
     ),
     ABSTIMMUNGEN(
         Abschnitt.TEILEN, ABSTIMMUNGEN_TITEL,
-        "Welcher Tag passt, was gibt es zu essen? Im Menü oben rechts unter [$ABSTIMMUNGEN_TITEL](ABSTIMMUNGEN) stimmen alle ab, " +
-            "Gäste über einen Link. Auf Wunsch anonym.",
+        "Welcher Tag passt, was gibt es zu essen? Alle stimmen ab, Gäste über einen Link, auf Wunsch anonym: " +
+            "im Menü oben rechts unter „$TEILEN_DRUCKEN_TITEL“: [$ABSTIMMUNGEN_TITEL](ABSTIMMUNGEN).",
         { Symbole.Haken }, "umfrage abstimmen anonym termin finden gäste", { it.mitFamilie },
     ),
     TERMIN_TEILEN(
@@ -153,12 +154,12 @@ enum class Thema(
     ),
     TERMINE_TEILEN(
         Abschnitt.TEILEN, TERMINE_TEILEN_TITEL,
-        "Zum Beispiel alle Fußballspiele ankreuzen und zusammen verschicken: im Menü oben rechts unter [$TERMINE_TEILEN_TITEL](TERMINE_TEILEN).",
+        "Zum Beispiel alle Fußballspiele ankreuzen und zusammen verschicken: im Menü oben rechts unter „$TEILEN_DRUCKEN_TITEL“: [$TERMINE_TEILEN_TITEL](TERMINE_TEILEN).",
         { Symbole.Datei }, "kalenderdatei ics verschicken senden",
     ),
     KARTEN(
         Abschnitt.TEILEN, KARTEN_TITEL,
-        "Grußkarten zu jedem Fest und Einladungen, viele davon bewegt: im Menü oben rechts unter [$KARTEN_TITEL](KARTEN).",
+        "Grußkarten zu jedem Fest und Einladungen, viele davon bewegt: im Menü oben rechts unter „$TEILEN_DRUCKEN_TITEL“: [$KARTEN_TITEL](KARTEN).",
         { Symbole.Post }, "grußkarte einladung geburtstag weihnachten ostern gif",
     ),
 
@@ -227,7 +228,7 @@ enum class Thema(
     ),
     DRUCKEN(
         Abschnitt.ZUHAUSE, DRUCKEN_TITEL,
-        "Familienplaner, Monat, Woche oder Jahr zum Aufhängen, in A4 oder A3: im Menü oben rechts unter [$DRUCKEN_TITEL](DRUCKEN).",
+        "Familienplaner, Monat, Woche oder Jahr zum Aufhängen, in A4 oder A3: im Menü oben rechts unter „$TEILEN_DRUCKEN_TITEL“: [$DRUCKEN_TITEL](DRUCKEN).",
         { Symbole.Drucker }, "drucker papier pdf wandkalender ausdrucken",
     ),
 

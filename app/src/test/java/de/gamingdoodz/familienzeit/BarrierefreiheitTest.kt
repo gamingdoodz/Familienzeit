@@ -444,7 +444,7 @@ class BarrierefreiheitTest {
         listOf("Woche", "Tag", "Monat", "Planer", "Agenda").forEach { ansicht ->
             schritt("Kalender $ansicht") { reiter(ansicht).tippen(); warten(); pruefeMitScrollen() }
         }
-        schritt("Menü") { compose.menueOeffnen(); pruefe() }
+        schritt("Menü") { compose.menueOeffnen(); pruefe(); compose.menuePunkt("Teilen und drucken"); pruefe() }
         schritt("Karten") {
             text("Karten").tippen(); warten(); pruefeMitScrollen()
             compose.onNode(hasScrollAction()).performScrollToNode(hasText("Danke"))

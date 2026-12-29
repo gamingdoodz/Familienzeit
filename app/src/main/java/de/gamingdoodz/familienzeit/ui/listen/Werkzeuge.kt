@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
@@ -53,6 +56,9 @@ import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.niedrig
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
+/** Untermenü für alles, was die App verlässt oder andere fragt. Neues dieser Art kommt hier hinein. */
+const val TEILEN_DRUCKEN_TITEL = "Teilen und drucken"
+
 /** Was Suche und Menü oben rechts öffnen, in allen Hauptbereichen gleich. */
 class Werkzeuge(
     val onSuche: () -> Unit,
@@ -71,12 +77,14 @@ val LocalWerkzeuge = staticCompositionLocalOf<Werkzeuge?> { null }
 
 /**
  * Runde Leiste oben rechts: Suche und Menü (Kevs Wahl vom 25.12.). Im Menü steht mit Namen, was sonst
- * versteckt wäre; Neues kommt dort hinein, nicht als weiteres Symbol in die Leiste.
+ * versteckt wäre. Damit es übersichtlich bleibt (Kev 29.12.), hat es höchstens sechs Zeilen: Seltenes liegt eine
+ * Ebene tiefer unter [TEILEN_DRUCKEN_TITEL], und die Zeile nennt darunter, was drin ist.
  */
 @Composable
 fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
     val farbe = MaterialTheme.colorScheme.onSurfaceVariant
     var offen by remember { mutableStateOf(false) }
+    var teilen by remember { mutableStateOf(false) }
     Row(
         modifier
             .tutorialStelle(Stelle.MENUE)
@@ -88,7 +96,12 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
             Icon(Symbole.Lupe, contentDescription = "Suchen", tint = farbe)
         }
         Box {
-            IconButton(onClick = { offen = true }) {
+            IconButton(
+                onClick = {
+                    teilen = false
+                    offen = true
+                },
+            ) {
                 Icon(Symbole.Menue, contentDescription = "Menü", tint = farbe)
             }
             DropdownMenu(
@@ -110,19 +123,60 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
                     },
                     contentPadding = PaddingValues(horizontal = 16.dp),
                 )
-                Punkt(Symbole.Torte, GEBURTSTAGE_TITEL, werkzeuge.onGeburtstage)
-                Punkt(Symbole.Uhr, FREIE_ZEIT_TITEL, werkzeuge.onFreieZeit)
-                Punkt(Symbole.Drucker, DRUCKEN_TITEL, werkzeuge.onDrucken)
-                Punkt(Symbole.Post, KARTEN_TITEL, werkzeuge.onKarten)
-                Punkt(Symbole.Aufgaben, ABSTIMMUNGEN_TITEL, WerKommt::oeffnenAbstimmungen)
-                Punkt(Symbole.Teilen, TERMINE_TEILEN_TITEL) { TerminAuswahl.oeffnen() }
-                werkzeuge.onInfos?.let { Punkt(Symbole.Info, "Wichtige Infos", it) }
-                Punkt(Symbole.Frage, HILFE_TITEL, werkzeuge.onHilfe)
-                Punkt(Symbole.Einstellungen, "Einstellungen", werkzeuge.onEinstellungen)
+                if (teilen) {
+                    DropdownMenuItem(
+                        text = {
+                            KnopfText(
+                                TEILEN_DRUCKEN_TITEL,
+                                style = MaterialTheme.typography.titleMedium,
+                                textAlign = TextAlign.Start,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        },
+                        leadingIcon = { Icon(Symbole.Zurueck, contentDescription = "Zurück zum Menü") },
+                        onClick = { teilen = false },
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                    )
+                    Trennlinie()
+                    Punkt(Symbole.Post, KARTEN_TITEL, werkzeuge.onKarten)
+                    Punkt(Symbole.Aufgaben, ABSTIMMUNGEN_TITEL, WerKommt::oeffnenAbstimmungen)
+                    Punkt(Symbole.Datei, TERMINE_TEILEN_TITEL) { TerminAuswahl.oeffnen() }
+                    Punkt(Symbole.Drucker, DRUCKEN_TITEL, werkzeuge.onDrucken)
+                } else {
+                    Punkt(Symbole.Torte, GEBURTSTAGE_TITEL, werkzeuge.onGeburtstage)
+                    Punkt(Symbole.Uhr, FREIE_ZEIT_TITEL, werkzeuge.onFreieZeit)
+                    werkzeuge.onInfos?.let { Punkt(Symbole.Info, "Wichtige Infos", it) }
+                    DropdownMenuItem(
+                        text = {
+                            Column(Modifier.padding(vertical = 4.dp)) {
+                                KnopfText(TEILEN_DRUCKEN_TITEL, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Start)
+                                KnopfText(
+                                    "Auch Karten und Abstimmungen",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Start,
+                                    color = farbe,
+                                )
+                            }
+                        },
+                        leadingIcon = { Icon(Symbole.Teilen, contentDescription = null) },
+                        trailingIcon = { Icon(Symbole.Weiter, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        onClick = { teilen = true },
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                    )
+                    Trennlinie()
+                    Punkt(Symbole.Frage, HILFE_TITEL, werkzeuge.onHilfe)
+                    Punkt(Symbole.Einstellungen, "Einstellungen", werkzeuge.onEinstellungen)
+                }
             }
         }
     }
 }
+
+@Composable
+private fun Trennlinie() = HorizontalDivider(
+    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    color = MaterialTheme.colorScheme.outlineVariant,
+)
 
 /**
  * Kopf von Einkauf, Aufgaben und Essen: kleine Zeile, großer Titel, rechts die [WerkzeugPille].

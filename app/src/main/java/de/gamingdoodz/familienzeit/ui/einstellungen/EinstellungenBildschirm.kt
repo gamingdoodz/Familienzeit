@@ -96,6 +96,7 @@ import de.gamingdoodz.familienzeit.ui.kalender.ABSTIMMUNGEN_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.WerKommt
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
+import de.gamingdoodz.familienzeit.ui.listen.TEILEN_DRUCKEN_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.hintergrundFarbenMoeglich
 
@@ -205,10 +206,10 @@ private val SUCHE = listOf(
     Treffer("Kinderschutz und PIN", "Kinder und Wand", Ziel.KINDER, "pin sperre kind"),
     Treffer(GEBURTSTAGE_TITEL, "Im Menü oben rechts", Ziel.GEBURTSTAGE, "geburtstage alter liste alle jubiläum"),
     Treffer(FREIE_ZEIT_TITEL, "Im Menü oben rechts", Ziel.FREIE_ZEIT, "gemeinsam zeit haben frei lücke termin finden ausflug"),
-    Treffer(DRUCKEN_TITEL, "Im Menü oben rechts", Ziel.DRUCKEN, "drucker ausdrucken papier pdf wandkalender familienplaner jahreskalender kühlschrank fotokalender a4 a3"),
-    Treffer(KARTEN_TITEL, "Im Menü oben rechts", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß grußkarten karte verschicken einladung einladungskarte einladen kindergeburtstag hochzeit taufe party grillen"),
-    Treffer(ABSTIMMUNGEN_TITEL, "Im Menü oben rechts", Ziel.ABSTIMMUNGEN, "abstimmen umfrage zusage absage wer kommt einladen gäste link doodle termin finden"),
-    Treffer(TERMINE_TEILEN_TITEL, "Im Menü oben rechts", Ziel.TERMINE_TEILEN, "kalenderdatei ics verschicken senden schicken weitergeben mehrere alle kalender auswählen whatsapp"),
+    Treffer(DRUCKEN_TITEL, "Im Menü oben rechts → $TEILEN_DRUCKEN_TITEL", Ziel.DRUCKEN, "drucker ausdrucken papier pdf wandkalender familienplaner jahreskalender kühlschrank fotokalender a4 a3"),
+    Treffer(KARTEN_TITEL, "Im Menü oben rechts → $TEILEN_DRUCKEN_TITEL", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß grußkarten karte verschicken einladung einladungskarte einladen kindergeburtstag hochzeit taufe party grillen"),
+    Treffer(ABSTIMMUNGEN_TITEL, "Im Menü oben rechts → $TEILEN_DRUCKEN_TITEL", Ziel.ABSTIMMUNGEN, "abstimmen umfrage zusage absage wer kommt einladen gäste link doodle termin finden"),
+    Treffer(TERMINE_TEILEN_TITEL, "Im Menü oben rechts → $TEILEN_DRUCKEN_TITEL", Ziel.TERMINE_TEILEN, "kalenderdatei ics verschicken senden schicken weitergeben mehrere alle kalender auswählen whatsapp"),
     Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
     Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
     Treffer("Importieren", "Sichern und Umziehen", Ziel.DATEN, "import ics ical datei link foto umzug familywall cozi timetree bring apple outlook samsung google"),
