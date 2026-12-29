@@ -148,6 +148,9 @@ class HilfeBilder {
         foto("hi_hilfe_2")
         knopf("Müllkalender").apply { performScrollTo() }.tippen(); warten()
         foto("hi_hilfe_3")
+        // TalkBack kommt auch ohne Treffen des Worts hin
+        val aktionen = compose.onAllNodes(hasText("Abholtermine", substring = true)).fetchSemanticsNodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
+        assertEquals(listOf("Öffnen: Müllkalender"), aktionen.map { it.label })
         // Farbiges Wort öffnet die Seite, zurück geht es an derselben Stelle weiter
         wort("MUELL"); warten()
         assertFalse(da("Tutorial starten"))

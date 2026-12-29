@@ -46,7 +46,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -275,6 +277,7 @@ private fun Suchfeld(frage: String, onFrage: (String) -> Unit) {
 @Composable
 private fun ThemaZeile(t: Thema, offen: Boolean, lage: Lage, onWeg: (Weg) -> Unit, onKlappen: () -> Unit) {
     val drehung by animateFloatAsState(if (offen) 90f else 0f, Bewegung.weich(), label = "Pfeil")
+    val wege = Hilfe.stuecke(t.text).filter { it.weg != null && Hilfe.geht(it.weg, lage) }
     Column {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -291,7 +294,11 @@ private fun ThemaZeile(t: Thema, offen: Boolean, lage: Lage, onWeg: (Weg) -> Uni
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 // Bündig mit dem Titel (Rand 16, Symbol 40, Abstand 16)
-                modifier = Modifier.fillMaxWidth().padding(start = 72.dp, end = 20.dp, bottom = 14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 72.dp, end = 20.dp, bottom = 14.dp)
+                    // Für TalkBack zusätzlich als Aktionen, dann muss niemand ein einzelnes Wort treffen
+                    .semantics { customActions = wege.map { s -> CustomAccessibilityAction("Öffnen: ${s.text}") { onWeg(s.weg!!); true } } },
             )
         }
     }

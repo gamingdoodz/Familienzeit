@@ -136,6 +136,8 @@ fun Tutorial(schritte: List<TutorialSchritt>, stellen: TutorialStellen, vorschla
     var ecke by remember { mutableStateOf(Offset.Zero) }
     var mitte by remember { mutableStateOf(Offset.Zero) }
     val loch = schritt.stelle?.let { stellen.orte[it] }?.takeIf { !it.isEmpty }?.translate(-ecke.x, -ecke.y)?.inflate(luft)
+        // Leisten reichen bis an den Rand: der Ring bleibt ganz im Bild
+        ?.let { l -> if (mitte == Offset.Zero) l else l.intersect(Rect(luft / 2, luft / 2, mitte.x * 2 - luft / 2, mitte.y * 2 - luft / 2)) }
     // Ohne Ziel zieht sich der helle Fleck in der Mitte zusammen
     val hell by animateRectAsState(loch ?: Rect(mitte, 0f), Bewegung.weich(), label = "Tutorial")
     val ring = MaterialTheme.colorScheme.primary

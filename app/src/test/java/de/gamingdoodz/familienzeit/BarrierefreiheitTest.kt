@@ -572,6 +572,9 @@ class BarrierefreiheitTest {
             val klickbar = k.config.contains(SemanticsActions.OnClick)
             val schalter = k.config.contains(SemanticsProperties.ToggleableState)
             val feld = k.config.contains(SemanticsActions.SetText)
+            // Farbige Wörter mitten im Text (Hilfe): Compose legt dafür unsichtbare Flächen ohne Namen an. TalkBack
+            // bekommt sie über den Text selbst, dazu als Aktionen (HilfeBildschirm, geprüft in HilfeBilder).
+            if (k.config.any { it.key.name == "LinkTestMarker" }) return@forEach
             if ((klickbar || schalter || feld) && name.isBlank()) {
                 fehler += "$seite: ${art(k)} ohne Namen (${k.config.getOrNull(SemanticsProperties.Role) ?: "?"}, bei ${k.boundsInRoot.kurz()})"
             }
