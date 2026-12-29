@@ -30,6 +30,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +55,7 @@ import de.gamingdoodz.familienzeit.daten.Geburtstage
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Vorfreude
+import de.gamingdoodz.familienzeit.ui.daten.STAMMBAUM_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.termin.Auftrag
 import de.gamingdoodz.familienzeit.ui.termin.Meldung
@@ -90,6 +92,8 @@ fun GeburtstagsBildschirm(
     onMeldungWeg: () -> Unit = {},
     stand: LazyListState = rememberLazyListState(),
     heute: LocalDate = LocalDate.now(),
+    /** Geburtstage aus einem Stammbaum holen. */
+    onStammbaum: (() -> Unit)? = null,
 ) {
     val monate = remember(daten, heute) { Geburtstage.alle(daten, heute).groupBy { YearMonth.from(it.beginn) } }
     var offen by remember { mutableStateOf<Termin?>(null) }
@@ -134,6 +138,15 @@ fun GeburtstagsBildschirm(
                         Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         KnopfText("Neuer Geburtstag", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                if (onStammbaum != null) {
+                    item(key = "stammbaum") {
+                        TextButton(onClick = onStammbaum, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Icon(Symbole.Importieren, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            KnopfText(STAMMBAUM_TITEL)
+                        }
                     }
                 }
             }

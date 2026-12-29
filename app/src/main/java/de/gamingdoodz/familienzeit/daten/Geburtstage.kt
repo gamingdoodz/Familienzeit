@@ -36,7 +36,9 @@ object Geburtstage {
     /** Ab hier gab es Handy-Kalender. Eine Reihe, die später beginnt, sagt nichts über das Geburtsjahr. */
     private const val KALENDER_AB = 2005
     private val GRUSS = Regex("(?iu)\\bherzliche\\w*\\s+gl(?:ü|ue)ckw(?:u|ü|ue)nsch\\w*")
-    private val FUELL = Regex("(?iu)\\b(von|vom|hat|heute|alles\\s+gute|zum|der|die|des|happy|of)\\b")
+    private val FUELL = Regex("(?iu)\\b(vom|hat|heute|alles\\s+gute|zum|die|des|happy|of)\\b")
+    /** „von“ und „der“ fallen am Anfang weg („Geburtstag von Nora“), mitten im Namen gehören sie dazu („Nora von der Berg“). */
+    private val FUELL_VORN = Regex("(?iu)^((von|der)\\s+)+")
 
     /** Name und Geburtsjahr, wenn der Termin ein Geburtstag ist, sonst null. Nur ganztägige eintägige Termine. */
     fun erkennen(t: Termin, tag: LocalDate = t.beginn): Treffer? {
@@ -57,12 +59,13 @@ object Geburtstage {
             .replace(Regex("(?<!\\p{L})\\d{1,3}\\.(?!\\d)"), " ")
             .replace(FUELL, " ")
             .replace(Regex("[’']s(?!\\p{L})"), " ")
-            .replace(Regex("[^\\p{L}\\p{M}\\s.\\-]"), " ")
+            .replace(Regex("(?<!\\p{L})['’]|['’](?!\\p{L})|[^\\p{L}\\p{M}\\s.\\-'’]"), " ")
             .replace(Regex("(?<=\\s|^)[.\\-]+|[.\\-]+(?=\\s|$)"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
             // „Herzlichen Glückwunsch Nora“; steht nur der Gruß da, bleibt er, damit der Eintrag zu finden ist
             .let { n -> n.replace(GRUSS, " ").trim().replace(Regex("\\s+"), " ").ifEmpty { n } }
+            .replace(FUELL_VORN, "")
         if (name.isEmpty() || name.length > 40 || name.split(" ").size > 4) return null
         if (!name.any { it.isLetter() }) return null
         val jahr = JAHR.find(titel)?.value?.toInt()

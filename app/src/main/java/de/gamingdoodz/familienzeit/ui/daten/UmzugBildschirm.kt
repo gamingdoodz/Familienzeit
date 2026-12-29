@@ -249,6 +249,7 @@ fun UmzugBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () ->
         onEinfuegen = { zwischenablage(context) },
         onTermineLink = { url -> starten(ImportQuelle.Link(url, UmzugStand.app?.takeIf { !UmzugStand.direkt }?.let { "Aus ${it.name}" })) },
         onTermineHandy = { starten(ImportQuelle.Handy) },
+        onStammbaum = { starten(ImportQuelle.Stammbaum) },
         onFoto = onFoto,
         onQr = onQr,
         onTermineDatei = { dateiWaehlen.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics", "application/octet-stream", "text/plain")) },
@@ -305,6 +306,7 @@ internal fun UmzugInhalt(
     onFertig: () -> Unit,
     onFoto: () -> Unit = {},
     onQr: () -> Unit = {},
+    onStammbaum: () -> Unit = {},
 ) {
     val s = UmzugStand
     val fortschritt by animateFloatAsState(s.fortschritt, label = "Fortschritt")
@@ -352,7 +354,7 @@ internal fun UmzugInhalt(
             label = "Umzug",
         ) { _ ->
             when (s.phase) {
-                UmzugStand.Phase.WOHER -> Woher(s.app, onTermineDatei, { UmzugStand.linkEinfuegen() }, onTermineHandy, onFoto, onQr) { UmzugStand.appWaehlen(it) }
+                UmzugStand.Phase.WOHER -> Woher(s.app, onTermineDatei, { UmzugStand.linkEinfuegen() }, onTermineHandy, onFoto, onQr, onStammbaum) { UmzugStand.appWaehlen(it) }
                 UmzugStand.Phase.WAS -> s.app?.let { Was(it, s.auswahl, { a -> s.auswahl = a }, s::los) }
                 UmzugStand.Phase.TEIL -> {
                     val app = s.app
@@ -381,6 +383,7 @@ private fun Woher(
     onHandy: () -> Unit,
     onFoto: () -> Unit,
     onQr: () -> Unit,
+    onStammbaum: () -> Unit,
     onWaehlen: (Umzug.App) -> Unit,
 ) {
     val haptik = rememberHaptik()
@@ -394,6 +397,7 @@ private fun Woher(
         WegKarte(Symbole.Handy, "Kalender auf diesem Handy", "Google, Samsung, Outlook und andere", onHandy)
         WegKarte(Symbole.Kamera, "Foto", "Elternbrief, Terminkarte, Wandkalender", onFoto)
         WegKarte(Symbole.Scannen, "QR-Code", "Termin von einem anderen Handy scannen", onQr)
+        WegKarte(Symbole.Torte, STAMMBAUM_TITEL, "Geburtstage aus MyHeritage, Ancestry und anderen", onStammbaum)
         Abschnitt("Aus einer anderen App umziehen")
         Text(
             "Mit Anleitung, auch für Einkaufsliste und Aufgaben.",
@@ -674,7 +678,7 @@ private fun Teil(
 }
 
 @Composable
-private fun Anleitung(a: Umzug.Anleitung) {
+internal fun Anleitung(a: Umzug.Anleitung) {
     val form = MaterialTheme.shapes.large
     Surface(shape = form, color = kartenFarbe(), modifier = Modifier.fillMaxWidth().weicherSchatten(form, 3.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -778,7 +782,7 @@ private fun Frage(titel: String, text: String) {
 }
 
 @Composable
-private fun Hinweis(text: String) {
+internal fun Hinweis(text: String) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f), modifier = Modifier.fillMaxWidth()) {
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
     }
