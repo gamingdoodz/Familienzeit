@@ -118,6 +118,7 @@ for _ in range(5):
         break
     adb("shell", "input", "swipe", "1280", "1100", "1280", "400", "400")
     time.sleep(1)
+schritt("Tutorial überspringen", tippe(r"^Überspringen$", 20))
 schritt("Kalender sichtbar", da(r"^Menü$", 20))
 bild("01-quer-woche")
 schritt("Seitliche Leiste mit Einkauf", da(r"^Einkauf", 5))

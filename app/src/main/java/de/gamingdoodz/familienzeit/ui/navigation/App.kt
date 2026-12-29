@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -66,8 +65,6 @@ import de.gamingdoodz.familienzeit.daten.Textliste
 import de.gamingdoodz.familienzeit.ui.einstellungen.EinstellungenBildschirm
 import de.gamingdoodz.familienzeit.ui.einstellungen.PinAbfrage
 import de.gamingdoodz.familienzeit.ui.einstellungen.Seite
-import de.gamingdoodz.familienzeit.ui.fuehrung.FuehrungBildschirm
-import de.gamingdoodz.familienzeit.ui.fuehrung.Punkt
 import de.gamingdoodz.familienzeit.ui.kalender.Ansicht
 import de.gamingdoodz.familienzeit.ui.einstellungen.ErlaubnisEinmalAnfragen
 import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufBildschirm
@@ -119,6 +116,17 @@ import de.gamingdoodz.familienzeit.ui.scanner.rememberQrScanner
 import android.widget.Toast
 import de.gamingdoodz.familienzeit.ui.suche.Suchfrage
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.hilfe.HILFE_TITEL
+import de.gamingdoodz.familienzeit.ui.hilfe.HilfeBildschirm
+import de.gamingdoodz.familienzeit.ui.hilfe.LocalTutorialStellen
+import de.gamingdoodz.familienzeit.ui.hilfe.Tutorial
+import de.gamingdoodz.familienzeit.ui.hilfe.TutorialStellen
+import de.gamingdoodz.familienzeit.ui.hilfe.Vorschlag
+import de.gamingdoodz.familienzeit.ui.hilfe.Weg
+import de.gamingdoodz.familienzeit.ui.hilfe.rememberHilfeStand
+import de.gamingdoodz.familienzeit.ui.hilfe.tutorialSchritte
+import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import de.gamingdoodz.familienzeit.ui.jahreszeit.Hintergrund
 import de.gamingdoodz.familienzeit.ui.versteck.Versteck
 import de.gamingdoodz.familienzeit.ui.versteck.VersteckSchicht
@@ -172,7 +180,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Auf Wunsch (zum Beispiel Tablet der Kinder) gleich die Kinderansicht, mit dem Kalender dahinter
     val navigator = rememberNavigator(
         when {
-            einstellungen.fuehrungOffen -> listOf(Ziel.KALENDER, Ziel.FUEHRUNG)
+            // Erster Start: das Tutorial liegt über dem Kalender
+            einstellungen.fuehrungOffen -> listOf(Ziel.KALENDER)
             einstellungen.wandStart -> listOf(Ziel.KALENDER, Ziel.WAND)
             einstellungen.kinderStart -> listOf(Ziel.KALENDER, Ziel.KINDER)
             else -> listOf(Ziel.KALENDER)
@@ -419,8 +428,19 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             confirmButton = { TextButton(onClick = { weitereFehler = null }) { KnopfText("OK") } },
         )
     }
-    // Führung „Das kann die App“: Stelle in der Liste und, von dort geöffnet, die Unterseite der Einstellungen
-    val fuehrungScroll = rememberScrollState()
+    // Hilfe: Stelle, Suche und aufgeklapptes Thema; von dort geöffnet auch die Unterseite der Einstellungen
+    val hilfeStand = rememberHilfeStand()
+    val oeffneHilfe: () -> Unit = {
+        scope.launch { hilfeStand.vonVorn() }
+        geschuetzt(Ziel.HILFE)
+    }
+    // Tutorial über dem Kalender: beim ersten Start von selbst, später aus der Hilfe
+    var tutorial by rememberSaveable { mutableStateOf(false) }
+    val tutorialStellen = remember { TutorialStellen() }
+    val tutorialAn = (einstellungen.fuehrungOffen || tutorial) && navigator.aktuell == Ziel.KALENDER
+    LaunchedEffect(tutorialAn) { if (tutorialAn) bereich = null }
+    // Aus der Hilfe angetippte Ansicht (Tag, Woche …), der Kalender übernimmt sie
+    var zeigeAnsicht by remember { mutableStateOf<Ansicht?>(null) }
     var einstellungsSeite by rememberSaveable { mutableStateOf<Seite?>(null) }
     // Einstellungen merken Unterseite und Stelle, solange man von dort aus woanders hingeht (Kinderansicht, Papierkorb …)
     LaunchedEffect(navigator.aktuell) {
@@ -452,46 +472,85 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     val fremde = {
         if (einstellungen.familienZusammen) app.andereFamilien() else emptyList()
     }
-    val fuehrungZu = { p: Punkt ->
-        when (p) {
-            Punkt.EINLADEN -> navigator.geheZu(Ziel.EINLADEN)
-            Punkt.PERSONEN, Punkt.COMPUTER -> navigator.geheZu(Ziel.FAMILIE)
-            Punkt.MUELL -> navigator.geheZu(Ziel.MUELL)
-            Punkt.UEBERNEHMEN -> {
+    val zumBereich: (Liste?) -> Unit = { l ->
+        bereich = l
+        while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
+    }
+    val zurAnsicht: (Ansicht) -> Unit = { a ->
+        zeigeAnsicht = a
+        zumBereich(null)
+    }
+    val zurSeite: (Seite) -> Unit = { seite ->
+        einstellungsSeite = seite
+        navigator.geheZu(Ziel.EINSTELLUNGEN)
+    }
+    // Anklickbare Wörter der Hilfe
+    val hilfeZu: (Weg) -> Unit = { w ->
+        when (w) {
+            Weg.TUTORIAL -> {
+                tutorial = true
+                zumBereich(null)
+            }
+            Weg.TAG -> zurAnsicht(Ansicht.TAG)
+            Weg.WOCHE -> zurAnsicht(Ansicht.WOCHE)
+            Weg.MONAT -> zurAnsicht(Ansicht.MONAT)
+            Weg.PLANER -> zurAnsicht(Ansicht.PLANER)
+            Weg.AGENDA -> zurAnsicht(Ansicht.LISTE)
+            Weg.EINKAUF -> zumBereich(Liste.EINKAUF)
+            Weg.AUFGABEN -> zumBereich(Liste.AUFGABEN)
+            Weg.ESSEN -> zumBereich(Liste.ESSEN)
+            Weg.NEUER_TERMIN -> oeffneTermin(Auftrag(null, LocalDate.now()))
+            Weg.SUCHE -> {
+                suchText = ""
+                suchPersonen = ""
+                navigator.geheZu(Ziel.SUCHE)
+            }
+            Weg.INFOS -> navigator.geheZu(Ziel.INFOS)
+            Weg.FAMILIE -> navigator.geheZu(Ziel.FAMILIE)
+            Weg.EINLADEN -> navigator.geheZu(Ziel.EINLADEN)
+            Weg.MUELL -> navigator.geheZu(Ziel.MUELL)
+            Weg.IMPORTIEREN -> {
                 UmzugStand.neu()
                 navigator.geheZu(Ziel.UMZUG)
             }
-            Punkt.FOTO -> oeffneFoto()
-            Punkt.VORLAGEN -> navigator.geheZu(Ziel.VORLAGEN)
-            Punkt.INFOS -> navigator.geheZu(Ziel.INFOS)
-            Punkt.GEBURTSTAGE -> oeffneGeburtstage()
-            Punkt.FREIE_ZEIT -> oeffneFreieZeit()
-            Punkt.DRUCKEN -> navigator.geheZu(Ziel.DRUCKEN)
-            Punkt.KARTEN -> oeffneKarten()
-            Punkt.ABSTIMMUNGEN -> WerKommt.oeffnenAbstimmungen()
-            Punkt.TERMINE_TEILEN -> TerminAuswahl.oeffnen()
-            Punkt.KINDER -> navigator.geheZu(Ziel.KINDER)
-            Punkt.WAND -> navigator.geheZu(Ziel.WAND)
-            Punkt.ERINNERUNGEN, Punkt.AUSSEHEN -> {
-                einstellungsSeite = if (p == Punkt.AUSSEHEN) Seite.AUSSEHEN else Seite.BENACHRICHTIGUNGEN
-                navigator.geheZu(Ziel.EINSTELLUNGEN)
-            }
-            Punkt.ANDERE_KALENDER -> navigator.geheZu(Ziel.GOOGLE)
-            // Erledigt die Führung selbst
-            Punkt.FERIEN, Punkt.SPRACHE, Punkt.WIDGET -> Unit
+            Weg.SICHERN -> navigator.geheZu(Ziel.DATEN)
+            Weg.FOTO -> oeffneFoto()
+            Weg.VORLAGEN -> navigator.geheZu(Ziel.VORLAGEN)
+            Weg.PAPIERKORB -> navigator.geheZu(Ziel.PAPIERKORB)
+            Weg.KINDER -> navigator.geheZu(Ziel.KINDER)
+            Weg.WAND -> navigator.geheZu(Ziel.WAND)
+            Weg.DRUCKEN -> navigator.geheZu(Ziel.DRUCKEN)
+            Weg.GEBURTSTAGE -> oeffneGeburtstage()
+            Weg.FREIE_ZEIT -> oeffneFreieZeit()
+            Weg.KARTEN -> oeffneKarten()
+            Weg.ABSTIMMUNGEN -> WerKommt.oeffnenAbstimmungen()
+            Weg.TERMINE_TEILEN -> TerminAuswahl.oeffnen()
+            Weg.KINDER_UND_WAND -> zurSeite(Seite.KINDER)
+            Weg.ERINNERUNGEN -> zurSeite(Seite.BENACHRICHTIGUNGEN)
+            Weg.AUSSEHEN -> zurSeite(Seite.AUSSEHEN)
+            Weg.KALENDER_EINSTELLUNGEN -> zurSeite(Seite.KALENDER)
+            Weg.FUNKTIONEN -> zurSeite(Seite.FUNKTIONEN)
+            Weg.KONTO -> zurSeite(Seite.KONTO)
+            Weg.SICHERHEIT -> navigator.geheZu(Ziel.SICHERHEIT)
+            Weg.ANDERE_KALENDER -> navigator.geheZu(Ziel.GOOGLE)
+            // Erledigt die Hilfe selbst
+            Weg.FERIEN, Weg.SPRACHE, Weg.WIDGET -> Unit
         }
     }
-    // Sobald es eine Familie gibt, einmal um Erlaubnis für Benachrichtigungen bitten (nicht mitten in der Führung)
-    ErlaubnisEinmalAnfragen(aktiv = konto.hatFamilie && !einstellungen.fuehrungOffen)
+    // Sobald es eine Familie gibt, einmal um Erlaubnis für Benachrichtigungen bitten (nicht mitten im Tutorial)
+    ErlaubnisEinmalAnfragen(aktiv = konto.hatFamilie && !einstellungen.fuehrungOffen && !tutorialAn)
     BackHandler(enabled = navigator.kannZurueck && navigator.aktuell != Ziel.WILLKOMMEN) { navigator.zurueck() }
     // In einer Liste führt Zurück erst zum Kalender
     BackHandler(enabled = navigator.aktuell == Ziel.KALENDER && bereich != null) { bereich = null }
 
+    CompositionLocalProvider(LocalTutorialStellen provides tutorialStellen) { Box(Modifier.fillMaxSize()) {
     AnimatedContent(
         targetState = navigator.aktuell,
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
+            .background(MaterialTheme.colorScheme.surface)
+            // Unter dem Tutorial ist nichts bedienbar, also liest auch TalkBack dort nichts vor
+            .then(if (tutorialAn) Modifier.clearAndSetSemantics {} else Modifier),
         transitionSpec = {
             val dauer = Bewegung.DAUER
             when {
@@ -533,6 +592,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     onDrucken = { navigator.geheZu(Ziel.DRUCKEN) },
                     onKarten = oeffneKarten,
                     onInfos = oeffneInfos,
+                    onHilfe = oeffneHilfe,
                 )
                 Hauptrahmen(
                     bereich = aktiv,
@@ -579,9 +639,12 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,
                                 familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
                                 onFamilienwahl = { familienBlatt = true },
+                                onHilfe = oeffneHilfe,
+                                zeige = zeigeAnsicht,
+                                onGezeigt = { zeigeAnsicht = null },
                                 hinweis = {
                                     androidx.compose.foundation.layout.Column {
-                                        de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen) { geschuetzt(Ziel.FUEHRUNG) }
+                                        de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen) { oeffneHilfe() }
                                         de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto)
                                         de.gamingdoodz.familienzeit.ui.einstellungen.SperreHinweis(einstellungen, konto.hatFamilie)
                                     }
@@ -719,10 +782,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onMuell = { navigator.geheZu(Ziel.MUELL) },
                 onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
                 onSicherheit = { navigator.geheZu(Ziel.SICHERHEIT) },
-                onFuehrung = {
-                    scope.launch { fuehrungScroll.scrollTo(0) }
-                    navigator.geheZu(Ziel.FUEHRUNG)
-                },
+                onHilfe = oeffneHilfe,
                 onGeburtstage = oeffneGeburtstage,
                 onFreieZeit = oeffneFreieZeit,
                 onDrucken = { navigator.geheZu(Ziel.DRUCKEN) },
@@ -787,25 +847,16 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onMeldungWeg = { meldung = null },
                 stand = freieZeitStand,
             )
-            Ziel.FUEHRUNG -> FuehrungBildschirm(
+            Ziel.HILFE -> HilfeBildschirm(
                 einstellungen,
                 konto,
                 kalender,
-                ersterStart = einstellungen.fuehrungOffen,
-                onOeffnen = fuehrungZu,
+                stand = hilfeStand,
+                onWeg = hilfeZu,
                 onTermin = oeffneTermin,
-                onZurueck = {
-                    if (einstellungen.fuehrungOffen) {
-                        // Erster Start: immer zum Kalender, auch wenn man von den Einstellungen aus gegründet hat
-                        while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
-                        einstellungen.fuehrungFertig()
-                    } else {
-                        navigator.zurueck()
-                    }
-                },
+                onZurueck = navigator::zurueck,
                 meldung = meldung,
                 onMeldung = { meldung = it },
-                scroll = fuehrungScroll,
             )
             Ziel.MUELL -> MuellBildschirm(
                 (LocalContext.current.applicationContext as FamilienZeit).muell,
@@ -868,7 +919,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                         start = willkommenStart,
                         onFertig = {
                             navigator.zurueck()
-                            if (einstellungen.fuehrungOffen) navigator.geheZu(Ziel.FUEHRUNG)
+                            // Gerade gegründet oder beigetreten: zum Kalender, dort beginnt das Tutorial
+                            if (einstellungen.fuehrungOffen) zumBereich(null)
                         },
                         onAbbrechen = navigator::zurueck,
                         onNeu = einstellungen::fuehrungVormerken,
@@ -896,6 +948,23 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         }
         }
     }
+    if (tutorialAn) {
+        val fertig: () -> Unit = {
+            tutorial = false
+            if (einstellungen.fuehrungOffen) einstellungen.fuehrungFertig()
+        }
+        Tutorial(
+            schritte = tutorialSchritte(konto.darfSchreiben, Liste.an(einstellungen.funktionen).map { it.titel }),
+            stellen = tutorialStellen,
+            vorschlaege = buildList {
+                if (konto.hatFamilie && konto.istErsteller) add(Vorschlag(Symbole.PersonPlus, "Jemanden einladen") { fertig(); navigator.geheZu(Ziel.EINLADEN) })
+                if (konto.darfSchreiben) add(Vorschlag(Symbole.Muell, "Müllkalender einrichten") { fertig(); navigator.geheZu(Ziel.MUELL) })
+                add(Vorschlag(Symbole.Frage, HILFE_TITEL) { fertig(); oeffneHilfe() })
+            },
+            onFertig = fertig,
+        )
+    }
+    } }
 }
 
 /**
@@ -913,7 +982,7 @@ private val FORMULARE = setOf(Ziel.TERMIN, Ziel.PERSON, Ziel.VORLAGE)
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(
-    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.EINLADUNGSKARTE, Ziel.SICHERHEIT, Ziel.WER_KOMMT,
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.EINLADUNGSKARTE, Ziel.SICHERHEIT, Ziel.WER_KOMMT, Ziel.HILFE,
 )
 
 @Composable
@@ -938,7 +1007,7 @@ private fun ZusaetzlichBeitreten(familie: String, moeglich: Boolean, onJa: () ->
     )
 }
 
-/** Unter diesem Namen merkt sich die App die Einstellungen; von der Führung aus geöffnete Unterseiten für sich. */
+/** Unter diesem Namen merkt sich die App die Einstellungen; von der Hilfe aus geöffnete Unterseiten für sich. */
 private fun einstellungsPlatz(start: Seite?) = "einstellungen-${start?.name.orEmpty()}"
 
 /** Was die Suche in dieser Liste findet (Infos noch nicht). */

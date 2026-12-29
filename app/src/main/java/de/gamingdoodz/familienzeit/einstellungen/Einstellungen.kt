@@ -359,11 +359,11 @@ class Einstellungen(context: Context) {
         speicher.edit().putStringSet(NEUERUNGEN_PUNKTE, schluessel).putString(NEUERUNGEN_GESEHEN, neueste.toString()).apply()
     }
 
-    /** Die Seite „Das kann die App“ steht noch aus (gerade gegründet oder beigetreten), bis man zum Kalender geht. */
+    /** Das Tutorial steht noch aus (gerade gegründet, beigetreten oder „Erst mal umsehen“), bis es fertig oder übersprungen ist. */
     var fuehrungOffen by mutableStateOf(speicher.getString(FUEHRUNG, null) == "offen")
         private set
 
-    /** Nach dem Gründen oder Beitreten: Führung zeigen, aber nur einmal pro Handy. */
+    /** Beim ersten Öffnen des Kalenders: Tutorial zeigen, aber nur einmal pro Handy. */
     fun fuehrungVormerken() {
         if (speicher.contains(FUEHRUNG)) return
         fuehrungOffen = true

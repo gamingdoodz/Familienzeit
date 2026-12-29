@@ -99,7 +99,7 @@ fun WillkommenBildschirm(
     onAbbrechen: (() -> Unit)? = null,
     /** Weitere Familie auf diesem Handy (z. B. die von Freunden): ohne „Konto holen“ und „Umsehen“. */
     weitere: Boolean = false,
-    /** Neu gegründet oder beigetreten, vor [onFertig]: danach folgt die Führung „Das kann die App“. */
+    /** Neu gegründet oder beigetreten, vor [onFertig]: danach zeigt das Tutorial den Kalender. Auch bei „Erst mal umsehen“. */
     onNeu: (() -> Unit)? = null,
     /** Wer lädt ein? Von außen nur für die Bilder ohne Server. */
     vorschauLaden: suspend (String) -> EinladungsVorschau? = konto::einladungsVorschau,
@@ -201,7 +201,7 @@ fun WillkommenBildschirm(
                                 onGruenden = { geheZu(Schritt.GRUENDEN) },
                                 onBeitreten = { geheZu(Schritt.BEITRETEN) },
                                 onWiederherstellen = { geheZu(Schritt.WIEDERHERSTELLEN) },
-                                onUmsehen = { konto.willkommenFertig(); onFertig() },
+                                onUmsehen = fertig,
                                 hinweis = (konto.sperrText ?: konto.hinweis).takeIf { !weitere },
                             )
                         }
@@ -215,7 +215,7 @@ fun WillkommenBildschirm(
                             onGruenden = { geheZu(Schritt.GRUENDEN) },
                             onBeitreten = { geheZu(Schritt.BEITRETEN) },
                             onWiederherstellen = { geheZu(Schritt.WIEDERHERSTELLEN) },
-                            onUmsehen = { konto.willkommenFertig(); onFertig() },
+                            onUmsehen = fertig,
                             hinweis = (konto.sperrText ?: konto.hinweis).takeIf { !weitere },
                         )
                         Schritt.GRUENDEN -> Gruenden(konto) { geheZu(Schritt.FERTIG) }
@@ -224,7 +224,7 @@ fun WillkommenBildschirm(
                             konto,
                             weiter = when {
                                 onAbbrechen != null -> "Zurück zum Kalender" to onAbbrechen
-                                else -> "Erst mal umsehen" to { konto.willkommenFertig(); onFertig() }
+                                else -> "Erst mal umsehen" to fertig
                             },
                         )
                         Schritt.DOPPELT -> Doppelt(

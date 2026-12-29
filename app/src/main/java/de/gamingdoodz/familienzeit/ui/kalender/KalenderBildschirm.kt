@@ -73,6 +73,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
+import de.gamingdoodz.familienzeit.ui.hilfe.Stelle
+import de.gamingdoodz.familienzeit.ui.hilfe.tutorialStelle
 import de.gamingdoodz.familienzeit.ui.listen.WerkzeugPille
 import de.gamingdoodz.familienzeit.ui.listen.Werkzeuge
 import androidx.compose.runtime.LaunchedEffect
@@ -153,10 +155,14 @@ fun KalenderBildschirm(
     onKarten: () -> Unit = {},
     /** Wichtige Infos, null = ausgeschaltet. */
     onInfos: (() -> Unit)? = null,
+    onHilfe: () -> Unit = {},
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
     /** Ansicht beim Öffnen (Einstellungen → Kalender, Standard Woche). */
     startAnsicht: Ansicht = Ansicht.WOCHE,
+    /** Von außen gewünschte Ansicht (aus der Hilfe), danach [onGezeigt]. */
+    zeige: Ansicht? = null,
+    onGezeigt: () -> Unit = {},
     /** Name der angezeigten Familie, wenn es auf dem Handy mehrere gibt (sonst null: dann kein Wechsel oben). */
     familie: String? = null,
     onFamilienwahl: () -> Unit = {},
@@ -227,6 +233,12 @@ fun KalenderBildschirm(
             t != null -> offenerTermin = de.gamingdoodz.familienzeit.daten.Geburtstage.dekorieren((tag?.let { t.vorkommenAm(it) }) ?: t)
             tag != null -> oeffneTag(tag)
         }
+    }
+
+    LaunchedEffect(zeige) {
+        ansicht = zeige ?: return@LaunchedEffect
+        offenerTermin = null
+        onGezeigt()
     }
 
     // Wochenvorschau angetippt: die Woche zeigen
@@ -410,7 +422,7 @@ fun KalenderBildschirm(
                 }
                 }
                 Spacer(Modifier.width(8.dp))
-                WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onGeburtstage, onFreieZeit, onDrucken, onKarten, onInfos))
+                WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onGeburtstage, onFreieZeit, onDrucken, onKarten, onInfos, onHilfe))
             }
             }
         },
@@ -659,6 +671,7 @@ private fun Ansichtswahl(ansicht: Ansicht, modifier: Modifier = Modifier, onAnsi
         BoxWithConstraints(
             modifier
                 .fillMaxWidth()
+                .tutorialStelle(Stelle.ANSICHTEN)
                 .clip(CircleShape)
                 .background(schema.surfaceContainer)
                 .padding(3.dp),

@@ -465,6 +465,17 @@ class BarrierefreiheitTest {
             compose.ausMenue("Freie Zeit"); warten(1500); pruefeMitScrollen(); zurueck()
         }
         schritt("Abstimmungen") { compose.ausMenue("Abstimmungen"); warten(1500); pruefeMitScrollen(); zurueck() }
+        schritt("Hilfe") {
+            compose.ausMenue("Hilfe"); warten(); text("Ansichten").tippen(); warten(); pruefeMitScrollen(); zurueck()
+        }
+        schritt("Tutorial") {
+            compose.ausMenue("Hilfe"); warten(); text("Tutorial starten").tippen(); warten()
+            repeat(10) {
+                pruefe()
+                if (compose.onAllNodes(hasText("Weiter") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) { text("Weiter").tippen(); warten() }
+            }
+            text("Zum Kalender").tippen(); warten()
+        }
         schritt("Wichtige Infos") { compose.ausMenue("Wichtige Infos"); warten(); pruefeMitScrollen(); zurueck() }
         schritt("Termin-Details") {
             reiter("Woche").tippen(); warten()
@@ -490,7 +501,6 @@ class BarrierefreiheitTest {
 
         // Einstellungen mit allen Unterseiten
         schritt("Einstellungen") { compose.ausMenue("Einstellungen"); warten(); pruefeMitScrollen() }
-        schritt("Das kann die App") { text("Das kann die App").tippen(); warten(); pruefeMitScrollen(); zurueck() }
         listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto und Geräte", "Sicherheit und Datenschutz", "Über die App").forEach { s ->
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }
@@ -562,6 +572,9 @@ class BarrierefreiheitTest {
             val klickbar = k.config.contains(SemanticsActions.OnClick)
             val schalter = k.config.contains(SemanticsProperties.ToggleableState)
             val feld = k.config.contains(SemanticsActions.SetText)
+            // Farbige Wörter mitten im Text (Hilfe): Compose legt dafür unsichtbare Flächen ohne Namen an. TalkBack
+            // bekommt sie über den Text selbst, dazu als Aktionen (HilfeBildschirm, geprüft in HilfeBilder).
+            if (k.config.any { it.key.name == "LinkTestMarker" }) return@forEach
             if ((klickbar || schalter || feld) && name.isBlank()) {
                 fehler += "$seite: ${art(k)} ohne Namen (${k.config.getOrNull(SemanticsProperties.Role) ?: "?"}, bei ${k.boundsInRoot.kurz()})"
             }

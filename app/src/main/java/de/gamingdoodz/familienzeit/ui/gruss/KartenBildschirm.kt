@@ -45,7 +45,7 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import java.time.LocalDate
 
-/** Titel der Seite, der Kachel in den Einstellungen und in „Das kann die App“. */
+/** Titel der Seite, des Punkts im Menü oben rechts und in der Hilfe. */
 const val KARTEN_TITEL = "Karten"
 
 /** Was die Seite gerade zeigt. */

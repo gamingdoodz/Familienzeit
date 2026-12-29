@@ -101,7 +101,7 @@ import java.time.format.DateTimeFormatter
 /** Kachel im Blatt „Teilen“ und Titel der Seite zu einem Termin. */
 const val WER_KOMMT_TITEL = "Wer kommt?"
 
-/** Titel der Seite ohne Termin, des Punkts im Menü oben rechts und des Punkts in der Führung. */
+/** Titel der Seite ohne Termin, des Punkts im Menü oben rechts und des Punkts in der Hilfe. */
 const val ABSTIMMUNGEN_TITEL = "Abstimmungen"
 
 /** Umfragen der angezeigten Familie, für die Zeile im Termin. */

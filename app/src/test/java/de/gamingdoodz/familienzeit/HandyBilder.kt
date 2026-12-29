@@ -377,7 +377,7 @@ open class HandyBilder {
         foto("h_24_neue_person")
     }
 
-    private val werkzeuge = Werkzeuge(onSuche = {}, onEinstellungen = {}, onGeburtstage = {}, onFreieZeit = {}, onDrucken = {}, onKarten = {}, onInfos = {})
+    private val werkzeuge = Werkzeuge(onSuche = {}, onEinstellungen = {}, onGeburtstage = {}, onFreieZeit = {}, onDrucken = {}, onKarten = {}, onInfos = {}, onHilfe = {})
 
     /** Kinderschutz: „Einstellungen“ fragt nach der PIN, die Kinderansicht geht von dort ohne PIN auf. */
     @Test fun kinderschutzPin() {

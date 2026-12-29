@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.ui.hilfe.Stelle
+import de.gamingdoodz.familienzeit.ui.hilfe.tutorialStelle
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
@@ -93,6 +95,7 @@ fun RunderPlus(aktion: PlusAktion, modifier: Modifier = Modifier, groesse: Dp = 
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
+            .tutorialStelle(Stelle.PLUS)
             .graphicsLayer { scaleX = faktor; scaleY = faktor }
             .size(groesse)
             .weicherSchatten(CircleShape, 8.dp)
