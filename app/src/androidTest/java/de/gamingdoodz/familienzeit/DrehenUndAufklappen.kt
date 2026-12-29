@@ -73,8 +73,14 @@ class DrehenUndAufklappen {
     }
 
     private fun stehtNochDa(text: String, wann: String) {
-        compose.waitForIdle()
-        val da = compose.onAllNodes(hasText(text) and hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+        // Die Breite stimmt schon, bevor die Seite fertig umgebaut ist: kurz warten. Wirklich Verlorenes kommt nicht wieder.
+        val ende = System.currentTimeMillis() + 5_000
+        var da: Boolean
+        do {
+            compose.waitForIdle()
+            da = compose.onAllNodes(hasText(text) and hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+            if (!da) Thread.sleep(200)
+        } while (!da && System.currentTimeMillis() < ende)
         assertTrue("„$text“ ist weg nach: $wann", da)
     }
 
