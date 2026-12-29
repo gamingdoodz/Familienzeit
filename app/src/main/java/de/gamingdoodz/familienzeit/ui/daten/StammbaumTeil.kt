@@ -58,8 +58,8 @@ import java.time.format.DateTimeFormatter
 /** Name des Wegs: Kachel unter Importieren, Seitentitel und Hilfe. */
 const val STAMMBAUM_TITEL = "Aus dem Stammbaum"
 
-/** Was die Auswahl zeigt: alle mit Geburtstag und wie viele wegen fehlender Angaben nicht dabei sind. */
-data class StammbaumStand(val eintraege: List<Stammbaum.Eintrag>, val unvollstaendig: Int)
+/** Was die Auswahl zeigt (Stammbaum oder Kontakte): alle mit Geburtstag und wie viele wegen fehlender Angaben nicht dabei sind. */
+data class StammbaumStand(val eintraege: List<Stammbaum.Eintrag>, val unvollstaendig: Int, val ausKontakten: Boolean = false)
 
 // ---------------- Anleitung ----------------
 
@@ -107,6 +107,8 @@ internal fun StammbaumAnleitung(onDatei: () -> Unit) {
 
 private val datum = DateTimeFormatter.ofPattern("d. MMMM yyyy", Zeitraum.DEUTSCH)
 
+private val datumOhneJahr = DateTimeFormatter.ofPattern("d. MMMM", Zeitraum.DEUTSCH)
+
 /** Ab so vielen Personen gibt es ein Suchfeld. */
 private const val SUCHE_AB = 12
 
@@ -141,7 +143,9 @@ internal fun StammbaumWahl(
                     Text("Wer soll in den Kalender?", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                     if (stand.unvollstaendig > 0) {
                         Text(
-                            if (stand.unvollstaendig == 1) {
+                            if (stand.ausKontakten) {
+                                if (stand.unvollstaendig == 1) "Bei 1 Kontakt steht kein Geburtstag, er fehlt hier." else "Bei ${stand.unvollstaendig} Kontakten steht kein Geburtstag, sie fehlen hier."
+                            } else if (stand.unvollstaendig == 1) {
                                 "1 Person fehlt hier, weil im Stammbaum Name oder genauer Geburtstag fehlt."
                             } else {
                                 "${stand.unvollstaendig} Personen fehlen hier, weil im Stammbaum Name oder genauer Geburtstag fehlt."
@@ -178,7 +182,7 @@ internal fun StammbaumWahl(
                     Text("Niemand mit diesem Namen.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(4.dp))
                 }
             }
-            listOf("Familie" to lebende, "Verstorben oder über ${Stammbaum.HOECHSTALTER}" to tote).forEach { (titel, liste) ->
+            listOf((if (stand.ausKontakten) "Kontakte" else "Familie") to lebende, "Verstorben oder über ${Stammbaum.HOECHSTALTER}" to tote).forEach { (titel, liste) ->
                 if (liste.isEmpty()) return@forEach
                 item(key = "k_$titel") {
                     // Gilt für die gezeigten: mit der Suche lassen sich so alle „Berger“ auf einmal anhaken
@@ -240,9 +244,9 @@ private fun MenschZeile(e: Stammbaum.Eintrag, an: Boolean, heute: LocalDate, onA
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Checkbox(checked = an, onCheckedChange = null, enabled = e.waehlbar) }
             Column(Modifier.weight(1f)) {
                 Text(e.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                val alter = if (e.verstorben) null else alterText(m.geburt, heute)
+                val alter = if (e.verstorben || !m.jahrBekannt) null else alterText(m.geburt, heute)
                 Text(
-                    listOfNotNull(datum.format(m.geburt), alter).joinToString(" · "),
+                    listOfNotNull((if (m.jahrBekannt) datum else datumOhneJahr).format(m.geburt), alter).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (an) schema.onSecondaryContainer else schema.onSurfaceVariant,
                 )

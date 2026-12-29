@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import de.gamingdoodz.familienzeit.MainActivity
+import de.gamingdoodz.familienzeit.daten.Kontakte
 import de.gamingdoodz.familienzeit.daten.Stammbaum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -83,6 +84,13 @@ object Dateien {
     /** Stammbaum-Datei lesen, oder null, wenn es keine ist. */
     suspend fun stammbaum(context: Context, uri: Uri): Stammbaum.Datei? = withContext(Dispatchers.IO) {
         runCatching { context.contentResolver.openInputStream(uri)?.use { Stammbaum.lesen(it) } }.getOrNull()
+    }
+
+    /** Geburtstage aus Kontaktdateien (.vcf), oder null, wenn es keine sind. Manche Handys teilen jeden Kontakt einzeln. */
+    suspend fun kontakte(context: Context, uris: List<Uri>): Stammbaum.Datei? = withContext(Dispatchers.IO) {
+        uris.mapNotNull { uri -> runCatching { context.contentResolver.openInputStream(uri)?.use { Kontakte.lesen(it) } }.getOrNull() }
+            .takeIf { it.isNotEmpty() }
+            ?.let { d -> Stammbaum.Datei(d.flatMap { it.menschen }, d.sumOf { it.unvollstaendig }) }
     }
 
     /** Für Dateinamen: keine Schrägstriche, Doppelpunkte usw. */

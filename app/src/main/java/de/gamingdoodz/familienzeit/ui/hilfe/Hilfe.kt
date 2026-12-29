@@ -73,7 +73,7 @@ enum class Thema(
     GEBURTSTAGE(
         Abschnitt.KALENDER, GEBURTSTAGE_TITEL,
         "Alle Geburtstage nach Monaten, mit Alter und Tagen bis dahin: im Menü oben rechts unter [$GEBURTSTAGE_TITEL](GEBURTSTAGE).",
-        { Symbole.Torte }, "geburtstag alter stammbaum",
+        { Symbole.Torte }, "geburtstag alter stammbaum kontakte adressbuch",
     ),
     FERIEN(
         Abschnitt.KALENDER, "Feiertage und Ferien",
@@ -128,8 +128,8 @@ enum class Thema(
     IMPORTIEREN(
         Abschnitt.EINTRAGEN, "Termine übernehmen",
         "Vom Handy-Kalender, aus einer ICS-Datei, über einen Link oder aus einer anderen Familien-App: [Importieren](IMPORTIEREN). Fehlt einem Termin etwas, zum Beispiel das Geburtsjahr, wird es ergänzt. " +
-            "Auch Geburtstage aus einem Stammbaum gehen, zum Beispiel von MyHeritage oder Ancestry.",
-        { Symbole.Importieren }, "import umzug wechseln google samsung outlook familywall cozi timetree ics stammbaum geburtstage myheritage ancestry gedcom", { it.schreiben },
+            "Auch Geburtstage aus einem Stammbaum gehen, zum Beispiel von MyHeritage oder Ancestry, und aus deinen Kontakten: nur die, die du auswählst.",
+        { Symbole.Importieren }, "import umzug wechseln google samsung outlook familywall cozi timetree ics stammbaum geburtstage myheritage ancestry gedcom kontakte adressbuch telefonbuch vcf", { it.schreiben },
     ),
     WER_SIEHT(
         Abschnitt.EINTRAGEN, "Private Termine",

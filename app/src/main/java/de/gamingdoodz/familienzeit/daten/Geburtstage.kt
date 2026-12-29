@@ -167,6 +167,17 @@ object Geburtstage {
     /** Sauberer gespeicherter Titel. */
     fun titel(name: String): String = "Geburtstag $name"
 
+    /**
+     * Name aus dem Adressbuch, so wie ihn [erkennen] als Geburtstag liest: ohne Zeichen und Zusätze, die es stören
+     * („Nora Schule“, „Lena (Kita)“), höchstens vier Wörter. Null, wenn kein Name übrig bleibt.
+     */
+    fun kontaktname(roh: String): String? {
+        val name = roh.replace(Regex("[\uFE0E\uFE0F\u200D\u20E3]"), "").trim().replace(Regex("\\s+"), " ")
+        val ohneZusatz = name.replace(KEIN, " ").replace(Regex("\\s+"), " ").trim()
+        return listOf(name, ohneZusatz, ohneZusatz.split(" ").take(4).joinToString(" "), ohneZusatz.split(" ").first().take(40))
+            .firstNotNullOfOrNull { erkennen(titel(it), null, LocalDate.of(2000, 1, 1))?.name }
+    }
+
     private fun notizMitJahr(notiz: String?, jahr: Int?): String? {
         if (jahr == null) return notiz
         if (notiz != null && NOTIZ_JAHR.find(notiz)?.groupValues?.get(1)?.toInt() == jahr) return notiz

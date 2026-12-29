@@ -5,6 +5,7 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 29.12.2026
+Geburtstage aus den Kontakten | Nur wenn du möchtest: Du wählst aus, wessen Geburtstag in den Kalender kommt. Mehr bekommt FamilienZeit nicht zu sehen, einen Zugriff auf dein Adressbuch gibt es nicht. Menü oben rechts → Geburtstagskalender → Aus den Kontakten.
 Geburtstage aus dem Stammbaum | Hast du einen Stammbaum bei MyHeritage, Ancestry oder woanders, holst du die Geburtstage samt Alter in den Kalender und hakst an, wen du möchtest. Menü oben rechts → Geburtstagskalender → Aus dem Stammbaum.
 Import ergänzt Fehlendes | Steht ein Eintrag schon im Kalender und beim Importieren ist mehr dabei, zum Beispiel Geburtsjahr, Ort oder Notiz, kommt das dazu. Was schon dasteht, bleibt. Du siehst vorher, was ergänzt wird.
 Menü aufgeräumt | Oben rechts sind es jetzt weniger Zeilen. Karten, Abstimmungen, Mehrere Termine teilen und Drucken liegen zusammen unter „Teilen und drucken“.

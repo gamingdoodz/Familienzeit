@@ -172,6 +172,13 @@ class MainActivity : ComponentActivity() {
                 ?.let { de.gamingdoodz.familienzeit.ui.foto.FotoUebergabe.bild = it }
             return
         }
+        // Mehrere Kontakte geteilt, jeder als eigene Datei
+        if (intent?.action == Intent.ACTION_SEND_MULTIPLE) {
+            val uris = androidx.core.content.IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java).orEmpty()
+            Uebergabe.weitere = uris.drop(1).take(500)
+            Uebergabe.datei = uris.firstOrNull()
+            return
+        }
         val uri = when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" || it.scheme == "file" }
             Intent.ACTION_SEND -> androidx.core.content.IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, android.net.Uri::class.java)
