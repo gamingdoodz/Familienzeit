@@ -82,25 +82,18 @@ class Rundgang {
         felder[0].performTextInput("Kev")
         felder[1].performTextInput("Familie Emulator")
         tippe(knopf("Familie gründen"))
-        // Der Knopf erscheint mit einer Animation: notfalls noch einmal tippen
-        warte(knopf("Weiter"), 30_000)
-        repeat(5) {
-            if (compose.onAllNodes(knopf("Weiter")).fetchSemanticsNodes().isEmpty()) return@repeat
+        // Der Knopf erscheint mit einer Animation: notfalls noch einmal tippen. Danach liegt das Tutorial über dem Kalender
+        // („Weiter“ steht auch dort), am Ende führt es gleich zum Müllkalender.
+        repeat(20) {
+            if (compose.onAllNodes(knopf("Müllkalender einrichten")).fetchSemanticsNodes().isNotEmpty()) return@repeat
             Thread.sleep(1_000)
             runCatching { compose.onAllNodes(knopf("Weiter")).onFirst().performClick() }
             compose.waitForIdle()
         }
-        // Führung „Das kann die App“: Müllkalender öffnen, zurück, dann zum Kalender
-        tippe(knopf("Müllkalender"))
+        tippe(knopf("Müllkalender einrichten"))
         warte(symbol("Zurück"))
         tippe(symbol("Zurück"))
-        warte(knopf("Zum Kalender"))
-        repeat(5) {
-            if (compose.onAllNodes(knopf("Zum Kalender")).fetchSemanticsNodes().isEmpty()) return@repeat
-            Thread.sleep(1_000)
-            runCatching { compose.onAllNodes(knopf("Zum Kalender")).onFirst().performClick() }
-            compose.waitForIdle()
-        }
+        warte(symbol("Menü"))
         compose.waitUntil(20_000) { app.konto.familieId != null }
         assertEquals("Familie Emulator", app.konto.familienName)
 

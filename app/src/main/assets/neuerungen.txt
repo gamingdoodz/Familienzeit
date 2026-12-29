@@ -5,6 +5,8 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 29.12.2026
+Hilfe | Alle Funktionen kurz erklärt. Tippe auf ein farbiges Wort, und du bist gleich an der richtigen Stelle. Menü oben rechts → Hilfe.
+Tutorial | Zeigt neuen Nutzern in einer Minute, wo was ist. Ansehen kannst du es jederzeit: Menü oben rechts → Hilfe.
 Anonym abstimmen | Bei einer neuen Abstimmung unter „Mehr“ auf „Anonym“ stellen. Dann sieht niemand, wer was gewählt hat, auch du nicht. Das Ergebnis erscheint ab 3 Stimmen.
 Abstimmungen übersichtlicher | Jede Abstimmung ist jetzt eine kurze Karte. Du siehst gleich, was vorn liegt und wo deine Stimme noch fehlt. Antippen klappt sie auf.
 Leichter zu finden | „Wer kommt?“ steht jetzt direkt im Termin. „Mehrere Termine teilen“ steht im Menü oben rechts und unter Teilen.

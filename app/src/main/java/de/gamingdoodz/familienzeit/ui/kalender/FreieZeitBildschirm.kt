@@ -70,7 +70,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-/** Titel der Seite, des Punkts im Menü oben rechts und des Punkts in der Führung. */
+/** Titel der Seite, des Punkts im Menü oben rechts und des Punkts in der Hilfe. */
 const val FREIE_ZEIT_TITEL = "Freie Zeit"
 
 /** So viele Wochen zeigt die Seite zuerst, und so viele kommen mit „Weitere Wochen“ dazu. */

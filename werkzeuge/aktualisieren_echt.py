@@ -178,7 +178,7 @@ schreibe(1, "Familie Update")
 tastatur_weg()
 tippe(r"^Familie gründen$")
 warte(r"^Weiter$|^Willkommen in|^Zum Kalender$", 30)
-for _ in range(8):
+for _ in range(14):
     if warte(r"^Neuer Termin$", 2) is not None:
         break
     if not tippe(r"^(Weiter|Zum Kalender)$", 2):

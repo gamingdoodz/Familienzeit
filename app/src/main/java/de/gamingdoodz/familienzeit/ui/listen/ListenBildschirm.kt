@@ -70,6 +70,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
+import de.gamingdoodz.familienzeit.ui.hilfe.Stelle
+import de.gamingdoodz.familienzeit.ui.hilfe.tutorialStelle
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
@@ -207,6 +209,7 @@ private fun UntereLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> 
     Layout(
         modifier = Modifier
             .fillMaxWidth()
+            .tutorialStelle(Stelle.LEISTE)
             .weicherSchatten(RectangleShape, 12.dp)
             .background(kartenFarbe())
             .windowInsetsPadding(WindowInsets.navigationBars)
@@ -302,6 +305,7 @@ private fun SeitenLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> 
     BoxWithConstraints(
         Modifier
             .fillMaxHeight()
+            .tutorialStelle(Stelle.LEISTE)
             .weicherSchatten(RectangleShape, 12.dp)
             .background(kartenFarbe())
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))

@@ -44,7 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.aktualisierung.Neuerungen
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
-import de.gamingdoodz.familienzeit.ui.fuehrung.FUEHRUNG_TITEL
+import de.gamingdoodz.familienzeit.ui.hilfe.HILFE_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
@@ -92,7 +92,7 @@ private fun frischInstalliert(context: Context): Boolean = runCatching {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NeuerungenHinweis(einstellungen: Einstellungen, onFuehrung: (() -> Unit)? = null) {
+fun NeuerungenHinweis(einstellungen: Einstellungen, onHilfe: (() -> Unit)? = null) {
     val context = LocalContext.current
     val alle = remember { Neuerungen.laden(context) }
     val neueste = alle.firstOrNull()?.datum ?: return
@@ -169,7 +169,7 @@ fun NeuerungenHinweis(einstellungen: Einstellungen, onFuehrung: (() -> Unit)? = 
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (onFuehrung != null) TextButton(onClick = { haptik.tippen(); fertig(); onFuehrung() }) { KnopfText(FUEHRUNG_TITEL) }
+                    if (onHilfe != null) TextButton(onClick = { haptik.tippen(); fertig(); onHilfe() }) { KnopfText(HILFE_TITEL) }
                     Button(onClick = { haptik.tippen(); fertig() }) { KnopfText("Fertig") }
                 }
                 Spacer(Modifier.height(16.dp))

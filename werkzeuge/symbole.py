@@ -42,7 +42,7 @@ BEDIEN = {
     "Herz": "heart", "Essen": "fork-knife", "Aufgaben": "check-circle", "Konfetti": "confetti",
     "Pokal": "trophy", "Kalender": "calendar-dots", "Blatt": "leaf",
     "Wand": "monitor", "Info": "info", "QrCode": "qr-code", "Scannen": "scan", "Bildschirm": "monitor", "AugeZu": "eye-slash",
-    "Geschenk": "gift", "Wuerfel": "dice-five", "Ballon": "balloon", "Muell": "recycle", "Post": "envelope-simple", "Menue": "list",
+    "Geschenk": "gift", "Wuerfel": "dice-five", "Ballon": "balloon", "Muell": "recycle", "Post": "envelope-simple", "Menue": "list", "Frage": "question",
     "Importieren": "tray-arrow-down", "Exportieren": "tray-arrow-up", "Sicherung": "clock-counter-clockwise", "Datei": "file-text", "Drucker": "printer",
 }
 

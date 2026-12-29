@@ -465,6 +465,17 @@ class BarrierefreiheitTest {
             compose.ausMenue("Freie Zeit"); warten(1500); pruefeMitScrollen(); zurueck()
         }
         schritt("Abstimmungen") { compose.ausMenue("Abstimmungen"); warten(1500); pruefeMitScrollen(); zurueck() }
+        schritt("Hilfe") {
+            compose.ausMenue("Hilfe"); warten(); text("Ansichten").tippen(); warten(); pruefeMitScrollen(); zurueck()
+        }
+        schritt("Tutorial") {
+            compose.ausMenue("Hilfe"); warten(); text("Tutorial starten").tippen(); warten()
+            repeat(10) {
+                pruefe()
+                if (compose.onAllNodes(hasText("Weiter") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) { text("Weiter").tippen(); warten() }
+            }
+            text("Zum Kalender").tippen(); warten()
+        }
         schritt("Wichtige Infos") { compose.ausMenue("Wichtige Infos"); warten(); pruefeMitScrollen(); zurueck() }
         schritt("Termin-Details") {
             reiter("Woche").tippen(); warten()
@@ -490,7 +501,6 @@ class BarrierefreiheitTest {
 
         // Einstellungen mit allen Unterseiten
         schritt("Einstellungen") { compose.ausMenue("Einstellungen"); warten(); pruefeMitScrollen() }
-        schritt("Das kann die App") { text("Das kann die App").tippen(); warten(); pruefeMitScrollen(); zurueck() }
         listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto und Geräte", "Sicherheit und Datenschutz", "Über die App").forEach { s ->
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }

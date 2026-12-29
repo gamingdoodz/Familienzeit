@@ -102,7 +102,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-/** Titel der Seite, des Punkts im Menü oben rechts und des Punkts in der Führung. */
+/** Titel der Seite, des Punkts im Menü oben rechts und des Punkts in der Hilfe. */
 const val DRUCKEN_TITEL = "Drucken"
 
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)

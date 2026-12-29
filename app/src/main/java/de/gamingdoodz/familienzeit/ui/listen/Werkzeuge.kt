@@ -41,6 +41,9 @@ import de.gamingdoodz.familienzeit.ui.kalender.ABSTIMMUNGEN_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.WerKommt
+import de.gamingdoodz.familienzeit.ui.hilfe.HILFE_TITEL
+import de.gamingdoodz.familienzeit.ui.hilfe.Stelle
+import de.gamingdoodz.familienzeit.ui.hilfe.tutorialStelle
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.daten.TERMINE_TEILEN_TITEL
 import de.gamingdoodz.familienzeit.ui.daten.TerminAuswahl
@@ -60,6 +63,7 @@ class Werkzeuge(
     val onKarten: () -> Unit,
     /** Wichtige Infos, null = unter „Funktionen“ ausgeschaltet. */
     val onInfos: (() -> Unit)?,
+    val onHilfe: () -> Unit,
 )
 
 /** Vom [Hauptrahmen] gesetzt; null (eigene Seiten, Bilder ohne Rahmen) = keine Symbole. */
@@ -75,6 +79,7 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
     var offen by remember { mutableStateOf(false) }
     Row(
         modifier
+            .tutorialStelle(Stelle.MENUE)
             .weicherSchatten(CircleShape, 4.dp)
             .background(kartenFarbe(), CircleShape)
             .padding(horizontal = 2.dp),
@@ -112,6 +117,7 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
                 Punkt(Symbole.Aufgaben, ABSTIMMUNGEN_TITEL, WerKommt::oeffnenAbstimmungen)
                 Punkt(Symbole.Teilen, TERMINE_TEILEN_TITEL) { TerminAuswahl.oeffnen() }
                 werkzeuge.onInfos?.let { Punkt(Symbole.Info, "Wichtige Infos", it) }
+                Punkt(Symbole.Frage, HILFE_TITEL, werkzeuge.onHilfe)
                 Punkt(Symbole.Einstellungen, "Einstellungen", werkzeuge.onEinstellungen)
             }
         }

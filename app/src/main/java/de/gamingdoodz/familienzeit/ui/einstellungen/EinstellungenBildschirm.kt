@@ -89,7 +89,7 @@ import de.gamingdoodz.familienzeit.ui.konto.Schritt
 import de.gamingdoodz.familienzeit.ui.konto.kopieren
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.druck.DRUCKEN_TITEL
-import de.gamingdoodz.familienzeit.ui.fuehrung.FUEHRUNG_TITEL
+import de.gamingdoodz.familienzeit.ui.hilfe.HILFE_TITEL
 import de.gamingdoodz.familienzeit.ui.daten.TERMINE_TEILEN_TITEL
 import de.gamingdoodz.familienzeit.ui.daten.TerminAuswahl
 import de.gamingdoodz.familienzeit.ui.kalender.ABSTIMMUNGEN_TITEL
@@ -114,7 +114,7 @@ internal enum class Seite(val titel: String) {
 }
 
 /** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
-private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, FUEHRUNG, GEBURTSTAGE, FREIE_ZEIT, DRUCKEN, KARTEN, ABSTIMMUNGEN, TERMINE_TEILEN, INFOS, SICHERHEIT }
+private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, HILFE, GEBURTSTAGE, FREIE_ZEIT, DRUCKEN, KARTEN, ABSTIMMUNGEN, TERMINE_TEILEN, INFOS, SICHERHEIT }
 
 private fun Ziel.seite(): Seite? = when (this) {
     Ziel.AUSSEHEN -> Seite.AUSSEHEN
@@ -163,7 +163,7 @@ private data class Treffer(val titel: String, val wo: String, val ziel: Ziel, va
 private const val ALTE_TERMINE = "Alte Termine aufräumen"
 
 private val SUCHE = listOf(
-    Treffer(FUEHRUNG_TITEL, "Einstellungen", Ziel.FUEHRUNG, "führung hilfe anleitung rundgang tour funktionen erklärung start"),
+    Treffer(HILFE_TITEL, "Im Menü oben rechts", Ziel.HILFE, "tutorial führung hilfe anleitung rundgang tour funktionen erklärung start"),
     Treffer("Familie und Mitglieder", "Familie", Ziel.FAMILIE, "einladen mitglied person code entfernen verlassen sperren entsperren gesperrt blockieren beitritt beitreten bestätigen freigeben anfrage"),
     Treffer("Wichtige Infos", "Im Menü oben rechts", Ziel.INFOS, "kinderarzt kita wlan telefon nummer"),
     Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
@@ -254,7 +254,7 @@ internal fun EinstellungenBildschirm(
     onMuell: () -> Unit = {},
     onFamilie: () -> Unit = {},
     onSicherheit: () -> Unit = {},
-    onFuehrung: () -> Unit = {},
+    onHilfe: () -> Unit = {},
     onGeburtstage: () -> Unit = {},
     onFreieZeit: () -> Unit = {},
     onDrucken: () -> Unit = {},
@@ -280,7 +280,7 @@ internal fun EinstellungenBildschirm(
             Ziel.SICHERHEIT -> onSicherheit()
             Ziel.DATEN -> onDaten()
             Ziel.GOOGLE -> onGoogle()
-            Ziel.FUEHRUNG -> onFuehrung()
+            Ziel.HILFE -> onHilfe()
             Ziel.GEBURTSTAGE -> onGeburtstage()
             Ziel.FREIE_ZEIT -> onFreieZeit()
             Ziel.DRUCKEN -> onDrucken()
@@ -440,16 +440,6 @@ private fun Startseite(
             }
         }
         return
-    }
-    // Ganz oben, damit man auch findet, was man noch nicht kennt
-    Gruppe {
-        ListItem(
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            headlineContent = { Text(FUEHRUNG_TITEL, fontWeight = FontWeight.SemiBold) },
-            leadingContent = { Kachel(Symbole.Stern) },
-            trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
-            modifier = Modifier.clickable(role = Role.Button) { haptik.tippen(); onOeffnen(Ziel.FUEHRUNG) }.padding(top = 6.dp),
-        )
     }
     val spalten = if (LocalConfiguration.current.screenWidthDp >= 600) 4 else 2
     GRUPPEN.forEachIndexed { i, (name, kacheln) ->
