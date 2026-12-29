@@ -802,6 +802,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     meldung = meldung,
                     onMeldungWeg = { meldung = null },
                     stand = geburtstagsStand,
+                    onStammbaum = { oeffneImport(ImportQuelle.Stammbaum) },
                 )
             }
             Ziel.DRUCKEN -> DruckBildschirm(kalender.daten, kalender.aufgaben, kalender.essen, onZurueck = navigator::zurueck)

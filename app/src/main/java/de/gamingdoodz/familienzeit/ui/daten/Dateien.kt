@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import de.gamingdoodz.familienzeit.MainActivity
+import de.gamingdoodz.familienzeit.daten.Stammbaum
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -77,6 +78,11 @@ object Dateien {
                 String(bytes, Charsets.UTF_8)
             }
         }.getOrNull()
+    }
+
+    /** Stammbaum-Datei lesen, oder null, wenn es keine ist. */
+    suspend fun stammbaum(context: Context, uri: Uri): Stammbaum.Datei? = withContext(Dispatchers.IO) {
+        runCatching { context.contentResolver.openInputStream(uri)?.use { Stammbaum.lesen(it) } }.getOrNull()
     }
 
     /** Für Dateinamen: keine Schrägstriche, Doppelpunkte usw. */

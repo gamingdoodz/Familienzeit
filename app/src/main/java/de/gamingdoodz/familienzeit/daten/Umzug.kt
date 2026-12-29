@@ -176,6 +176,49 @@ object Umzug {
         ),
     )
 
+    /** Woher ein Stammbaum kommt und wie man ihn dort als Datei holt (Hilfeseiten, Stand 29.12.2026). */
+    data class Stammbaumseite(val name: String, val anleitung: Anleitung)
+
+    val STAMMBAEUME: List<Stammbaumseite> = listOf(
+        Stammbaumseite(
+            "MyHeritage",
+            Anleitung(
+                Weg.TEXT,
+                listOf(
+                    "Öffne myheritage.de im Browser und melde dich an.",
+                    "Tippe auf „Stammbaum“ → „Stammbäume verwalten“.",
+                    "Neben deinem Stammbaum: „GEDCOM exportieren“ → „Export beginnen“.",
+                    "Lade die Datei auf dieses Handy und wähle sie hier aus.",
+                ),
+                hinweis = "Fehlt der Menüpunkt? Dann im Menü des Browsers „Desktopwebsite“ anhaken.",
+            ),
+        ),
+        Stammbaumseite(
+            "Ancestry",
+            Anleitung(
+                Weg.TEXT,
+                listOf(
+                    "Öffne ancestry.de im Browser, melde dich an und öffne deinen Stammbaum.",
+                    "Tippe auf die drei Punkte und dann auf die Einstellungen des Stammbaums.",
+                    "Dort den Stammbaum exportieren und die GEDCOM-Datei herunterladen.",
+                    "Wähle die Datei hier aus.",
+                ),
+                hinweis = "Fehlt der Menüpunkt? Dann im Menü des Browsers „Desktopwebsite“ anhaken.",
+            ),
+        ),
+        Stammbaumseite(
+            "Andere",
+            Anleitung(
+                Weg.TEXT,
+                listOf(
+                    "Such auf der Seite oder im Programm nach „GEDCOM“ oder „Stammbaum exportieren“. Das können zum Beispiel auch Findmypast und WikiTree.",
+                    "Lade die Datei auf dieses Handy. Sie endet auf .ged, manchmal auf .zip.",
+                    "Wähle sie hier aus.",
+                ),
+            ),
+        ),
+    )
+
     /** Apps mit eigener Kachel und Anleitung. */
     val KACHELN: List<App> = APPS.filter { it.schluessel != ANDERE }
 

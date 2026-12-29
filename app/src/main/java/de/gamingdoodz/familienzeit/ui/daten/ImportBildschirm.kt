@@ -9,6 +9,7 @@ import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -88,6 +89,7 @@ import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.KalenderLink
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Sicherung
+import de.gamingdoodz.familienzeit.daten.Stammbaum
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Uebernahme
 import de.gamingdoodz.familienzeit.ui.kalender.Zeitraum
@@ -122,11 +124,14 @@ sealed interface ImportQuelle {
     /** Kalendertext, z. B. an FamilienZeit geteilt. */
     data class Text(val ics: String) : ImportQuelle
 
+    /** Geburtstage aus einem Stammbaum: erst die Anleitung, dann die Datei. */
+    data object Stammbaum : ImportQuelle
+
     /** Gescannter QR-Code, auch von Fremden: was kein Termin ist, wird nie geöffnet. */
     data class QrCode(val text: String) : ImportQuelle
 }
 
-internal enum class ImportSchritt { ERLAUBNIS, KALENDER, LADEN, VORSCHAU, FERTIG, FEHLER }
+internal enum class ImportSchritt { ERLAUBNIS, KALENDER, ANLEITUNG, LADEN, STAMMBAUM, VORSCHAU, FERTIG, FEHLER }
 
 /** Höchstens so viele Termine auf einmal (mehr ist kein Familienkalender, sondern ein Versehen). */
 private const val HOECHSTENS = 3000
@@ -149,7 +154,19 @@ fun ImportBildschirm(
     val handy = remember { HandyKalender(context) }
     val scope = rememberCoroutineScope()
 
-    var schritt by remember { mutableStateOf(if (quelle is ImportQuelle.Handy) ImportSchritt.ERLAUBNIS else ImportSchritt.LADEN) }
+    var schritt by remember {
+        mutableStateOf(
+            when (quelle) {
+                ImportQuelle.Handy -> ImportSchritt.ERLAUBNIS
+                ImportQuelle.Stammbaum -> ImportSchritt.ANLEITUNG
+                else -> ImportSchritt.LADEN
+            },
+        )
+    }
+    // Aus der Stammbaum-Anleitung heraus gewählte Datei
+    var stammbaumDatei by remember { mutableStateOf<Uri?>(null) }
+    var stammbaum by remember { mutableStateOf<StammbaumStand?>(null) }
+    var menschen by remember { mutableStateOf<Set<Int>>(emptySet()) }
     var fehler by remember { mutableStateOf("") }
     var quellen by remember { mutableStateOf<List<HandyKalender.Quelle>>(emptyList()) }
     var gewaehlt by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -175,11 +192,53 @@ fun ImportBildschirm(
         if (ja) kalenderLaden() else fehler = "verweigert"
     }
 
+    // Ist es ein Stammbaum, kommt erst die Auswahl der Personen
+    suspend fun alsStammbaum(uri: Uri): Boolean {
+        val datei = Dateien.stammbaum(context, uri) ?: return false
+        val eintraege = withContext(Dispatchers.Default) { Stammbaum.eintraege(datei, kalender.daten) }
+        if (eintraege.isEmpty()) {
+            fehler = "In diesem Stammbaum steht bei niemandem ein vollständiger Geburtstag."
+            schritt = ImportSchritt.FEHLER
+        } else {
+            stammbaum = StammbaumStand(eintraege, datei.unvollstaendig)
+            menschen = eintraege.indices.filter { eintraege[it].vorgewaehlt }.toSet()
+            name = "Aus dem Stammbaum"
+            schritt = ImportSchritt.STAMMBAUM
+        }
+        return true
+    }
+
+    val stammbaumWaehlen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) stammbaumDatei = uri }
+    LaunchedEffect(stammbaumDatei) {
+        val uri = stammbaumDatei ?: return@LaunchedEffect
+        schritt = ImportSchritt.LADEN
+        if (!alsStammbaum(uri)) {
+            fehler = "Das ist keine Stammbaum-Datei. Sie endet auf .ged, manchmal auf .zip."
+            schritt = ImportSchritt.FEHLER
+        }
+        stammbaumDatei = null
+    }
+
+    // Einen Schritt zurück statt gleich ganz hinaus, die Haken bleiben
+    val einenZurueck: (() -> Unit)? = when {
+        laeuft -> null
+        schritt == ImportSchritt.VORSCHAU && stammbaum != null -> {
+            { schritt = ImportSchritt.STAMMBAUM }
+        }
+        quelle == ImportQuelle.Stammbaum && (schritt == ImportSchritt.STAMMBAUM || schritt == ImportSchritt.FEHLER) -> {
+            { schritt = ImportSchritt.ANLEITUNG }
+        }
+        else -> null
+    }
+    BackHandler(enabled = einenZurueck != null) { einenZurueck?.invoke() }
+
     // Start: Datei lesen bzw. prüfen, ob die Kalender schon gelesen werden dürfen
     LaunchedEffect(quelle) {
         when (quelle) {
             ImportQuelle.Handy -> if (handy.erlaubt) kalenderLaden()
+            ImportQuelle.Stammbaum -> Unit
             else -> {
+                if (quelle is ImportQuelle.Datei && alsStammbaum(quelle.uri)) return@LaunchedEffect
                 var text: String? = null
                 var ohneText = "Die Datei ließ sich nicht öffnen."
                 when (quelle) {
@@ -191,7 +250,7 @@ fun ImportBildschirm(
                             .onFailure { ohneText = (it as? KalenderLink.Fehler)?.satz ?: "Der Kalender ließ sich nicht holen." }
                             .getOrNull()
                     }
-                    ImportQuelle.Handy -> Unit
+                    ImportQuelle.Handy, ImportQuelle.Stammbaum -> Unit
                 }
                 val datei = text?.let { t -> withContext(Dispatchers.Default) { runCatching { Ics.lesen(t) }.getOrNull() } }
                 if (datei == null || datei.termine.isEmpty()) {
@@ -290,6 +349,19 @@ fun ImportBildschirm(
             }
         },
         onFertig = onFertig,
+        stammbaum = stammbaum,
+        menschen = menschen,
+        onMenschen = { menschen = it },
+        onStammbaumDatei = { stammbaumWaehlen.launch(arrayOf("*/*")) },
+        onStammbaumWeiter = {
+            val s = stammbaum
+            if (s != null) {
+                ergebnis = null
+                fremde = Stammbaum.fremde(menschen.sorted().map { s.eintraege[it] })
+                schritt = ImportSchritt.VORSCHAU
+            }
+        },
+        onZurueck = einenZurueck ?: onFertig,
     )
 }
 
@@ -323,17 +395,28 @@ internal fun ImportInhalt(
     onFertig: () -> Unit,
     /** So viele vorhandene Termine wurden ergänzt. */
     ergaenzt: Int = 0,
+    /** Aus einem Stammbaum: wer zur Auswahl steht. */
+    stammbaum: StammbaumStand? = null,
+    menschen: Set<Int> = emptySet(),
+    onMenschen: (Set<Int>) -> Unit = {},
+    onStammbaumDatei: () -> Unit = {},
+    onStammbaumWeiter: () -> Unit = {},
+    /** Pfeil oben links. */
+    onZurueck: () -> Unit = onFertig,
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        when (quelle) {
-                            ImportQuelle.Handy -> "Vom Handy holen"
-                            is ImportQuelle.Link -> "Kalender übernehmen"
-                            is ImportQuelle.QrCode, is ImportQuelle.Text -> "Termin übernehmen"
-                            else -> "Datei übernehmen"
+                        when {
+                            quelle == ImportQuelle.Stammbaum || stammbaum != null -> STAMMBAUM_TITEL
+                            else -> when (quelle) {
+                                ImportQuelle.Handy -> "Vom Handy holen"
+                                is ImportQuelle.Link -> "Kalender übernehmen"
+                                is ImportQuelle.QrCode, is ImportQuelle.Text -> "Termin übernehmen"
+                                else -> "Datei übernehmen"
+                            }
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -341,7 +424,7 @@ internal fun ImportInhalt(
                 },
                 navigationIcon = {
                     if (schritt != ImportSchritt.FERTIG) {
-                        IconButton(onClick = onFertig) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
+                        IconButton(onClick = onZurueck, enabled = !laeuft) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -382,20 +465,23 @@ internal fun ImportInhalt(
                         }
                     }
                 }
+                s == ImportSchritt.ANLEITUNG -> StammbaumAnleitung(onStammbaumDatei)
+                s == ImportSchritt.STAMMBAUM -> stammbaum?.let { StammbaumWahl(it, menschen, onMenschen, onStammbaumWeiter) }
                 s == ImportSchritt.LADEN -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CircularProgressIndicator()
                         Spacer(Modifier.height(16.dp))
-                        Text(if (quelle is ImportQuelle.Link) "Kalender wird abgeholt …" else "Termine werden gelesen …", style = MaterialTheme.typography.bodyLarge)
+                        Text(if (quelle is ImportQuelle.Link) "Kalender wird abgeholt …" else if (quelle == ImportQuelle.Stammbaum) "Stammbaum wird gelesen …" else "Termine werden gelesen …", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 s == ImportSchritt.KALENDER -> KalenderWahl(quellen, gewaehlt, onWaehlen, onKalenderWeiter)
                 s == ImportSchritt.VORSCHAU -> Vorschau(
                     name, ergebnis, personen, fuer, onFuer, nurKommende, onNurKommende, ohneFamilie, laeuft, onUebernehmen,
+                    geburtstage = stammbaum != null,
                 )
-                s == ImportSchritt.FERTIG -> Fertig(anzahl, ergaenzt, ohneFamilie, laeuft, onRueckgaengig, onFertig)
+                s == ImportSchritt.FERTIG -> Fertig(anzahl, ergaenzt, ohneFamilie, laeuft, onRueckgaengig, onFertig, if (stammbaum != null) "Geburtstag" else "Termin")
                 else -> Mitte(Symbole.Warnung, "Das hat nicht geklappt", fehler.ifBlank { "Bitte versuch es noch einmal." }) {
-                    Button(onClick = onFertig, modifier = Modifier.heightIn(min = 52.dp)) { KnopfText("Zurück") }
+                    Button(onClick = onZurueck, modifier = Modifier.heightIn(min = 52.dp)) { KnopfText("Zurück") }
                 }
             }
         }
@@ -507,7 +593,10 @@ private fun Vorschau(
     ohneFamilie: Boolean,
     laeuft: Boolean,
     onUebernehmen: (List<Termin>, List<Ergaenzen.Ergaenzung>) -> Unit,
+    /** Nur Geburtstage aus einem Stammbaum: heißt auch so, „Für wen“ und „Nur kommende“ entfallen. */
+    geburtstage: Boolean = false,
 ) {
+    val wort = if (geburtstage) "Geburtstag" else "Termin"
     // Angehakte „Vielleicht schon da“ (Stelle in ergebnis.vielleicht), erst einmal keine
     var dazu by remember(ergebnis) { mutableStateOf(emptySet<Int>()) }
     val vielleicht = ergebnis?.vielleicht.orEmpty()
@@ -546,7 +635,7 @@ private fun Vorschau(
                                     color = schema.onPrimaryContainer,
                                 )
                                 Text(
-                                    if (zahl == 1) "Termin kommt dazu" else "Termine kommen dazu",
+                                    if (zahl == 1) "$wort kommt dazu" else "${wort}e kommen dazu",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = schema.onPrimaryContainer,
                                     modifier = Modifier.padding(bottom = 8.dp),
@@ -554,7 +643,7 @@ private fun Vorschau(
                             }
                             ergebnis?.let { e ->
                                 val notizen = buildList {
-                                    if (e.serien > 0) add(if (e.serien == 1) "1 Serie" else "${e.serien} Serien")
+                                    if (e.serien > 0 && !geburtstage) add(if (e.serien == 1) "1 Serie" else "${e.serien} Serien")
                                     if (ergaenzen.isNotEmpty()) add(if (ergaenzen.size == 1) "1 wird ergänzt" else "${ergaenzen.size} werden ergänzt")
                                     if (e.doppelt > 0) add("${e.doppelt} schon da")
                                     if (e.vergangen > 0) add("${e.vergangen} vergangen")
@@ -648,7 +737,7 @@ private fun Vorschau(
                     }
                 }
             }
-            if (personen.isNotEmpty()) {
+            if (personen.isNotEmpty() && !geburtstage) {
                 item(key = "fuer") {
                     Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Für wen sind die Termine?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
@@ -661,7 +750,7 @@ private fun Vorschau(
                     }
                 }
             }
-            item(key = "kommend") {
+            if (!geburtstage) item(key = "kommend") {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -686,7 +775,7 @@ private fun Vorschau(
                 item(key = "familie") {
                     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
                         Text(
-                            "Die Termine bleiben erst einmal auf diesem Handy. Wenn du eine Familie gründest, kommen sie mit.",
+                            "Die ${wort}e bleiben erst einmal auf diesem Handy. Wenn du eine Familie gründest, kommen sie mit.",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(16.dp),
                         )
@@ -738,10 +827,10 @@ private fun Vorschau(
                         when {
                             ergebnis == null -> "Einen Moment …"
                             zahl == 0 && ergaenzen.isEmpty() -> "Nichts Neues dabei"
-                            zahl == 0 -> if (ergaenzen.size == 1) "1 Termin ergänzen" else "${ergaenzen.size} Termine ergänzen"
+                            zahl == 0 -> if (ergaenzen.size == 1) "1 $wort ergänzen" else "${ergaenzen.size} ${wort}e ergänzen"
                             ergaenzen.isNotEmpty() -> "$zahl übernehmen, ${ergaenzen.size} ergänzen"
-                            zahl == 1 -> "1 Termin übernehmen"
-                            else -> "$zahl Termine übernehmen"
+                            zahl == 1 -> "1 $wort übernehmen"
+                            else -> "$zahl ${wort}e übernehmen"
                         },
                         style = MaterialTheme.typography.titleMedium,
                     )
@@ -931,16 +1020,16 @@ private fun VorschauZeile(t: Termin) {
 // ---------------- Fertig ----------------
 
 @Composable
-private fun Fertig(anzahl: Int, ergaenzt: Int, ohneFamilie: Boolean, laeuft: Boolean, onRueckgaengig: () -> Unit, onFertig: () -> Unit) {
+private fun Fertig(anzahl: Int, ergaenzt: Int, ohneFamilie: Boolean, laeuft: Boolean, onRueckgaengig: () -> Unit, onFertig: () -> Unit, wort: String) {
     val groesse = remember { Animatable(0.4f) }
     LaunchedEffect(Unit) { groesse.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 300f)) }
     Mitte(
         Symbole.Haken,
         when {
-            anzahl == 0 && ergaenzt == 1 -> "1 Termin ist ergänzt"
-            anzahl == 0 && ergaenzt > 1 -> "$ergaenzt Termine sind ergänzt"
-            anzahl == 1 -> "1 Termin ist im Kalender"
-            else -> "$anzahl Termine sind im Kalender"
+            anzahl == 0 && ergaenzt == 1 -> "1 $wort ist ergänzt"
+            anzahl == 0 && ergaenzt > 1 -> "$ergaenzt ${wort}e sind ergänzt"
+            anzahl == 1 -> "1 $wort ist im Kalender"
+            else -> "$anzahl ${wort}e sind im Kalender"
         },
         when {
             anzahl == 0 || ergaenzt == 0 -> ""
