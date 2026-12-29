@@ -40,6 +40,7 @@ import java.time.LocalTime
 internal class TestUmfragen(start: List<Umfrage>) : UmfragenQuelle {
     override var liste by mutableStateOf(start)
     private var nr = 0
+    private val verdeckt = mutableMapOf<String, MutableList<UmfrageAntwort>>()
     private fun tausche(u: Umfrage, neu: (Umfrage) -> Umfrage) {
         liste = liste.map { if (it.id == u.id) neu(it) else it }
     }
@@ -48,7 +49,13 @@ internal class TestUmfragen(start: List<Umfrage>) : UmfragenQuelle {
     override suspend fun anlegen(inhalt: UmfrageInhalt, ende: LocalDate?, aussen: Boolean, zeigen: Boolean): Umfrage =
         Umfrage("neu${nr++}", ICH, "g".repeat(32), inhalt, aussen, zeigen).also { liste = liste + it }
     override suspend fun antworten(u: Umfrage, antwort: UmfrageAntwort?) =
-        tausche(u) { x -> x.copy(antworten = x.antworten.filter { it.user != ICH } + listOfNotNull(antwort?.copy(id = "a${nr++}"))) }
+        if (u.anonym) tausche(u) { x ->
+            // Wie der Server: Ergebnis erst ab drei Stimmen
+            val alle = verdeckt.getOrPut(x.id) { (x.antworten.ifEmpty { List(x.stimmen) { UmfrageAntwort("", "", "", wahl = setOf("1")) } }).toMutableList() }
+            if (x.gestimmt) alle.remove(UmfrageAntwort("", "", "", wahl = x.eigeneWahl.orEmpty()))
+            antwort?.let { alle += UmfrageAntwort("", "", "", wahl = it.wahl) }
+            x.copy(antworten = if (alle.size >= Umfrage.ANONYM_AB) alle.toList() else emptyList(), stimmen = alle.size, gestimmt = antwort != null, eigeneWahl = antwort?.wahl.orEmpty())
+        } else tausche(u) { x -> x.copy(antworten = x.antworten.filter { it.user != ICH } + listOfNotNull(antwort?.copy(id = "a${nr++}"))) }
     override suspend fun aendern(u: Umfrage, aussen: Boolean?, zeigen: Boolean?, beendet: Boolean?) =
         tausche(u) { it.copy(aussen = aussen ?: it.aussen, zeigen = zeigen ?: it.zeigen, beendet = beendet ?: it.beendet) }
     override suspend fun antwortLoeschen(u: Umfrage, a: UmfrageAntwort) = tausche(u) { x -> x.copy(antworten = x.antworten - a) }
@@ -90,6 +97,19 @@ internal class TestUmfragen(start: List<Umfrage>) : UmfragenQuelle {
             antworten = listOf(UmfrageAntwort("1", "k_lena", "Lena", wahl = setOf("1"))),
         )
         val alle = listOf(zusage, tag, essen)
+        private fun anonym(id: String, frage: String, vararg m: String) = Umfrage(
+            id, "k_mama", "g".repeat(32),
+            UmfrageInhalt(zusage = false, von = "Mama", frage = frage, moeglich = m.mapIndexed { i, t -> Moeglichkeit("${i + 1}", t) }, anonym = true),
+        )
+        /** Zwei Stimmen, noch ohne Ergebnis; fünf Stimmen; auf einem anderen Gerät abgestimmt. */
+        val anonyme = listOf(
+            anonym("w", "Wer kocht an Silvester?", "Papa", "Mama", "Wir bestellen").copy(stimmen = 2),
+            anonym("o", "Wohin im Sommer?", "Meer", "Berge").copy(
+                stimmen = 5, gestimmt = true, eigeneWahl = setOf("1"),
+                antworten = listOf("1", "2", "1", "1", "2").map { UmfrageAntwort("", "", "", wahl = setOf(it)) },
+            ),
+            anonym("x", "Haustier anschaffen?", "Ja", "Nein").copy(stimmen = 1, gestimmt = true),
+        )
     }
 }
 
@@ -163,6 +183,24 @@ class WerKommtBilder {
         tippe("Abstimmung starten")
         assertEquals(listOf("Pizza", "Salat"), q.liste.last().inhalt.moeglich.map { it.text })
         foto("9_danach")
+    }
+
+    /** Anonym: erst nur die Zahl der Stimmen, ab drei das Ergebnis, nie Namen. */
+    @Test fun anonym() {
+        val q = TestUmfragen(TestUmfragen.anonyme)
+        starten(q, termin = null)
+        foto("11_anonym")
+        tippe("Wir bestellen")
+        assertEquals(3, q.liste.first { it.id == "w" }.antworten.size)
+        foto("12_anonym_ergebnis")
+        tippe("Neue Abstimmung")
+        tippe("Mehr")
+        tippe("Anonym")
+        foto("13_anonym_neu")
+        val felder = compose.onAllNodes(hasSetTextAction())
+        felder[0].performTextInput("Pizza oder Salat?"); felder[1].performTextInput("Pizza"); felder[2].performTextInput("Salat"); warten()
+        tippe("Abstimmung starten")
+        assertEquals(true, q.liste.last().inhalt.anonym)
     }
 
     /** Kinder stimmen mit ab, legen aber nichts an und verschicken nichts. */

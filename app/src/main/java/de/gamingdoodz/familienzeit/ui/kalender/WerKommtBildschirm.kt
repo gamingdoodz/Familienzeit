@@ -208,11 +208,13 @@ fun WerKommtBildschirm(
     val meine = if (termin != null) Umfrage.zumTermin(alle, termin) else alle.filter { it.inhalt.event.isEmpty() || daten.termin(it.inhalt.event)?.imPapierkorb == false }
 
     fun eigene(u: Umfrage?, schluessel: String): UmfrageAntwort? =
-        if (unterwegs.containsKey(schluessel)) unterwegs[schluessel] else u?.antworten?.firstOrNull { !it.gast && it.user == ich }
+        if (unterwegs.containsKey(schluessel)) unterwegs[schluessel]
+        else if (u?.anonym == true) u.eigeneWahl?.let { UmfrageAntwort("", ich.orEmpty(), "", wahl = it) }
+        else u?.antworten?.firstOrNull { !it.gast && it.user == ich }
 
     /** Umfrage, wie sie mit der eigenen Antwort aussieht, die noch unterwegs ist. */
     fun Umfrage.jetzt(schluessel: String): Umfrage =
-        if (!unterwegs.containsKey(schluessel)) this
+        if (anonym || !unterwegs.containsKey(schluessel)) this
         else copy(antworten = antworten.filter { it.gast || it.user != ich } + listOfNotNull(unterwegs[schluessel]))
 
     val zusage = meine.firstOrNull { it.inhalt.zusage }
@@ -256,7 +258,7 @@ fun WerKommtBildschirm(
         onAussen = { tun { quelle.aendern(u, aussen = false) } },
         onZeigen = { tun { quelle.aendern(u, zeigen = !u.zeigen) } },
         onBeenden = { tun { quelle.aendern(u, beendet = !u.beendet) } },
-        onGaeste = if (!u.inhalt.zusage && u.antworten.any { it.gast }) ({ gaesteVon = u.id }) else null,
+        onGaeste = if (!u.inhalt.zusage && !u.anonym && u.antworten.any { it.gast }) ({ gaesteVon = u.id }) else null,
         onLoeschen = {
             rueckfrage = Rueckfrage(
                 if (u.inhalt.zusage) "Alle Antworten löschen?" else "Abstimmung löschen?",
@@ -523,17 +525,20 @@ private fun AbstimmungsKarte(
             i.mehrere -> "Mehreres geht"
             else -> null
         }
-        Leise(listOfNotNull(ueber.ifEmpty { null }, "Von ${i.von}".takeIf { i.von.isNotEmpty() }, stand).joinToString(" · "))
+        Leise(listOfNotNull(ueber.ifEmpty { null }, "Von ${i.von}".takeIf { i.von.isNotEmpty() }, "Anonym".takeIf { u.anonym }, stand).joinToString(" · "))
     }
     val teilnehmer = u.antworten.size
+    val verdeckt = u.anonym && teilnehmer < Umfrage.ANONYM_AB
+    // Schein liegt auf einem anderen Handy: nur dort lässt sich die Stimme ändern
+    val woanders = u.anonym && u.gestimmt && u.eigeneWahl == null
     i.moeglich.forEach { m ->
         val stimmen = u.stimmen(m)
         val an = m.id in meineWahl
-        val namen = stimmen.joinToString(", ") { a -> daten.personen.firstOrNull { !a.gast && it.nutzer == a.user }?.name ?: a.name }
+        val namen = if (u.anonym) "" else stimmen.joinToString(", ") { a -> daten.personen.firstOrNull { !a.gast && it.nutzer == a.user }?.name ?: a.name }
         Surface(
             selected = an,
             onClick = { onWahl(if (i.mehrere) (if (an) meineWahl - m.id else meineWahl + m.id) else if (an) emptySet() else setOf(m.id)) },
-            enabled = offen,
+            enabled = offen && !woanders,
             shape = MaterialTheme.shapes.medium,
             color = if (an) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
             modifier = Modifier.fillMaxWidth().semantics { role = if (i.mehrere) Role.Checkbox else Role.RadioButton },
@@ -546,12 +551,22 @@ private fun AbstimmungsKarte(
                     }
                     Text(m.text.replace(" Uhr", "\u00A0Uhr"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
-                    Text("${stimmen.size}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                    if (!verdeckt) Text("${stimmen.size}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
                 }
-                Balken(if (teilnehmer == 0) 0f else stimmen.size / teilnehmer.toFloat())
+                if (!verdeckt) Balken(if (teilnehmer == 0) 0f else stimmen.size / teilnehmer.toFloat())
                 if (namen.isNotEmpty()) Text(namen, style = MaterialTheme.typography.bodyMedium)
             }
         }
+    }
+    if (u.anonym) {
+        val zahl = if (u.stimmen == 1) "1 Stimme" else "${u.stimmen} Stimmen"
+        Leise(
+            when {
+                woanders -> "$zahl. Du hast auf einem anderen Gerät abgestimmt."
+                verdeckt -> "$zahl. Das Ergebnis erscheint ab ${Umfrage.ANONYM_AB} Stimmen."
+                else -> "$zahl. Niemand sieht, wer was gewählt hat."
+            },
+        )
     }
     unten()
 }
@@ -603,8 +618,8 @@ private fun MehrMenue(u: Umfrage, onAussen: () -> Unit, onZeigen: () -> Unit, on
             )
             if (u.aussen) Punkt(Symbole.Schloss, "Link abschalten", onAussen)
             // Haben Gäste schon geantwortet, wurde ihnen gesagt, dass es nur die Familie sieht
-            if (u.zeigen) Punkt(Symbole.AugeZu, "Antworten verbergen", onZeigen)
-            else if (u.antworten.none { it.gast }) Punkt(Symbole.Familie, "Gäste sehen Antworten", onZeigen)
+            if (u.zeigen) Punkt(Symbole.AugeZu, if (u.anonym) "Ergebnis verbergen" else "Antworten verbergen", onZeigen)
+            else if (!u.gaesteDa) Punkt(Symbole.Familie, if (u.anonym) "Gäste sehen das Ergebnis" else "Gäste sehen Antworten", onZeigen)
             onGaeste?.let { Punkt(Symbole.Person, "Antworten von Gästen", it) }
             if (u.beendet) Punkt(Symbole.Zurueckholen, "Wieder öffnen", onBeenden) else Punkt(Symbole.Stopp, "Beenden", onBeenden)
             Punkt(Symbole.Loeschen, "Löschen", onLoeschen)

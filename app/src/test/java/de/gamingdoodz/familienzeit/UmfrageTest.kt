@@ -101,6 +101,24 @@ class UmfrageTest {
         assertEquals(20, u.kommen())
     }
 
+    /** Anonym: nichts, was der Server mitschickt, darf eine Stimme zuordnen, und er muss die Abstimmung selbst als anonym führen. */
+    @Test fun anonymOhneNamen() {
+        val i = UmfrageInhalt(zusage = false, von = "Papa", frage = "Wohin?", moeglich = listOf(Moeglichkeit("1", "See"), Moeglichkeit("2", "Berge")), anonym = true)
+        assertEquals(i, UmfrageInhalt.aus(i.text()))
+        val j = antwortVomServer(i, "", geschickt("a", """{"name":"Mama","wahl":["1"]}""", "2027-06-30 10:00:00.000Z").put("user", "mama"))
+        val lesen = { Umfrage.lesen(j, link = { _, w -> w }, eigene = { setOf("2") }) }
+        assertTrue(lesen().isEmpty())
+        j.getJSONArray("umfragen").getJSONObject(0).put("anonym", true).put("stimmen", 4).put("gestimmt", true)
+        val u = lesen().single()
+        assertEquals(listOf(UmfrageAntwort("", "", "", wahl = setOf("1"))), u.antworten)
+        assertEquals(4, u.stimmen)
+        assertTrue(u.gestimmt)
+        assertEquals(setOf("2"), u.eigeneWahl)
+        // Neue Stimmen lösen keine Meldung aus, eine neue anonyme Abstimmung schon
+        assertTrue(Umfragen.neues(listOf(u.copy(antworten = emptyList())), listOf(u), "ich").isEmpty())
+        assertEquals(1, Umfragen.neues(emptyList(), listOf(u), "mama").size)
+    }
+
     @Test fun ergebnisInWorten() {
         val i = UmfrageInhalt(zusage = true, von = "")
         assertEquals("", umfrage(i).ergebnis())

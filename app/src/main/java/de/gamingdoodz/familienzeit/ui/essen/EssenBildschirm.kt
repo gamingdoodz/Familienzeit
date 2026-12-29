@@ -558,7 +558,7 @@ private fun GerichtBearbeiten(
                         ideen.forEach { r ->
                             SuggestionChip(
                                 onClick = { titel = r.name.take(120); zutaten = r.zutaten.take(1000); vorgeschlagen = zutaten },
-                                label = { KnopfText(r.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                                label = { KnopfText(r.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 icon = { Bildsymbol(Essen.bild(Gericht("", tag, mahlzeit, r.name)), groesse = 18.dp) },
                                 shape = CircleShape,
                             )

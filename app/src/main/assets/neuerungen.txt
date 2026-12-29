@@ -4,6 +4,9 @@
 # Der Workflow „Play“ macht daraus die Versionshinweise (neueste Punkte, höchstens 500 Zeichen).
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
+== 29.12.2026
+Anonym abstimmen | Bei einer neuen Abstimmung unter „Mehr“ auf „Anonym“ stellen. Dann sieht niemand, wer was gewählt hat, auch du nicht. Das Ergebnis erscheint ab 3 Stimmen.
+
 == 28.12.2026
 Wer kommt? | Fragt bei einem Termin, wer dabei ist. Auch Oma oder Freunde ohne App antworten über einen Link, den du zum Beispiel per WhatsApp schickst. Termin öffnen → Teilen → Wer kommt?
 Abstimmungen | Welcher Tag passt, was gibt es zu essen, wo treffen wir uns? Die Familie und Gäste stimmen ab, und der beste Tag ist mit einem Tipp eingetragen. Menü oben rechts → Abstimmungen.
