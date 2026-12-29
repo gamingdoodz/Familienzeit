@@ -255,7 +255,7 @@ class BarrierefreiheitTest {
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
                 de.gamingdoodz.familienzeit.ui.kalender.WerKommtBildschirm(
-                    TestUmfragen(TestUmfragen.alle), TestUmfragen.daten, TestUmfragen.ICH, "Papa", darfSchreiben = true, termin = TestUmfragen.fest,
+                    TestUmfragen(TestUmfragen.alle + TestUmfragen.anonyme.map { it.copy(inhalt = it.inhalt.copy(event = "fest")) }), TestUmfragen.daten, TestUmfragen.ICH, "Papa", darfSchreiben = true, termin = TestUmfragen.fest,
                     onZurueck = {}, onTermin = {}, onVerschieben = {},
                 )
             }

@@ -98,6 +98,7 @@ internal fun AbstimmungNeu(
     // null = noch nicht selbst eingestellt: Bei Tagen passt oft mehr als einer
     var mehrere by remember { mutableStateOf<Boolean?>(null) }
     var schluss by remember { mutableStateOf<LocalDate?>(null) }
+    var anonym by remember { mutableStateOf(false) }
     var zeigen by remember { mutableStateOf(false) }
     var tagFuer by remember { mutableStateOf<Eingabe?>(null) }
     var tagNeu by remember { mutableStateOf(false) }
@@ -179,9 +180,10 @@ internal fun AbstimmungNeu(
                         }
                     }
                     MehrKarte {
-                        KlappZeile(Symbole.Einstellungen, "Mehr", if (mehreres) "Mehreres geht" else "Eine Antwort") {
+                        KlappZeile(Symbole.Einstellungen, "Mehr", (if (mehreres) "Mehreres geht" else "Eine Antwort") + if (anonym) ", anonym" else "") {
+                            Schalter("Anonym", "Niemand sieht, wer was gewählt hat. Ergebnis ab ${Umfrage.ANONYM_AB} Stimmen", anonym) { anonym = it }
                             Schalter("Mehrere Antworten", null, mehreres) { mehrere = it }
-                            Schalter("Gäste sehen die Antworten", "Sonst sieht sie nur die Familie", zeigen) { zeigen = it }
+                            Schalter(if (anonym) "Gäste sehen das Ergebnis" else "Gäste sehen die Antworten", if (anonym) "Sonst sieht es nur die Familie" else "Sonst sieht sie nur die Familie", zeigen) { zeigen = it }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Antworten bis", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                                 Pille(schluss?.let { tagKurz.format(it) } ?: "Ohne Ende", onClick = { schlussWaehlen = true }, betont = schluss != null)
@@ -193,7 +195,7 @@ internal fun AbstimmungNeu(
                         onClick = {
                             onStart(
                                 UmfrageInhalt(
-                                    zusage = false, von = "", frage = UmfrageInhalt.kurz(frage, 120), moeglich = moeglich, mehrere = mehreres,
+                                    zusage = false, von = "", frage = UmfrageInhalt.kurz(frage, 120), moeglich = moeglich, mehrere = mehreres, anonym = anonym,
                                     schluss = schluss?.plusDays(1)?.atStartOfDay(ZoneId.systemDefault())?.toInstant(),
                                 ),
                                 zeigen,

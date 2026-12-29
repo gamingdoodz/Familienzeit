@@ -890,6 +890,24 @@ s,_=von("10.2.0.1","DELETE",f"/api/collections/events/records/{te['id']}",None,W
 s,_=um({**neu_,"id":"umfragetest0002","event":""}); s2,l=von("10.2.0.2","GET",UT,None,WK); check("Abstimmung ohne Termin", s==200 and [u["event"] for u in l["umfragen"]]==[""])
 s,_=um({"aktion":"antworten","id":"umfragetest0002","inhalt":FZ},WK,"10.2.0.2"); s2,_=von("10.2.0.1","POST","/api/familienzeit/mitglied",{"user":wkid,"aktion":"sperren"},W); s3,l=von("10.2.0.2","GET",UT,None,WK); check("Gesperrte sehen keine Umfragen", s==200 and s2==200 and l.get("umfragen")==[] and l.get("stand")=="")
 s,_=um({"aktion":"antworten","id":"umfragetest0002","inhalt":FZ},WK,"10.2.0.2"); s2,l=von("10.2.0.1","GET",UT,None,W); check("Gesperrte antworten nicht, ihre Antwort ist weg", s==400 and l["umfragen"][0]["antworten"]==[])
+# Anonym: Stimmen ohne Konto, Zeit und Kennung, Ergebnis erst ab 3, nur eine Stimme pro Mitglied
+AID="umfragetest0003"; AK="ef"*32; X=lambda c:"fz1:"+c*60
+s,WB,wbid=konto("10.2.0.3","wk3"); s,iv=von("10.2.0.1","POST","/api/collections/invites/records",{"family":fw["id"],"role":"erwachsener"},W); von("10.2.0.3","POST","/api/familienzeit/beitreten",{"code":iv["code"]},WB)
+s,_=um({**neu_,"id":AID,"event":"","kennung":AK,"aussen":True,"zeigen":True,"anonym":True}); check("Anonyme Abstimmung anlegen", s==200)
+def anon(tok=W,ip="10.2.0.1",v="?v=2"): return next((u for u in von(ip,"GET",UT+v,None,tok)[1]["umfragen"] if u["id"]==AID),None)
+check("Ältere Apps bekommen anonyme Abstimmungen nicht", anon(v="") is None and anon() is not None)
+s,_=um({"aktion":"antworten","id":AID,"inhalt":X("A")}); check("Anonym nur mit Schein", s==400)
+s,_=um({"aktion":"antworten","id":AID,"inhalt":X("A"),"schein":"a"*32}); a1=anon(); b1=anon(WB,"10.2.0.3"); check("Eine Stimme: nur die Zahl, kein Inhalt", s==200 and a1["antworten"]==[] and a1["stimmen"]==1 and a1["gestimmt"] is True and b1["gestimmt"] is False)
+s,_=um({"aktion":"antworten","id":AID,"inhalt":X("B"),"schein":"b"*32}); check("Kein zweites Mal mit neuem Schein", s==400 and anon()["stimmen"]==1)
+s,_=um({"aktion":"antworten","id":AID,"inhalt":X("C"),"schein":"a"*32},WB,"10.2.0.3"); check("Fremder Schein ändert nichts", s==400)
+s,_=um({"aktion":"antworten","id":AID,"inhalt":X("D"),"schein":"a"*32}); s2,_=um({"aktion":"antworten","id":AID,"inhalt":X("C"),"schein":"c"*32},WB,"10.2.0.3"); s3,g=von("10.2.1.1","GET",GAST+AK); check("Ändern mit eigenem Schein, Gast sieht nur die Zahl", s==200 and s2==200 and g["anonym"] is True and g["stimmen"]==2 and g["antworten"]==[])
+s,_=von("10.2.1.1","POST",GAST+AK,{"schein":"g"*32,"inhalt":X("B")}); a1=anon(); s2,g=von("10.2.1.1","GET",GAST+AK); check("Ab 3 Stimmen das Ergebnis, ohne wer und wann", a1["antworten"]==[{"inhalt":X(c)} for c in "BCD"] and g["antworten"]==[X(c) for c in "BCD"] and "schein" not in json.dumps(a1) and wbid not in json.dumps(a1))
+if os.environ.get("PB_DATEN"):
+    with sqlite3.connect(f"file:{os.environ['PB_DATEN']}/data.db?mode=ro",uri=True) as db:
+        z=db.execute("SELECT user,created,updated FROM umfrage_antworten WHERE umfrage=?",(AID,)).fetchall(); w=db.execute("SELECT gestimmt,created FROM umfragen WHERE id=?",(AID,)).fetchone()
+        check("Auch in der Datenbank ohne Konto und Zeit", len(z)==3 and all(r==("",w[1],w[1]) for r in z) and w[0]==",".join(sorted([wwid,wbid])))
+s,_=um({"aktion":"antwort_weg","id":AID,"antwort":"x"*15}); s2,_=um({"aktion":"aendern","id":AID,"anonym":False}); check("Anonym bleibt anonym", s==400 and anon()["anonym"] is True)
+s,_=um({"aktion":"antworten","id":AID,"inhalt":"","schein":"a"*32}); a1=anon(); s2,_=um({"aktion":"antworten","id":AID,"inhalt":X("E"),"schein":"e"*32}); check("Stimme zurückziehen und neu abstimmen", s==200 and a1["stimmen"]==2 and a1["gestimmt"] is False and s2==200 and anon()["stimmen"]==3)
 s,h=roh("/u"); check("Seite für Gäste", s==200 and "umfrage.js" in h)
 
 print("ALLES OK" if ok else "FEHLER"); sys.exit(0 if ok else 1)

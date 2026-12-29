@@ -399,6 +399,13 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                     Punkt("Der Link gilt, solange ihr wollt, höchstens bis einige Wochen nach dem Termin. Dann löscht der Server alles dazu.")
                     Punkt("Entfernt oder sperrt ihr jemanden, kennt die Person einen Link weiter, den sie schon hatte. Schaltet ihn dann ab.")
                 }
+                ErklaerKarte(Symbole.AugeZu, "Anonyme Abstimmungen", null) {
+                    Punkt("Deine Stimme wird ohne Namen und ohne Konto gespeichert. Niemand in der Familie sieht, von wem sie ist, auch nicht, wer gefragt hat.")
+                    Punkt("Damit niemand doppelt abstimmt, merkt sich der Server, wer von euch schon abgestimmt hat. Was gewählt wurde, kann er nicht lesen.")
+                    Punkt("Das Ergebnis erscheint erst ab 3 Stimmen. Bei wenigen Stimmen, oder wenn alle dasselbe wählen, lässt es sich trotzdem erraten.")
+                    Punkt("Gäste mit dem Link geben keinen Namen an. Mit mehreren Geräten könnten sie mehrmals abstimmen.")
+                    Punkt("Eine Grenze bleibt: Wer den Server betreibt und zugleich in eurer Familie ist, könnte im Moment des Abstimmens technisch mitlesen.")
+                }
                 ErklaerKarte(Symbole.Familie, "Wer hineinkommt", null) {
                     Punkt("Nur mit Einladung. Sie gilt einmal und höchstens 48 Stunden.")
                     Punkt("Kommt jemand neu dazu, sagt euch die App Bescheid. Kennt ihr den Namen nicht, sperrt oder entfernt ihn unter Familie.")

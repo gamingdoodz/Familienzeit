@@ -67,6 +67,7 @@
   }
 
   const WORTE = { ja: "Kommt", vielleicht: "Vielleicht", nein: "Kommt nicht" }
+  const ANONYM_AB = 3 // gleich in umfrage.js des Servers und daten/Umfrage.kt
   const anzahlVon = (a) => Math.min(20, Math.max(1, Math.round(Number(a.anzahl)) || 1))
 
   let geheimnis, pfad, k, u, daten, meine, merkname
@@ -113,6 +114,7 @@
     const p = el("p", "klein")
     const bis = new Date(String(u.bis).replace(" ", "T"))
     p.append(
+      daten.anonym ? "Anonym: Deine Stimme wird ohne Namen gespeichert. " + (u.zeigen ? "Das Ergebnis sehen die Familie und alle, die diesen Link haben. " : "Das Ergebnis sieht nur die Familie. ") :
       u.zeigen ? "Deine Antwort sehen die Familie und alle, die diesen Link haben. " : "Deine Antwort sieht nur die Familie. ",
       "Dein Browser verschlüsselt sie, der Server kann sie nicht lesen. ",
       isNaN(bis) ? "" : "Spätestens am " + bis.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" }) + " wird alles gelöscht. ",
@@ -177,9 +179,9 @@
     wieviele.append(el("label", "", "Wie viele seid ihr?"), zeile)
     if (istZusage) c.append(wieviele)
 
-    c.append(el("label", "", "Dein Name", { htmlFor: "name" }))
     const name = el("input", "", null, { id: "name", maxLength: 40, autocomplete: "name", value: alt.name || "" })
-    c.append(name)
+    if (daten.anonym) c.append(el("p", "", "Anonym: Niemand sieht, wer was gewählt hat."))
+    else c.append(el("label", "", "Dein Name", { htmlFor: "name" }), name)
     let nachricht = null
     if (istZusage) {
       const l = el("label", "", "Nachricht ", { htmlFor: "nachricht" })
@@ -203,8 +205,8 @@
       ev.preventDefault()
       const n = kurz(name.value, 40)
       if (!gewaehlt.size) return sage(istZusage ? "Tippe oben an, ob du kommst." : "Tippe oben an, was dir passt.")
-      if (!n) { sage("Schreib noch deinen Namen dazu."); name.focus(); return }
-      const antwort = { name: n }
+      if (!n && !daten.anonym) { sage("Schreib noch deinen Namen dazu."); name.focus(); return }
+      const antwort = { name: daten.anonym ? "" : n }
       if (istZusage) {
         antwort.wert = [...gewaehlt][0]
         if (antwort.wert === "ja") antwort.anzahl = anzahl
@@ -243,7 +245,7 @@
       const texte = daten.optionen.filter((o) => (a.wahl || []).includes(String(o.id))).map((o) => kurz(o.text, 100))
       text = "Deine Wahl: " + texte.join(", ")
     }
-    const c = karte("Danke, " + a.name + "!", text)
+    const c = karte(a.name ? "Danke, " + a.name + "!" : "Danke!", text)
     if (daten.art === "zusage" && a.wert !== "nein" && daten.beginn) {
       c.append(el("button", "neben rand", "In meinen Kalender", { type: "button", onclick: kalenderdatei }))
     }
@@ -280,6 +282,9 @@
         l.append(li)
       }
       c.append(l)
+    } else if (daten.anonym && andere.length < ANONYM_AB) {
+      const n = Number(u.stimmen) || 0
+      c.append(el("h2", "", n === 1 ? "Bisher 1 Stimme" : "Bisher " + n + " Stimmen"), el("p", "", "Das Ergebnis erscheint ab " + ANONYM_AB + " Stimmen, damit es anonym bleibt."))
     } else {
       c.append(el("h2", "", andere.length === 1 ? "Bisher 1 Antwort" : "Bisher " + andere.length + " Antworten"))
       for (const o of daten.optionen) {
@@ -289,7 +294,7 @@
         z.append(el("span", "", kurz(o.text, 100)), el("span", "", String(wer.length)))
         const i = el("i")
         i.style.setProperty("--teil", String(andere.length ? wer.length / andere.length : 0))
-        b.append(z, i, el("small", "", wer.map((a) => kurz(a.name, 40)).join(", ")))
+        b.append(z, i, el("small", "", daten.anonym ? "" : wer.map((a) => kurz(a.name, 40)).join(", ")))
         c.append(b)
       }
     }

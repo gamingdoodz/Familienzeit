@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
@@ -61,7 +62,7 @@ class Umfragen(context: Context, private val konto: Konto, private val tresor: T
     }
 
     override suspend fun laden() = sperre.withLock {
-        val antwort = konto.anfrage("GET", PFAD)
+        val antwort = konto.anfrage("GET", "$PFAD?v=2")
         val erstesMal = !speicher.contains(STAND)
         val vorher = liste
         val neu = withContext(Dispatchers.IO) {
@@ -69,6 +70,9 @@ class Umfragen(context: Context, private val konto: Konto, private val tresor: T
             lesen(antwort)
         }
         liste = neu
+        // Scheine gelöschter Abstimmungen braucht niemand mehr
+        val da = antwort.optJSONArray("umfragen")?.let { a -> (0 until a.length()).map { STIMME + a.getJSONObject(it).optString("id") } }.orEmpty().toSet()
+        speicher.all.keys.filter { it.startsWith(STIMME) && it !in da }.takeIf { it.isNotEmpty() }?.let { alte -> speicher.edit().apply { alte.forEach(::remove) }.apply() }
         if (!erstesMal) neues(vorher, neu, konto.nutzerId).takeIf { it.isNotEmpty() }?.let { neues?.invoke(it) }
     }
 
@@ -79,14 +83,42 @@ class Umfragen(context: Context, private val konto: Konto, private val tresor: T
             "POST", PFAD,
             JSONObject().put("aktion", "anlegen").put("id", id).put("event", inhalt.event)
                 .put("kennung", UmfrageGeheimnis.kennung(g)).put("link", verschlossen(id, g)).put("inhalt", zu(id, g, "inhalt", inhalt.text()))
-                .put("bis", Umwandlung.text(Umfrage.bis(ende, LocalDate.now()))).put("aussen", aussen).put("zeigen", zeigen),
+                .put("bis", Umwandlung.text(Umfrage.bis(ende, LocalDate.now()))).put("aussen", aussen).put("zeigen", zeigen).put("anonym", inhalt.anonym),
         )
         laden()
         return liste.firstOrNull { it.id == id } ?: Umfrage(id, konto.nutzerId.orEmpty(), g, inhalt, aussen, zeigen)
     }
 
-    override suspend fun antworten(u: Umfrage, antwort: UmfrageAntwort?) =
+    override suspend fun antworten(u: Umfrage, antwort: UmfrageAntwort?) {
+        if (u.anonym) return anonymAntworten(u, antwort)
         senden("antworten", u) { put("inhalt", antwort?.let { zu(u.id, u.geheimnis, "antwort", it.text()) }.orEmpty()) }
+    }
+
+    /**
+     * Die Stimme geht ohne Namen an den Server und gehört dort zu einem zufälligen Schein statt zum Konto. Schein und Wahl
+     * kennt nur dieses Handy; der Schein liegt vor dem Senden bereit, falls die Antwort des Servers verloren geht.
+     */
+    private suspend fun anonymAntworten(u: Umfrage, antwort: UmfrageAntwort?) {
+        val alt = stimme(u.id)
+        val schein = alt?.optString("schein")?.ifEmpty { null } ?: UmfrageGeheimnis.neu()
+        fun merken(wahl: Set<String>?) = speicher.edit()
+            .putString(STIMME + u.id, JSONObject().put("schein", schein).apply { wahl?.let { put("wahl", JSONArray(it.toList())) } }.toString()).commit()
+        if (alt == null) merken(null)
+        konto.anfrage(
+            "POST", PFAD,
+            JSONObject().put("aktion", "antworten").put("id", u.id).put("schein", schein)
+                .put("inhalt", antwort?.let { zu(u.id, u.geheimnis, "antwort", UmfrageAntwort("", "", "", wahl = it.wahl).text()) }.orEmpty()),
+        )
+        merken(antwort?.wahl)
+        laden()
+    }
+
+    private fun stimme(id: String): JSONObject? = speicher.getString(STIMME + id, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+
+    /** null = dieses Handy hat keinen Schein; leer = es darf abstimmen, weiß aber von keiner Wahl. */
+    private fun eigeneWahl(id: String): Set<String>? = stimme(id)?.let { s ->
+        s.optJSONArray("wahl")?.let { w -> (0 until w.length()).map { w.optString(it) }.toSet() }.orEmpty()
+    }
 
     override suspend fun aendern(u: Umfrage, aussen: Boolean?, zeigen: Boolean?, beendet: Boolean?) = senden("aendern", u) {
         aussen?.let { put("aussen", it) }
@@ -145,6 +177,7 @@ class Umfragen(context: Context, private val konto: Konto, private val tresor: T
             antwort,
             link = { id, wert -> tresor.textOeffnen(fam, Umfrage.aad(id, "link"), wert) },
             aktuell = { id, wert -> tresor.stand(fam) != Tresor.Stand.BEREIT || tresor.mitJetzigem(fam, Umfrage.aad(id, "link"), wert) },
+            eigene = ::eigeneWahl,
         )
     }
 
@@ -159,14 +192,17 @@ class Umfragen(context: Context, private val konto: Konto, private val tresor: T
 
     companion object {
         private const val PFAD = "/api/familienzeit/umfragen"
-        private const val STAND = "stand"
+        private const val STAND = "stand2" // „2“: seit es anonyme Abstimmungen gibt, damit das Update sie gleich holt
         private const val ANTWORT = "antwort"
+        private const val STIMME = "stimme_"
 
         /** Was seit [vorher] dazugekommen ist und [ich] wissen will. */
         fun neues(vorher: List<Umfrage>, jetzt: List<Umfrage>, ich: String?): List<Neu> = jetzt.flatMap { u ->
             val alt = vorher.firstOrNull { it.id == u.id }
             val bekannt = alt?.antworten?.map { it.id }.orEmpty().toSet()
             when {
+                // Anonym: keine Meldung bei neuen Stimmen, der Zeitpunkt könnte verraten, von wem sie ist
+                u.user == ich && u.anonym -> emptyList()
                 u.user == ich -> u.antworten.filter { it.id !in bekannt && it.user != ich }.map { Neu(u, it) }
                 alt == null && !u.inhalt.zusage && !u.vorbei() -> listOf(Neu(u, null))
                 else -> emptyList()

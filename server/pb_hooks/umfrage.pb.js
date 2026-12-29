@@ -5,15 +5,19 @@
 // daraus die Kennung (daran findet der Server die Umfrage) und den Schlüssel (bleibt im Browser), siehe web/umfrage.js
 // und daten/Umfrage.kt in der App, beide immer zusammen ändern. Der Server sieht Frage, Termin, Namen und Antworten nie.
 //
-// GET  /api/familienzeit/umfragen            alle Umfragen der Familie zu Terminen, die dieses Konto sehen darf
+// GET  /api/familienzeit/umfragen?v=2        alle Umfragen der Familie zu Terminen, die dieses Konto sehen darf
 // POST /api/familienzeit/umfragen { aktion, ... }
-//      anlegen    { id, event, kennung, link, inhalt, bis, aussen, zeigen }
+//      anlegen    { id, event, kennung, link, inhalt, bis, aussen, zeigen, anonym }
 //      aendern    { id, inhalt?, link?, bis?, aussen?, zeigen?, beendet? }
-//      antworten  { id, inhalt }     eigene Antwort, inhalt leer = zurückziehen (auch Kinder)
+//      antworten  { id, inhalt, schein (nur anonym) }     eigene Antwort, inhalt leer = zurückziehen (auch Kinder)
 //      antwort_weg { id, antwort }   Antwort eines anderen löschen (Quatsch über den Link)
 //      loeschen   { id }
 // GET  /api/familienzeit/umfrage/{kennung}   für Gäste, ohne Konto. Gilt nur, solange die Familie den Link freigibt.
 // POST /api/familienzeit/umfrage/{kennung} { schein, inhalt }   schein = zufällig, damit nur derselbe Browser ändern kann
+//
+// Anonym: Auch Stimmen der Familie liegen dann ohne Konto, Name und Zeit da, geändert werden sie mit dem Schein des Handys.
+// Getrennt davon steht, welche Konten schon abgestimmt haben (gegen doppelte Stimmen); das gibt der Server nicht heraus.
+// Was jemand wählt, kann er wie immer nicht lesen. Ergebnisse gibt es erst ab 3 Stimmen.
 
 routerAdd("GET", "/api/familienzeit/umfragen", (e) => {
   e.response.header().set("Cache-Control", "no-store")

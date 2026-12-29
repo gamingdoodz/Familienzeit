@@ -12,6 +12,7 @@ import de.gamingdoodz.familienzeit.daten.Abo
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.daten.Moeglichkeit
 import de.gamingdoodz.familienzeit.daten.Umfrage
 import de.gamingdoodz.familienzeit.daten.UmfrageAntwort
 import de.gamingdoodz.familienzeit.daten.UmfrageGeheimnis
@@ -246,6 +247,37 @@ class AbgleichTest {
         // Termin gelöscht: Frage und Antworten sind auf dem Server weg
         runBlocking { a.kalender.endgueltigLoeschen(t.id) }
         warte("alles weg") { a.abgleichen(); ua.liste.isEmpty() }
+    }
+
+    /** Anonyme Abstimmung: drei stimmen ab, danach gibt es Zahlen, aber nirgends Konten oder Namen. */
+    @Test fun anonymAbstimmen() {
+        val (a, b) = familie()
+        val ua = a.kalender.umfragen
+        val ub = b.kalender.umfragen
+        val i = UmfrageInhalt(zusage = false, von = "Anna", frage = "Wohin?", moeglich = listOf(Moeglichkeit("1", "See"), Moeglichkeit("2", "Berge")), anonym = true)
+        val u = runBlocking { ua.anlegen(i, null, aussen = true) }
+        runBlocking { ua.antworten(ua.liste.single(), UmfrageAntwort("", "", "Anna", wahl = setOf("1"))) }
+        warte("B sieht die Frage") { b.abgleichen(); ub.liste.size == 1 }
+        assertFalse(ub.liste.single().gestimmt)
+        runBlocking { ub.antworten(ub.liste.single(), UmfrageAntwort("", "", "Ben", wahl = setOf("1"))) }
+        // Zwei Stimmen: nur die Zahl
+        assertEquals(2, ub.liste.single().stimmen)
+        assertTrue(ub.liste.single().antworten.isEmpty())
+        // Umentscheiden auf demselben Handy zählt nicht doppelt
+        runBlocking { ub.antworten(ub.liste.single(), UmfrageAntwort("", "", "Ben", wahl = setOf("2"))) }
+        assertEquals(setOf("2"), ub.liste.single().eigeneWahl)
+        assertEquals(2, ub.liste.single().stimmen)
+
+        val gast = Verschluesselung.verschluesseln(UmfrageGeheimnis.schluessel(u.geheimnis), Umfrage.aad(u.id, "antwort"), UmfrageAntwort("", "", "", wahl = setOf("1")).text())
+        runBlocking { Server.anfrage("POST", "/api/familienzeit/umfrage/" + UmfrageGeheimnis.kennung(u.geheimnis), JSONObject().put("schein", "s".repeat(32)).put("inhalt", gast)) }
+        warte("A sieht das Ergebnis") { a.abgleichen(); ua.liste.single().antworten.size == 3 }
+        val fertig = ua.liste.single()
+        assertEquals(listOf(2, 1), fertig.inhalt.moeglich.map { fertig.stimmen(it).size })
+        assertTrue(fertig.antworten.all { it.user.isEmpty() && it.name.isEmpty() && it.geaendert == null })
+        assertTrue(fertig.gestimmt)
+        // Der Server gibt auch roh nichts heraus, was auf ein Konto zeigt
+        val roh = runBlocking { b.konto.anfrage("GET", "/api/familienzeit/umfragen?v=2") }.getJSONArray("umfragen").getJSONObject(0)
+        assertEquals(listOf("inhalt"), roh.getJSONArray("antworten").getJSONObject(0).keys().asSequence().toList())
     }
 
     /**

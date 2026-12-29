@@ -59,6 +59,8 @@ data class UmfrageInhalt(
     val frage: String = "",
     val moeglich: List<Moeglichkeit> = emptyList(),
     val mehrere: Boolean = false,
+    /** Niemand sieht, wer was gewählt hat (nur Abstimmungen), siehe [Umfrage.ANONYM_AB]. */
+    val anonym: Boolean = false,
     /** Ab dann zählen keine neuen Antworten mehr. */
     val schluss: Instant? = null,
     /** Für den Kalendereintrag des Gastes: Zeitpunkt, bei [ganztaegig] der Tag. [ende] ganztägig = erster Tag danach. */
@@ -78,7 +80,7 @@ data class UmfrageInhalt(
                 if (m.istOrt) put("ort", true)
             }
         }))
-        .put("mehrere", mehrere).put("schluss", schluss?.toString().orEmpty())
+        .put("mehrere", mehrere).put("anonym", anonym).put("schluss", schluss?.toString().orEmpty())
         .put("beginn", beginn).put("ende", ende).put("ganz", ganztaegig)
         .put("event", event).put("tag", tag?.toString().orEmpty())
         .toString()
@@ -104,6 +106,7 @@ data class UmfrageInhalt(
                     )
                 },
                 mehrere = j.optBoolean("mehrere"),
+                anonym = j.optBoolean("anonym") && j.getString("art") != "zusage",
                 schluss = Umwandlung.zeit(j.optString("schluss")),
                 beginn = j.optString("beginn"),
                 ende = j.optString("ende"),
@@ -170,7 +173,18 @@ data class Umfrage(
     val antworten: List<UmfrageAntwort> = emptyList(),
     /** Verschlossen mit dem jetzigen Familienschlüssel (sonst nach einem Schlüsselwechsel neu verschließen). */
     val aktuell: Boolean = true,
+    /** Nur anonym: so viele haben abgestimmt. [antworten] ist leer, solange es weniger als [ANONYM_AB] sind. */
+    val stimmen: Int = 0,
+    /** Nur anonym: Dieses Konto hat schon abgestimmt. */
+    val gestimmt: Boolean = false,
+    /** Nur anonym: was auf diesem Handy gewählt wurde. Der Server verrät es nicht. */
+    val eigeneWahl: Set<String>? = null,
 ) {
+    val anonym: Boolean get() = inhalt.anonym
+
+    /** Hat schon jemand geantwortet, dem gesagt wurde, dass es nur die Familie sieht? */
+    val gaesteDa: Boolean get() = if (anonym) stimmen > 0 else antworten.any { it.gast }
+
     fun vorbei(jetzt: Instant = Instant.now()): Boolean = beendet || inhalt.schluss?.let { !it.isAfter(jetzt) } == true
 
     fun kommen(): Int = antworten.filter { it.zusage == Zusage.JA }.sumOf { it.anzahl }
@@ -194,6 +208,9 @@ data class Umfrage(
 
     companion object {
         const val HOECHSTENS_MOEGLICH = 12
+
+        /** Anonyme Ergebnisse erst ab so vielen Stimmen (gleich in server/pb_hooks/umfrage.js und web/umfrage.js). */
+        const val ANONYM_AB = 3
         private const val TAGE_DANACH = 30L
         private const val OHNE_TERMIN_TAGE = 180L
 
@@ -253,15 +270,17 @@ data class Umfrage(
         /**
          * Antwort des Servers lesen. [link] öffnet den mit dem Familienschlüssel verschlossenen Link. Was sich nicht
          * öffnen lässt oder zu einem anderen Termin gehört als behauptet, fällt weg, ebenso Antworten nach dem Schluss.
+         * Eine anonyme Abstimmung, die der Server nicht als anonym führt, auch: dort stünden die Konten dabei.
+         * [eigene]: Wahl auf diesem Handy bei anonymen Abstimmungen.
          */
-        fun lesen(antwort: JSONObject, link: (id: String, wert: String) -> String?, aktuell: (id: String, wert: String) -> Boolean = { _, _ -> true }): List<Umfrage> {
+        fun lesen(antwort: JSONObject, link: (id: String, wert: String) -> String?, aktuell: (id: String, wert: String) -> Boolean = { _, _ -> true }, eigene: (id: String) -> Set<String>? = { null }): List<Umfrage> {
             val liste = antwort.optJSONArray("umfragen") ?: return emptyList()
             return (0 until liste.length()).mapNotNull { liste.optJSONObject(it) }.mapNotNull { j ->
                 val id = j.optString("id")
                 val geheimnis = link(id, j.optString("link"))?.takeIf(UmfrageGeheimnis::gueltig) ?: return@mapNotNull null
                 val k = UmfrageGeheimnis.schluessel(geheimnis)
                 val inhalt = UmfrageInhalt.aus(auf(k, aad(id, "inhalt"), j.optString("inhalt"))) ?: return@mapNotNull null
-                if (inhalt.event != j.optString("event")) return@mapNotNull null
+                if (inhalt.event != j.optString("event") || inhalt.anonym != j.optBoolean("anonym")) return@mapNotNull null
                 val antworten = j.optJSONArray("antworten") ?: JSONArray()
                 Umfrage(
                     id, j.optString("user"), geheimnis, inhalt, j.optBoolean("aussen"), j.optBoolean("zeigen"), j.optBoolean("beendet"),
@@ -270,8 +289,9 @@ data class Umfrage(
                             a.optString("id"), a.optString("user"), Umwandlung.zeit(a.optString("updated")),
                             auf(k, aad(id, "antwort"), a.optString("inhalt")),
                         )
-                    }.filter { a -> inhalt.schluss == null || a.geaendert == null || a.geaendert.isBefore(inhalt.schluss) },
+                    }.map { a -> if (inhalt.anonym) a.copy(id = "", user = "", name = "", geaendert = null) else a }.filter { a -> inhalt.schluss == null || a.geaendert == null || a.geaendert.isBefore(inhalt.schluss) },
                     aktuell(id, j.optString("link")),
+                    stimmen = j.optInt("stimmen"), gestimmt = j.optBoolean("gestimmt"), eigeneWahl = if (inhalt.anonym) eigene(id) else null,
                 )
             }
         }
