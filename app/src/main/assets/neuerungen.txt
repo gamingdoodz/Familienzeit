@@ -5,6 +5,7 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 29.12.2026
+Import ergänzt Fehlendes | Steht ein Eintrag schon im Kalender und beim Importieren ist mehr dabei, zum Beispiel Geburtsjahr, Ort oder Notiz, kommt das dazu. Was schon dasteht, bleibt. Du siehst vorher, was ergänzt wird.
 Menü aufgeräumt | Oben rechts sind es jetzt weniger Zeilen. Karten, Abstimmungen, Mehrere Termine teilen und Drucken liegen zusammen unter „Teilen und drucken“.
 Hilfe | Alle Funktionen kurz erklärt. Tippe auf ein farbiges Wort, und du bist gleich an der richtigen Stelle. Menü oben rechts → Hilfe.
 Tutorial | Zeigt neuen Nutzern in einer Minute, wo was ist. Ansehen kannst du es jederzeit: Menü oben rechts → Hilfe.

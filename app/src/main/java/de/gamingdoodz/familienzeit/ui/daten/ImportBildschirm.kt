@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.FamilienZeit
 import de.gamingdoodz.familienzeit.daten.FremderTermin
 import de.gamingdoodz.familienzeit.daten.HandyKalender
+import de.gamingdoodz.familienzeit.daten.Ergaenzen
 import de.gamingdoodz.familienzeit.daten.Ics
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.KalenderLink
@@ -159,6 +160,7 @@ fun ImportBildschirm(
     var ergebnis by remember { mutableStateOf<Uebernahme.Ergebnis?>(null) }
     var laeuft by remember { mutableStateOf(false) }
     var uebernommen by remember { mutableStateOf<List<Termin>>(emptyList()) }
+    var ergaenzt by remember { mutableStateOf<List<Ergaenzen.Ergaenzung>>(emptyList()) }
 
     fun kalenderLaden() {
         schritt = ImportSchritt.LADEN
@@ -254,15 +256,18 @@ fun ImportBildschirm(
         ohneFamilie = app.konto.familieId == null,
         darfSchreiben = darfSchreiben,
         laeuft = laeuft,
-        onUebernehmen = { auswahl ->
+        onUebernehmen = { auswahl, ergaenzen ->
             laeuft = true
             scope.launch {
                 runCatching {
                     // Vorher sichern: so lässt sich auch später alles zurückholen
-                    if (auswahl.size >= 20) app.sicherung.sichern(Sicherung.VOR_IMPORT)
-                    kalender.mehrereSpeichern(emptyList(), auswahl.take(HOECHSTENS))
+                    if (auswahl.size + ergaenzen.size >= 20) app.sicherung.sichern(Sicherung.VOR_IMPORT)
+                    val neue = if (auswahl.isEmpty()) emptyList() else kalender.mehrereSpeichern(emptyList(), auswahl.take(HOECHSTENS))
+                    // Schon gemerkt, falls beim Ergänzen etwas schiefgeht
+                    uebernommen = neue
+                    ergaenzt = kalender.ergaenzen(ergaenzen)
+                    neue
                 }.onSuccess {
-                    uebernommen = it
                     onUebernommen(it.size)
                     schritt = ImportSchritt.FERTIG
                 }.onFailure {
@@ -273,10 +278,12 @@ fun ImportBildschirm(
             }
         },
         anzahl = uebernommen.size,
+        ergaenzt = ergaenzt.size,
         onRueckgaengig = {
             laeuft = true
             scope.launch {
-                runCatching { kalender.mehrereLoeschen(uebernommen.map { it.id }) }
+                runCatching { if (uebernommen.isNotEmpty()) kalender.mehrereLoeschen(uebernommen.map { it.id }) }
+                runCatching { kalender.ergaenzenZurueck(ergaenzt) }
                 onUebernommen(0)
                 laeuft = false
                 onFertig()
@@ -309,11 +316,13 @@ internal fun ImportInhalt(
     ohneFamilie: Boolean,
     darfSchreiben: Boolean,
     laeuft: Boolean,
-    /** Mit den Terminen, die dazukommen (auch angehakte „Vielleicht schon da“). */
-    onUebernehmen: (List<Termin>) -> Unit,
+    /** Mit den Terminen, die dazukommen (auch angehakte „Vielleicht schon da“), und den vorhandenen, die ergänzt werden. */
+    onUebernehmen: (List<Termin>, List<Ergaenzen.Ergaenzung>) -> Unit,
     anzahl: Int,
     onRueckgaengig: () -> Unit,
     onFertig: () -> Unit,
+    /** So viele vorhandene Termine wurden ergänzt. */
+    ergaenzt: Int = 0,
 ) {
     Scaffold(
         topBar = {
@@ -384,7 +393,7 @@ internal fun ImportInhalt(
                 s == ImportSchritt.VORSCHAU -> Vorschau(
                     name, ergebnis, personen, fuer, onFuer, nurKommende, onNurKommende, ohneFamilie, laeuft, onUebernehmen,
                 )
-                s == ImportSchritt.FERTIG -> Fertig(anzahl, ohneFamilie, laeuft, onRueckgaengig, onFertig)
+                s == ImportSchritt.FERTIG -> Fertig(anzahl, ergaenzt, ohneFamilie, laeuft, onRueckgaengig, onFertig)
                 else -> Mitte(Symbole.Warnung, "Das hat nicht geklappt", fehler.ifBlank { "Bitte versuch es noch einmal." }) {
                     Button(onClick = onFertig, modifier = Modifier.heightIn(min = 52.dp)) { KnopfText("Zurück") }
                 }
@@ -497,11 +506,17 @@ private fun Vorschau(
     onNurKommende: (Boolean) -> Unit,
     ohneFamilie: Boolean,
     laeuft: Boolean,
-    onUebernehmen: (List<Termin>) -> Unit,
+    onUebernehmen: (List<Termin>, List<Ergaenzen.Ergaenzung>) -> Unit,
 ) {
     // Angehakte „Vielleicht schon da“ (Stelle in ergebnis.vielleicht), erst einmal keine
     var dazu by remember(ergebnis) { mutableStateOf(emptySet<Int>()) }
     val vielleicht = ergebnis?.vielleicht.orEmpty()
+    // „Vielleicht schon da“, aber doch derselbe: dem vorhandenen geben, was fehlt (auch erst einmal keine)
+    var derselbe by remember(ergebnis) { mutableStateOf(emptySet<Int>()) }
+    // Sicher derselbe: wird ergänzt, außer man hakt es ab (Stelle in ergebnis.ergaenzt)
+    var nicht by remember(ergebnis) { mutableStateOf(emptySet<Int>()) }
+    val ergaenzbar = ergebnis?.ergaenzt.orEmpty()
+    val ergaenzen = ergaenzbar.filterIndexed { i, _ -> i !in nicht } + derselbe.sorted().mapNotNull { vielleicht[it].ergaenzung }
     val zahl = ((ergebnis?.termine?.size ?: 0) + dazu.size).coerceAtMost(HOECHSTENS)
     val gezeigt by animateIntAsState(zahl, tween(600), label = "Anzahl")
     val liste = remember(ergebnis) { Uebernahme.vorschau(ergebnis?.termine.orEmpty()) }
@@ -540,6 +555,7 @@ private fun Vorschau(
                             ergebnis?.let { e ->
                                 val notizen = buildList {
                                     if (e.serien > 0) add(if (e.serien == 1) "1 Serie" else "${e.serien} Serien")
+                                    if (ergaenzen.isNotEmpty()) add(if (ergaenzen.size == 1) "1 wird ergänzt" else "${ergaenzen.size} werden ergänzt")
                                     if (e.doppelt > 0) add("${e.doppelt} schon da")
                                     if (e.vergangen > 0) add("${e.vergangen} vergangen")
                                     if (e.abgesagt > 0) add("${e.abgesagt} abgesagt")
@@ -576,6 +592,33 @@ private fun Vorschau(
                     }
                 }
             }
+            if (ergaenzbar.isNotEmpty()) {
+                item(key = "e_kopf") {
+                    Column(Modifier.padding(top = 12.dp, start = 4.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Wird ergänzt", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                        Text(
+                            "Steht schon im Kalender, hier ist mehr dabei. Was schon eingetragen ist, bleibt.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                ergaenzbar.take(60).forEachIndexed { i, e ->
+                    item(key = "e_$i") {
+                        ErgaenztZeile(e, personen, an = i !in nicht) { an -> nicht = if (an) nicht - i else nicht + i }
+                    }
+                }
+                if (ergaenzbar.size > 60) {
+                    item(key = "e_mehr") {
+                        Text(
+                            "… und ${ergaenzbar.size - 60} weitere",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                        )
+                    }
+                }
+            }
             if (vielleicht.isNotEmpty()) {
                 item(key = "v_kopf") {
                     Column(Modifier.padding(top = 12.dp, start = 4.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -589,7 +632,19 @@ private fun Vorschau(
                 }
                 vielleicht.forEachIndexed { i, p ->
                     item(key = "v_$i") {
-                        VielleichtZeile(p, an = i in dazu) { an -> dazu = if (an) dazu + i else dazu - i }
+                        VielleichtZeile(
+                            p, personen,
+                            an = i in dazu,
+                            onAn = { an ->
+                                dazu = if (an) dazu + i else dazu - i
+                                if (an) derselbe = derselbe - i
+                            },
+                            derselbe = i in derselbe,
+                            onDerselbe = { an ->
+                                derselbe = if (an) derselbe + i else derselbe - i
+                                if (an) dazu = dazu - i
+                            },
+                        )
                     }
                 }
             }
@@ -672,8 +727,8 @@ private fun Vorschau(
         }
         Unterleiste {
             Button(
-                onClick = { ergebnis?.let { e -> onUebernehmen(e.termine + dazu.sorted().map { vielleicht[it].neu }) } },
-                enabled = ergebnis != null && zahl > 0 && !laeuft,
+                onClick = { ergebnis?.let { e -> onUebernehmen(e.termine + dazu.sorted().map { vielleicht[it].neu }, ergaenzen) } },
+                enabled = ergebnis != null && (zahl > 0 || ergaenzen.isNotEmpty()) && !laeuft,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
                 if (laeuft) {
@@ -682,7 +737,9 @@ private fun Vorschau(
                     KnopfText(
                         when {
                             ergebnis == null -> "Einen Moment …"
-                            zahl == 0 -> "Nichts Neues dabei"
+                            zahl == 0 && ergaenzen.isEmpty() -> "Nichts Neues dabei"
+                            zahl == 0 -> if (ergaenzen.size == 1) "1 Termin ergänzen" else "${ergaenzen.size} Termine ergänzen"
+                            ergaenzen.isNotEmpty() -> "$zahl übernehmen, ${ergaenzen.size} ergänzen"
                             zahl == 1 -> "1 Termin übernehmen"
                             else -> "$zahl Termine übernehmen"
                         },
@@ -703,7 +760,14 @@ private fun wannText(t: Termin): String = when {
 
 /** Neuer Termin mit Haken, darunter der ähnliche aus dem Kalender. */
 @Composable
-private fun VielleichtZeile(p: Uebernahme.Paar, an: Boolean, onAn: (Boolean) -> Unit) {
+private fun VielleichtZeile(
+    p: Uebernahme.Paar,
+    personen: List<Person>,
+    an: Boolean,
+    onAn: (Boolean) -> Unit,
+    derselbe: Boolean,
+    onDerselbe: (Boolean) -> Unit,
+) {
     val t = p.neu
     val schema = MaterialTheme.colorScheme
     val form = MaterialTheme.shapes.large
@@ -714,11 +778,82 @@ private fun VielleichtZeile(p: Uebernahme.Paar, an: Boolean, onAn: (Boolean) -> 
             .fillMaxWidth()
             .then(if (an) Modifier.weicherSchatten(form, 3.dp) else Modifier),
     ) {
+        Column {
+            Row(
+                Modifier
+                    .toggleable(value = an, role = Role.Checkbox, onValueChange = rememberHaptik().schalterMit(onAn))
+                    .semantics(mergeDescendants = true) {
+                        stateDescription = if (an) "kommt dazu" else "kommt nicht dazu"
+                    }
+                    .padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+                    .heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Checkbox(checked = an, onCheckedChange = null) }
+                Column(Modifier.width(44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(tagZahl.format(t.beginn), style = MaterialTheme.typography.titleLarge, color = if (an) schema.primary else schema.onSurfaceVariant)
+                    Text(monatKurz.format(t.beginn), style = MaterialTheme.typography.labelMedium, color = schema.onSurfaceVariant)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t.titel, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        wochentag.format(t.beginn).replaceFirstChar { it.uppercase() } + " · " + wannText(t),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = schema.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Surface(shape = MaterialTheme.shapes.medium, color = schema.surfaceContainerHighest) {
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Symbole.Heute, contentDescription = null, tint = schema.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Im Kalender: ${p.vorhanden.titel} · ${wannText(p.vorhanden)}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = schema.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            p.ergaenzung?.let { e ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = derselbe, role = Role.Checkbox, onValueChange = rememberHaptik().schalterMit(onDerselbe))
+                        .semantics(mergeDescendants = true) {
+                            stateDescription = if (derselbe) "wird ergänzt" else "wird nicht ergänzt"
+                        }
+                        .padding(start = 4.dp, end = 12.dp, bottom = 8.dp)
+                        .heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Checkbox(checked = derselbe, onCheckedChange = null) }
+                    Column(Modifier.weight(1f)) {
+                        Text("Ist derselbe, nur ergänzen", style = MaterialTheme.typography.titleSmall)
+                        Dazu(Ergaenzen.inWorten(e, personen))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Vorhandener Termin, dem der Import etwas dazugibt. */
+@Composable
+private fun ErgaenztZeile(e: Ergaenzen.Ergaenzung, personen: List<Person>, an: Boolean, onAn: (Boolean) -> Unit) {
+    val schema = MaterialTheme.colorScheme
+    val t = remember(e, an) { Uebernahme.vorschau(listOf(if (an) e.nachher else e.vorher)).first() }
+    Surface(shape = MaterialTheme.shapes.large, color = schema.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .toggleable(value = an, role = Role.Checkbox, onValueChange = rememberHaptik().schalterMit(onAn))
                 .semantics(mergeDescendants = true) {
-                    stateDescription = if (an) "kommt dazu" else "kommt nicht dazu"
+                    stateDescription = if (an) "wird ergänzt" else "wird nicht ergänzt"
                 }
                 .padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
                 .heightIn(min = 56.dp),
@@ -732,29 +867,23 @@ private fun VielleichtZeile(p: Uebernahme.Paar, an: Boolean, onAn: (Boolean) -> 
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(t.titel, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    wochentag.format(t.beginn).replaceFirstChar { it.uppercase() } + " · " + wannText(t),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = schema.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(6.dp))
-                Surface(shape = MaterialTheme.shapes.medium, color = schema.surfaceContainerHighest) {
-                    Row(Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Symbole.Heute, contentDescription = null, tint = schema.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            "Im Kalender: ${p.vorhanden.titel} · ${wannText(p.vorhanden)}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = schema.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                Dazu(Ergaenzen.inWorten(e, personen))
             }
         }
+    }
+}
+
+/** Was dazukommt, je Angabe eine Zeile. */
+@Composable
+private fun Dazu(angaben: List<String>) {
+    angaben.forEach {
+        Text(
+            "+ $it",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -802,13 +931,22 @@ private fun VorschauZeile(t: Termin) {
 // ---------------- Fertig ----------------
 
 @Composable
-private fun Fertig(anzahl: Int, ohneFamilie: Boolean, laeuft: Boolean, onRueckgaengig: () -> Unit, onFertig: () -> Unit) {
+private fun Fertig(anzahl: Int, ergaenzt: Int, ohneFamilie: Boolean, laeuft: Boolean, onRueckgaengig: () -> Unit, onFertig: () -> Unit) {
     val groesse = remember { Animatable(0.4f) }
     LaunchedEffect(Unit) { groesse.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 300f)) }
     Mitte(
         Symbole.Haken,
-        if (anzahl == 1) "1 Termin ist im Kalender" else "$anzahl Termine sind im Kalender",
-        if (ohneFamilie) "Sie kommen mit, sobald du eine Familie gründest." else "Deine Familie sieht sie gleich auch.",
+        when {
+            anzahl == 0 && ergaenzt == 1 -> "1 Termin ist ergänzt"
+            anzahl == 0 && ergaenzt > 1 -> "$ergaenzt Termine sind ergänzt"
+            anzahl == 1 -> "1 Termin ist im Kalender"
+            else -> "$anzahl Termine sind im Kalender"
+        },
+        when {
+            anzahl == 0 || ergaenzt == 0 -> ""
+            ergaenzt == 1 -> "1 vorhandener ist ergänzt. "
+            else -> "$ergaenzt vorhandene sind ergänzt. "
+        } + if (ohneFamilie) "Sie kommen mit, sobald du eine Familie gründest." else "Deine Familie sieht sie gleich auch.",
         symbolGroesse = groesse.value,
     ) {
         Button(onClick = onFertig, enabled = !laeuft, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {

@@ -14,6 +14,7 @@ import java.time.temporal.TemporalAdjusters
  * - Serien bleiben Serien, wenn FamilienZeit sie kennt. Wöchentlich an mehreren Tagen wird zu einer Serie pro Tag.
  *   Andere Regeln (z. B. "jeden 2. Dienstag") werden für zwei Jahre in einzelne Termine aufgelöst.
  * - Doppelte (gleicher Titel, gleicher Tag, gleiche Uhrzeit) werden nicht noch einmal angelegt.
+ *   Wissen sie mehr als der vorhandene (Geburtsjahr, Ort, Notiz …), kommt das in [Ergebnis.ergaenzt] ([Ergaenzen]).
  * - Vielleicht Doppelte (gleicher Tag, ähnlicher Titel oder andere Uhrzeit) kommen in [Ergebnis.vielleicht]:
  *   nur dazu, wenn man sie in der Vorschau anhakt.
  */
@@ -34,12 +35,19 @@ object Uebernahme {
         val geburtstage: Int = 0,
         /** Vielleicht schon da: kommt nur dazu, wenn man es in der Vorschau anhakt. */
         val vielleicht: List<Paar> = emptyList(),
+        /** Schon da, aber es fehlt etwas, das der Import weiß. Nicht in [doppelt] mitgezählt. */
+        val ergaenzt: List<Ergaenzen.Ergaenzung> = emptyList(),
     ) {
         val serien: Int get() = termine.count { it.wiederholung != null }
     }
 
     /** Ein neuer Termin und der ähnliche, der schon im Kalender steht. */
-    data class Paar(val neu: Termin, val vorhanden: Termin)
+    data class Paar(
+        val neu: Termin,
+        val vorhanden: Termin,
+        /** Falls es derselbe ist: das könnte der vorhandene vom neuen bekommen. */
+        val ergaenzung: Ergaenzen.Ergaenzung? = null,
+    )
 
     fun umwandeln(
         fremde: List<FremderTermin>,
@@ -125,22 +133,51 @@ object Uebernahme {
         // Geburtstage („Geburtstag von Nora“, „Nora Geburtstag 1992“): ein sauberer jährlicher Termin je Geburtstag
         val geordnet = Geburtstage.ordnen(neu, vorhanden.personen, heute, alle = true)
         val schonDa = if (vorhanden.beispiel) Kalenderdaten.LEER else vorhanden
-        val gesehen = HashSet<String>()
+        val geburtstagsliste = Ergaenzen.Geburtstagsliste(schonDa.termine)
+        // „Für wen“ gilt nur für neue Termine, vorhandene bekommen Personen nur aus der Datei selbst
+        fun quelle(t: Termin) = if (t.personen == fuer) t.copy(personen = emptyList()) else t
         var doppelt = geordnet.doppelt.size
-        val ohneDoppelte = geordnet.behalten.filter { t ->
+        val ergaenzt = LinkedHashMap<String, Ergaenzen.Ergaenzung>()
+        val gesehen = HashMap<String, Int>()
+        val ohneDoppelte = mutableListOf<Termin>()
+        for (t in geordnet.behalten) {
             val k = schluessel(t)
-            val da = !gesehen.add(k) || schonDa.amRoh(t.beginn).any { schluessel(it.copy(beginn = t.beginn)) == k }
-            if (da) doppelt++
-            !da
+            val da = geburtstagsliste.gleicher(t) ?: vorhandener(t, k, schonDa)
+            if (da != null) {
+                val bisher = ergaenzt[da.id]
+                val e = if (bisher != null) Ergaenzen.dazu(bisher, quelle(t)) else Ergaenzen.ergaenzung(da, quelle(t))
+                if (e != null) ergaenzt[da.id] = e
+                if (e == null || bisher != null) doppelt++
+                continue
+            }
+            // Zweimal im selben Import (z. B. aus zwei Kalendern): einer bleibt und bekommt, was nur beim anderen steht
+            val stelle = gesehen[k]
+            if (stelle != null) {
+                ohneDoppelte[stelle] = Ergaenzen.fuellen(ohneDoppelte[stelle], t)
+                doppelt++
+                continue
+            }
+            gesehen[k] = ohneDoppelte.size
+            ohneDoppelte += t
         }
         val vielleicht = mutableListOf<Paar>()
         val ergebnis = ohneDoppelte.filter { t ->
-            val aehnlich = aehnlicherVorhanden(t, schonDa)
-            if (aehnlich != null) vielleicht += Paar(t, aehnlich)
+            val aehnlich = geburtstagsliste.aehnlicher(t) ?: aehnlicherVorhanden(t, schonDa)
+            if (aehnlich != null) {
+                val gespeichert = schonDa.termin(aehnlich.id) ?: aehnlich
+                vielleicht += Paar(t, aehnlich, Ergaenzen.ergaenzung(gespeichert, quelle(t)))
+            }
             aehnlich == null
         }
-        return Ergebnis(ergebnis, doppelt, vergangen, aufgeloest, abgesagt, geburtstage, vielleicht)
+        return Ergebnis(ergebnis, doppelt, vergangen, aufgeloest, abgesagt, geburtstage, vielleicht, ergaenzt.values.sortedBy { (Countdown.naechstes(it.nachher, heute) ?: it.nachher).beginn })
     }
+
+    /** Der gespeicherte Termin mit gleichem Titel, Tag und Uhrzeit, am liebsten einer, der sich ergänzen lässt. */
+    private fun vorhandener(t: Termin, k: String, vorhanden: Kalenderdaten): Termin? =
+        vorhanden.amRoh(t.beginn)
+            .filter { schluessel(it.copy(beginn = t.beginn)) == k }
+            .minByOrNull { (if (it.kopie || it.familie != null) 2 else 0) + (if (it.wiederholung != t.wiederholung) 1 else 0) }
+            ?.let { vorhanden.termin(it.id) ?: it }
 
     /**
      * Für die Vorschau: Serien mit ihrem nächsten Termin (Geburtstage nicht im Geburtsjahr), Geburtstage mit Name und
