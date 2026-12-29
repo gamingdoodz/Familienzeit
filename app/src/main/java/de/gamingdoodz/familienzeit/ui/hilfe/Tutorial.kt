@@ -103,7 +103,7 @@ data class TutorialSchritt(val stelle: Stelle?, val titel: String, val text: Str
 fun tutorialSchritte(schreiben: Boolean, listen: List<String>): List<TutorialSchritt> = buildList {
     add(TutorialSchritt(null, "Schön, dass du da bist", "Wir zeigen dir kurz, wo du was findest. Das dauert eine Minute."))
     add(TutorialSchritt(Stelle.ANSICHTEN, "Dein Kalender", "Hier wechselst du die Ansicht. Im Planer hat jede Person eine eigene Spalte, die Agenda zeigt alles, was kommt."))
-    if (schreiben) add(TutorialSchritt(Stelle.PLUS, "Neuer Termin", "Antippen und eintragen. Oder lange drücken und einfach sagen: „Morgen 15 Uhr Turnen“."))
+    if (schreiben) add(TutorialSchritt(Stelle.PLUS, "Termin eintragen", "Antippen und eintragen. Oder lange drücken und einfach sagen: „Morgen 15 Uhr Turnen“."))
     if (listen.isNotEmpty()) {
         val namen = if (listen.size == 1) listen[0] else listen.dropLast(1).joinToString(", ") + " und " + listen.last()
         add(TutorialSchritt(Stelle.LEISTE, "Alles für die Familie", "$namen: Was hier steht, sehen alle in der Familie."))
