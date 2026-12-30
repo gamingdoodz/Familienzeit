@@ -94,7 +94,9 @@ object Uebernahme {
                 continue
             }
             val ausnahmen = (f.ausnahmen.map { it.tag } + ersetzt[f.uid].orEmpty()).toSet()
+            // Ein Geburtstag bleibt immer eine jährliche Reihe ab seinem Beginn, sonst ginge das Geburtsjahr im Datum verloren
             val einfach = regel.einfach(t0.beginn)
+                ?: Regel.Einfach(Wiederholung.JAEHRLICH).takeIf { regel.jedesJahr && Geburtstage.erkennen(t0) != null }
             if (einfach != null) {
                 val letzter = regel.letzter(t0.beginn)
                 if (nurKommende && letzter != null && letzter.isBefore(heute)) {
