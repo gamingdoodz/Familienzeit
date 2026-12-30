@@ -626,10 +626,11 @@ class BarrierefreiheitTest {
                 k.layouts().filter { it.trenntWort() && it.layoutInput.style.hyphens != Hyphens.Auto }.forEach { fehler += "$seite: Wort getrennt in „${it.layoutInput.text.text.take(40)}“" }
             }
             // Ein Knopf mit genau einem Text (keine Listenzeile mit Titel und Erklärung). Große Karten der
-            // Einstellungen, Listenzeilen mit Schalter und Termine im Planer dürfen zwischen Wörtern umbrechen.
+            // Einstellungen, Listenzeilen mit Schalter und Termine (Planer, „09:30  Kinderarzt · Mama“ auf „Heute“) dürfen zwischen Wörtern umbrechen.
             if (seite !in setOf("Einstellungen", "Alle Funktionen", "Anpassen", "Ordner", "Kalender Planer")) einzeln.filter { it.config.contains(SemanticsActions.OnClick) && !it.config.contains(SemanticsActions.SetText) }.forEach { k ->
                 val texte = k.alleDarin().flatMap { it.layouts() }
-                if (texte.size == 1 && texte[0].lineCount > 1) fehler += "$seite: Knopf zweizeilig „${texte[0].layoutInput.text.text.take(60)}“"
+                val termin = seite == "Heute" && texte.firstOrNull()?.layoutInput?.text?.text?.contains(Regex("^\\d\\d:\\d\\d ")) == true
+                if (texte.size == 1 && texte[0].lineCount > 1 && !termin) fehler += "$seite: Knopf zweizeilig „${texte[0].layoutInput.text.text.take(60)}“"
             }
         }
         if (schrift > 1f) einzeln.forEach { k ->
