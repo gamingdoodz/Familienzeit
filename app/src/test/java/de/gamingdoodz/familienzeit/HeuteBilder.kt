@@ -94,13 +94,13 @@ class HeuteBilder {
         starten()
         foto("he_1_heute")
         // Abhaken: kurz mit Haken, dann weg, und Rückgängig wird angeboten
-        knopf("Milch").tippen(); warten(200)
-        assertTrue("Milch" !in getippt)
+        knopf("Bananen").tippen(); warten(200)
+        assertTrue(getippt.isEmpty())
         warten(600)
-        assertEquals(listOf("einkauf 3 true"), getippt)
+        assertEquals(listOf("einkauf 1 true"), getippt)
         foto("he_2_abgehakt")
         knopf("Rückgängig").tippen(); warten()
-        assertEquals("einkauf 3 false", getippt.last())
+        assertEquals("einkauf 1 false", getippt.last())
         compose.onNode(hasContentDescription("Turnen", substring = true)).tippen(); warten(100)
         assertEquals("termin t1", getippt.last())
     }
@@ -109,8 +109,8 @@ class HeuteBilder {
     @Test fun ziehenUndGroesse() {
         starten()
         val wurzel = compose.onRoot()
-        val von = compose.onNode(hasText("Aufgaben")).fetchSemanticsNode().boundsInRoot.center
-        val nach = compose.onNode(hasText("Termine")).fetchSemanticsNode().boundsInRoot.center
+        val von = compose.onAllNodes(hasText("Kinderarzt anrufen")).onFirst().fetchSemanticsNode().boundsInRoot.center
+        val nach = compose.onAllNodes(hasText("Termine")).onFirst().fetchSemanticsNode().boundsInRoot.center
         wurzel.performTouchInput { down(von) }
         warten(700)
         wurzel.performTouchInput { moveBy((nach - von) / 2f) }
@@ -123,11 +123,11 @@ class HeuteBilder {
         assertEquals(listOf(4, 1, 2, 3, 5), seite.bausteine.map { it.nr })
         foto("he_4_gewaehlt")
         // Griff rechts nach innen: halbe Breite. Griff unten nach unten: größer
-        val r = compose.onNode(hasContentDescription("Aufgaben") and hasClickAction()).fetchSemanticsNode().boundsInRoot
+        val r = compose.onNode(hasContentDescription("Aufgaben") and hasClickAction() and androidx.compose.ui.test.isSelected()).fetchSemanticsNode().boundsInRoot
         wurzel.performTouchInput { down(r.centerRight); moveBy(androidx.compose.ui.geometry.Offset(-40f, 0f)); moveBy(androidx.compose.ui.geometry.Offset(-150f, 0f)); up() }
         warten()
         assertTrue("schmaler", !seite.finde(4)!!.breit)
-        val r2 = compose.onNode(hasContentDescription("Aufgaben") and hasClickAction()).fetchSemanticsNode().boundsInRoot
+        val r2 = compose.onNode(hasContentDescription("Aufgaben") and hasClickAction() and androidx.compose.ui.test.isSelected()).fetchSemanticsNode().boundsInRoot
         wurzel.performTouchInput { down(r2.bottomCenter); moveBy(androidx.compose.ui.geometry.Offset(0f, 40f)); moveBy(androidx.compose.ui.geometry.Offset(0f, 150f)); up() }
         warten()
         assertEquals(Groesse.GROSS, seite.finde(4)!!.groesse)
@@ -174,7 +174,7 @@ class HeuteBilder {
         seite = voll()
         starten()
         foto("he_11_voll")
-        knopf("Damit beginnen").performScrollTo(); warten()
+        knopf("Als Startseite").performScrollTo(); warten()
         foto("he_12_voll_unten")
     }
 

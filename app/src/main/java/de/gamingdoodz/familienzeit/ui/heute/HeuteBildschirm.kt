@@ -236,6 +236,14 @@ fun HeuteBildschirm(
         gezogen = null
         gedrueckt = false
     }
+    // Der Gewählte bleibt im Blick, auch wenn er gerade verschoben oder größer wurde
+    val luft = with(LocalDensity.current) { 12.dp.toPx() }
+    LaunchedEffect(wahl, seite) {
+        delay(80)
+        val r = orte[wahl ?: return@LaunchedEffect] ?: return@LaunchedEffect
+        if (gezogen != null || r.top >= scroll.value && r.bottom <= scroll.value + scroll.viewportSize) return@LaunchedEffect
+        scroll.animateScrollTo((r.top - luft).toInt().coerceAtLeast(0))
+    }
     val rand = with(LocalDensity.current) { 90.dp.toPx() }
     LaunchedEffect(gezogen != null) {
         // Am oberen und unteren Rand rollt die Seite mit
@@ -368,7 +376,7 @@ fun HeuteBildschirm(
                             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Fussknopf(Symbole.Stift, "Anpassen", Modifier.weight(1f)) { haptik.tippen(); mitPin { bearbeiten = true } }
                                 if (!istStart) {
-                                    Fussknopf(Symbole.Haus, "Damit beginnen", Modifier.weight(1f)) {
+                                    Fussknopf(Symbole.Haus, "Als Startseite", Modifier.weight(1f)) {
                                         haptik.tippen()
                                         mitPin {
                                             val weg = onStart(true)

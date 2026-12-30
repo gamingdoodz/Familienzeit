@@ -122,7 +122,7 @@ internal fun BausteinKarte(
             Bausteinart.MONAT -> MONATSNAME.format(d.heute)
             else -> b.art.titel
         }
-        KartenKopf(b, titel, inhalt?.kopf.orEmpty(), halb)
+        KartenKopf(b, titel, if (halb) "" else inhalt?.kopf.orEmpty())
         when {
             b.art == Bausteinart.MONAT -> MonatKlein(d)
             inhalt == null -> Text(
@@ -149,7 +149,7 @@ internal fun BausteinKarte(
 }
 
 @Composable
-private fun KartenKopf(b: Baustein, titel: String, rechts: String, halb: Boolean) {
+private fun KartenKopf(b: Baustein, titel: String, rechts: String) {
     val schema = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(b.art.symbol, contentDescription = null, tint = schema.primary, modifier = Modifier.size(24.dp))
@@ -161,7 +161,7 @@ private fun KartenKopf(b: Baustein, titel: String, rechts: String, halb: Boolean
             )
             if (rechts.isNotBlank()) {
                 Spacer(Modifier.width(6.dp))
-                Text(rechts, style = if (halb) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium, color = schema.onSurfaceVariant, maxLines = 1)
+                Text(rechts, style = MaterialTheme.typography.bodyMedium, color = schema.onSurfaceVariant, maxLines = 1)
             }
         }
     }

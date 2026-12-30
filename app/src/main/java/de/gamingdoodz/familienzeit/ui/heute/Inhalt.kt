@@ -78,10 +78,11 @@ data class HeuteDaten(
                 .let { it.ueberfaellig + it.heute }.filter { !it.istErledigt }
                 .map { p -> Zeile(Aufgaben.titelOhneBild(p.aufgabe), rechts = namenListe(p.leute.mapNotNull { daten.person(it)?.name }), haken = p.schluessel, pflicht = p) }
             Bausteinart.ESSEN -> tage(b).flatMap { tag ->
-                essen.filter { it.tag == tag }.sortedBy { it.mahlzeit.ordinal }
-                    .map { g -> Zeile(Essen.titelOhneBild(g).trim(), unten = g.mahlzeit.text, gruppe = gruppe(tag)) }
+                val am = essen.filter { it.tag == tag }.sortedBy { it.mahlzeit.ordinal }
+                // Gibt es nur eins am Tag, ist klar, was gemeint ist
+                am.map { g -> Zeile(Essen.titelOhneBild(g).trim(), unten = if (am.size > 1) g.mahlzeit.text else "", gruppe = gruppe(tag)) }
             }
-            Bausteinart.GEBURTSTAGE -> Geburtstage.alle(daten, heute).map { t -> Zeile(t.titel, unten = wann(t.beginn), termin = t, tag = t.beginn, personen = listOfNotNull(t.geburtstagVon)) }
+            Bausteinart.GEBURTSTAGE -> Geburtstage.alle(daten, heute).map { t -> Zeile(t.geburtstagName?.takeIf { t.alter == null } ?: t.titel, unten = wann(t.beginn), termin = t, tag = t.beginn, personen = listOfNotNull(t.geburtstagVon)) }
             Bausteinart.MUELL -> Muell.kommende(daten, heute).map { t -> Zeile(t.titel, unten = wann(t.beginn), termin = t, tag = t.beginn) }
             Bausteinart.COUNTDOWN -> Countdown.kommende(daten, heute).map { v -> Zeile(v.termin.titel, unten = Countdown.text(v), termin = v.termin, tag = v.tag, personen = v.termin.personen) }
             Bausteinart.INFOS -> Infos.sortiert(infos).map { i -> Zeile(Infos.titelOhneBild(i), unten = i.telefon.ifBlank { i.notiz.lineSequence().firstOrNull().orEmpty() }) }
