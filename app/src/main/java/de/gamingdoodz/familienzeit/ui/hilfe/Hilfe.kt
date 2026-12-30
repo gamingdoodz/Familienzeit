@@ -69,7 +69,7 @@ enum class Thema(
     ALLE_FUNKTIONEN(
         Abschnitt.KALENDER, ALLE_FUNKTIONEN_TITEL,
         "Hinter den drei Strichen oben rechts stehen [$ALLE_FUNKTIONEN_TITEL](ALLE_FUNKTIONEN) und die [Einstellungen](EINSTELLUNGEN). Unter $ALLE_FUNKTIONEN_TITEL ist alles, was du immer wieder brauchst und was nicht unten in der Leiste steht. " +
-            "Was man nur einmal einrichtet, steht in den Einstellungen.",
+            "Was man nur einmal einrichtet, steht in den Einstellungen. Unten auf der Seite sind [Anpassen](ANPASSEN) und diese [Hilfe](HILFE).",
         { Symbole.Kacheln }, "menü übersicht finden drei striche",
     ),
     SUCHE(
@@ -196,7 +196,7 @@ enum class Thema(
 
     EINKAUF(
         Abschnitt.ZUHAUSE, "Einkaufsliste",
-        "Unter [Einkauf](EINKAUF) schreiben alle auf dieselbe Liste. „2 l Milch, Brot, Eier“ werden drei Einträge, sortiert wie im Laden.",
+        "Unter [Einkauf](EINKAUF) schreiben alle auf dieselbe Liste. „2 l Milch, Brot, Eier“ werden drei Einträge, sortiert wie im Laden. Kreis antippen hakt ab, Name antippen ändert Menge und Notiz.",
         { Symbole.Einkauf }, "einkaufen einkaufszettel supermarkt", { Funktion.EINKAUF in it.funktionen },
     ),
     AUFGABEN(

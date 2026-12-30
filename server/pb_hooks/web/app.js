@@ -394,10 +394,10 @@
     for (const [key, name, zeichen] of ABTEILUNGEN) {
       const drin = offen.filter((x) => (ABTEILUNGEN.some((a) => a[0] === x.abteilung) ? x.abteilung : "sonst") === key)
       if (!drin.length) continue
-      h += `<section class="karte gruppe"><h3>${sym(zeichen)} ${name}</h3>${drin.sort((a, b) => a.titel.localeCompare(b.titel)).map((x) => `<button class="zeile" data-a="einkauf" data-id="${x.id}" ${schreiben ? "" : "disabled"} aria-label="${e(x.titel)} abhaken"><span class="haken">${sym("Haken")}</span><span class="text">${e(x.titel)}</span>${x.menge ? `<span class="menge">${e(x.menge)}</span>` : ""}</button>`).join("")}</section>`
+      h += `<section class="karte gruppe"><h3>${sym(zeichen)} ${name}</h3>${drin.sort((a, b) => a.titel.localeCompare(b.titel)).map((x) => `<button class="zeile" data-a="einkauf" data-id="${x.id}" ${schreiben ? "" : "disabled"} aria-label="${e(x.titel)} abhaken"><span class="haken">${sym("Haken")}</span><span class="text">${e(x.titel)}${x.notiz ? `<small class="notiz">${e(x.notiz)}</small>` : ""}</span>${x.menge ? `<span class="menge">${e(x.menge)}</span>` : ""}</button>`).join("")}</section>`
     }
     if (erledigt.length) {
-      h += `<h2 class="abschnitt">${sym("Einkauf")} Im Wagen${schreiben ? `<button class="knopf zart" style="margin-left:auto;padding:8px 14px" data-a="einkauf-aufraeumen">Aufräumen</button>` : ""}</h2><section class="karte gruppe">${erledigt.map((x) => `<button class="zeile erledigt" data-a="einkauf" data-id="${x.id}" ${schreiben ? "" : "disabled"} aria-label="${e(x.titel)} zurück auf die Liste"><span class="haken">${sym("Haken")}</span><span class="text">${e(x.titel)}</span>${x.menge ? `<span class="menge">${e(x.menge)}</span>` : ""}</button>`).join("")}</section>`
+      h += `<h2 class="abschnitt">${sym("Einkauf")} Im Wagen${schreiben ? `<button class="knopf zart" style="margin-left:auto;padding:8px 14px" data-a="einkauf-aufraeumen">Aufräumen</button>` : ""}</h2><section class="karte gruppe">${erledigt.map((x) => `<button class="zeile erledigt" data-a="einkauf" data-id="${x.id}" ${schreiben ? "" : "disabled"} aria-label="${e(x.titel)} zurück auf die Liste"><span class="haken">${sym("Haken")}</span><span class="text">${e(x.titel)}${x.notiz ? `<small class="notiz">${e(x.notiz)}</small>` : ""}</span>${x.menge ? `<span class="menge">${e(x.menge)}</span>` : ""}</button>`).join("")}</section>`
     }
     return h + "</div></div>"
   }

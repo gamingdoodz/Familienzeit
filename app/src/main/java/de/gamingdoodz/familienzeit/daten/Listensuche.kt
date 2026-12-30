@@ -72,11 +72,11 @@ object Listensuche {
 
     private fun einkauf(liste: List<Artikel>, woerter: List<String>): List<ListenTreffer> =
         (Einkauf.nachAbteilung(liste).flatMap { it.second } + Einkauf.erledigte(liste))
-            .filter { passt(woerter, listOf(it.titel)) }
+            .filter { passt(woerter, listOf(it.titel, it.notiz)) }
             .map { a ->
                 ListenTreffer(
                     FundArt.EINKAUF, a.id, Suche.markieren(a.titel, woerter), Einkauf.abteilung(a.abteilung).zeichen,
-                    zusatz = listOf(a.menge, if (a.erledigt) "Im Wagen" else "").filter { it.isNotBlank() }.joinToString(" · "),
+                    zusatz = listOf(a.menge, a.notiz, if (a.erledigt) "Im Wagen" else "").filter { it.isNotBlank() }.joinToString(" · "),
                     vorbei = a.erledigt,
                 )
             }

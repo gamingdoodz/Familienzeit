@@ -196,7 +196,7 @@ class HilfeBilder {
         assertEquals(true, da("Überspringen"))
     }
 
-    private fun menueDa() = compose.onAllNodes(hasContentDescription("Alle Funktionen")).fetchSemanticsNodes().isNotEmpty()
+    private fun menueDa() = compose.onAllNodes(hasContentDescription("Menü")).fetchSemanticsNodes().isNotEmpty()
 
     private fun da(text: String) = compose.onAllNodes(hasText(text) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
 

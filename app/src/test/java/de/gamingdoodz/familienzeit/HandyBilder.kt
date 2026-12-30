@@ -8,6 +8,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -219,12 +221,12 @@ open class HandyBilder {
         starten()
         compose.ausMenue("Freie Zeit"); warten(1500)
         foto("h_43_freie_zeit")
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Nächste Woche", substring = true)); warten()
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Nächste Woche", substring = true)); warten()
         foto("h_43_freie_zeit_wochen")
         compose.onAllNodes(hasContentDescription("frei, Termin eintragen", substring = true)).onFirst().tippen(); warten(1500)
         foto("h_43_freie_zeit_termin")
         compose.onNodeWithContentDescription("Schließen").tippen(); warten(1500)
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Wer soll Zeit haben?")); warten()
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Wer soll Zeit haben?")); warten()
         compose.onAllNodes(hasText("Ganzer Tag") and isSelectable()).onFirst().tippen(); warten()
         compose.onAllNodes(hasText("Nur am Wochenende")).onFirst().tippen(); warten()
         foto("h_43_freie_zeit_ganzer_tag")
@@ -482,6 +484,26 @@ open class HandyBilder {
         }
         warten(1500)
         foto("h_10_einkauf")
+        compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasContentDescription("Windeln, ", substring = true)); warten()
+        foto("h_10_einkauf_unten")
+        compose.onAllNodes(hasContentDescription("Windeln, ", substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
+        foto("h_10_einkauf_aendern")
+    }
+
+    /** Silvester dunkel: leer, dann die Vorschläge im Blatt. */
+    @Test fun einkaufLeer() {
+        val (personen, _) = beispielEinkauf()
+        compose.setContent {
+            FamilienZeitTheme(dunkel = true, design = de.gamingdoodz.familienzeit.ui.theme.Design.SILVESTER) {
+                Hauptrahmen(bereich = Liste.EINKAUF, onBereich = {}, zahl = { 0 }, werkzeuge = werkzeuge) {
+                    EinkaufInhalt(emptyList(), personen, darfSchreiben = true, onZurueck = null, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(emptyList()))
+                }
+            }
+        }
+        warten(1500)
+        foto("h_10_einkauf_leer")
+        compose.onNodeWithText("Vorschläge ansehen").tippen(); warten(1500)
+        foto("h_10_einkauf_vorschlaege")
     }
 
     @Test fun aufgaben() {

@@ -107,7 +107,7 @@ const GEHEIM_TEXT = {
   events: ["title", "location", "note", "geteilt"],
   templates: ["title", "location", "note", "symbol"],
   persons: ["name", "symbol"],
-  shopping: ["title", "amount", "category"],
+  shopping: ["title", "amount", "category", "note"],
   tasks: ["title"],
   meals: ["title", "ingredients"],
   infos: ["title", "phone", "note", "symbol"],
