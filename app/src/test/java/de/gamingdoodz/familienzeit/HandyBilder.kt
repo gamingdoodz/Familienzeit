@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -484,7 +485,7 @@ open class HandyBilder {
         }
         warten(1500)
         foto("h_10_einkauf")
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasContentDescription("Windeln, ", substring = true)); warten()
+        compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasContentDescription("Windeln, ", substring = true)); warten()
         foto("h_10_einkauf_unten")
         compose.onAllNodes(hasContentDescription("Windeln, ", substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
         foto("h_10_einkauf_aendern")

@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
 import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
+import de.gamingdoodz.familienzeit.ui.theme.niedrig
 import de.gamingdoodz.familienzeit.ui.listen.hinspringen
 import de.gamingdoodz.familienzeit.ui.listen.gesucht
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -705,6 +706,7 @@ private fun Geschafft(modifier: Modifier = Modifier) {
 @Composable
 private fun Leer(darfSchreiben: Boolean, onVorschlaege: (() -> Unit)?, modifier: Modifier = Modifier) {
     val grund = MaterialTheme.colorScheme.background
+    val flach = niedrig() // Handy quer: der Knopf soll ohne Scrollen zu sehen sein
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -712,10 +714,10 @@ private fun Leer(darfSchreiben: Boolean, onVorschlaege: (() -> Unit)?, modifier:
             .fillMaxWidth()
             // Hintergrundbilder (Feuerwerk, Schnee) treten hinter dem Text zurück
             .drawBehind { drawRect(Brush.radialGradient(0f to grund, 0.7f to grund.copy(alpha = 0.92f), 1f to grund.copy(alpha = 0f), radius = size.maxDimension * 0.62f)) }
-            .padding(horizontal = 24.dp, vertical = 48.dp),
+            .padding(horizontal = 24.dp, vertical = if (flach) 0.dp else 48.dp),
     ) {
-        Bildsymbol("🛒", groesse = 64.dp, farbe = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.size(12.dp))
+        Bildsymbol("🛒", groesse = if (flach) 36.dp else 64.dp, farbe = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.size(if (flach) 4.dp else 12.dp))
         Text("Die Liste ist leer", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.size(6.dp))
         Text(
@@ -729,7 +731,7 @@ private fun Leer(darfSchreiben: Boolean, onVorschlaege: (() -> Unit)?, modifier:
             textAlign = TextAlign.Center,
         )
         if (onVorschlaege != null) {
-            Spacer(Modifier.size(24.dp))
+            Spacer(Modifier.size(if (flach) 8.dp else 24.dp))
             Button(onClick = onVorschlaege, modifier = Modifier.heightIn(min = 52.dp)) {
                 Icon(Symbole.Idee, contentDescription = null, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
