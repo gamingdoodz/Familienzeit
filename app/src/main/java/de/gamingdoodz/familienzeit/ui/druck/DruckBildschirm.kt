@@ -114,7 +114,7 @@ const val DRUCKEN_TITEL = "Zum Aufhängen"
 const val DRUCKEN_ZEILE = "Kalender und Pläne drucken"
 
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
-private val tagMonat = DateTimeFormatter.ofPattern("d. MMM", Zeitraum.DEUTSCH)
+private val tagKurz = DateTimeFormatter.ofPattern("d. MMM", Zeitraum.DEUTSCH)
 
 /** Diese Blätter zeigen keine Termine, also auch keine privaten. */
 private val OHNE_TERMINE = setOf(Druckvorlage.AUFGABEN, Druckvorlage.ESSEN, Druckvorlage.NOTFALL)
@@ -141,7 +141,7 @@ private fun weiter(v: Druckvorlage, ab: LocalDate, um: Int): LocalDate = when (v
 
 private fun zeitText(v: Druckvorlage, ab: LocalDate): String = when (v) {
     Druckvorlage.PLANER, Druckvorlage.MONAT -> monatJahr.format(ab)
-    Druckvorlage.WOCHE, Druckvorlage.AUFGABEN, Druckvorlage.ESSEN -> "${Zeitraum.kwText(ab)} · ${tagMonat.format(ab)} bis ${tagMonat.format(ab.plusDays(6))}"
+    Druckvorlage.WOCHE, Druckvorlage.AUFGABEN, Druckvorlage.ESSEN -> "${Zeitraum.kwText(ab)} · ${tagKurz.format(ab)} bis ${tagKurz.format(ab.plusDays(6))}"
     Druckvorlage.JAHR, Druckvorlage.GEBURTSTAGE -> "${ab.year}"
     Druckvorlage.NOTFALL -> ""
 }
