@@ -14,10 +14,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Density
 import de.gamingdoodz.familienzeit.daten.Info
 import de.gamingdoodz.familienzeit.daten.Infos
+import de.gamingdoodz.familienzeit.daten.Pinnwand
+import de.gamingdoodz.familienzeit.daten.Zettel
+import de.gamingdoodz.familienzeit.ui.pinnwand.PINNWAND_TITEL
+import de.gamingdoodz.familienzeit.ui.pinnwand.ZettelKarte
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.ui.kinder.KinderInhalt
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
@@ -127,6 +132,7 @@ fun WandBildschirm(kalender: Kalender, einstellungen: Einstellungen, onZurueck: 
         haken = kalender.haken,
         essen = if (Funktion.ESSEN in funktionen) kalender.essen else emptyList(),
         infos = if (Funktion.INFOS in funktionen) kalender.infos else emptyList(),
+        zettel = kalender.zettel,
         jetzt = jetzt,
         onZurueck = onZurueck,
         onAbhaken = abhaken,
@@ -165,6 +171,7 @@ fun WandInhalt(
     onZurueck: () -> Unit,
     onAbhaken: (Pflicht, Boolean) -> Unit,
     infos: List<Info> = emptyList(),
+    zettel: List<Zettel> = emptyList(),
     onAnrufen: (String) -> Unit = {},
     art: WandArt = WandArt.FAMILIE,
     onArt: (WandArt) -> Unit = {},
@@ -178,6 +185,7 @@ fun WandInhalt(
     val hell by animateFloatAsState(if (nacht) 0.45f else 1f, label = "Nacht")
     val schema = MaterialTheme.colorScheme
     val wichtig = remember(infos) { wichtigeInfos(infos) }
+    val haengend = remember(zettel, heute) { Pinnwand.haengend(zettel, heute).take(4) }
 
     Box(Modifier.fillMaxSize().background(schema.surface)) {
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().alpha(hell)) {
@@ -210,6 +218,7 @@ fun WandInhalt(
                                     }
                                     LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = MITTE, verticalArrangement = abstand) {
                                         aufgabenTeil(daten, aufgaben, haken, heute, onAbhaken, immer = true)
+                                        zettelTeil(haengend, daten, heute)
                                         infosTeil(wichtig, onAnrufen)
                                     }
                                     LazyColumn(Modifier.weight(1.1f).fillMaxHeight(), contentPadding = RECHTS, verticalArrangement = abstand) {
@@ -219,6 +228,7 @@ fun WandInhalt(
                                 2 -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                                     LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = LINKS, verticalArrangement = abstand) {
                                         heuteTermine(daten, essen, heute, uhr, antippen)
+                                        zettelTeil(haengend, daten, heute)
                                         aufgabenTeil(daten, aufgaben, haken, heute, onAbhaken)
                                         infosTeil(wichtig, onAnrufen)
                                     }
@@ -228,6 +238,7 @@ fun WandInhalt(
                                 }
                                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = abstand) {
                                     heuteTermine(daten, essen, heute, uhr, antippen)
+                                    zettelTeil(haengend, daten, heute)
                                     aufgabenTeil(daten, aufgaben, haken, heute, onAbhaken)
                                     naechsteTage(daten, essen, heute, antippen)
                                     infosTeil(wichtig, onAnrufen)
@@ -333,9 +344,13 @@ private fun Umschalter(art: WandArt, onArt: (WandArt) -> Unit) {
 }
 
 @Composable
-private fun Titel(bild: String, text: String) {
+private fun Titel(bild: String, text: String, symbol: ImageVector? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-        Bildsymbol(bild, groesse = 28.dp, farbe = MaterialTheme.colorScheme.primary)
+        if (symbol != null) {
+            Icon(symbol, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+        } else {
+            Bildsymbol(bild, groesse = 28.dp, farbe = MaterialTheme.colorScheme.primary)
+        }
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
     }
@@ -387,6 +402,13 @@ private fun LazyListScope.aufgabenTeil(
             AufgabeZeile(p, daten.personen, heute, zeigePerson = true, onAbhaken = { onAbhaken(p, it) }, onBearbeiten = null)
         }
     }
+}
+
+/** Zettel von der Pinnwand, nur zum Lesen. */
+private fun LazyListScope.zettelTeil(zettel: List<Zettel>, daten: Kalenderdaten, heute: LocalDate) {
+    if (zettel.isEmpty()) return
+    item(key = "z_titel") { Titel("", PINNWAND_TITEL, Symbole.Pin) }
+    zettel.forEach { z -> item(key = "z_" + z.id) { ZettelKarte(z, daten.personen, heute, onClick = null) } }
 }
 
 /** Wichtige Nummern zum Antippen (öffnet die Telefon-App). */

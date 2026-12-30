@@ -39,11 +39,11 @@
   T.montag = (s, start) => T.plus(s, -((T.wt(s) - (start || 0) + 7) % 7))
 
   const PRAEFIX_ZUGANG = "fz_zugang"
-  const SAMMLUNGEN = [["persons", "p"], ["events", "e"], ["templates", "t"], ["shopping", "s"], ["tasks", "a"], ["task_log", "l"], ["meals", "m"], ["infos", "i"], ["tombstones", "g"]]
+  const SAMMLUNGEN = [["persons", "p"], ["events", "e"], ["templates", "t"], ["shopping", "s"], ["tasks", "a"], ["task_log", "l"], ["meals", "m"], ["infos", "i"], ["notes", "n"], ["tombstones", "g"]]
   // Gleiche Listen wie Geheimfelder.kt und server/pb_hooks/lib.js
   const TEXT = {
     events: ["title", "location", "note", "geteilt"], templates: ["title", "location", "note", "symbol"], persons: ["name", "symbol"],
-    shopping: ["title", "amount", "category", "note"], tasks: ["title"], meals: ["title", "ingredients"], infos: ["title", "phone", "note", "symbol"],
+    shopping: ["title", "amount", "category", "note"], tasks: ["title"], meals: ["title", "ingredients"], infos: ["title", "phone", "note", "symbol"], notes: ["title"],
   }
   const BUENDEL = {
     events: { start_at: "", end_at: "", all_day: false, repeat: "", repeat_until: "", skip_dates: null, reminders: null, time_zone: "", countdown: false },
@@ -55,7 +55,7 @@
     events: { persons: [], brings: "", picks_up: "" },
     templates: { start_time: "", duration_min: 0, all_day: false, persons: [], brings: "", picks_up: "", repeat: "", reminders: null },
     tasks: { persons: [], due: "", repeat: "", mode: "" }, task_log: { person: "", day: "" }, meals: { day: "", slot: "" },
-    shopping: {}, infos: {},
+    shopping: {}, infos: {}, notes: { bis: "" },
   }
   const buendel2 = (coll) => (coll === "events" ? "geheim2" : "geheim")
 
@@ -78,7 +78,7 @@
   const S = {
     zugang: null, token: "", ich: null, familie: "", lage: "frei", stand: {}, roh: {}, schluessel: [], tresorId: "", stufe: 1,
     wartet: false, getrennt: false, gesperrt: false, offline: false, zuletzt: 0, ferien: null,
-    personen: [], termine: [], vorlagen: [], einkauf: [], aufgaben: [], haken: [], essen: [], infos: [],
+    personen: [], termine: [], vorlagen: [], einkauf: [], aufgaben: [], haken: [], essen: [], infos: [], zettel: [],
   }
   const hoerer = new Set()
   const melden = () => hoerer.forEach((f) => { try { f() } catch (e) { console.error(e) } })
@@ -379,6 +379,8 @@
     S.aufgaben = werte("tasks").map((x) => ({ id: x.id, titel: x.title || "", personen: x.persons || [], tag: x.due || null, takt: x.repeat || "", sterne: x.stars || 0, art: x.mode || "" }))
     S.haken = werte("task_log").map((x) => ({ id: x.id, aufgabe: x.task, person: x.person || "", tag: x.day, sterne: x.stars || 0 }))
     S.essen = werte("meals").map((x) => ({ id: x.id, tag: x.day, slot: x.slot || "mittag", titel: x.title || "", zutaten: x.ingredients || "" }))
+    S.zettel = werte("notes").map((x) => ({ id: x.id, text: x.title || "", bis: x.bis || "", von: x.created_by || "", erstellt: x.created || "" }))
+      .sort((a, b) => (b.erstellt || "~").localeCompare(a.erstellt || "~"))
     S.infos = werte("infos").map((x) => ({ id: x.id, titel: x.title || "", telefon: x.phone || "", notiz: x.note || "", symbol: x.symbol || "", oben: !!x.pinned }))
   }
 
