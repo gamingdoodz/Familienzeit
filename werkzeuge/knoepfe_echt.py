@@ -167,6 +167,8 @@ for _ in range(3):
     # öffnen. Einen Absturz der App meldet emulator.sh trotzdem (Prüfung des Protokolls).
     if any(PAKET in z for z in adb("shell", "dumpsys", "window").splitlines() if "mCurrentFocus" in z):
         break
+    # Stürzt eine Systemapp des Emulators ab, liegt ihre Meldung über allem
+    tippe(r"^Close app$", 1)
     print(f"[{NAME}] App ist nicht vorn, noch einmal öffnen")
 tippe(r"^Familie gründen$")
 time.sleep(1)
@@ -195,11 +197,11 @@ if felder:  # Tastatur zu. Ohne Eingabefeld würde die Taste die App verlassen
 time.sleep(1)
 tippe(r"^Familie gründen$")
 schritt("Familie gründen", da(r"^Weiter$|^Willkommen in", 30))
-# Danach kommen zwei Fragen und das Tutorial über dem Kalender: beides überspringen
+# Erst der Wiederherstellungscode („Weiter“), dann zwei Fragen und das Tutorial über dem Kalender: beides überspringen
 for _ in range(14):
     if da(r"^Neuer Termin$", 2):
         break
-    if not tippe(r"^(Überspringen|Los geht’s)$", 2):
+    if not tippe(r"^(Überspringen|Los geht’s)$", 2) and not tippe(r"^Weiter$", 1):
         wische_hoch()
 schritt("Kalender sichtbar", da(r"^Neuer Termin$", 15))
 bild("01-kalender")
