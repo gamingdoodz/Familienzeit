@@ -46,7 +46,7 @@ rm -f "$D/pocketbase.alt"
 if [ "$(sudo -u "$U" "$D/pocketbase" --version 2>/dev/null | awk '{print $3}')" != "$PB_VER" ]; then
   command -v unzip >/dev/null || apt-get install -y -qq unzip
   T=$(mktemp -d)
-  curl -fsSL -o "$T/pb.zip" "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VER}/pocketbase_${PB_VER}_linux_arm64.zip"
+  curl -fsSL -o "$T/pb.zip" "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VER}/pocketbase_${PB_VER}_linux_arm64.zip" --retry 6 --retry-all-errors --retry-delay 10
   echo "$PB_SHA  $T/pb.zip" | sha256sum -c --quiet
   unzip -oq "$T/pb.zip" pocketbase -d "$T"
   if [ -f "$D/pocketbase" ]; then mv "$D/pocketbase" "$D/pocketbase.alt"; fi
