@@ -220,7 +220,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
         ueberschrift("Aus der Familie")
         Schalter(
             titel = "Wenn jemand etwas ändert",
-            text = "Neue und geänderte Termine",
+            text = "Termine und neue Zettel an der Pinnwand",
             an = einstellungen.aenderungen,
             onAendern = einstellungen::setzeAenderungen,
         )

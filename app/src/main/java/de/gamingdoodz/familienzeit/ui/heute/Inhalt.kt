@@ -15,8 +15,10 @@ import de.gamingdoodz.familienzeit.daten.Infos
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Muell
 import de.gamingdoodz.familienzeit.daten.Pflicht
+import de.gamingdoodz.familienzeit.daten.Pinnwand
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Umfrage
+import de.gamingdoodz.familienzeit.daten.Zettel
 import de.gamingdoodz.familienzeit.daten.namenListe
 import de.gamingdoodz.familienzeit.ui.kalender.istVorbei
 import java.time.LocalDate
@@ -58,6 +60,7 @@ data class HeuteDaten(
     val essen: List<Gericht> = emptyList(),
     val infos: List<Info> = emptyList(),
     val umfragen: List<Umfrage> = emptyList(),
+    val zettel: List<Zettel> = emptyList(),
     /** Eigene Person auf diesem Handy, null = unbekannt. */
     val ich: String? = null,
     val jetzt: LocalDateTime = LocalDateTime.now(),
@@ -86,6 +89,9 @@ data class HeuteDaten(
             Bausteinart.MUELL -> Muell.kommende(daten, heute).map { t -> Zeile(t.titel, unten = wann(t.beginn), termin = t, tag = t.beginn) }
             Bausteinart.COUNTDOWN -> Countdown.kommende(daten, heute).map { v -> Zeile(v.termin.titel, unten = Countdown.text(v), termin = v.termin, tag = v.tag, personen = v.termin.personen) }
             Bausteinart.INFOS -> Infos.sortiert(infos).map { i -> Zeile(Infos.titelOhneBild(i), unten = i.telefon.ifBlank { i.notiz.lineSequence().firstOrNull().orEmpty() }) }
+            Bausteinart.PINNWAND -> Pinnwand.haengend(zettel, heute).map { z ->
+                Zeile(z.text, unten = listOfNotNull(Pinnwand.name(z, daten.personen), z.bis?.let { Pinnwand.bisText(it, heute) }).joinToString(" · "))
+            }
             Bausteinart.FREIE_ZEIT ->
                 if (daten.personen.isEmpty()) emptyList()
                 else FreieZeit.finden(daten, daten.personen.map { it.id }.toSet(), FreieZeit.naechsteHalbe(jetzt), heute.plusDays(14))
@@ -137,6 +143,6 @@ data class HeuteDaten(
         private val UHR = DateTimeFormatter.ofPattern("HH:mm")
         private val WOCHENTAG = DateTimeFormatter.ofPattern("EEEE", Locale.GERMANY)
         private val DATUM = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMANY)
-        private val ZAEHLEN = setOf(Bausteinart.TERMINE, Bausteinart.EINKAUF, Bausteinart.AUFGABEN, Bausteinart.ABSTIMMUNGEN, Bausteinart.ESSEN)
+        private val ZAEHLEN = setOf(Bausteinart.TERMINE, Bausteinart.EINKAUF, Bausteinart.AUFGABEN, Bausteinart.ABSTIMMUNGEN, Bausteinart.ESSEN, Bausteinart.PINNWAND)
     }
 }

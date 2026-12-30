@@ -21,12 +21,12 @@ onRecordCreateRequest((e) => {
 onRecordCreateRequest((e) => {
   require(`${__hooks}/schutz.js`).eintrag(e, true)
   e.next()
-}, "persons", "events", "templates", "shopping", "tasks", "task_log", "meals", "infos", "schluessel")
+}, "persons", "events", "templates", "shopping", "tasks", "task_log", "meals", "infos", "notes", "schluessel")
 
 onRecordUpdateRequest((e) => {
   require(`${__hooks}/schutz.js`).eintrag(e, false)
   e.next()
-}, "persons", "events", "templates", "shopping", "tasks", "task_log", "meals", "infos")
+}, "persons", "events", "templates", "shopping", "tasks", "task_log", "meals", "infos", "notes")
 
 // Fotos brauchen am meisten Platz
 onRecordUpdateRequest((e) => {

@@ -87,6 +87,7 @@ import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufBildschirm
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenBildschirm
 import de.gamingdoodz.familienzeit.ui.essen.EssenBildschirm
 import de.gamingdoodz.familienzeit.ui.infos.InfosBildschirm
+import de.gamingdoodz.familienzeit.ui.pinnwand.PinnwandBildschirm
 import de.gamingdoodz.familienzeit.ui.gruss.Anlass
 import de.gamingdoodz.familienzeit.ui.gruss.GrussAuftrag
 import de.gamingdoodz.familienzeit.ui.gruss.EinladungBildschirm
@@ -598,6 +599,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Weg.FAMILIE -> zurFamilie(null)
             Weg.MEHRERE_FAMILIEN -> zurFamilie(FamilienTeil.FAMILIEN)
             Weg.COMPUTER -> zurFamilie(FamilienTeil.BILDSCHIRME)
+            Weg.PINNWAND -> navigator.geheZu(Ziel.PINNWAND)
             Weg.EINLADEN -> navigator.geheZu(Ziel.EINLADEN)
             Weg.MUELL -> navigator.geheZu(Ziel.MUELL)
             Weg.IMPORTIEREN -> {
@@ -821,6 +823,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 einkauf = einstellungen.an(Funktion.EINKAUF), onZurEinkaufsliste = { zumBereich(Kachel.EINKAUF) },
                                 zeige = zeige.takeIf { aktiv == Kachel.ESSEN }, onGezeigt = gezeigt,
                             )
+                            Kachel.PINNWAND -> PinnwandBildschirm(kalender, konto.darfSchreiben, onZurueck = zurueckPfeil)
                             Kachel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = zurueckPfeil)
                             Kachel.GEBURTSTAGE -> geburtstage(zurueckPfeil)
                             Kachel.FREIE_ZEIT -> freieZeit(zurueckPfeil)
@@ -910,6 +913,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
             )
             Ziel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+            Ziel.PINNWAND -> PinnwandBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
             Ziel.KARTEN -> KartenBildschirm(
                 onZurueck = navigator::zurueck,
                 onAnlass = {
@@ -1129,7 +1133,7 @@ private val FORMULARE = setOf(Ziel.TERMIN, Ziel.PERSON, Ziel.VORLAGE)
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(
-    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.EINLADUNGSKARTE, Ziel.SICHERHEIT, Ziel.WER_KOMMT, Ziel.HILFE, Ziel.ANPASSEN,
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.PINNWAND, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.EINLADUNGSKARTE, Ziel.SICHERHEIT, Ziel.WER_KOMMT, Ziel.HILFE, Ziel.ANPASSEN,
 )
 
 @Composable

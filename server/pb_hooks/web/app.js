@@ -552,11 +552,13 @@
       const essen = S.essen.filter((x) => x.tag === heute).sort((a, b) => SLOTS.findIndex((s) => s[0] === a.slot) - SLOTS.findIndex((s) => s[0] === b.slot))
       const cds = countdowns(3)
       const einkauf = offeneEinkaeufe()
+      const zettel = S.zettel.filter((z) => z.text && !(z.bis && z.bis < heute)).slice(0, 4)
       w.innerHTML = kopf + `<div class="wand-mitte">
         <section class="karte wand-heute"><h2>${sym("Sonne")} Heute</h2>${liste.length ? liste.map((t) => pille(t, heute, { ort: true, symbol: true })).join("") : `<p class="leise-text">Heute steht nichts mehr an.</p>`}</section>
         <div class="wand-tage eng">${tage.map((tag, i) => `<section class="karte wand-tag"><h2 style="font-size:1.05em">${i === 0 ? "Morgen" : WT_LANG[T.wt(tag)]}<span class="leise-text" style="font-size:.8em;margin-left:auto">${T.tagNr(tag)}.${T.monat(tag)}.</span></h2>${schilder(tag)}${FZ.am(tag).map((t) => pille(t, tag, { symbol: false })).join("") || '<p class="leise-text" style="margin:0">Frei</p>'}</section>`).join("")}</div>
       </div>
-      <div class="wand-unten">
+      <div class="wand-unten${zettel.length ? " mit-zettel" : ""}">
+        ${zettel.length ? `<section class="karte"><h3>${sym("Pin")} Pinnwand</h3>${zettel.map((z) => { const p = S.personen.find((x) => x.nutzer && x.nutzer === z.von); return `<div class="wand-zettel">${p ? bild(p) : ""}<span>${e(z.text)}</span></div>` }).join("")}</section>` : ""}
         <section class="karte"><h3>${sym("Aufgaben")} Aufgaben heute</h3><div class="wand-aufgaben">${pf.length ? pf.map((x) => { const p = x.person ? FZ.person(x.person) : null; const mit = x.mit.map(FZ.person).filter(Boolean); return `<button class="${x.haken ? "erledigt" : ""}" data-a="aufgabe" data-id="${x.a.id}" data-p="${e(x.person)}" data-tag="${heute}">${p ? bild(p) : mit.length ? mit.slice(0, 3).map((m) => bild(m)).join("") : `<span class="bild" style="--f:var(--prim)">${sym("Familie")}</span>`}${e(x.a.titel)}${x.a.sterne ? " " + sym("Stern") : ""}</button>` }).join("") : '<span class="leise-text">Alles erledigt</span>'}</div></section>
         <section class="karte"><h3>${sym("Essen")} Essen heute</h3>${essen.length ? essen.map((x) => `<div style="font-weight:700">${e(SLOTS.find((s) => s[0] === x.slot)?.[1] || "")}: ${e(x.titel)}</div>`).join("") : '<span class="leise-text">Noch nichts geplant</span>'}${einkauf ? `<div class="leise-text" style="margin-top:.4em">${sym("Einkauf")} ${einkauf} auf der Einkaufsliste</div>` : ""}</section>
         <section class="karte"><h3>${sym("Sanduhr")} Vorfreude</h3>${cds.length ? cds.map((c) => `<div style="font-weight:700;display:flex;gap:.5em;align-items:center">${sym(bildFuer(c.t))} ${e(c.t.titel)} <span class="leise-text" style="margin-left:auto">${c.tage === 0 ? "heute" : c.tage === 1 ? "morgen" : c.tage + " Tage"}</span></div>`).join("") : '<span class="leise-text">Nichts geplant</span>'}</section>

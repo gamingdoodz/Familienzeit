@@ -64,7 +64,7 @@ internal class WidgetQuelle private constructor(private val app: FamilienZeit) {
     /** Was die Bausteine der Seite „Heute“ zeigen. */
     @Composable
     fun heuteDaten(): HeuteDaten = app.kalender.let { k ->
-        HeuteDaten(k.daten, k.einkauf, k.aufgaben, k.haken, k.essen, k.infos, k.umfragen.liste, ich = k.eigenePerson())
+        HeuteDaten(k.daten, k.einkauf, k.aufgaben, k.haken, k.essen, k.infos, k.umfragen.liste, k.zettel, ich = k.eigenePerson())
     }
 
     @Composable

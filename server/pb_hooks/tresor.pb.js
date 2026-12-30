@@ -90,9 +90,9 @@ onRecordAfterDeleteSuccess((e) => {
 onRecordCreateRequest((e) => {
   require(`${__hooks}/lib.js`).geheimPruefen(e)
   e.next()
-}, "events", "templates", "persons", "shopping", "tasks", "meals", "infos")
+}, "events", "templates", "persons", "shopping", "tasks", "meals", "infos", "notes")
 
 onRecordUpdateRequest((e) => {
   require(`${__hooks}/lib.js`).geheimPruefen(e)
   e.next()
-}, "events", "templates", "persons", "shopping", "tasks", "meals", "infos")
+}, "events", "templates", "persons", "shopping", "tasks", "meals", "infos", "notes")

@@ -86,7 +86,7 @@ class HeuteBilder {
         return HeuteDaten(
             Kalenderdaten(roh.personen, termine), beispielEinkauf().second, aufgaben, haken,
             beispielEssen().map { if (it.id == "5") it.copy(tag = heute) else if (it.id == "3") it.copy(tag = heute.plusDays(1)) else it.copy(tag = heute.minusDays(9)) },
-            beispielInfos(), ich = p.first(), jetzt = heute.atTime(14, 0),
+            beispielInfos(), zettel = listOf(de.gamingdoodz.familienzeit.daten.Zettel("z1", "Schlüssel liegt bei Gerda", heute.plusDays(1))), ich = p.first(), jetzt = heute.atTime(14, 0),
         )
     }
 

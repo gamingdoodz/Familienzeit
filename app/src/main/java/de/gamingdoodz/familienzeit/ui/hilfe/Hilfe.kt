@@ -17,7 +17,7 @@ const val HILFE_TITEL = "Hilfe"
 
 /** Wohin ein anklickbares Wort der Hilfe führt. In App.kt steht zu jedem der Bildschirm dazu. */
 enum class Weg {
-    TUTORIAL, TAG, WOCHE, MONAT, PLANER, AGENDA, NEUER_TERMIN, SUCHE, EINKAUF, AUFGABEN, ESSEN, INFOS,
+    TUTORIAL, TAG, WOCHE, MONAT, PLANER, AGENDA, NEUER_TERMIN, SUCHE, EINKAUF, AUFGABEN, ESSEN, INFOS, PINNWAND,
     FAMILIE, EINLADEN, MUELL, FERIEN, IMPORTIEREN, SICHERN, FOTO, SPRACHE, VORLAGEN, PAPIERKORB,
     KINDER, WAND, KINDER_UND_WAND, DRUCKEN, GEBURTSTAGE, FREIE_ZEIT, KARTEN, ABSTIMMUNGEN, TERMINE_TEILEN, WIDGET,
     ERINNERUNGEN, AUSSEHEN, KALENDER_EINSTELLUNGEN, KONTO, SICHERHEIT, ANDERE_KALENDER,
@@ -220,6 +220,11 @@ enum class Thema(
         Abschnitt.ZUHAUSE, "Wichtige Infos",
         "Kinderarzt, Kita oder WLAN stehen unter [Wichtige Infos](INFOS). Eine Nummer antippen ruft an.",
         { Symbole.Info }, "telefon nummer notruf passwort arzt", { Funktion.INFOS in it.funktionen },
+    ),
+    PINNWAND(
+        Abschnitt.ZUHAUSE, "Pinnwand",
+        "„Schlüssel liegt bei Oma“: Auf der [Pinnwand](PINNWAND) hängen kurze Zettel für alle. Nach ein paar Tagen verschwinden sie von selbst.",
+        { Symbole.Pin }, "zettel notiz nachricht merken aushang bescheid sagen",
     ),
     KINDER(
         Abschnitt.ZUHAUSE, "Kinderansicht",

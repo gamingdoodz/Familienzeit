@@ -354,7 +354,7 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                 }
                 ErklaerKarte(Symbole.Loeschen, "Wie lange und was beim Löschen passiert", null) {
                     Punkt("Termine und Personen bleiben, bis ihr sie löscht. Gelöschte Termine liegen 30 Tage im Papierkorb.")
-                    Punkt("Von selbst weg: Abgehaktes auf der Einkaufsliste nach 30 Tagen, Essensplan und Haken an Aufgaben nach gut einem Jahr.")
+                    Punkt("Von selbst weg: Abgehaktes auf der Einkaufsliste nach 30 Tagen, Zettel an der Pinnwand nach höchstens zwei Wochen, Essensplan und Haken an Aufgaben nach gut einem Jahr.")
                     Punkt("Löschst du dein Konto, bleibt in der Familie, was du eingetragen hast. Hast du die Familie gegründet, wird sie mit allen Terminen gelöscht.")
                     Punkt("Gelöschtes verschwindet spätestens nach etwa 30 Tagen auch aus den Sicherungen.")
                 }
@@ -364,7 +364,7 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                     "Verschlüsselt. Den Schlüssel haben nur eure Geräte.",
                 ) {
                     Punkt("Termine: Titel, Zeit, Ort und Notiz")
-                    Punkt("Was auf der Einkaufsliste, bei Aufgaben, im Essensplan und in den Infos steht")
+                    Punkt("Was auf der Einkaufsliste, bei Aufgaben, im Essensplan, in den Infos und an der Pinnwand steht")
                     Punkt("Personen: Name im Kalender, Geburtstag und Foto")
                     Punkt("Abstimmungen: Frage, Antworten, Namen und Nachrichten, auch von Gästen")
                     if (alles) SpaeterVerschluesselt()
@@ -389,7 +389,7 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                     Punkt("Ja, ein Stück: Wer den Link hat, kann diese Termine lesen. Gib ihn nur Menschen, denen du vertraust.")
                     Punkt("Auf dem Server liegen die Termine auch dafür verschlüsselt. Der Schlüssel steckt im Link, der Server speichert ihn nicht.")
                     Punkt("Holt ein Kalender die Termine ab, schließt der Server sie dafür kurz auf und vergisst sie gleich wieder.")
-                    Punkt("Einkaufsliste, Aufgaben, Essensplan und Infos sind nie dabei, eingeschränkte Termine auch nicht.")
+                    Punkt("Einkaufsliste, Aufgaben, Essensplan, Infos und Pinnwand sind nie dabei, eingeschränkte Termine auch nicht.")
                     Punkt("Jeder Link lässt sich befristen und einzeln abschalten.")
                 }
                 ErklaerKarte(Symbole.Aufgaben, "Links für Gäste", null) {
@@ -450,7 +450,7 @@ private fun LageZeile(p: SicherheitsPunkt, onWeg: (SicherheitsWeg) -> Unit) {
 @Composable
 private fun SpaeterVerschluesselt() {
     Punkt("Welche Personen zu einem Termin oder einer Aufgabe gehören, wer bringt und wer abholt")
-    Punkt("Wann etwas fällig, geplant oder erledigt ist")
+    Punkt("Wann etwas fällig, geplant oder erledigt ist und bis wann ein Zettel hängt")
     Punkt("Wer etwas eingetragen oder geändert hat")
 }
 

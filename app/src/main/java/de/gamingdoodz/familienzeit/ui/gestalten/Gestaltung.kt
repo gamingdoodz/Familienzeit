@@ -15,6 +15,7 @@ import de.gamingdoodz.familienzeit.ui.kalender.ABSTIMMUNGEN_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.Ansicht
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
+import de.gamingdoodz.familienzeit.ui.pinnwand.PINNWAND_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import org.json.JSONArray
 import org.json.JSONObject
@@ -71,6 +72,7 @@ enum class Kachel(
     ESSEN(KachelGruppe.ZUHAUSE, "Essen", { Symbole.Essen }, Weg.ESSEN, woerter = "essensplan kochen rezept gericht", bereich = true, funktion = Funktion.ESSEN),
     INFOS(KachelGruppe.ZUHAUSE, "Wichtige Infos", { Symbole.Info }, Weg.INFOS, "Infos", "kinderarzt kita wlan telefon nummer notruf frist tüv ausweis versicherung vertrag", bereich = true, funktion = Funktion.INFOS),
 
+    PINNWAND(KachelGruppe.ZUHAUSE, PINNWAND_TITEL, { Symbole.Pin }, Weg.PINNWAND, woerter = "zettel notiz nachricht aushang merken", bereich = true),
     KINDER(KachelGruppe.ZUHAUSE, "Kinderansicht", { Symbole.Kinder }, Weg.KINDER, "Kinder", "bilder schlafen", ohnePin = true),
 
     /** Die Seite mit den Kacheln selbst: Bereich wie die anderen, erreichbar über die drei Striche. */

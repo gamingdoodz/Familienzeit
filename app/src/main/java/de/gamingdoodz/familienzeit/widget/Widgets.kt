@@ -46,7 +46,7 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
                 listOf(
                     kalender.daten, app.konto.darfSchreiben, app.einstellungen.darstellung, app.einstellungen.design,
                     kalender.einkauf, kalender.aufgaben, kalender.haken, app.einstellungen.aus, app.einstellungen.geburtstagCountdown, app.einstellungen.wochenstart,
-                    kalender.essen, kalender.infos, kalender.umfragen.liste, app.einstellungen.startseite, app.einstellungen.gestaltung,
+                    kalender.essen, kalender.infos, kalender.umfragen.liste, kalender.zettel, app.einstellungen.startseite, app.einstellungen.gestaltung,
                 )
             }
                 .distinctUntilChanged()

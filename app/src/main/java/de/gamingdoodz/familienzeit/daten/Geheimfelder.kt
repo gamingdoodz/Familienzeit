@@ -34,6 +34,7 @@ object Geheimfelder {
         "tasks" to listOf("title"),
         "meals" to listOf("title", "ingredients"),
         "infos" to listOf("title", "phone", "note", "symbol"),
+        "notes" to listOf("title"),
     )
 
     /** Gebündelte Felder und ihr leerer Wert auf dem Server. */
@@ -66,6 +67,7 @@ object Geheimfelder {
         "meals" to mapOf("day" to "", "slot" to ""),
         "shopping" to emptyMap(),
         "infos" to emptyMap(),
+        "notes" to mapOf("bis" to ""),
     )
 
     private fun feld2(coll: String) = if (coll == "events") GEHEIM2 else GEHEIM

@@ -56,7 +56,7 @@ fun HeuteSeite(
     val gestaltung = einstellungen.gestaltung
     HeuteBildschirm(
         d = HeuteDaten(
-            kalender.daten, kalender.einkauf, kalender.aufgaben, kalender.haken, kalender.essen, kalender.infos, kalender.umfragen.liste,
+            kalender.daten, kalender.einkauf, kalender.aufgaben, kalender.haken, kalender.essen, kalender.infos, kalender.umfragen.liste, kalender.zettel,
             ich = kalender.eigenePerson(), jetzt = jetzt,
         ),
         seite = einstellungen.startseite,

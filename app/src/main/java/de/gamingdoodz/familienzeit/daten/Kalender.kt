@@ -115,6 +115,9 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     /** Wichtige Infos der Familie (Kinderarzt, Kita, WLAN …). */
     var infos by mutableStateOf<List<Info>>(emptyList())
         private set
+    /** Zettel an der Pinnwand, auch gerade abgelaufene ([Pinnwand.haengend] nimmt nur, was noch hängt). */
+    var zettel by mutableStateOf<List<Zettel>>(emptyList())
+        private set
     /** Feiertage und Ferien (setzt der [Feriendienst]). */
     var besondere: BesondereTage = BesondereTage.KEINE
         private set
@@ -542,6 +545,40 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         db.lokalAnlegen(Abgleich.INFOS, n.id, Infos.felder(n))
     }
 
+    // ---------------- Pinnwand ----------------
+
+    /** Zettel anpinnen oder ändern (leere id = neu). */
+    suspend fun zettelSpeichern(z: Zettel): Zettel = schreiben {
+        val neu = z.copy(id = z.id.ifBlank { neueId() })
+        val felder = Pinnwand.felder(neu)
+        // Wer ihn geschrieben hat, setzt der Server; bis dahin weiß es wenigstens das eigene Handy
+        if (z.id.isBlank()) konto.nutzerId?.let { felder.put("created_by", it) }
+        speichern(Abgleich.ZETTEL, neu.id, felder)
+        neu
+    }
+
+    /** Zettel abnehmen. Gibt ihn zurück (für Rückgängig). */
+    suspend fun zettelLoeschen(id: String): Zettel? = schreiben {
+        val z = zettel.firstOrNull { it.id == id } ?: return@schreiben null
+        db.lokalLoeschen(Abgleich.ZETTEL, id)
+        z
+    }
+
+    suspend fun zettelZurueck(z: Zettel) = zettelSpeichern(z.copy(id = ""))
+
+    /** Abgelaufene Zettel ganz löschen: ab Stufe 2 kennt der Server ihr Datum nicht. true = es gibt etwas zu senden. */
+    private suspend fun zettelAbnehmen(serverZeit: Instant?): Boolean {
+        // Auch die Uhr des Servers muss so weit sein: eine falsch gestellte Handyuhr löscht der Familie nichts weg
+        val server = serverZeit?.atZone(java.time.ZoneId.systemDefault())?.toLocalDate()
+        if (!konto.darfSchreiben || server == null) return false
+        val heute = minOf(server, LocalDate.now())
+        return withContext(Dispatchers.IO) {
+            val alt = db.alle(Abgleich.ZETTEL).mapNotNull { runCatching { Pinnwand.zettel(it) }.getOrNull() }.filter { Pinnwand.vorbei(it, heute) }
+            alt.forEach { db.lokalLoeschen(Abgleich.ZETTEL, it.id) }
+            alt.isNotEmpty()
+        }
+    }
+
     /**
      * Zwei Personen zu einer machen ([Zusammenlegen]): alles von [weg] geht an [bleibt], dann ist [weg] gelöscht.
      * Fehlt [bleibt] ein Foto, bekommt sie das von [weg].
@@ -773,6 +810,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
                     aboKopieFehlt = runCatching { AboKopie.auffrischen(konto, db, tresor, e.abos, e.alteAbos) }.isFailure
                     // Übernommene Geburtstage („Geburtstag von Nora Geburtstag 1992“) zu sauberen jährlichen machen
                     if (runCatching { geburtstageOrdnen() }.getOrDefault(false)) abgleich.senden(fam)
+                    if (runCatching { zettelAbnehmen(e.jetzt) }.getOrDefault(false)) abgleich.senden(fam)
                     if (runCatching { alteAufraeumen(e.behalten, e.jetzt) }.getOrDefault(false)) abgleich.senden(fam)
                     neuLaden()
                     runCatching { umfragen.nachAbgleich(e.umfragen, daten::termin) }
@@ -891,6 +929,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         haken = withContext(Dispatchers.IO) { db.alle(Abgleich.HAKEN).mapNotNull { runCatching { Aufgaben.haken(it) }.getOrNull() } }
         essen = withContext(Dispatchers.IO) { db.alle(Abgleich.ESSEN).mapNotNull { runCatching { Essen.gericht(it) }.getOrNull() } }
         infos = withContext(Dispatchers.IO) { db.alle(Abgleich.INFOS).mapNotNull { runCatching { Infos.info(it) }.getOrNull() } }
+        zettel = withContext(Dispatchers.IO) { db.alle(Abgleich.ZETTEL).mapNotNull { runCatching { Pinnwand.zettel(it) }.getOrNull() } }
         daten = if (konto.familieId == null && leer) {
             // Noch keine Familie: Beispielfamilie zum Umsehen
             Beispieldaten.erzeugen(LocalDate.now())

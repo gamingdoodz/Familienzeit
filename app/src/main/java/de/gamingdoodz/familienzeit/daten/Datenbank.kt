@@ -65,12 +65,12 @@ class Datenbank(context: Context, platz: Int = 0) :
             if (c.moveToFirst()) runCatching { JSONObject(c.getString(0)) }.getOrNull() else null
         }
 
-    /** Noch keine Personen, Termine oder Vorlagen (Einkaufsliste, Aufgaben, Essensplan und Infos zählen nicht, sie halten die Beispielfamilie nicht auf). */
+    /** Noch keine Personen, Termine oder Vorlagen (Einkaufsliste, Aufgaben, Essensplan, Infos und Zettel zählen nicht, sie halten die Beispielfamilie nicht auf). */
     @Synchronized
     fun istLeer(): Boolean =
         readableDatabase.rawQuery(
-            "SELECT 1 FROM eintrag WHERE coll NOT IN (?, ?, ?, ?, ?) LIMIT 1",
-            arrayOf(Abgleich.EINKAUF, Abgleich.AUFGABEN, Abgleich.HAKEN, Abgleich.ESSEN, Abgleich.INFOS),
+            "SELECT 1 FROM eintrag WHERE coll NOT IN (?, ?, ?, ?, ?, ?) LIMIT 1",
+            arrayOf(Abgleich.EINKAUF, Abgleich.AUFGABEN, Abgleich.HAKEN, Abgleich.ESSEN, Abgleich.INFOS, Abgleich.ZETTEL),
         ).use { !it.moveToFirst() }
 
     @Synchronized
