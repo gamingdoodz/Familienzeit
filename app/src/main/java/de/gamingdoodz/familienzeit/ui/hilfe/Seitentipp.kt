@@ -24,7 +24,7 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 enum class Seitentipp(val text: String, val fuerAlle: Boolean = false) {
     HEUTE("Lange drücken, dann verschiebst du etwas, machst es größer oder nimmst es weg.", fuerAlle = true),
     EINKAUF("Der Kreis hakt ab. Zum Ändern tippst du auf den Namen.", fuerAlle = true),
-    AUFGABEN("Der Kreis hakt ab. Sterne sammelt, wer die Aufgabe erledigt."),
+    AUFGABEN("Der Kreis hakt ab. Zum Ändern tippst du auf den Namen.", fuerAlle = true),
 }
 
 class Seitentipps(val zeigt: (Seitentipp) -> Boolean, val onVerstanden: (Seitentipp) -> Unit)

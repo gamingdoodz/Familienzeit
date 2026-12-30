@@ -67,7 +67,7 @@ enum class Thema(
     ),
     ANSICHTEN(
         Abschnitt.KALENDER, "Ansichten",
-        "Oben im Kalender wechselst du zwischen [Tag](TAG), [Woche](WOCHE), [Monat](MONAT), [Planer](PLANER) und [Agenda](AGENDA). " +
+        "Oben im Kalender wechselst du zwischen [Tag](TAG), [Woche](WOCHE) und [Monat](MONAT). Dazu gibt es [Planer](PLANER) und [Agenda](AGENDA), ein- und ausblenden kannst du sie unter [Anpassen](ANPASSEN). " +
             "Im Planer hat jede Person eine eigene Spalte, die Agenda zeigt alles, was kommt. " +
             "Womit die App startet, legst du in den [Einstellungen für den Kalender](KALENDER_EINSTELLUNGEN) fest.",
         { Symbole.Woche }, "wechseln startansicht übersicht spalten",
