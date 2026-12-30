@@ -141,9 +141,6 @@ class HilfeBilder {
         knopf("Überspringen").tippen(); warten()
         compose.menueOeffnen()
         foto("hi_menue")
-        compose.menuePunkt("Teilen und drucken")
-        foto("hi_menue_teilen")
-        zurueck()
         compose.ausMenue("Hilfe"); warten()
         foto("hi_hilfe_1")
         knopf("Ansichten").tippen(); warten()
@@ -199,7 +196,7 @@ class HilfeBilder {
         assertEquals(true, da("Überspringen"))
     }
 
-    private fun menueDa() = compose.onAllNodes(hasContentDescription("Menü")).fetchSemanticsNodes().isNotEmpty()
+    private fun menueDa() = compose.onAllNodes(hasContentDescription("Alle Funktionen")).fetchSemanticsNodes().isNotEmpty()
 
     private fun da(text: String) = compose.onAllNodes(hasText(text) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
 

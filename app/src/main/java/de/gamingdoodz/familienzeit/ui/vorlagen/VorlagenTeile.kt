@@ -121,6 +121,10 @@ fun VorlagenLeiste(
     alsVorlageMoeglich: Boolean,
     onWahl: (Vorlage) -> Unit,
     onAlsVorlage: () -> Unit,
+    /** Ganz hinten: Vorlagen anlegen und ändern. */
+    onVorlagen: (() -> Unit)? = null,
+    /** Zusätzlich vorn: den Termin einfach sagen. */
+    onSprechen: (() -> Unit)? = null,
     /** Zusätzlich vorn: Termine vom Foto übernehmen. */
     onFoto: (() -> Unit)? = null,
     /** Zusätzlich vorn: einen Termin als QR-Code scannen. */
@@ -139,6 +143,7 @@ fun VorlagenLeiste(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (onSprechen != null) WegChip(Symbole.Mikrofon, "Sprechen", onSprechen)
             if (onFoto != null) WegChip(Symbole.Kamera, "Vom Foto", onFoto)
             if (onQr != null) WegChip(Symbole.Scannen, "QR-Code", onQr)
             vorlagen.forEach { v -> VorlagenChip(v, personen, an = v.id == gewaehlt) { onWahl(v) } }
@@ -164,6 +169,7 @@ fun VorlagenLeiste(
                     }
                 }
             }
+            if (onVorlagen != null) WegChip(Symbole.Stift, "Vorlagen", onVorlagen)
         }
     }
 }

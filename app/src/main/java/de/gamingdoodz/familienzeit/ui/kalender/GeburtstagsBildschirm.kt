@@ -50,6 +50,9 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.statusBarsPadding
+import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
+import de.gamingdoodz.familienzeit.ui.listen.LocalWerkzeuge
 import de.gamingdoodz.familienzeit.daten.Countdown
 import de.gamingdoodz.familienzeit.daten.Geburtstage
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
@@ -70,7 +73,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
-/** Titel der Seite, des Punkts im Menü oben rechts und des Punkts in der Hilfe. */
+/** Titel der Seite, der Kachel unter „Alle Funktionen“ und des Punkts in der Hilfe. */
 const val GEBURTSTAGE_TITEL = "Geburtstagskalender"
 
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
@@ -86,7 +89,8 @@ private val tagKurz = DateTimeFormatter.ofPattern("EE", Zeitraum.DEUTSCH)
 fun GeburtstagsBildschirm(
     daten: Kalenderdaten,
     darfSchreiben: Boolean,
-    onZurueck: () -> Unit,
+    /** null = Bereich der Leiste, dann ohne Pfeil. */
+    onZurueck: (() -> Unit)?,
     /** Neuen Geburtstag eintragen oder einen eingetragenen bearbeiten. */
     onTermin: (Auftrag) -> Unit,
     meldung: Meldung? = null,
@@ -115,12 +119,18 @@ fun GeburtstagsBildschirm(
     }
 
     Scaffold(
+        containerColor = de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
-            TopAppBar(
-                title = { Text(GEBURTSTAGE_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
-            )
+            // In der Leiste derselbe Kopf wie bei den Listen, als eigene Seite die übliche Zeile
+            if (LocalWerkzeuge.current != null) {
+                Column(Modifier.statusBarsPadding()) { ListenKopf("Die nächsten zwölf Monate", GEBURTSTAGE_TITEL, onZurueck) }
+            } else {
+                TopAppBar(
+                    title = { Text(GEBURTSTAGE_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+                    navigationIcon = { if (onZurueck != null) IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
+                )
+            }
         },
     ) { innen ->
         val zwei = doppelt()

@@ -1,5 +1,35 @@
 package de.gamingdoodz.familienzeit.ui.listen
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import de.gamingdoodz.familienzeit.ui.gestalten.Einzeln
+import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
+import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
+import de.gamingdoodz.familienzeit.ui.gestalten.Ordner
+import de.gamingdoodz.familienzeit.ui.gestalten.PLAETZE
+import de.gamingdoodz.familienzeit.ui.gestalten.Platz
 import de.gamingdoodz.familienzeit.ui.theme.seitlich
 import de.gamingdoodz.familienzeit.ui.theme.huepfen
 import de.gamingdoodz.familienzeit.ui.theme.DoppelBreite
@@ -35,9 +65,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.Layout
@@ -48,7 +75,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -72,11 +98,9 @@ import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import de.gamingdoodz.familienzeit.ui.hilfe.Stelle
 import de.gamingdoodz.familienzeit.ui.hilfe.tutorialStelle
-import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
-import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import de.gamingdoodz.familienzeit.ui.versteck.Tippzaehler
@@ -84,7 +108,7 @@ import de.gamingdoodz.familienzeit.ui.jahreszeit.Hintergrund
 import de.gamingdoodz.familienzeit.ui.jahreszeit.JahreszeitSchicht
 import de.gamingdoodz.familienzeit.ui.jahreszeit.LocalMitHintergrund
 
-/** Die Listen der Familie, unten in der Hauptleiste neben dem Kalender. */
+/** Die Listen der Familie. */
 enum class Liste(val titel: String, val bild: String, val funktion: Funktion) {
     EINKAUF("Einkauf", "🛒", Funktion.EINKAUF),
     AUFGABEN("Aufgaben", "✅", Funktion.AUFGABEN),
@@ -92,75 +116,96 @@ enum class Liste(val titel: String, val bild: String, val funktion: Funktion) {
     INFOS("Infos", "📌", Funktion.INFOS),
     ;
 
-    companion object {
-        /** Bereiche unten in der Leiste. Infos stehen unter Familie (Kevs Wahl): vier Bereiche, der Plus genau in der Mitte. */
-        val LEISTE: List<Liste> get() = entries.filter { it != INFOS }
+    val kachel: Kachel get() = Kachel.fuer(funktion)
 
-        /** Die eingeschalteten Listen der Leiste, in der Reihenfolge der Reiter. */
-        fun an(funktionen: Set<Funktion>): List<Liste> = LEISTE.filter { it.funktion in funktionen }
+    companion object {
+        /** Die eingeschalteten Listen. */
+        fun an(funktionen: Set<Funktion>): List<Liste> = entries.filter { it.funktion in funktionen }
     }
 }
 
 /**
- * Hauptrahmen der App: oben der gewählte Bereich, unten die Leiste mit Kalender und den Listen
- * (wie bei den bekannten Familien-Apps: alles Wichtige mit einem Tipp, nichts versteckt).
- * [bereich] null = Kalender. [zahl] ist die offene Anzahl je Liste (kleine Zahl am Reiter).
- * [listen] sind die eingeschalteten; ist keine an, gibt es keine Leiste.
+ * Hauptrahmen der App: oben der gewählte Bereich, unten die Leiste, die sich jeder selbst belegt ([plaetze]).
+ * Fest ist nur der Plus in der Mitte. [zahl] ist die offene Anzahl je Funktion (kleine Zahl am Platz, am Ordner die Summe).
+ * Ein Ordner klappt über der Leiste auf. Steht nur der Kalender darin, gibt es keine Leiste.
  */
 @Composable
 fun Hauptrahmen(
-    bereich: Liste?,
-    onBereich: (Liste?) -> Unit,
-    zahl: (Liste) -> Int,
-    listen: List<Liste> = Liste.LEISTE,
+    bereich: Kachel,
+    /** Funktion in der Leiste oder in einem Ordner angetippt. */
+    onKachel: (Kachel) -> Unit,
+    zahl: (Kachel) -> Int,
+    plaetze: List<Platz> = Gestaltung.standard().leiste,
     /** Suche und Menü oben rechts in den Listen (der Kalender hat dieselben in seiner Kopfzeile). */
     werkzeuge: Werkzeuge? = null,
+    /** Plus für Bereiche ohne eigenen, damit er in der Leiste nie fehlt. null = darf nichts eintragen. */
+    onNeu: (() -> Unit)? = null,
     /** Im Kalender fünfmal schnell auf „Kalender“ getippt. */
     onVersteck: () -> Unit = {},
     /** Jahreszeit hinter den Karten: Bild und leise Bewegung. */
     hintergrund: Hintergrund? = null,
-    inhalt: @Composable (Liste?) -> Unit,
+    /** Für die Bilder: dieser Ordner ist schon offen. */
+    offenerOrdner: Int? = null,
+    inhalt: @Composable (Kachel) -> Unit,
 ) {
     val haptik = rememberHaptik()
     val zaehler = remember { Tippzaehler(5) }
-    val wechseln: (Liste?) -> Unit = { b ->
-        if (bereich != b) {
+    var ordnerNr by rememberSaveable { mutableStateOf(offenerOrdner) }
+    val ordner = plaetze.filterIsInstance<Ordner>().firstOrNull { it.nr == ordnerNr }
+    val mitLeiste = plaetze.isNotEmpty() && plaetze != listOf(Einzeln(Kachel.KALENDER))
+    val waehlen: (Kachel) -> Unit = { k ->
+        if (bereich != k) {
             haptik.tippen()
             zaehler.vergessen()
-        } else if (b == null && zaehler.tipp(android.os.SystemClock.uptimeMillis())) {
+        } else if (k == Kachel.KALENDER && zaehler.tipp(android.os.SystemClock.uptimeMillis())) {
             haptik.fertig()
             onVersteck()
         }
-        onBereich(b)
+        ordnerNr = null
+        onKachel(k)
+    }
+    val antippen: (Platz) -> Unit = { p ->
+        when (p) {
+            is Einzeln -> waehlen(p.kachel)
+            is Ordner -> {
+                haptik.tippen()
+                ordnerNr = if (ordnerNr == p.nr) null else p.nr
+            }
+        }
     }
     // Plus fest in der Leiste: der sichtbare Bereich trägt ein, was er tut (ohne Leiste zeigt jeder Bereich seinen eigenen)
     val platz = remember { PlusPlatz() }
+    val neu by rememberUpdatedState(onNeu)
+    val ersatz = remember(onNeu != null) { if (onNeu != null) PlusAktion("Neuer Termin", null, null) { neu?.invoke() } else null }
+    val plus = platz.aktion ?: ersatz.takeIf { bereich in OHNE_PLUS }
+    val reihenfolge = plaetze.flatMap { it.inhalt }
+    // Tablet, Foldable, Querformat: Leiste seitlich, damit der Kalender die ganze Höhe hat
+    val seitlich = fenster().gross && mitLeiste
     val anzeige: @Composable (Modifier) -> Unit = { m ->
         Box(m) { CompositionLocalProvider(
-            LocalPlusPlatz provides (if (listen.isNotEmpty()) platz else null),
+            LocalPlusPlatz provides (if (mitLeiste) platz else null),
             LocalWerkzeuge provides werkzeuge,
             LocalMitHintergrund provides (hintergrund != null),
         ) {
             hintergrund?.let { JahreszeitSchicht(it, neu = bereich) }
             AnimatedContent(
                 targetState = bereich,
-                transitionSpec = { seitlich { it?.ordinal ?: -1 } },
+                transitionSpec = { seitlich { k -> reihenfolge.indexOf(k).let { if (it < 0) 99 else it } } },
                 label = "Bereich",
                 modifier = Modifier.fillMaxSize(),
             ) { b ->
                 // Listen auf dem Tablet mittig und nicht über die ganze Breite gezogen; der Kalender nutzt alles
-                if (b == null) inhalt(null) else MittigBegrenzt(if (doppelt()) DoppelBreite else LeseBreite) { inhalt(b) }
+                if (b == Kachel.KALENDER) inhalt(b) else MittigBegrenzt(if (doppelt()) DoppelBreite else LeseBreite) { inhalt(b) }
             }
+            OrdnerKlappe(ordner, bereich, zahl, seitlich, onWeg = { ordnerNr = null }, onKachel = waehlen)
         } }
     }
-    // Tablet, Foldable, Querformat: Leiste seitlich, damit der Kalender die ganze Höhe hat
-    val seitlich = fenster().gross && listen.isNotEmpty()
     // Beim Drehen oder Aufklappen wechselt nur die Leiste ihren Platz. Der Inhalt steht für beide Lagen an derselben
     // Stelle (nicht in Row und Column getrennt), sonst wären halb Getipptes und offene Fenster weg.
     Layout(
         modifier = Modifier.fillMaxSize(),
         content = {
-            if (seitlich) SeitenLeiste(bereich, listen, zahl, platz.aktion, wechseln)
+            if (seitlich) SeitenLeiste(bereich, plaetze, ordnerNr, zahl, plus, antippen)
             anzeige(
                 Modifier.layoutId(INHALT).then(
                     when {
@@ -170,12 +215,12 @@ fun Hauptrahmen(
                             .background(MaterialTheme.colorScheme.surface)
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
                         // Die Leiste unten hält schon Abstand zur Gestenleiste des Handys; darüber nicht noch einmal
-                        listen.isNotEmpty() -> Modifier.consumeWindowInsets(WindowInsets.navigationBars)
+                        mitLeiste -> Modifier.consumeWindowInsets(WindowInsets.navigationBars)
                         else -> Modifier
                     },
                 ),
             )
-            if (!seitlich && listen.isNotEmpty()) UntereLeiste(bereich, listen, zahl, platz.aktion, wechseln)
+            if (!seitlich && mitLeiste) UntereLeiste(bereich, plaetze, ordnerNr, zahl, plus, antippen)
         },
     ) { messbar, grenzen ->
         val breite = grenzen.maxWidth
@@ -194,18 +239,131 @@ fun Hauptrahmen(
     }
 }
 
+/** Bereiche ohne eigenen Plus: dort trägt der Plus einen Termin ein. */
+private val OHNE_PLUS = setOf(Kachel.GEBURTSTAGE, Kachel.FREIE_ZEIT, Kachel.ALLE_FUNKTIONEN)
+
+/** Ein Platz der Leiste, fertig zum Zeichnen. */
+private class Anzeige(val titel: String, val beschreibung: String, val gewaehlt: Boolean, val symbol: ImageVector, val zahl: Int)
+
+private fun anzeige(p: Platz, bereich: Kachel, offen: Int?, zahl: (Kachel) -> Int): Anzeige {
+    val n = p.inhalt.sumOf(zahl)
+    val mitZahl = if (n > 0) ", $n offen" else ""
+    return when (p) {
+        is Einzeln -> Anzeige(p.kachel.kurz, p.kachel.kurz + mitZahl, offen == null && bereich == p.kachel, p.kachel.symbol, n)
+        is Ordner -> Anzeige(p.titel, "Ordner ${p.titel}$mitZahl", if (offen != null) offen == p.nr else bereich in p.inhalt, p.symbol.symbol, n)
+    }
+}
+
+/** Aufgeklappter Ordner: kleine Karte direkt an der Leiste, der Rest wird dunkel. Tippen daneben schließt. */
+@Composable
+private fun BoxScope.OrdnerKlappe(
+    ordner: Ordner?,
+    bereich: Kachel,
+    zahl: (Kachel) -> Int,
+    seitlich: Boolean,
+    onWeg: () -> Unit,
+    onKachel: (Kachel) -> Unit,
+) {
+    // Beim Zuklappen steht der alte Inhalt noch da, bis er verschwunden ist
+    var letzter by remember { mutableStateOf(ordner) }
+    if (ordner != null) letzter = ordner
+    BackHandler(enabled = ordner != null, onBack = onWeg)
+    AnimatedVisibility(ordner != null, enter = fadeIn(Bewegung.weich()), exit = fadeOut(Bewegung.weich()), modifier = Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f))
+                .clickable(interactionSource = null, indication = null, onClick = onWeg)
+                .semantics { contentDescription = "Ordner schließen" },
+        )
+    }
+    val ecke = if (seitlich) TransformOrigin(0f, 0.5f) else TransformOrigin(0.5f, 1f)
+    AnimatedVisibility(
+        ordner != null,
+        enter = fadeIn(Bewegung.weich()) + scaleIn(spring(dampingRatio = 0.7f, stiffness = 500f), initialScale = 0.7f, transformOrigin = ecke),
+        exit = fadeOut(Bewegung.weich()) + scaleOut(Bewegung.weich(), targetScale = 0.8f, transformOrigin = ecke),
+        modifier = Modifier.align(if (seitlich) Alignment.CenterStart else Alignment.BottomCenter),
+    ) {
+        val o = letzter ?: return@AnimatedVisibility
+        val form = MaterialTheme.shapes.extraLarge
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .padding(12.dp)
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .weicherSchatten(form, 12.dp)
+                .clip(form)
+                .background(kartenFarbe())
+                // Tipp auf die Karte selbst schließt nicht
+                .clickable(interactionSource = null, indication = null) {}
+                .semantics { paneTitle = "Ordner ${o.titel}" }
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 14.dp),
+        ) {
+            Text(
+                o.titel,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
+            )
+            o.inhalt.chunked(PLAETZE).forEach { reihe ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    reihe.forEach { k -> OrdnerTeil(k, bereich == k, zahl(k), Modifier.weight(1f)) { onKachel(k) } }
+                    // Zweite Reihe steht unter der ersten, eine einzelne Reihe mittig
+                    if (o.inhalt.size > PLAETZE) repeat(PLAETZE - reihe.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OrdnerTeil(k: Kachel, gewaehlt: Boolean, n: Int, modifier: Modifier, onClick: () -> Unit) {
+    val schema = MaterialTheme.colorScheme
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 2.dp, vertical = 8.dp)
+            .clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = if (n > 0) "${k.titel}, $n offen" else k.titel
+                selected = gewaehlt
+                onClick { onClick(); true }
+            },
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(52.dp).background(if (gewaehlt) schema.secondaryContainer else schema.primaryContainer.copy(alpha = 0.8f), CircleShape),
+        ) { SymbolMitZahl(k.symbol, n, 26.dp, schema.primary) }
+        Spacer(Modifier.height(6.dp))
+        BegrenzteSchrift(1.15f) {
+            Text(
+                k.kurz,
+                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp),
+                color = schema.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.labelMedium.fontSize),
+            )
+        }
+    }
+}
+
 private const val INHALT = "inhalt"
 
 /**
- * Leiste unten auf dem Handy: Kalender, Einkauf, Plus, Aufgaben, Essen, Infos.
+ * Leiste unten auf dem Handy: bis zu vier selbst gewählte Plätze, der Plus in der Mitte.
  * Eigene Leiste statt NavigationBar: die hat zwischen den Reitern feste Abstände, bei sechs Plätzen
  * auf 384 dp wurden „Kalender“ und „Aufgaben“ abgeschnitten.
  */
 @Composable
-private fun UntereLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> Int, plus: PlusAktion?, wechseln: (Liste?) -> Unit) {
-    // Plus genau in der Mitte; links davon Kalender und Einkauf, rechts der Rest. Jede Hälfte verteilt ihre Reiter
+private fun UntereLeiste(bereich: Kachel, plaetze: List<Platz>, offen: Int?, zahl: (Kachel) -> Int, plus: PlusAktion?, antippen: (Platz) -> Unit) {
+    // Plus genau in der Mitte; links die erste Hälfte, rechts der Rest. Jede Hälfte verteilt ihre Reiter
     // mit gleichen Abständen nach ihrer echten Breite, so passt „Aufgaben“ ganz und nichts berührt den Plus.
-    val links = (1 + listen.size) / 2
+    val links = plaetze.size / 2
     Layout(
         modifier = Modifier
             .fillMaxWidth()
@@ -216,22 +374,24 @@ private fun UntereLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> 
             .height(76.dp)
             .selectableGroup(),
         content = {
-            Reiter(bereich == null, "Kalender", "Kalender", { wechseln(null) }) {
-                Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(24.dp))
-            }
-            listen.forEach { l ->
-                val n = zahl(l)
-                Reiter(bereich == l, l.titel, if (n > 0) "${l.titel}, $n offen" else l.titel, { wechseln(l) }) { ListenSymbol(l, n) }
+            plaetze.forEach { p ->
+                val a = anzeige(p, bereich, offen, zahl)
+                Reiter(a.gewaehlt, a.titel, a.beschreibung, { antippen(p) }) { SymbolMitZahl(a.symbol, a.zahl) }
             }
             plus?.let { a -> Box(contentAlignment = Alignment.Center) { RunderPlus(a, groesse = 54.dp) } }
         },
     ) { messbar, grenzen ->
         val breite = grenzen.maxWidth
         val hoehe = grenzen.maxHeight
-        val anzahl = 1 + listen.size
+        val anzahl = plaetze.size
         val mitPlus = messbar.size > anzahl
         val plusTeil = if (mitPlus) messbar.last().measure(Constraints(maxWidth = breite, maxHeight = hoehe)) else null
-        val reiter = messbar.take(anzahl).map { it.measure(Constraints(minHeight = hoehe, maxHeight = hoehe, maxWidth = breite / 2)) }
+        // Lange Ordnernamen bekommen höchstens ihren Anteil und werden dort gekürzt
+        val haelfte = (breite - (plusTeil?.width ?: 0) - 6.dp.roundToPx()) / 2
+        val reiter = messbar.take(anzahl).mapIndexed { i, m ->
+            val teilen = (if (i < links) links else anzahl - links).coerceAtLeast(1)
+            m.measure(Constraints(minHeight = hoehe, maxHeight = hoehe, maxWidth = if (plusTeil == null) breite / anzahl else haelfte / teilen))
+        }
         layout(breite, hoehe) {
             // Reiter in [von, bis] mit gleichen Lücken (auch zu den Rändern) verteilen
             fun verteilen(teile: List<Placeable>, von: Int, bis: Int) {
@@ -288,6 +448,7 @@ private fun Reiter(gewaehlt: Boolean, titel: String, beschreibung: String, onCli
                 color = if (gewaehlt) schema.primary else schema.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -300,7 +461,7 @@ private fun Reiter(gewaehlt: Boolean, titel: String, beschreibung: String, onCli
  * rücken die Plätze zusammen und die Leiste lässt sich notfalls scrollen.
  */
 @Composable
-private fun SeitenLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> Int, plus: PlusAktion?, wechseln: (Liste?) -> Unit) {
+private fun SeitenLeiste(bereich: Kachel, plaetze: List<Platz>, offen: Int?, zahl: (Kachel) -> Int, plus: PlusAktion?, antippen: (Platz) -> Unit) {
     val eng = niedrig()
     BoxWithConstraints(
         Modifier
@@ -325,12 +486,9 @@ private fun SeitenLeiste(bereich: Liste?, listen: List<Liste>, zahl: (Liste) -> 
                 RunderPlus(it, groesse = if (eng) 52.dp else 56.dp)
                 Spacer(Modifier.height(if (eng) 6.dp else 12.dp))
             }
-            SeitenReiter(bereich == null, "Kalender", "Kalender", eng, { wechseln(null) }) {
-                Icon(Symbole.Heute, contentDescription = null, modifier = Modifier.size(24.dp))
-            }
-            listen.forEach { l ->
-                val n = zahl(l)
-                SeitenReiter(bereich == l, l.titel, if (n > 0) "${l.titel}, $n offen" else l.titel, eng, { wechseln(l) }) { ListenSymbol(l, n) }
+            plaetze.forEach { p ->
+                val a = anzeige(p, bereich, offen, zahl)
+                SeitenReiter(a.gewaehlt, a.titel, a.beschreibung, eng, { antippen(p) }) { SymbolMitZahl(a.symbol, a.zahl) }
             }
         }
     }
@@ -371,16 +529,17 @@ private fun SeitenReiter(gewaehlt: Boolean, titel: String, beschreibung: String,
                 color = if (gewaehlt) schema.primary else schema.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
 
-/** Bild der Liste mit kleiner Zahl der offenen Sachen. */
+/** Symbol mit kleiner Zahl der offenen Sachen. */
 @Composable
-private fun ListenSymbol(l: Liste, n: Int) {
+private fun SymbolMitZahl(symbol: ImageVector, n: Int, groesse: Dp = 24.dp, farbe: Color = LocalContentColor.current) {
     Box {
-        Bildsymbol(l.bild, groesse = 24.dp)
+        Icon(symbol, contentDescription = null, tint = farbe, modifier = Modifier.size(groesse))
         if (n > 0) {
             Badge(
                 containerColor = MaterialTheme.colorScheme.tertiary,

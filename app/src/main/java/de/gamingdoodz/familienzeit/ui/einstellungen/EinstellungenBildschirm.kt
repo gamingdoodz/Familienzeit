@@ -1,6 +1,5 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
-import de.gamingdoodz.familienzeit.ui.gruss.KARTEN_TITEL
 import de.gamingdoodz.familienzeit.ui.theme.KartenSpalten
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
@@ -91,12 +90,13 @@ import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.druck.DRUCKEN_TITEL
 import de.gamingdoodz.familienzeit.ui.hilfe.HILFE_TITEL
 import de.gamingdoodz.familienzeit.ui.daten.TERMINE_TEILEN_TITEL
-import de.gamingdoodz.familienzeit.ui.daten.TerminAuswahl
 import de.gamingdoodz.familienzeit.ui.kalender.ABSTIMMUNGEN_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
-import de.gamingdoodz.familienzeit.ui.kalender.WerKommt
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
-import de.gamingdoodz.familienzeit.ui.listen.TEILEN_DRUCKEN_TITEL
+import de.gamingdoodz.familienzeit.ui.gestalten.ALLE_FUNKTIONEN_TITEL
+import de.gamingdoodz.familienzeit.ui.gestalten.ANPASSEN_TITEL
+import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
+import de.gamingdoodz.familienzeit.ui.gruss.KARTEN_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.hintergrundFarbenMoeglich
 
@@ -105,7 +105,6 @@ internal enum class Seite(val titel: String) {
     AUSSEHEN("Aussehen"),
     KALENDER("Kalender"),
     BENACHRICHTIGUNGEN("Erinnerungen"),
-    FUNKTIONEN("Funktionen"),
     KINDER("Kinder und Wand"),
     KONTO("Konto und Geräte"),
     UEBER("Über die App"),
@@ -114,46 +113,38 @@ internal enum class Seite(val titel: String) {
     IMPRESSUM("Impressum"),
 }
 
-/** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder einen eigenen Bildschirm. */
-private enum class Ziel { FAMILIE, AUSSEHEN, KALENDER, BENACHRICHTIGUNGEN, FUNKTIONEN, KINDER, KONTO, UEBER, VORLAGEN, PAPIERKORB, MUELL, DATEN, GOOGLE, HILFE, GEBURTSTAGE, FREIE_ZEIT, DRUCKEN, KARTEN, ABSTIMMUNGEN, TERMINE_TEILEN, INFOS, SICHERHEIT }
-
-private fun Ziel.seite(): Seite? = when (this) {
-    Ziel.AUSSEHEN -> Seite.AUSSEHEN
-    Ziel.KALENDER -> Seite.KALENDER
-    Ziel.BENACHRICHTIGUNGEN -> Seite.BENACHRICHTIGUNGEN
-    Ziel.FUNKTIONEN -> Seite.FUNKTIONEN
-    Ziel.KINDER -> Seite.KINDER
-    Ziel.KONTO -> Seite.KONTO
-    Ziel.UEBER -> Seite.UEBER
-    else -> null
+/** Was eine Kachel oder ein Suchtreffer öffnet: eine Unterseite oder etwas anderes in der App. */
+private sealed interface Ziel {
+    data class Unterseite(val seite: Seite) : Ziel
+    data class Funktion(val kachel: Kachel) : Ziel
 }
+
+private fun Seite.ziel() = Ziel.Unterseite(this)
+private fun Kachel.ziel() = Ziel.Funktion(this)
 
 /** Eine Kachel der Startseite: kurzer Name, ein Symbol. */
 private data class KachelEintrag(val ziel: Ziel, val symbol: ImageVector, val titel: String)
 
+/** Hier steht, was man einmal einrichtet. Was man immer wieder benutzt (Geburtstage, Karten …), steht unter „Alle Funktionen“. */
 private val GRUPPEN: List<Pair<String, List<KachelEintrag>>> by lazy {
+    fun seite(s: Seite, symbol: ImageVector) = KachelEintrag(s.ziel(), symbol, s.titel)
+    fun funktion(k: Kachel) = KachelEintrag(k.ziel(), k.symbol, k.titel)
     listOf(
-        "Du und deine Familie" to listOf(
-            KachelEintrag(Ziel.FAMILIE, Symbole.Familie, "Familie"),
-            KachelEintrag(Ziel.KONTO, Symbole.Person, Seite.KONTO.titel),
-        ),
+        "Du und deine Familie" to listOf(funktion(Kachel.FAMILIE), seite(Seite.KONTO, Symbole.Person)),
         // Gilt nur auf diesem Handy
         "Dieses Handy" to listOf(
-            KachelEintrag(Ziel.KALENDER, Symbole.Kalender, "Kalender"),
-            KachelEintrag(Ziel.BENACHRICHTIGUNGEN, Symbole.Glocke, "Erinnerungen"),
-            KachelEintrag(Ziel.AUSSEHEN, Symbole.Sonne, "Aussehen"),
-            KachelEintrag(Ziel.FUNKTIONEN, Symbole.Listen, "Funktionen"),
+            seite(Seite.KALENDER, Symbole.Kalender),
+            seite(Seite.BENACHRICHTIGUNGEN, Symbole.Glocke),
+            seite(Seite.AUSSEHEN, Symbole.Sonne),
+            funktion(Kachel.ANPASSEN),
+            funktion(Kachel.WIDGET),
         ),
-        "Termine" to listOf(
-            KachelEintrag(Ziel.MUELL, Symbole.Muell, "Müllkalender"),
-            KachelEintrag(Ziel.VORLAGEN, Symbole.Vorlage, "Vorlagen"),
-            KachelEintrag(Ziel.GOOGLE, Symbole.Heute, "Andere Kalender"),
-            KachelEintrag(Ziel.PAPIERKORB, Symbole.Loeschen, "Papierkorb"),
-        ),
+        "Termine" to listOf(funktion(Kachel.MUELL), funktion(Kachel.ANDERE_KALENDER), funktion(Kachel.PAPIERKORB)),
         "Mehr" to listOf(
-            KachelEintrag(Ziel.KINDER, Symbole.Kinder, "Kinder und Wand"),
-            KachelEintrag(Ziel.DATEN, Symbole.Sicherung, "Sichern und Umziehen"),
-            KachelEintrag(Ziel.UEBER, Symbole.Herz, "Über die App"),
+            seite(Seite.KINDER, Symbole.Kinder),
+            funktion(Kachel.SICHERN),
+            funktion(Kachel.HILFE),
+            seite(Seite.UEBER, Symbole.Herz),
         ),
     )
 }
@@ -164,66 +155,67 @@ private data class Treffer(val titel: String, val wo: String, val ziel: Ziel, va
 private const val ALTE_TERMINE = "Alte Termine aufräumen"
 
 private val SUCHE = listOf(
-    Treffer(HILFE_TITEL, "Im Menü oben rechts", Ziel.HILFE, "tutorial führung hilfe anleitung rundgang tour funktionen erklärung start"),
-    Treffer("Familie und Mitglieder", "Familie", Ziel.FAMILIE, "einladen mitglied person code entfernen verlassen sperren entsperren gesperrt blockieren beitritt beitreten bestätigen freigeben anfrage"),
-    Treffer("Wichtige Infos", "Im Menü oben rechts", Ziel.INFOS, "kinderarzt kita wlan telefon nummer"),
-    Treffer("Personen", "Familie", Ziel.FAMILIE, "farbe foto geburtstag kind ohne handy"),
-    Treffer(SICHERHEIT_TITEL, "Einstellungen", Ziel.SICHERHEIT, "verschlüsselung verschlüsselt datensicherheit privat server sieht lesen sicher schlüssel hacker bildschirmsperre abo-link"),
-    Treffer("Design", "Aussehen", Ziel.AUSSEHEN, "farben sonnig ruhig bunt klar thema"),
-    Treffer("Mit der Jahreszeit wechseln", "Aussehen", Ziel.AUSSEHEN, "frühling sommer herbst winter weihnachten advent silvester neujahr geburtstag ostern karneval fasching halloween valentinstag feste design thema"),
-    Treffer("Animationen", "Aussehen", Ziel.AUSSEHEN, "bewegung ruhig aus"),
-    Treffer("Bewegter Hintergrund", "Aussehen", Ziel.AUSSEHEN, "animation schnee blüten blätter feuerwerk ballons konfetti herzen schmetterlinge fledermäuse jahreszeit"),
-    Treffer("Hell oder dunkel", "Aussehen", Ziel.AUSSEHEN, "dunkelmodus nacht schwarz"),
-    Treffer("Schriftgröße", "Aussehen", Ziel.AUSSEHEN, "schrift größer kleiner lesen text"),
-    Treffer("Mehr Kontrast", "Aussehen", Ziel.AUSSEHEN, "lesbar sehen"),
-    Treffer("Farben vom Hintergrundbild", "Aussehen", Ziel.AUSSEHEN, "material you"),
-    Treffer("Erinnerungen an Termine", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "benachrichtigung ton"),
-    Treffer("Nur meine Termine", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN),
-    Treffer("Wenn jemand etwas ändert", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "hinweis neu geändert gelöscht"),
-    Treffer("Geburtstage", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "gruß karte"),
-    Treffer("Grüße zu Festen", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "gruß karte weihnachten silvester valentinstag ostern muttertag vatertag hinweis"),
-    Treffer("Abends: was morgen ansteht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "müll aufgaben"),
-    Treffer("Morgens: was heute ansteht", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "morgenübersicht tag"),
-    Treffer("Sonntags: nächste Woche", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "wochenvorschau wochenübersicht vorschau sonntag abend"),
-    Treffer("Ruhezeit", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "nacht still leise lautlos"),
-    Treffer("Beim Öffnen zeigen", "Kalender", Ziel.KALENDER, "startansicht woche tag monat planer agenda"),
-    Treffer("Woche beginnt am", "Kalender", Ziel.KALENDER, "montag sonntag"),
-    Treffer("Erinnerung für neue Termine", "Erinnerungen", Ziel.BENACHRICHTIGUNGEN, "vorher minuten ganztägig standard"),
-    Treffer("Countdown", "Kalender", Ziel.KALENDER, "urlaub tage zählen"),
-    Treffer("Bundesland", "Kalender", Ziel.KALENDER, "land region"),
-    Treffer("Feiertage und Schulferien", "Kalender", Ziel.KALENDER, "ferien schule"),
-    Treffer(ALTE_TERMINE, "Kalender", Ziel.KALENDER, "vergangene vergangenheit behalten löschen automatisch jahre datenschutz"),
-    Treffer("Dein Name", "Konto und Geräte", Ziel.KONTO, "umbenennen heißen"),
-    Treffer("Wiederherstellungscode", "Konto und Geräte", Ziel.KONTO, "neues handy code passwort"),
-    Treffer("Weiteres Gerät verbinden", "Konto und Geräte", Ziel.KONTO, "tablet zweites handy gerät qr zwei geräte"),
-    Treffer(KONTO_HOLEN, "Konto und Geräte", Ziel.KONTO, "umzug neues handy wechsel tablet zweites gerät"),
-    Treffer("Meine Geräte", "Konto und Geräte", Ziel.KONTO, "handy verloren kaputt gestohlen abmelden liste neuer code"),
-    Treffer("Dieses Handy abmelden", "Konto und Geräte", Ziel.KONTO, "trennen ausloggen weitergeben verschenken kind"),
-    Treffer("Konto und Daten löschen", "Konto und Geräte", Ziel.KONTO, "abmelden entfernen"),
-    Treffer("Einkauf, Aufgaben, Essen, Infos", "Funktionen", Ziel.FUNKTIONEN, "ausschalten einschalten einkaufsliste essensplan wichtige"),
-    Treffer("Kinderansicht", "Kinder und Wand", Ziel.KINDER, "kinder schlafen"),
-    Treffer("Wandmodus", "Kinder und Wand", Ziel.KINDER, "tablet wand fernseher bildschirm"),
-    Treffer("Kinderschutz und PIN", "Kinder und Wand", Ziel.KINDER, "pin sperre kind"),
-    Treffer(GEBURTSTAGE_TITEL, "Im Menü oben rechts", Ziel.GEBURTSTAGE, "geburtstage alter liste alle jubiläum"),
-    Treffer(FREIE_ZEIT_TITEL, "Im Menü oben rechts", Ziel.FREIE_ZEIT, "gemeinsam zeit haben frei lücke termin finden ausflug"),
-    Treffer(DRUCKEN_TITEL, "Im Menü oben rechts → $TEILEN_DRUCKEN_TITEL", Ziel.DRUCKEN, "drucker ausdrucken papier pdf wandkalender familienplaner jahreskalender kühlschrank fotokalender a4 a3"),
-    Treffer(KARTEN_TITEL, "Im Menü oben rechts → $TEILEN_DRUCKEN_TITEL", Ziel.KARTEN, "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß grußkarten karte verschicken einladung einladungskarte einladen kindergeburtstag hochzeit taufe party grillen"),
-    Treffer(ABSTIMMUNGEN_TITEL, "Im Menü oben rechts → $TEILEN_DRUCKEN_TITEL", Ziel.ABSTIMMUNGEN, "abstimmen umfrage zusage absage wer kommt einladen gäste link doodle termin finden"),
-    Treffer(TERMINE_TEILEN_TITEL, "Im Menü oben rechts → $TEILEN_DRUCKEN_TITEL", Ziel.TERMINE_TEILEN, "kalenderdatei ics verschicken senden schicken weitergeben mehrere alle kalender auswählen whatsapp"),
-    Treffer("Müllkalender", "Termine", Ziel.MUELL, "müll tonne abfall abholung"),
-    Treffer("Vorlagen", "Termine", Ziel.VORLAGEN, "häufige termine schnell"),
-    Treffer("Importieren", "Sichern und Umziehen", Ziel.DATEN, "import ics ical datei link foto umzug familywall cozi timetree bring apple outlook samsung google"),
-    Treffer("Exportieren", "Sichern und Umziehen", Ziel.DATEN, "export ics ical datei weitergeben teilen"),
-    Treffer("Sicherung", "Sichern und Umziehen", Ziel.DATEN, "backup zurückholen wiederherstellen"),
-    Treffer("Google Kalender", "Andere Kalender", Ziel.GOOGLE, "spiegeln assistant gemini nest auto alexa"),
-    Treffer("Im Kalender des Handys", "Andere Kalender", Ziel.GOOGLE, "handy kalender normal samsung eigener ohne google spiegeln"),
-    Treffer("Abo-Link", "Andere Kalender", Ziel.GOOGLE, "outlook apple iphone thunderbird ics link jolla sailfish abonnieren"),
-    Treffer("Papierkorb", "Termine", Ziel.PAPIERKORB, "gelöscht zurückholen"),
-    Treffer("Neuerungen", "Über die App", Ziel.UEBER, "neu was ist neu version update aktualisierung versionshinweise änderungen"),
-    Treffer("Fehlerbericht", "Über die App", Ziel.UEBER, "fehler absturz"),
-    Treffer("Lizenzen und Quellen", "Über die App", Ziel.UEBER, "open source lizenz quellen schriften symbole"),
-    Treffer("Datenschutzerklärung", SICHERHEIT_TITEL, Ziel.SICHERHEIT, "dsgvo daten privatsphäre"),
-    Treffer("Impressum", "Über die App", Ziel.UEBER, "anbieter kontakt anschrift entwickler"),
+    Treffer(HILFE_TITEL, "Einstellungen", Kachel.HILFE.ziel(), "tutorial führung hilfe anleitung rundgang tour funktionen erklärung start"),
+    Treffer("Familie und Mitglieder", "Familie", Kachel.FAMILIE.ziel(), "einladen mitglied person code entfernen verlassen sperren entsperren gesperrt blockieren beitritt beitreten bestätigen freigeben anfrage"),
+    Treffer("Wichtige Infos", ALLE_FUNKTIONEN_TITEL, Kachel.INFOS.ziel(), "kinderarzt kita wlan telefon nummer"),
+    Treffer("Personen", "Familie", Kachel.FAMILIE.ziel(), "farbe foto geburtstag kind ohne handy"),
+    Treffer(SICHERHEIT_TITEL, "Einstellungen", Kachel.SICHERHEIT.ziel(), "verschlüsselung verschlüsselt datensicherheit privat server sieht lesen sicher schlüssel hacker bildschirmsperre abo-link"),
+    Treffer("Design", "Aussehen", Seite.AUSSEHEN.ziel(), "farben sonnig ruhig bunt klar thema"),
+    Treffer("Mit der Jahreszeit wechseln", "Aussehen", Seite.AUSSEHEN.ziel(), "frühling sommer herbst winter weihnachten advent silvester neujahr geburtstag ostern karneval fasching halloween valentinstag feste design thema"),
+    Treffer("Animationen", "Aussehen", Seite.AUSSEHEN.ziel(), "bewegung ruhig aus"),
+    Treffer("Bewegter Hintergrund", "Aussehen", Seite.AUSSEHEN.ziel(), "animation schnee blüten blätter feuerwerk ballons konfetti herzen schmetterlinge fledermäuse jahreszeit"),
+    Treffer("Hell oder dunkel", "Aussehen", Seite.AUSSEHEN.ziel(), "dunkelmodus nacht schwarz"),
+    Treffer("Schriftgröße", "Aussehen", Seite.AUSSEHEN.ziel(), "schrift größer kleiner lesen text"),
+    Treffer("Mehr Kontrast", "Aussehen", Seite.AUSSEHEN.ziel(), "lesbar sehen"),
+    Treffer("Farben vom Hintergrundbild", "Aussehen", Seite.AUSSEHEN.ziel(), "material you"),
+    Treffer("Erinnerungen an Termine", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel(), "benachrichtigung ton"),
+    Treffer("Nur meine Termine", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel()),
+    Treffer("Wenn jemand etwas ändert", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel(), "hinweis neu geändert gelöscht"),
+    Treffer("Geburtstage", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel(), "gruß karte"),
+    Treffer("Grüße zu Festen", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel(), "gruß karte weihnachten silvester valentinstag ostern muttertag vatertag hinweis"),
+    Treffer("Abends: was morgen ansteht", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel(), "müll aufgaben"),
+    Treffer("Morgens: was heute ansteht", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel(), "morgenübersicht tag"),
+    Treffer("Sonntags: nächste Woche", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel(), "wochenvorschau wochenübersicht vorschau sonntag abend"),
+    Treffer("Ruhezeit", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel(), "nacht still leise lautlos"),
+    Treffer("Beim Öffnen zeigen", "Kalender", Seite.KALENDER.ziel(), "startansicht woche tag monat planer agenda"),
+    Treffer("Woche beginnt am", "Kalender", Seite.KALENDER.ziel(), "montag sonntag"),
+    Treffer("Erinnerung für neue Termine", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel(), "vorher minuten ganztägig standard"),
+    Treffer("Countdown", "Kalender", Seite.KALENDER.ziel(), "urlaub tage zählen"),
+    Treffer("Bundesland", "Kalender", Seite.KALENDER.ziel(), "land region"),
+    Treffer("Feiertage und Schulferien", "Kalender", Seite.KALENDER.ziel(), "ferien schule"),
+    Treffer(ALTE_TERMINE, "Kalender", Seite.KALENDER.ziel(), "vergangene vergangenheit behalten löschen automatisch jahre datenschutz"),
+    Treffer("Dein Name", "Konto und Geräte", Seite.KONTO.ziel(), "umbenennen heißen"),
+    Treffer("Wiederherstellungscode", "Konto und Geräte", Seite.KONTO.ziel(), "neues handy code passwort"),
+    Treffer("Weiteres Gerät verbinden", "Konto und Geräte", Seite.KONTO.ziel(), "tablet zweites handy gerät qr zwei geräte"),
+    Treffer(KONTO_HOLEN, "Konto und Geräte", Seite.KONTO.ziel(), "umzug neues handy wechsel tablet zweites gerät"),
+    Treffer("Meine Geräte", "Konto und Geräte", Seite.KONTO.ziel(), "handy verloren kaputt gestohlen abmelden liste neuer code"),
+    Treffer("Dieses Handy abmelden", "Konto und Geräte", Seite.KONTO.ziel(), "trennen ausloggen weitergeben verschenken kind"),
+    Treffer("Konto und Daten löschen", "Konto und Geräte", Seite.KONTO.ziel(), "abmelden entfernen"),
+    Treffer(ANPASSEN_TITEL, "Dieses Handy", Kachel.ANPASSEN.ziel(), "leiste unten ordner funktionen ausschalten einschalten ausblenden sortieren gestalten einkauf aufgaben essen infos"),
+    Treffer("Kinderansicht", "Kinder und Wand", Seite.KINDER.ziel(), "kinder schlafen"),
+    Treffer("Wandmodus", "Kinder und Wand", Seite.KINDER.ziel(), "tablet wand fernseher bildschirm"),
+    Treffer("Kinderschutz und PIN", "Kinder und Wand", Seite.KINDER.ziel(), "pin sperre kind"),
+    Treffer(GEBURTSTAGE_TITEL, ALLE_FUNKTIONEN_TITEL, Kachel.GEBURTSTAGE.ziel(), "geburtstage alter liste alle jubiläum"),
+    Treffer(FREIE_ZEIT_TITEL, ALLE_FUNKTIONEN_TITEL, Kachel.FREIE_ZEIT.ziel(), "gemeinsam zeit haben frei lücke termin finden ausflug"),
+    Treffer(DRUCKEN_TITEL, ALLE_FUNKTIONEN_TITEL, Kachel.DRUCKEN.ziel(), "drucken drucker ausdrucken papier pdf wandkalender familienplaner jahreskalender kühlschrank fotokalender a4 a3"),
+    Treffer(KARTEN_TITEL, ALLE_FUNKTIONEN_TITEL, Kachel.KARTEN.ziel(), "weihnachten silvester neujahr ostern muttertag geburtstag danke whatsapp gif gruß grußkarten karte verschicken einladung einladungskarte einladen kindergeburtstag hochzeit taufe party grillen"),
+    Treffer(ABSTIMMUNGEN_TITEL, ALLE_FUNKTIONEN_TITEL, Kachel.ABSTIMMUNGEN.ziel(), "abstimmen umfrage zusage absage wer kommt einladen gäste link doodle termin finden"),
+    Treffer(TERMINE_TEILEN_TITEL, ALLE_FUNKTIONEN_TITEL, Kachel.TERMINE_TEILEN.ziel(), "kalenderdatei ics verschicken senden schicken weitergeben mehrere alle kalender auswählen whatsapp"),
+    Treffer("Müllkalender", "Termine", Kachel.MUELL.ziel(), "müll tonne abfall abholung"),
+    Treffer("Vorlagen", "Im neuen Termin", Kachel.VORLAGEN.ziel(), "häufige termine schnell"),
+    Treffer("Importieren", "Sichern und Umziehen", Kachel.IMPORTIEREN.ziel(), "import ics ical datei link foto umzug familywall cozi timetree bring apple outlook samsung google"),
+    Treffer("Exportieren", "Sichern und Umziehen", Kachel.SICHERN.ziel(), "export ics ical datei weitergeben teilen"),
+    Treffer("Sicherung", "Sichern und Umziehen", Kachel.SICHERN.ziel(), "backup zurückholen wiederherstellen"),
+    Treffer("Widget", "Dieses Handy", Kachel.WIDGET.ziel(), "startbildschirm homescreen einkauf aufgaben termine"),
+    Treffer("Google Kalender", "Andere Kalender", Kachel.ANDERE_KALENDER.ziel(), "spiegeln assistant gemini nest auto alexa"),
+    Treffer("Im Kalender des Handys", "Andere Kalender", Kachel.ANDERE_KALENDER.ziel(), "handy kalender normal samsung eigener ohne google spiegeln"),
+    Treffer("Abo-Link", "Andere Kalender", Kachel.ANDERE_KALENDER.ziel(), "outlook apple iphone thunderbird ics link jolla sailfish abonnieren"),
+    Treffer("Papierkorb", "Termine", Kachel.PAPIERKORB.ziel(), "gelöscht zurückholen"),
+    Treffer("Neuerungen", "Über die App", Seite.UEBER.ziel(), "neu was ist neu version update aktualisierung versionshinweise änderungen"),
+    Treffer("Fehlerbericht", "Über die App", Seite.UEBER.ziel(), "fehler absturz"),
+    Treffer("Lizenzen und Quellen", "Über die App", Seite.UEBER.ziel(), "open source lizenz quellen schriften symbole"),
+    Treffer("Datenschutzerklärung", SICHERHEIT_TITEL, Kachel.SICHERHEIT.ziel(), "dsgvo daten privatsphäre"),
+    Treffer("Impressum", "Über die App", Seite.UEBER.ziel(), "anbieter kontakt anschrift entwickler"),
 )
 
 private fun normal(s: String) = s.lowercase().replace("ä", "a").replace("ö", "o").replace("ü", "u").replace("ß", "ss")
@@ -244,24 +236,8 @@ internal fun EinstellungenBildschirm(
     konto: Konto,
     onZurueck: () -> Unit,
     onWillkommen: (Schritt) -> Unit,
-    papierkorb: Int = 0,
-    onPapierkorb: () -> Unit = {},
-    vorlagen: Int = 0,
-    onVorlagen: () -> Unit = {},
-    onKinder: () -> Unit = {},
-    onWand: () -> Unit = {},
-    onDaten: () -> Unit = {},
-    onGoogle: () -> Unit = {},
-    onMuell: () -> Unit = {},
-    onFamilie: () -> Unit = {},
-    onSicherheit: () -> Unit = {},
-    onHilfe: () -> Unit = {},
-    onGeburtstage: () -> Unit = {},
-    onFreieZeit: () -> Unit = {},
-    onDrucken: () -> Unit = {},
-    onKarten: () -> Unit = {},
-    /** null = ausgeschaltet: dann führt die Suche zu den Funktionen. */
-    onInfos: (() -> Unit)? = null,
+    /** Öffnet, was nicht hier in den Einstellungen liegt. */
+    onKachel: (Kachel) -> Unit = {},
     /** Gleich diese Unterseite zeigen; Zurück führt dann wieder dorthin, wo man herkam. */
     startSeite: Seite? = null,
     /** Für „Alte Termine“ (wie viele es sind); null nur in Bildern und Tests. */
@@ -274,22 +250,8 @@ internal fun EinstellungenBildschirm(
     val startRollen = rememberScrollState()
     val oeffnen: (Ziel) -> Unit = { z ->
         when (z) {
-            Ziel.VORLAGEN -> onVorlagen()
-            Ziel.PAPIERKORB -> onPapierkorb()
-            Ziel.MUELL -> onMuell()
-            Ziel.FAMILIE -> onFamilie()
-            Ziel.SICHERHEIT -> onSicherheit()
-            Ziel.DATEN -> onDaten()
-            Ziel.GOOGLE -> onGoogle()
-            Ziel.HILFE -> onHilfe()
-            Ziel.GEBURTSTAGE -> onGeburtstage()
-            Ziel.FREIE_ZEIT -> onFreieZeit()
-            Ziel.DRUCKEN -> onDrucken()
-            Ziel.KARTEN -> onKarten()
-            Ziel.ABSTIMMUNGEN -> WerKommt.oeffnenAbstimmungen()
-            Ziel.TERMINE_TEILEN -> TerminAuswahl.oeffnen()
-            Ziel.INFOS -> if (onInfos != null) onInfos() else seite = Seite.FUNKTIONEN
-            else -> seite = z.seite()
+            is Ziel.Unterseite -> seite = z.seite
+            is Ziel.Funktion -> onKachel(z.kachel)
         }
     }
     // Zurück-Taste: erst von der Unterseite zur Startseite, dann Suche leeren
@@ -325,7 +287,7 @@ internal fun EinstellungenBildschirm(
         ) { s ->
             Column(Modifier.fillMaxSize().verticalScroll(if (s == null) startRollen else rememberScrollState())) {
                 Spacer(Modifier.height(4.dp))
-                if (s == null) Startseite(einstellungen, konto, kalender, papierkorb, frage, { frage = it }, oeffnen)
+                if (s == null) Startseite(einstellungen, konto, kalender, frage, { frage = it }, oeffnen)
                 // Foldable und Tablet quer: Karten in zwei Spalten
                 else KartenSpalten { when (s) {
                     Seite.AUSSEHEN -> AussehenEinstellungen(einstellungen)
@@ -338,10 +300,9 @@ internal fun EinstellungenBildschirm(
                     Seite.BENACHRICHTIGUNGEN -> {
                         BenachrichtigungsEinstellungen(einstellungen) { Ueberschrift(it) }
                     }
-                    Seite.FUNKTIONEN -> Gruppe { FunktionsEinstellungen(einstellungen) { Ueberschrift(it) } }
                     Seite.KINDER -> {
-                        Gruppe { KinderEinstellungen(einstellungen, onKinder) { Ueberschrift(it) } }
-                        Gruppe { WandEinstellungen(einstellungen, onWand) { Ueberschrift(it) } }
+                        Gruppe { KinderEinstellungen(einstellungen, { onKachel(Kachel.KINDER) }) { Ueberschrift(it) } }
+                        Gruppe { WandEinstellungen(einstellungen, { onKachel(Kachel.WAND) }) { Ueberschrift(it) } }
                         Gruppe { KinderschutzEinstellungen(konto) { Ueberschrift(it) } }
                     }
                     Seite.KONTO -> KontoSeite(
@@ -393,7 +354,6 @@ private fun Startseite(
     einstellungen: Einstellungen,
     konto: Konto,
     kalender: Kalender?,
-    papierkorb: Int,
     frage: String,
     onFrage: (String) -> Unit,
     onOeffnen: (Ziel) -> Unit,
@@ -458,9 +418,8 @@ private fun Startseite(
             ) {
                 reihe.forEach { k ->
                     val zusatz = when (k.ziel) {
-                        Ziel.PAPIERKORB -> if (papierkorb > 0) "$papierkorb" else null
-                        Ziel.KINDER -> if (konto.kinderschutz) "PIN an" else null
-                        Ziel.BENACHRICHTIGUNGEN -> if (einstellungen.ruhe) "Ruhezeit" else null
+                        Seite.KINDER.ziel() -> if (konto.kinderschutz) "PIN an" else null
+                        Seite.BENACHRICHTIGUNGEN.ziel() -> if (einstellungen.ruhe) "Ruhezeit" else null
                         else -> null
                     }
                     GrosseKachel(k, zusatz, Modifier.weight(1f).fillMaxHeight()) { haptik.tippen(); onOeffnen(k.ziel) }
@@ -469,7 +428,7 @@ private fun Startseite(
             }
         }
         // Zu „Du und deine Familie“: breit, damit der Stand daneben Platz hat
-        if (i == 0) SicherheitKarte(konto, kalender) { haptik.tippen(); onOeffnen(Ziel.SICHERHEIT) }
+        if (i == 0) SicherheitKarte(konto, kalender) { haptik.tippen(); onOeffnen(Kachel.SICHERHEIT.ziel()) }
     }
 }
 

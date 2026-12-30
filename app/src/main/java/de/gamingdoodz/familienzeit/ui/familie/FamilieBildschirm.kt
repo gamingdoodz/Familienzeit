@@ -2,6 +2,8 @@ package de.gamingdoodz.familienzeit.ui.familie
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
@@ -106,6 +108,9 @@ import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import kotlinx.coroutines.launch
 
+/** Abschnitte unten auf der Seite Familie, zu denen man springen kann. */
+enum class FamilienTeil { BILDSCHIRME, FAMILIEN }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FamilieBildschirm(
@@ -116,6 +121,9 @@ fun FamilieBildschirm(
     onEinladen: () -> Unit,
     onPerson: (String) -> Unit,
     onWeitere: () -> Unit = {},
+    /** Gleich zu diesem Abschnitt rollen (Kachel „Mehrere Familien“ oder „PC und Fernseher“), danach [onGezeigt]. */
+    zeige: FamilienTeil? = null,
+    onGezeigt: () -> Unit = {},
 ) {
     val familien = (androidx.compose.ui.platform.LocalContext.current.applicationContext as de.gamingdoodz.familienzeit.FamilienZeit).familien
     val laden = rememberAktion()
@@ -297,10 +305,19 @@ fun FamilieBildschirm(
                     }
                     }
                     val raender = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp)
+                    val rollen = rememberLazyListState()
+                    LaunchedEffect(zeige) {
+                        val teil = zeige ?: return@LaunchedEffect
+                        // Von hinten gezählt: erst kommen die Bildschirme, dann die Familien, zuletzt ein Knopf
+                        val nachBildschirmen = (if (familien.mehrere) familien.liste().size + 2 else 0) + familien.wartende.size + (if (familien.weitereMoeglich) 1 else 0) + 1
+                        val alle = snapshotFlow { rollen.layoutInfo.totalItemsCount }.first { it > nachBildschirmen }
+                        rollen.scrollToItem(alle - nachBildschirmen - if (teil == FamilienTeil.BILDSCHIRME) 1 else 0)
+                        onGezeigt()
+                    }
                     if (zwei) {
-                        ZweiListen(rememberLazyListState(), rememberLazyListState(), raender, 10.dp, links = menschen, rechts = rest)
+                        ZweiListen(rememberLazyListState(), rollen, raender, 10.dp, links = menschen, rechts = rest)
                     } else {
-                        LazyColumn(contentPadding = raender, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
+                        LazyColumn(state = rollen, contentPadding = raender, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
                             menschen()
                             rest()
                         }

@@ -144,7 +144,6 @@ class NeuerungenBilder {
                         onNeuerTermin = {},
                         onBearbeiten = {},
                         onFamilie = {},
-                        onEinstellungen = {},
                         hinweis = { NeuerungenHinweis(einstellungen) },
                     )
                 }

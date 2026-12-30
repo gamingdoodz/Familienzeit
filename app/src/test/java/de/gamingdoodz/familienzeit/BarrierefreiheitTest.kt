@@ -304,7 +304,7 @@ class BarrierefreiheitTest {
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
                 de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen(
-                    bereich = de.gamingdoodz.familienzeit.ui.listen.Liste.ESSEN, onBereich = {}, zahl = { 0 },
+                    bereich = de.gamingdoodz.familienzeit.ui.gestalten.Kachel.ESSEN, onKachel = {}, zahl = { 0 },
                 ) {
                     de.gamingdoodz.familienzeit.ui.essen.EssenInhalt(
                         gerichte = beispielEssen(),
@@ -444,9 +444,20 @@ class BarrierefreiheitTest {
         listOf("Woche", "Tag", "Monat", "Planer", "Agenda").forEach { ansicht ->
             schritt("Kalender $ansicht") { reiter(ansicht).tippen(); warten(); pruefeMitScrollen() }
         }
-        schritt("Menü") { compose.menueOeffnen(); pruefe(); compose.menuePunkt("Teilen und drucken"); pruefe() }
+        schritt("Alle Funktionen") { compose.menueOeffnen(); pruefeMitScrollen() }
+        schritt("Anpassen") {
+            compose.ausMenue("Anpassen"); warten(); pruefeMitScrollen()
+            compose.onAllNodes(hasContentDescription("Platz 2: Einkauf")).onFirst().tippen(); warten(); pruefe()
+            text("Ordner daraus machen").tippen(); warten(); pruefeMitScrollen()
+            text("Fertig").tippen(); warten(); text("Fertig").tippen(); warten()
+        }
+        schritt("Ordner") {
+            compose.onAllNodes(hasContentDescription("Ordner", substring = true) and hasClickAction()).onFirst().tippen(); warten(); pruefe(); zurueck()
+            compose.ausMenue("Anpassen"); warten()
+            text("Zurücksetzen").performScrollTo().tippen(); warten(); zurueck()
+        }
         schritt("Karten") {
-            text("Karten").tippen(); warten(); pruefeMitScrollen()
+            compose.ausMenue("Karten"); warten(); pruefeMitScrollen()
             compose.onNode(hasScrollAction()).performScrollToNode(hasText("Danke"))
             text("Danke").tippen(); warten(); pruefeMitScrollen(); zurueck()
             text("Einladungen").tippen(); warten(); pruefeMitScrollen()
@@ -457,14 +468,18 @@ class BarrierefreiheitTest {
             compose.ausMenue("Geburtstagskalender"); warten(1500); pruefeMitScrollen(); zurueck()
         }
         schritt("Drucken") {
-            compose.ausMenue("Drucken"); warten(2500); pruefeMitScrollen()
+            compose.ausMenue("Zum Aufhängen"); warten(2500); pruefeMitScrollen()
             compose.onAllNodes(hasText("Jahreskalender") and isSelectable()).onFirst().performScrollTo().tippen(); warten(2000)
             pruefeMitScrollen(); zurueck()
         }
         schritt("Freie Zeit") {
             compose.ausMenue("Freie Zeit"); warten(1500); pruefeMitScrollen(); zurueck()
         }
-        schritt("Abstimmungen") { compose.ausMenue("Abstimmungen"); warten(1500); pruefeMitScrollen(); zurueck() }
+        // Ohne eigene Familie (hier: Beispielfamilie) keine Kachel, die Seite gibt es trotzdem
+        schritt("Abstimmungen") {
+            compose.runOnUiThread { de.gamingdoodz.familienzeit.ui.kalender.WerKommt.oeffnenAbstimmungen() }
+            warten(1500); pruefeMitScrollen(); zurueck()
+        }
         schritt("Hilfe") {
             compose.ausMenue("Hilfe"); warten(); text("Ansichten").tippen(); warten(); pruefeMitScrollen(); zurueck()
         }
@@ -478,7 +493,7 @@ class BarrierefreiheitTest {
         }
         schritt("Wichtige Infos") { compose.ausMenue("Wichtige Infos"); warten(); pruefeMitScrollen(); zurueck() }
         schritt("Termin-Details") {
-            reiter("Woche").tippen(); warten()
+            leiste("Kalender").tippen(); warten(); reiter("Woche").tippen(); warten()
             compose.onAllNodes(hasClickAction() and hasContentDescription("Uhr", substring = true)).onFirst().tippen(); warten()
             pruefeMitScrollen()
             zurueck()
@@ -489,6 +504,9 @@ class BarrierefreiheitTest {
         }
         schritt("Neuer Termin") {
             cd("Neuer Termin").tippen(); warten(); pruefeMitScrollen(); zurueck()
+        }
+        schritt("Vorlagen") {
+            cd("Neuer Termin").tippen(); warten(); text("Vorlagen").performScrollTo().tippen(); warten(1500); pruefeMitScrollen(); zurueck(); zurueck()
         }
         schritt("Suche") { cd("Suchen").tippen(); warten(); pruefe(); zurueck() }
         // Familie (Karte in den Einstellungen) und was darunter liegt
@@ -501,13 +519,13 @@ class BarrierefreiheitTest {
 
         // Einstellungen mit allen Unterseiten
         schritt("Einstellungen") { compose.ausMenue("Einstellungen"); warten(); pruefeMitScrollen() }
-        listOf("Aussehen", "Kalender", "Erinnerungen", "Funktionen", "Kinder und Wand", "Konto und Geräte", "Sicherheit und Datenschutz", "Über die App").forEach { s ->
+        listOf("Aussehen", "Kalender", "Erinnerungen", "Kinder und Wand", "Konto und Geräte", "Sicherheit und Datenschutz", "Über die App").forEach { s ->
             schritt("Einstellungen $s") { text(s).apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck() }
         }
         schritt("Lizenzen und Quellen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Lizenzen und Quellen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
         schritt("Impressum") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Impressum").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
         schritt("Neuerungen") { text("Über die App").apply { performScrollTo() }.tippen(); warten(); text("Neuerungen").apply { performScrollTo() }.tippen(); warten(); pruefeMitScrollen(); zurueck(); zurueck() }
-        listOf("Papierkorb", "Vorlagen", "Sichern und Umziehen", "Andere Kalender").forEach { s ->
+        listOf("Papierkorb", "Sichern und Umziehen", "Andere Kalender").forEach { s ->
             schritt(s) { text(s).apply { performScrollTo() }.tippen(); warten(1500); pruefeMitScrollen(); zurueck() }
         }
         // Kinderansicht und Wandmodus: nur noch unter Einstellungen → Kinder und Wand
@@ -536,7 +554,7 @@ class BarrierefreiheitTest {
         try {
             block()
         } catch (e: Throwable) {
-            fehler += "$name: nicht erreichbar (${e.javaClass.simpleName}: ${e.message?.lineSequence()?.firstOrNull()})"
+            fehler += "$name: nicht erreichbar (${e.javaClass.simpleName}: ${e.message?.lineSequence()?.take(8)?.joinToString(" | ")})"
         }
     }
 
@@ -595,7 +613,7 @@ class BarrierefreiheitTest {
             }
             // Ein Knopf mit genau einem Text (keine Listenzeile mit Titel und Erklärung). Große Karten der
             // Einstellungen, Listenzeilen mit Schalter und Termine im Planer dürfen zwischen Wörtern umbrechen.
-            if (seite !in setOf("Einstellungen", "Einstellungen Funktionen", "Kalender Planer")) einzeln.filter { it.config.contains(SemanticsActions.OnClick) && !it.config.contains(SemanticsActions.SetText) }.forEach { k ->
+            if (seite !in setOf("Einstellungen", "Alle Funktionen", "Anpassen", "Ordner", "Kalender Planer")) einzeln.filter { it.config.contains(SemanticsActions.OnClick) && !it.config.contains(SemanticsActions.SetText) }.forEach { k ->
                 val texte = k.alleDarin().flatMap { it.layouts() }
                 if (texte.size == 1 && texte[0].lineCount > 1) fehler += "$seite: Knopf zweizeilig „${texte[0].layoutInput.text.text.take(60)}“"
             }

@@ -92,6 +92,10 @@ fun TerminBearbeitenBildschirm(
     onFoto: (() -> Unit)? = null,
     /** Termin als QR-Code scannen (nur bei neuen Terminen angeboten). */
     onQr: (() -> Unit)? = null,
+    /** Termin sagen statt tippen (nur bei neuen Terminen angeboten). */
+    onSprechen: (() -> Unit)? = null,
+    /** Vorlagen anlegen, ändern und löschen. */
+    onVorlagen: (() -> Unit)? = null,
 ) {
     val lage = remember(auftrag) { ausgangslage(kalender, auftrag) }
     var entwurf by rememberSaveable(auftrag, stateSaver = TerminSaver) { mutableStateOf(lage.entwurf) }
@@ -221,6 +225,8 @@ fun TerminBearbeitenBildschirm(
                             gewaehlt = v.id
                         },
                         onAlsVorlage = { alsVorlage = true },
+                        onSprechen = onSprechen,
+                        onVorlagen = onVorlagen,
                         onFoto = onFoto,
                         onQr = onQr,
                     )

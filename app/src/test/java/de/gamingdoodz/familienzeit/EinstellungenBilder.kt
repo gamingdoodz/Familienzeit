@@ -57,7 +57,7 @@ class EinstellungenBilder {
         }
         warten()
         foto("e_0_start")
-        listOf("Kalender", "Erinnerungen", "Aussehen", "Funktionen", "Kinder und Wand", "Konto und Geräte", "Über die App").forEachIndexed { i, s ->
+        listOf("Kalender", "Erinnerungen", "Aussehen", "Kinder und Wand", "Konto und Geräte", "Über die App").forEachIndexed { i, s ->
             compose.onAllNodes(hasText(s) and hasClickAction()).onFirst().performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             warten()
             foto("e_${i + 1}_" + s.lowercase().replace(" ", "_").replace("ä", "ae").replace("ü", "ue"))

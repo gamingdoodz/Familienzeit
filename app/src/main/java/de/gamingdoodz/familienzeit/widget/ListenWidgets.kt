@@ -625,7 +625,7 @@ fun AusInhalt(bild: String, name: String, f: WidgetFarben) {
             Text(if (g.width < 150.dp) "Ist aus" else if (schmal) "Ausgeschaltet" else "$name ist ausgeschaltet", maxLines = 2, style = TextStyle(color = f.text, fontSize = if (schmal) 14.sp else 16.sp, fontWeight = FontWeight.Bold))
             if (g.height >= 150.dp) {
                 Text(
-                    if (schmal) "In der App unter Einstellungen einschalten" else "Einschalten in der App unter Einstellungen → Funktionen",
+                    if (schmal) "In der App unter Anpassen einblenden" else "Einblenden in der App unter Alle Funktionen → Anpassen",
                     maxLines = 3,
                     style = TextStyle(color = f.textLeise, fontSize = if (schmal) 12.sp else 13.sp),
                 )

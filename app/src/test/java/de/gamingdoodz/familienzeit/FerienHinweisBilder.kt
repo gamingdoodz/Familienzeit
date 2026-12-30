@@ -101,7 +101,6 @@ class FerienHinweisBilder {
                         onNeuerTermin = {},
                         onBearbeiten = {},
                         onFamilie = {},
-                        onEinstellungen = {},
                         hinweis = { BundeslandHinweis(einstellungen, ersteller) },
                     )
                 }

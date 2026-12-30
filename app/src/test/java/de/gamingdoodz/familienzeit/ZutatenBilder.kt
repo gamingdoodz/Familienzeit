@@ -11,12 +11,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
 import de.gamingdoodz.familienzeit.daten.Artikel
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.daten.Gericht
 import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
 import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
-import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import org.junit.Rule
 import org.junit.Test
@@ -44,7 +44,7 @@ class ZutatenBilder {
     private fun zeigen(dunkel: Boolean = false, auswahl: List<Gericht>? = null) {
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel, schrift = 1.15f) {
-                Hauptrahmen(bereich = Liste.ESSEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 1 else 0 }) {
+                Hauptrahmen(bereich = Kachel.ESSEN, onKachel = {}, zahl = { if (it == Kachel.EINKAUF) 1 else 0 }) {
                     EssenInhalt(
                         gerichte = beispielEssen(),
                         montag = Aufgaben.wochenbeginn(heute),

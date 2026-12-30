@@ -70,7 +70,7 @@ class HilfeTest {
     @Test fun tutorialPasstZumHandy() {
         val alle = tutorialSchritte(schreiben = true, listen = listOf("Einkauf", "Aufgaben", "Essen"))
         assertEquals(listOf(null, Stelle.ANSICHTEN, Stelle.PLUS, Stelle.LEISTE, Stelle.MENUE, null), alle.map { it.stelle })
-        assertTrue(alle[3].text.startsWith("Einkauf, Aufgaben und Essen:"))
+        assertTrue(alle[3].text.startsWith("Einkauf, Aufgaben und Essen "))
         assertEquals(listOf(null, Stelle.ANSICHTEN, Stelle.MENUE, null), tutorialSchritte(schreiben = false, listen = emptyList()).map { it.stelle })
     }
 

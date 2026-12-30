@@ -146,28 +146,11 @@ fun InfosInhalt(
     val plusInDerLeiste = plusInLeiste("Neue Info", aktiv = darfSchreiben) { bearbeiten = Info("", "") }
 
     Scaffold(
+        containerColor = de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
-            Column(Modifier.statusBarsPadding().padding(top = 8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, end = 16.dp, bottom = 8.dp)) {
-                    // Ohne Zurück-Pfeil, wenn die Liste ein Bereich der unteren Leiste ist
-                    if (onZurueck != null) {
-                        IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
-                        Spacer(Modifier.width(4.dp))
-                    } else {
-                        Spacer(Modifier.width(16.dp))
-                    }
-                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-                        Text(
-                            "Für die ganze Familie",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text("Wichtige Infos", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+            Column(Modifier.statusBarsPadding()) {
+                de.gamingdoodz.familienzeit.ui.listen.ListenKopf("Für die ganze Familie", "Wichtige Infos", onZurueck)
                 if (infos.size > 5) Suchfeld(frage) { frage = it }
             }
         },

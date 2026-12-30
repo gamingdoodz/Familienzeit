@@ -146,16 +146,8 @@ fun KalenderBildschirm(
     onNeuerTermin: (LocalDate) -> Unit,
     onBearbeiten: (Auftrag) -> Unit,
     onFamilie: () -> Unit,
-    onEinstellungen: () -> Unit,
+    werkzeuge: Werkzeuge = Werkzeuge({}, {}, {}),
     onMeldung: (Meldung) -> Unit = {},
-    onSuche: () -> Unit = {},
-    onGeburtstage: () -> Unit = {},
-    onFreieZeit: () -> Unit = {},
-    onDrucken: () -> Unit = {},
-    onKarten: () -> Unit = {},
-    /** Wichtige Infos, null = ausgeschaltet. */
-    onInfos: (() -> Unit)? = null,
-    onHilfe: () -> Unit = {},
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
     /** Ansicht beim Öffnen (Einstellungen → Kalender, Standard Woche). */
@@ -422,7 +414,7 @@ fun KalenderBildschirm(
                 }
                 }
                 Spacer(Modifier.width(8.dp))
-                WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onGeburtstage, onFreieZeit, onDrucken, onKarten, onInfos, onHilfe))
+                WerkzeugPille(werkzeuge)
             }
             }
         },
