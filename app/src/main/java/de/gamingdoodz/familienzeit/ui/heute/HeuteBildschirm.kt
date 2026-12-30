@@ -53,7 +53,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -248,7 +247,7 @@ fun HeuteBildschirm(
     LaunchedEffect(gezogen != null) {
         // Am oberen und unteren Rand rollt die Seite mit
         while (gezogen != null) {
-            withFrameNanos { }
+            delay(16)
             val y = finger.y - scroll.value
             val um = when {
                 y < rand -> -14f

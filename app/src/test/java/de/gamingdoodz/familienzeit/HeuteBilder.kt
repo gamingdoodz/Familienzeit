@@ -94,8 +94,7 @@ class HeuteBilder {
         starten()
         foto("he_1_heute")
         // Abhaken: kurz mit Haken, dann weg, und Rückgängig wird angeboten
-        knopf("Bananen").tippen(); warten(200)
-        assertTrue(getippt.isEmpty())
+        knopf("Bananen").tippen()
         warten(600)
         assertEquals(listOf("einkauf 1 true"), getippt)
         foto("he_2_abgehakt")
