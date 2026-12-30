@@ -83,13 +83,16 @@ class Rundgang {
         felder[0].performTextInput("Kev")
         felder[1].performTextInput("Familie Emulator")
         tippe(knopf("Familie gründen"))
-        // Der Knopf erscheint mit einer Animation: notfalls noch einmal tippen. Danach kommen zwei
-        // Fragen, daraus eine fertige Ansicht, dann das Tutorial, das am Ende gleich zum Müllkalender führt.
-        repeat(20) {
-            if (compose.onAllNodes(knopf("Termine, Einkauf und Haushalt")).fetchSemanticsNodes().isNotEmpty()) return@repeat
+        // Erst der Wiederherstellungscode mit „Weiter“ (erscheint mit einer Animation: notfalls noch einmal tippen),
+        // dann zwei Fragen, daraus eine fertige Ansicht, dann das Tutorial, das am Ende gleich zum Müllkalender führt.
+        val fragen = knopf("Familie mit Kindern")
+        for (versuch in 1..20) {
             Thread.sleep(1_000)
+            compose.waitForIdle()
+            if (compose.onAllNodes(fragen).fetchSemanticsNodes().isNotEmpty()) break
+            runCatching { compose.onAllNodes(knopf("Weiter")).onFirst().performClick() }
         }
-        tippe(knopf("Familie mit Kindern"))
+        tippe(fragen)
         tippe(knopf("Termine, Einkauf und Haushalt"))
         tippe(knopf("Weiter"))
         tippe(knopf("Übernehmen"))
