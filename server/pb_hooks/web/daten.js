@@ -43,7 +43,7 @@
   // Gleiche Listen wie Geheimfelder.kt und server/pb_hooks/lib.js
   const TEXT = {
     events: ["title", "location", "note", "geteilt"], templates: ["title", "location", "note", "symbol"], persons: ["name", "symbol"],
-    shopping: ["title", "amount", "category"], tasks: ["title"], meals: ["title", "ingredients"], infos: ["title", "phone", "note", "symbol", "frist"],
+    shopping: ["title", "amount", "category", "note"], tasks: ["title"], meals: ["title", "ingredients"], infos: ["title", "phone", "note", "symbol", "frist"],
   }
   const BUENDEL = {
     events: { start_at: "", end_at: "", all_day: false, repeat: "", repeat_until: "", skip_dates: null, reminders: null, time_zone: "", countdown: false },
@@ -375,7 +375,7 @@
     })).sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name))
     S.termine = werte("events").map(termin).filter((t) => t && !t.geloescht && t.titel)
     S.vorlagen = werte("templates").map((v) => ({ id: v.id, titel: v.title || "", symbol: v.symbol || "", von: v.start_time || "", dauer: v.duration_min || 60, ganztags: !!v.all_day, personen: v.persons || [], ort: v.location || "", sort: v.sort || 0 })).sort((a, b) => a.sort - b.sort)
-    S.einkauf = werte("shopping").map((x) => ({ id: x.id, titel: x.title || "", menge: x.amount || "", abteilung: x.category || "sonst", erledigt: !!x.done, geaendert: x.updated || "" }))
+    S.einkauf = werte("shopping").map((x) => ({ id: x.id, titel: x.title || "", menge: x.amount || "", notiz: x.note || "", abteilung: x.category || "sonst", erledigt: !!x.done, geaendert: x.updated || "" }))
     S.aufgaben = werte("tasks").map((x) => ({ id: x.id, titel: x.title || "", personen: x.persons || [], tag: x.due || null, takt: x.repeat || "", sterne: x.stars || 0, art: x.mode || "" }))
     S.haken = werte("task_log").map((x) => ({ id: x.id, aufgabe: x.task, person: x.person || "", tag: x.day, sterne: x.stars || 0 }))
     S.essen = werte("meals").map((x) => ({ id: x.id, tag: x.day, slot: x.slot || "mittag", titel: x.title || "", zutaten: x.ingredients || "" }))

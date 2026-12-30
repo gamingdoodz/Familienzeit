@@ -127,7 +127,9 @@ class VerschluesselungTest {
     }
 
     @Test fun ohneSchluesselBleibtGeheimesLeer() {
-        val raus = Geheimfelder.zu("shopping", "s1", JSONObject().put("id", "s1").put("title", "Milch").put("amount", "2 l").put("done", true), null, k)
+        val raus = Geheimfelder.zu("shopping", "s1", JSONObject().put("id", "s1").put("title", "Milch").put("amount", "2 l").put("note", "Die blaue").put("done", true), null, k)
+        assertFalse(raus.toString().contains("blaue"))
+        assertEquals("Die blaue", Geheimfelder.auf("shopping", raus, k).getString("note"))
         val ohne = Geheimfelder.auf("shopping", raus, null)
         assertEquals("", ohne.getString("title"))
         assertEquals(true, ohne.getBoolean("done"))
