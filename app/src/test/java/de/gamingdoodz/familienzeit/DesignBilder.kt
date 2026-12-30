@@ -176,6 +176,8 @@ class DesignBilder {
         if (design.jahreszeit != null) {
             compose.onAllNodes(hasContentDescription("Aufgaben", substring = true) and isSelectable()).onFirst().tippen(); warten(2000)
             foto("${n}_5_aufgaben")
+            compose.onAllNodes(hasContentDescription("Einkauf", substring = true) and isSelectable()).onFirst().tippen(); warten(2000)
+            foto("${n}_6_einkauf")
             compose.onAllNodes(hasContentDescription("Kalender") and isSelectable()).onFirst().tippen(); warten()
         }
         if (dunkel) return
