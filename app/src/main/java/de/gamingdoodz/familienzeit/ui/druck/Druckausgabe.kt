@@ -64,10 +64,11 @@ object Druckausgabe {
         val bis = a.beginn(a.seiten - 1)
         val zeit = when (a.vorlage) {
             Druckvorlage.PLANER, Druckvorlage.MONAT -> if (von == bis) monat.format(von) else "${monat.format(von)} bis ${monat.format(bis)}"
-            Druckvorlage.WOCHE -> (if (von == bis) Zeitraum.kwText(von) else "${Zeitraum.kwText(von)} bis ${Zeitraum.kw(bis)}") + " ${von.plusDays(3).year}"
+            Druckvorlage.WOCHE, Druckvorlage.AUFGABEN, Druckvorlage.ESSEN -> (if (von == bis) Zeitraum.kwText(von) else "${Zeitraum.kwText(von)} bis ${Zeitraum.kw(bis)}") + " ${von.plusDays(3).year}"
             Druckvorlage.JAHR, Druckvorlage.GEBURTSTAGE -> "${von.year}"
+            Druckvorlage.NOTFALL -> ""
         }
-        return Dateien.dateiname("${a.vorlage.titel}${if (a.leer) " leer" else ""} $zeit ${a.papier.titel}")
+        return Dateien.dateiname("${a.vorlage.titel}${if (a.leer) " leer" else ""} $zeit ${a.papier.titel}".replace("  ", " "))
     }
 
     /** Die gewünschten [seiten] (ab 0) als PDF. Schrift und Zeichnungen bleiben beliebig scharf. */
@@ -127,23 +128,32 @@ object Druckausgabe {
     }
 
     /** Druckfenster von Android öffnen. false: dieses Gerät kann nicht drucken (z. B. Android auf einem Jolla). */
-    fun drucken(context: Context, auftrag: Druckauftrag, bauen: () -> Druck): Boolean = runCatching {
+    fun drucken(context: Context, auftrag: Druckauftrag, bauen: () -> Druck): Boolean =
+        drucken(context, name(auftrag), auftrag.papier, auftrag.vorlage.quer, auftrag.seiten) { aus, seiten, b, h -> pdf(bauen(), aus, seiten, b, h) }
+
+    /** Dasselbe für alles andere, zum Beispiel Karten. [schreiben] bekommt Ziel, gewünschte Seiten (ab 0), Breite und Höhe in Punkt. */
+    fun drucken(
+        context: Context, name: String, papier: Papier, quer: Boolean, seiten: Int,
+        schreiben: suspend (OutputStream, List<Int>, Int, Int) -> Unit,
+    ): Boolean = runCatching {
         val manager = checkNotNull(context.getSystemService(PrintManager::class.java))
-        val papier = if (auftrag.papier == Papier.A3) PrintAttributes.MediaSize.ISO_A3 else PrintAttributes.MediaSize.ISO_A4
+        val groesse = if (papier == Papier.A3) PrintAttributes.MediaSize.ISO_A3 else PrintAttributes.MediaSize.ISO_A4
         val eigenschaften = PrintAttributes.Builder()
-            .setMediaSize(if (auftrag.vorlage.quer) papier.asLandscape() else papier.asPortrait())
+            .setMediaSize(if (quer) groesse.asLandscape() else groesse.asPortrait())
             .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
             .build()
-        val name = name(auftrag)
-        checkNotNull(manager.print(name, Druckadapter(name, auftrag, bauen), eigenschaften))
+        checkNotNull(manager.print(name, Druckadapter(name, papier, quer, seiten, schreiben), eigenschaften))
     }.isSuccess
 }
 
 /** Liefert dem Druckfenster die Seiten in genau der Papiergröße, die dort gewählt ist. */
-private class Druckadapter(private val name: String, private val auftrag: Druckauftrag, private val bauen: () -> Druck) : PrintDocumentAdapter() {
+private class Druckadapter(
+    private val name: String, papier: Papier, private val quer: Boolean, private val anzahl: Int,
+    private val schreiben: suspend (OutputStream, List<Int>, Int, Int) -> Unit,
+) : PrintDocumentAdapter() {
     private val ablauf = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var breite = auftrag.breite
-    private var hoehe = auftrag.hoehe
+    private var breite = if (quer) papier.hoehe else papier.breite
+    private var hoehe = if (quer) papier.breite else papier.hoehe
 
     override fun onLayout(alt: PrintAttributes?, neu: PrintAttributes, abbruch: CancellationSignal, antwort: LayoutResultCallback, extras: Bundle?) {
         if (abbruch.isCanceled) return antwort.onLayoutCancelled()
@@ -152,22 +162,22 @@ private class Druckadapter(private val name: String, private val auftrag: Drucka
             // Tausendstel Zoll in Punkt. Hoch oder quer bestimmt die Vorlage, nicht das Druckfenster
             val kurz = min(it.widthMils, it.heightMils) * 72 / 1000
             val lang = max(it.widthMils, it.heightMils) * 72 / 1000
-            breite = if (auftrag.vorlage.quer) lang else kurz
-            hoehe = if (auftrag.vorlage.quer) kurz else lang
+            breite = if (quer) lang else kurz
+            hoehe = if (quer) kurz else lang
         }
         antwort.onLayoutFinished(
-            PrintDocumentInfo.Builder("$name.pdf").setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(auftrag.seiten).build(),
+            PrintDocumentInfo.Builder("$name.pdf").setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(anzahl).build(),
             alt == null || vorher != breite to hoehe,
         )
     }
 
     override fun onWrite(seiten: Array<out PageRange>, ziel: ParcelFileDescriptor, abbruch: CancellationSignal, antwort: WriteResultCallback) {
-        val nummern = (0 until auftrag.seiten).filter { nr -> seiten.any { nr in it.start..it.end } }
+        val nummern = (0 until anzahl).filter { nr -> seiten.any { nr in it.start..it.end } }
         val b = breite
         val h = hoehe
         val arbeit = ablauf.launch {
             try {
-                withContext(Dispatchers.Default) { FileOutputStream(ziel.fileDescriptor).let { Druckausgabe.pdf(bauen(), it, nummern, b, h) } }
+                withContext(Dispatchers.Default) { schreiben(FileOutputStream(ziel.fileDescriptor), nummern, b, h) }
                 antwort.onWriteFinished(nummern.map { PageRange(it, it) }.toTypedArray())
             } catch (e: CancellationException) {
                 antwort.onWriteCancelled()

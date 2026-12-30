@@ -17,6 +17,16 @@ import de.gamingdoodz.familienzeit.ui.druck.Druckdesign
 import de.gamingdoodz.familienzeit.ui.druck.Druckvorlage
 import de.gamingdoodz.familienzeit.ui.druck.Papier
 import de.gamingdoodz.familienzeit.ui.druck.druckBeginn
+import androidx.compose.ui.geometry.Size
+import de.gamingdoodz.familienzeit.daten.Aufgabe
+import de.gamingdoodz.familienzeit.daten.AufgabenArt
+import de.gamingdoodz.familienzeit.daten.AufgabenTakt
+import de.gamingdoodz.familienzeit.daten.Haken
+import de.gamingdoodz.familienzeit.daten.Info
+import de.gamingdoodz.familienzeit.ui.druck.notfallNummern
+import de.gamingdoodz.familienzeit.ui.druck.plangruppen
+import de.gamingdoodz.familienzeit.ui.gruss.Kartenblatt
+import de.gamingdoodz.familienzeit.ui.gruss.kartenPlaetze
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -116,5 +126,72 @@ class DruckenTest {
             }
             Druckausgabe.bild(druck(auftrag(v).copy(personen = emptyList())), 0, 200)
         }
+    }
+
+    private val montag = LocalDate.of(2027, 1, 11)
+    private fun plan(vararg a: Aufgabe, haken: List<Haken> = emptyList(), wer: List<String> = listOf("a", "b"), offene: Boolean = true) =
+        plangruppen(a.toList(), haken, setOf("a", "b"), wer, montag, offene)
+
+    @Test fun aufgabenplanVerteiltAufPersonen() {
+        val gruppen = plan(
+            Aufgabe("1", "Tisch decken", listOf("a", "b"), takt = AufgabenTakt.TAEGLICH, art = AufgabenArt.ABWECHSELND),
+            Aufgabe("2", "Einkaufen", listOf("a", "b"), montag.plusDays(5), art = AufgabenArt.GEMEINSAM),
+            Aufgabe("3", "Pflanzen gießen", takt = AufgabenTakt.WOECHENTLICH),
+        )
+        assertEquals(listOf(listOf("a"), listOf("b"), listOf("a", "b"), emptyList()), gruppen.map { it.leute })
+        // Beim Abwechseln hat an jedem Tag genau einer das Kästchen
+        val a = gruppen[0].zeilen.single().tage
+        val b = gruppen[1].zeilen.single().tage
+        assertTrue((a intersect b).isEmpty())
+        assertEquals(7, (a + b).size)
+        assertEquals(setOf(montag.plusDays(5)), gruppen[2].zeilen.single().tage)
+        assertEquals(listOf(listOf("a"), listOf("a", "b"), emptyList()), plan(
+            Aufgabe("1", "X", listOf("a", "b"), montag), Aufgabe("2", "Y", listOf("a", "b"), montag, art = AufgabenArt.GEMEINSAM), Aufgabe("3", "Z", tag = montag),
+            wer = listOf("a"),
+        ).map { it.leute })
+    }
+
+    @Test fun aufgabenplanOhneErledigtes() {
+        val offen = Aufgabe("1", "Rad reparieren", listOf("a"))
+        val alt = Aufgabe("2", "Paket abholen", listOf("a"), montag.minusDays(3))
+        val fertig = Aufgabe("3", "Fertig", listOf("a"), montag.plusDays(1))
+        val haken = listOf(Haken("h", "3", "a", montag))
+        assertEquals(listOf("Paket abholen", "Rad reparieren"), plan(offen, alt, fertig, haken = haken).single().zeilen.map { it.titel })
+        assertTrue(plan(offen, alt, offene = false).isEmpty())
+    }
+
+    /** WLAN-Passwort und Ähnliches kommt nur aufs Blatt, wenn man es selbst anhakt. */
+    @Test fun notfallblattNurMitNummern() {
+        val infos = listOf(Info("arzt", "Kinderarzt", "030 1234"), Info("wlan", "WLAN", notiz = "geheim"))
+        assertEquals(listOf("arzt"), notfallNummern(infos, emptyList()))
+        assertEquals(listOf("wlan"), notfallNummern(infos, listOf("arzt", "wlan")))
+        assertEquals("Notfallblatt A4", Druckausgabe.name(auftrag(Druckvorlage.NOTFALL)))
+        assertEquals("Aufgabenplan KW 2 2027 A4", Druckausgabe.name(auftrag(Druckvorlage.AUFGABEN)))
+    }
+
+    @Test fun volleBlaetterZeichnen() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        val viele = List(70) { Aufgabe("$it", "Aufgabe mit einem ziemlich langen Namen $it", listOf("a", "b"), takt = AufgabenTakt.TAEGLICH, sterne = 5) }
+        val infos = List(40) { Info("$it", "Nummer $it", "030 $it", notiz = "Lange Notiz ".repeat(60)) }
+        listOf(Druckvorlage.AUFGABEN, Druckvorlage.NOTFALL).forEach { v ->
+            val a = auftrag(v).copy(nummern = infos.map { it.id })
+            val d = Druck(a, Kalenderdaten(listOf(Person("a", "Anna", 1), Person("b", "Ben", 2)), emptyList()), viele, infos = infos, messer = TextMeasurer(createFontFamilyResolver(app), Density(1f), LayoutDirection.Ltr, cacheSize = 0))
+            Druckausgabe.bild(d, 0, 400)
+        }
+    }
+
+    /** Karten bleiben ganz auf dem Blatt und auf ihrer Hälfte oder ihrem Viertel. */
+    @Test fun kartenAufDemBlatt() {
+        Kartenblatt.entries.forEach { k ->
+            val g = if (k.quer) Size(842f, 595f) else Size(595f, 842f)
+            val plaetze = kartenPlaetze(k, g)
+            assertEquals(if (k == Kartenblatt.VIER) 4 else 1, plaetze.size)
+            plaetze.forEachIndexed { i, r ->
+                assertTrue(r.left >= 19f && r.top >= 19f && r.right <= g.width - 19f && r.bottom <= g.height - 19f)
+                assertEquals(0.8f, r.width / r.height, 0.001f)
+                plaetze.drop(i + 1).forEach { assertTrue(!r.overlaps(it)) }
+            }
+        }
+        assertTrue(kartenPlaetze(Kartenblatt.FALTEN, Size(842f, 595f)).single().left > 421f)
     }
 }

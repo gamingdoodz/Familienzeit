@@ -60,6 +60,11 @@ class EinladungBilder {
         foto("1_karte_$m")
         compose.onNodeWithText("Bewegt verschicken").performScrollTo()
         foto("2_felder_$m")
+        compose.onNodeWithText("Drucken").performClick()
+        compose.onNodeWithText("Klappkarte").assertExists()
+        foto("2_drucken_$m")
+        compose.onNodeWithText("Klappkarte").performClick()
+        compose.waitForIdle()
         if (dunkel) return
         // Anderer Anlass: andere Designs, der Text wechselt mit
         compose.onNodeWithContentDescription("Anlass Kindergeburtstag, ändern").performScrollTo().performClick()

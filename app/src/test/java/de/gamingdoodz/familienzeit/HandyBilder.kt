@@ -181,15 +181,15 @@ open class HandyBilder {
         foto("h_25_neuer_geburtstag")
     }
 
-    /** Menü oben rechts → Drucken: jede Vorlage mit Vorschau, das Blatt groß und das PDF-Menü. */
+    /** Menü oben rechts → Zum Aufhängen: jede Vorlage mit Vorschau, das Blatt groß und das PDF-Menü. */
     @Test fun drucken() {
         starten()
         // Die Blätter entstehen in echter Zeit im Hintergrund, die Uhr des Tests allein bringt sie nicht voran
         fun gezeichnet() = repeat(6) { Thread.sleep(400); warten(200) }
-        compose.ausMenue("Drucken"); gezeichnet()
+        compose.ausMenue("Zum Aufhängen"); gezeichnet()
         foto("h_44_drucken")
         compose.onAllNodes(hasText("Drucken") and hasClickAction()).onFirst().assertExists()
-        listOf("Monat" to "monat", "Woche" to "woche", "Jahreskalender" to "jahr", "Geburtstage" to "geburtstage").forEach { (titel, datei) ->
+        listOf("Monat" to "monat", "Woche" to "woche", "Aufgabenplan" to "aufgaben", "Essensplan" to "essen", "Notfallblatt" to "notfall", "Jahreskalender" to "jahr", "Geburtstage" to "geburtstage").forEach { (titel, datei) ->
             compose.onAllNodes(hasText(titel) and isSelectable()).onFirst().performScrollTo().tippen(); gezeichnet()
             foto("h_44_drucken_$datei")
         }
@@ -413,7 +413,7 @@ open class HandyBilder {
                 compose.onAllNodes(hasText(titel)).onFirst().fetchSemanticsNode()
             }
             compose.onNodeWithContentDescription("Suchen").tippen(); undZurueck()
-            listOf("Geburtstagskalender", "Freie Zeit", "Drucken", "Karten", "Wichtige Infos", "Einstellungen").forEach { compose.ausMenue(it); undZurueck() }
+            listOf("Geburtstagskalender", "Freie Zeit", "Zum Aufhängen", "Karten", "Wichtige Infos", "Einstellungen").forEach { compose.ausMenue(it); undZurueck() }
         }
     }
 

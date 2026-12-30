@@ -33,29 +33,29 @@ import java.time.format.DateTimeFormatter
 
 // Maße in Punkt auf A4. Rundherum bleiben mindestens RAND frei von Text, viele Drucker erreichen den Blattrand nicht.
 
-private const val RAND = 22f
+internal const val RAND = 22f
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
 private val monatName = DateTimeFormatter.ofPattern("LLLL", Zeitraum.DEUTSCH)
-private val tagMonat = DateTimeFormatter.ofPattern("d. MMMM", Zeitraum.DEUTSCH)
+internal val tagMonat = DateTimeFormatter.ofPattern("d. MMMM", Zeitraum.DEUTSCH)
 private val zeit = DateTimeFormatter.ofPattern("H:mm", Zeitraum.DEUTSCH)
-private val wochentag = DateTimeFormatter.ofPattern("EEEE", Zeitraum.DEUTSCH)
+internal val wochentag = DateTimeFormatter.ofPattern("EEEE", Zeitraum.DEUTSCH)
 private val FERIEN = Color(0xFFF7C46C)
 
 internal fun kurzeZeit(t: LocalTime): String = zeit.format(t)
 
-private fun kurz(tag: DayOfWeek): String = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")[tag.value - 1]
-private fun farbe(p: Person?): Color = p?.let { PersonFarben[Math.floorMod(it.farbe, PersonFarben.size)].hell } ?: Color(0xFF4A635E)
+internal fun kurz(tag: DayOfWeek): String = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")[tag.value - 1]
+internal fun farbe(p: Person?): Color = p?.let { PersonFarben[Math.floorMod(it.farbe, PersonFarben.size)].hell } ?: Color(0xFF4A635E)
 
 private fun Druck.farben(t: Termin): List<Color> =
     Muell.tonneVon(t)?.let { listOf(Color(it.farbeHell)) } ?: daten.personenVon(t).map { farbe(it) }.ifEmpty { listOf(farbe(null)) }
 
 /** Zart auf Weiß, ohne Durchsicht. */
-private fun Color.zart(kraft: Float): Color = copy(alpha = kraft).compositeOver(Color.White)
+internal fun Color.zart(kraft: Float): Color = copy(alpha = kraft).compositeOver(Color.White)
 
-private fun DrawScope.grund(d: Druck, j: Jahreszeit, f: Flaeche) = hintergrund(d.auftrag.design, f, j)
+internal fun DrawScope.grund(d: Druck, j: Jahreszeit, f: Flaeche) = hintergrund(d.auftrag.design, f, j)
 
 /** Überschrift im Stil des Designs, mittig bei [x], in der Höhe [hoch]. Auf Bildern mit hellem Schein, damit sie überall gut lesbar ist. */
-private fun DrawScope.titel(d: Druck, text: String, x: Float, y: Float, hoch: Float, farbe: Color, breite: Float) {
+internal fun DrawScope.titel(d: Druck, text: String, x: Float, y: Float, hoch: Float, farbe: Color, breite: Float) {
     val t = d.auftrag.design.titelstil(farbe)
     fun satz(f: Color) = d.stift.satz(
         if (t.gesperrt) text.uppercase(Zeitraum.DEUTSCH) else text, hoch * t.gross, f, t.dicke, breite = breite, klein = 12f, schrift = t.schrift,
@@ -70,19 +70,19 @@ private fun DrawScope.titel(d: Druck, text: String, x: Float, y: Float, hoch: Fl
 }
 
 /** Weißes Feld mit runden Ecken, auf Bildern lässt es ganz leicht durchscheinen. */
-private fun DrawScope.feld(r: Rect, ecke: Float = 7f, deckung: Float = 0.93f) =
+internal fun DrawScope.feld(r: Rect, ecke: Float = 7f, deckung: Float = 0.93f) =
     drawRoundRect(Color.White.copy(alpha = deckung), r.topLeft, r.size, CornerRadius(ecke))
 
-private fun DrawScope.rahmen(r: Rect, farbe: Color, dick: Float = 1.2f, ecke: Float = 7f) =
+internal fun DrawScope.rahmen(r: Rect, farbe: Color, dick: Float = 1.2f, ecke: Float = 7f) =
     drawRoundRect(farbe, r.topLeft, r.size, CornerRadius(ecke), style = Stroke(dick))
 
-private fun rund(r: Rect, ecke: Float = 7f) = Path().apply { addRoundRect(RoundRect(r, CornerRadius(ecke))) }
+internal fun rund(r: Rect, ecke: Float = 7f) = Path().apply { addRoundRect(RoundRect(r, CornerRadius(ecke))) }
 
 /** Senkrechter Streifen in den Farben aller Beteiligten. */
 private fun DrawScope.streifen(farben: List<Color>, x: Float, y: Float, b: Float, h: Float) =
     farben.forEachIndexed { i, f -> drawRect(f, Offset(x, y + h * i / farben.size), Size(b, h / farben.size)) }
 
-private fun Druck.frei(tag: LocalDate): Boolean = tag.dayOfWeek == DayOfWeek.SUNDAY || daten.besondereAm(tag)?.feiertag != null
+internal fun Druck.frei(tag: LocalDate): Boolean = tag.dayOfWeek == DayOfWeek.SUNDAY || daten.besondereAm(tag)?.feiertag != null
 
 /** „Weihnachtsferien“ am ersten sichtbaren Tag, sonst null. [von] ist der erste Tag des Blatts oder der Zeile. */
 private fun Druck.ferienBeginn(tag: LocalDate, von: LocalDate): String? =
@@ -382,7 +382,7 @@ internal fun DrawScope.woche(d: Druck, montag: LocalDate, blatt: Size) {
         if (i < 7) {
             val tag = montag.plusDays(i.toLong())
             val pflichten = if (d.auftrag.mitAufgaben && !d.auftrag.leer) {
-                Aufgaben.liste(d.aufgaben, emptyList(), tag, personen = bekannt).heute
+                Aufgaben.liste(d.aufgaben, d.haken, tag, personen = bekannt).heute
                     .filter { p -> p.leute.isEmpty() || p.leute.any { it in d.auftrag.personen } }
                     .map { p -> p.aufgabe.titel + p.leute.mapNotNull { d.daten.person(it)?.name }.let { if (it.isEmpty()) "" else " (${it.joinToString(", ")})" } }
             } else {
@@ -390,7 +390,7 @@ internal fun DrawScope.woche(d: Druck, montag: LocalDate, blatt: Size) {
             }
             tagesFeld(d, tag, montag, r, akzent, pflichten, essen[tag].orEmpty().map { it.mahlzeit.text to Essen.titelOhneBild(it) })
         } else {
-            val offen = if (d.auftrag.mitAufgaben && !d.auftrag.leer) d.aufgaben.filter { it.tag == null && !it.wiederkehrend } else emptyList()
+            val offen = if (d.auftrag.mitAufgaben && !d.auftrag.leer) Aufgaben.liste(d.aufgaben, d.haken, montag, personen = bekannt).irgendwann.filter { it.tag == null }.map { it.aufgabe }.distinct() else emptyList()
             notizFeld(d, r, akzent, offen.map { it.titel })
         }
         rahmen(r, akzent, 1.2f, 9f)

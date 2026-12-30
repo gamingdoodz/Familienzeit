@@ -173,7 +173,7 @@ fun EinladungBildschirm(
             )
         },
         bottomBar = {
-            SendeLeiste("Verschicken", sendet, if (bewegt) fertig else 0.5f) {
+            SendeLeiste("Verschicken", sendet, if (bewegt) fertig else 0.5f, onDrucken = { karteDrucken(context, karte, schriften, it) }) {
                 haptik.fertig()
                 sendet = true
                 fertig = 0f
@@ -318,7 +318,7 @@ fun EinladungBildschirm(
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().schalterZeile(bewegt) { bewegt = it }) {
                     Column(Modifier.weight(1f)) {
                         Text("Bewegt verschicken", style = MaterialTheme.typography.bodyLarge)
-                        Text(if (bewegt) "Als GIF, etwas weniger scharf" else "Als scharfes Bild, auch zum Drucken", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (bewegt) "Als GIF, etwas weniger scharf" else "Als scharfes Bild", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(checked = bewegt, onCheckedChange = null)
                 }

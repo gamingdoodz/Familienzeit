@@ -5,6 +5,8 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 30.12.2026
+Zum Aufhängen | So heißt jetzt die Seite „Drucken“. Neu sind ein Aufgabenplan mit Kästchen zum Abhaken, der Essensplan der Woche und ein Notfallblatt für Babysitter oder Großeltern, bei dem du auswählst, was draufsteht. Alles auch leer zum Selberschreiben. Menü oben rechts → Teilen und drucken → Zum Aufhängen.
+Karten drucken | Grußkarten und Einladungen lassen sich direkt drucken: als Klappkarte zum Falten, vier auf einem Blatt oder groß.
 Geburtstage vor 1970 stimmen | Manche Kalender geben bei älteren Geburtstagen 1970 als Jahr an. Beim Importieren wird daraus kein falsches Alter mehr. Fehlt das Alter, trägst du das Geburtsjahr beim Geburtstag selbst ein.
 Lange Titel beim Importieren | Die Vorschau zeigt jeden Titel ganz. Ist einer zu lang für den Kalender, steht der ganze Text in der Notiz.
 

@@ -808,7 +808,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     onKontakte = { oeffneImport(ImportQuelle.Kontakte) },
                 )
             }
-            Ziel.DRUCKEN -> DruckBildschirm(kalender.daten, kalender.aufgaben, kalender.essen, onZurueck = navigator::zurueck)
+            Ziel.DRUCKEN -> DruckBildschirm(kalender.daten, kalender.aufgaben, kalender.essen, onZurueck = navigator::zurueck, haken = kalender.haken, infos = kalender.infos)
             Ziel.AUSWAHL -> {
                 val eigene = kalender.daten
                 val andere = fremde()
