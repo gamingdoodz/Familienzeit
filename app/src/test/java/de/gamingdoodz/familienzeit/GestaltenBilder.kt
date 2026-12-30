@@ -160,9 +160,9 @@ class GestaltenBilder {
     @Test fun mehrAnpassen() {
         starten()
         compose.ausMenue("Anpassen"); warten()
-        knopf("Ansichten im Kalender").performScrollTo(); warten()
+        knopf("Oben im Kalender").performScrollTo(); warten()
         foto("ge_20_mehr")
-        knopf("Ansichten im Kalender").tippen(); warten()
+        knopf("Oben im Kalender").tippen(); warten()
         schalter("Tag zeigen"); schalter("Planer zeigen")
         knopf("Agenda nach vorn").tippen(); warten()
         foto("ge_21_ansichten")

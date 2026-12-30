@@ -163,7 +163,7 @@ fun HilfeBildschirm(
                     ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         headlineContent = { Text("Tutorial starten", fontWeight = FontWeight.SemiBold) },
-                        supportingContent = { Text("Zeigt dir in einer Minute, wo was ist") },
+                        supportingContent = { Text("Zeigt dir in drei Schritten, wo was ist") },
                         leadingContent = { Kachel(Symbole.Stern) },
                         trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
                         modifier = Modifier.clickable(role = Role.Button) { gehe(Weg.TUTORIAL) }.padding(top = 6.dp),

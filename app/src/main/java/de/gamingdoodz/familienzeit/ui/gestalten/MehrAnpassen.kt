@@ -61,7 +61,7 @@ import de.gamingdoodz.familienzeit.ui.einstellungen.Kachel as SymbolKreis
 /** Was man außer Leiste und Kacheln noch anpassen kann, je eine eigene kleine Seite. */
 enum class AnpassSeite(val titel: String, symbol: () -> ImageVector) {
     FERTIG("Fertige Ansichten", { Symbole.Vorlage }),
-    ANSICHTEN("Ansichten im Kalender", { Symbole.Woche }),
+    ANSICHTEN("Oben im Kalender", { Symbole.Woche }),
     WEITERGEBEN("Auf ein anderes Handy", { Symbole.Handy }),
     ;
 

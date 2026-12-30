@@ -63,7 +63,7 @@ enum class Thema(
         Abschnitt.KALENDER, "Ansichten",
         "Oben im Kalender wechselst du zwischen [Tag](TAG), [Woche](WOCHE), [Monat](MONAT), [Planer](PLANER) und [Agenda](AGENDA). " +
             "Im Planer hat jede Person eine eigene Spalte, die Agenda zeigt alles, was kommt. " +
-            "Womit die App startet, legst du in den [Einstellungen für den Kalender](KALENDER_EINSTELLUNGEN) fest.",
+            "Fehlt dir eine, holst du sie unter [Anpassen](ANPASSEN) dazu. Welche zuerst kommt, legst du in den [Einstellungen für den Kalender](KALENDER_EINSTELLUNGEN) fest.",
         { Symbole.Woche }, "wechseln startansicht übersicht spalten",
     ),
     ALLE_FUNKTIONEN(
@@ -73,7 +73,7 @@ enum class Thema(
         { Symbole.Kacheln }, "menü übersicht finden drei striche",
     ),
     HEUTE(
-        Abschnitt.KALENDER, "Startseite „Heute“",
+        Abschnitt.KALENDER, "Heute",
         "Auf [Heute](HEUTE) siehst du auf einen Blick Termine, Einkauf, Essen, Aufgaben und mehr. Was leer ist, verschwindet von selbst. " +
             "Zum Ändern lange auf einen Baustein drücken: dann verschieben oder an den Punkten größer ziehen. " +
             "Mit „Baustein dazu“ kommen eigene Überschriften, Texte und Bilder auf die Seite.",
@@ -289,7 +289,7 @@ enum class Thema(
         Abschnitt.EINSTELLEN, "App selbst gestalten",
         "Unter [Anpassen](ANPASSEN) legst du fest, was unten in der Leiste steht, machst Ordner und blendest aus, was du nicht brauchst. " +
             "Eingetragenes bleibt erhalten. Es gilt nur für dieses Handy, und „Zurücksetzen“ holt die übliche Leiste zurück. " +
-            "Unter „Fertige Ansichten“ richtet ein Tipp alles ein. Dort schaltest du auch Ansichten im Kalender dazu, zum Beispiel Planer und Agenda, und zeigst alles als QR-Code einem anderen Handy.",
+            "Unter „Fertige Ansichten“ richtet ein Tipp alles ein. Unter „Oben im Kalender“ schaltest du Ansichten wie Planer und Agenda dazu oder weg. Außerdem zeigst du dort alles als QR-Code einem anderen Handy.",
         { Symbole.Stift }, "leiste ordner verschieben sortieren funktionen ausblenden ausschalten abschalten weniger einschalten",
     ),
     ;
