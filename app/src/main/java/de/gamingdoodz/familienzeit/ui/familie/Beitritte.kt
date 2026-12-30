@@ -73,7 +73,7 @@ internal fun BeitrittKarte(
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        if (wer.rolle == Rolle.KIND) "Als Kind, darf nur ansehen" else "Als Erwachsener, darf Termine ändern",
+                        if (wer.rolle == Rolle.KIND) "Als Kind, darf ansehen und Aufgaben abhaken" else "Als Erwachsener, darf Termine ändern",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }

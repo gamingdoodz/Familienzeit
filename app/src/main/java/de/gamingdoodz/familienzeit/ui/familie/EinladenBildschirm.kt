@@ -403,7 +403,7 @@ private fun RollenWahl(rolle: Rolle, gewaehlt: Boolean, modifier: Modifier = Mod
             Text(rolle.titel, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(2.dp))
             Text(
-                if (rolle == Rolle.KIND) "Darf nur ansehen" else "Darf Termine ändern",
+                if (rolle == Rolle.KIND) "Darf ansehen und Aufgaben abhaken" else "Darf Termine ändern",
                 style = MaterialTheme.typography.bodyMedium,
                 color = farben.onSurfaceVariant,
             )
