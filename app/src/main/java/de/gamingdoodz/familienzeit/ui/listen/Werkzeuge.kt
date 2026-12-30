@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.ui.gestalten.ALLE_FUNKTIONEN_TITEL
 import de.gamingdoodz.familienzeit.ui.hilfe.Stelle
 import de.gamingdoodz.familienzeit.ui.hilfe.tutorialStelle
+import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipp
+import de.gamingdoodz.familienzeit.ui.hilfe.TippKarte
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
@@ -114,10 +116,10 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
  * Kopf von Einkauf, Aufgaben und Essen: kleine Zeile, großer Titel, rechts die [WerkzeugPille].
  * Abstände wie in der Kopfzeile des Kalenders, damit die Symbole beim Wechseln an derselben Stelle bleiben.
  * Wird es eng (große Schrift), werden die Texte kleiner statt abgeschnitten.
- * [offline] steht als ruhige Zeile darunter, solange die Verbindung fehlt.
+ * [offline] steht als ruhige Zeile darunter, solange die Verbindung fehlt, [tipp] einmal beim ersten Öffnen.
  */
 @Composable
-fun ListenKopf(oben: String, titel: String, onZurueck: (() -> Unit)?, offline: String? = null) {
+fun ListenKopf(oben: String, titel: String, onZurueck: (() -> Unit)?, offline: String? = null, tipp: Seitentipp? = null) {
     val quer = niedrig()
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -162,6 +164,7 @@ fun ListenKopf(oben: String, titel: String, onZurueck: (() -> Unit)?, offline: S
         }
     }
     OfflineZeile(offline)
+    tipp?.let { TippKarte(it) }
 }
 
 /** „Kein Internet. Alles ist gespeichert.“ Im Laden soll niemand zweifeln, ob ein Haken zählt. */

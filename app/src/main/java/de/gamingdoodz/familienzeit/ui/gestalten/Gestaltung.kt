@@ -143,63 +143,6 @@ enum class OrdnerSymbol(val titel: String, symbol: () -> ImageVector) {
     val symbol: ImageVector by lazy(symbol)
 }
 
-/** Zeilen im Termin, die man ausblenden kann. Steht etwas darin, sind sie trotzdem zu sehen. */
-enum class TerminFeld(val titel: String, val wozu: String, symbol: () -> ImageVector) {
-    WIEDERHOLEN("Wiederholen", "Jede Woche, jeden Monat, jedes Jahr", { Symbole.Wiederholen }),
-    ERINNERN("Erinnern", "Hinweis vor dem Termin", { Symbole.Glocke }),
-    ORT("Ort", "Adresse mit Knopf zur Karte", { Symbole.Ort }),
-    NOTIZ("Notiz", "Was man mitbringen soll", { Symbole.Notiz }),
-    FAHRT("Bringen und abholen", "Wer fährt hin, wer zurück", { Symbole.Auto }),
-    SICHT("Wer sieht das?", "Private Termine", { Symbole.Schloss }),
-    COUNTDOWN("Countdown", "Tage zählen bis zum Termin", { Symbole.Sanduhr }),
-    ;
-
-    val symbol: ImageVector by lazy(symbol)
-}
-
-/** Was langes Drücken auf den Plus tut, in jedem Bereich gleich. [plus] ist der Plus des Bereichs [bereich], der dann gedrückt wird. */
-enum class PlusLang(val titel: String, symbol: () -> ImageVector, val bereich: Kachel? = null, val plus: String? = null) {
-    SPRECHEN("Termin sprechen", { Symbole.Mikrofon }),
-    TERMIN("Neuer Termin", { Symbole.Heute }),
-    EINKAUF("Etwas einkaufen", { Symbole.Einkauf }, Kachel.EINKAUF, "Etwas eintragen"),
-    AUFGABE("Neue Aufgabe", { Symbole.Aufgaben }, Kachel.AUFGABEN, "Neue Aufgabe"),
-    ESSEN("Gericht eintragen", { Symbole.Essen }, Kachel.ESSEN, "Gericht eintragen"),
-    FOTO("Termin vom Foto", { Symbole.Kamera }),
-    NICHTS("Nichts", { Symbole.MinusKreis }),
-    ;
-
-    val symbol: ImageVector by lazy(symbol)
-}
-
-/** Fertige Einrichtungen zum Antippen, danach lässt sich alles weiter anpassen. */
-enum class FertigeVorlage(val titel: String, val text: String, symbol: () -> ImageVector) {
-    EINFACH("Einfach", "Kalender, Einkauf, Geburtstage und Infos. Alles andere ist ausgeblendet.", { Symbole.Heute }),
-    KINDER("Familie mit Kindern", "Kalender, Einkauf und Aufgaben, dazu ein Ordner mit allem für zu Hause.", { Symbole.Kinder }),
-    ALLES("Alles", "Jede Funktion ist zu sehen, wie am Anfang.", { Symbole.Kacheln }),
-    ;
-
-    val symbol: ImageVector by lazy(symbol)
-
-    val gestaltung: Gestaltung
-        get() = when (this) {
-            EINFACH -> listOf(Kachel.KALENDER, Kachel.EINKAUF, Kachel.GEBURTSTAGE, Kachel.INFOS).let { da ->
-                Gestaltung(
-                    da.map { Einzeln(it) },
-                    versteckt = Kachel.waehlbar.toSet() - da.toSet(),
-                    ansichten = listOf(Ansicht.WOCHE, Ansicht.MONAT, Ansicht.LISTE),
-                    felderAus = setOf(TerminFeld.FAHRT, TerminFeld.SICHT, TerminFeld.COUNTDOWN),
-                )
-            }
-            KINDER -> Gestaltung(
-                listOf(
-                    Einzeln(Kachel.KALENDER), Einzeln(Kachel.EINKAUF), Einzeln(Kachel.AUFGABEN),
-                    Ordner(1, "Zu Hause", OrdnerSymbol.HAUS, listOf(Kachel.ESSEN, Kachel.INFOS, Kachel.GEBURTSTAGE, Kachel.KINDER)),
-                ),
-            )
-            ALLES -> Gestaltung.standard()
-        }
-}
-
 /** Ein Platz in der Leiste: eine Funktion oder ein Ordner. */
 sealed interface Platz {
     val inhalt: List<Kachel>
@@ -224,9 +167,6 @@ data class Gestaltung(
     val folge: List<Kachel> = emptyList(),
     /** Ansichten oben im Kalender, in dieser Reihenfolge. Mindestens eine. */
     val ansichten: List<Ansicht> = Ansicht.entries,
-    /** Ausgeblendete Zeilen im Termin. */
-    val felderAus: Set<TerminFeld> = emptySet(),
-    val plusLang: PlusLang = PlusLang.SPRECHEN,
 ) {
     /** Alles, was über die Leiste erreichbar ist. */
     val inDerLeiste: List<Kachel> get() = leiste.flatMap { it.inhalt }
@@ -366,8 +306,6 @@ data class Gestaltung(
         .put("versteckt", JSONArray(versteckt.map { it.name }))
         .put("folge", JSONArray(folge.map { it.name }))
         .put("ansichten", JSONArray(ansichten.map { it.name }))
-        .put("felderAus", JSONArray(felderAus.map { it.name }))
-        .put("plusLang", plusLang.name)
         .toString()
 
     /** Als kurzer Text für den QR-Code zum Weitergeben. */
@@ -394,24 +332,15 @@ data class Gestaltung(
             aus(roh.decodeToString())
         }.getOrNull()
 
-        /**
-         * Aus der Frage am Anfang „Wofür nutzt du die App?“: das Gewählte kommt in die Leiste (die ersten drei neben
-         * dem Kalender), was gefragt und nicht gewählt wurde, wird ausgeblendet. Nichts gewählt = alles bleibt.
-         */
-        fun fuerAuswahl(gefragt: List<Kachel>, gewaehlt: Set<Kachel>): Gestaltung? {
-            val da = gefragt.filter { it in gewaehlt }
-            if (da.isEmpty()) return null
-            return Gestaltung(
-                (listOf(Kachel.KALENDER) + da).take(PLAETZE).map { Einzeln(it) },
-                versteckt = gefragt.toSet() - gewaehlt,
-            )
-        }
-
         /** Wie die App ohne eigene Einrichtung aussieht: Kalender, Einkauf, Plus, Aufgaben, Essen, ohne Ausgeschaltetes. */
-        fun standard(aus: Set<Funktion> = emptySet()): Gestaltung = Gestaltung(
+        fun standard(aus: Set<Funktion> = emptySet(), ansichten: List<Ansicht> = Ansicht.entries): Gestaltung = Gestaltung(
             listOf(Kachel.KALENDER, Kachel.EINKAUF, Kachel.AUFGABEN, Kachel.ESSEN).filter { it.funktion !in aus }.map { Einzeln(it) },
             aus.map { Kachel.fuer(it) }.toSet(),
+            ansichten = ansichten,
         )
+
+        /** Womit neue Nutzer beginnen. Planer und Agenda schaltet man unter „Anpassen“ dazu. */
+        val WENIGE_ANSICHTEN = listOf(Ansicht.TAG, Ansicht.WOCHE, Ansicht.MONAT)
 
         /** Liest eine gespeicherte Einrichtung. Unbekanntes und Doppeltes fällt weg, null = nicht lesbar. */
         fun aus(text: String?): Gestaltung? = runCatching {
@@ -443,8 +372,6 @@ data class Gestaltung(
                 o.optJSONArray("versteckt").texte().mapNotNull { Kachel.aus(it) }.filter { it.gruppe != null && it != Kachel.KALENDER }.toSet() - belegt,
                 o.optJSONArray("folge").texte().mapNotNull { Kachel.aus(it) }.distinct(),
                 o.optJSONArray("ansichten").texte().mapNotNull { n -> Ansicht.entries.firstOrNull { it.name == n } }.distinct().ifEmpty { Ansicht.entries },
-                o.optJSONArray("felderAus").texte().mapNotNull { n -> TerminFeld.entries.firstOrNull { it.name == n } }.toSet(),
-                PlusLang.entries.firstOrNull { it.name == o.optString("plusLang") } ?: PlusLang.SPRECHEN,
             )
         }.getOrNull()
     }

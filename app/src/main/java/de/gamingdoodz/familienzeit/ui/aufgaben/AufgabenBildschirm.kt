@@ -45,6 +45,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipp
 import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
 import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.getValue
@@ -206,6 +207,7 @@ fun AufgabenInhalt(
                     "Aufgaben",
                     onZurueck,
                     offline,
+                    Seitentipp.AUFGABEN.takeIf { !liste.leer },
                 )
                 if (personen.size > 1 || sterne.isNotEmpty()) {
                     PersonenFilter(personen, sterne, nur, onNur)

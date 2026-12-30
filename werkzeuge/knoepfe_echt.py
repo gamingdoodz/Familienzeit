@@ -195,11 +195,11 @@ if felder:  # Tastatur zu. Ohne Eingabefeld würde die Taste die App verlassen
 time.sleep(1)
 tippe(r"^Familie gründen$")
 schritt("Familie gründen", da(r"^Weiter$|^Willkommen in", 30))
-# Danach liegt das Tutorial über dem Kalender: mit „Weiter“ durch alle Schritte bis „Zum Kalender“
+# Danach kommen zwei Fragen und das Tutorial über dem Kalender: beides überspringen
 for _ in range(14):
     if da(r"^Neuer Termin$", 2):
         break
-    if not tippe(r"^(Weiter|Zum Kalender)$", 2):
+    if not tippe(r"^(Überspringen|Los geht’s)$", 2):
         wische_hoch()
 schritt("Kalender sichtbar", da(r"^Neuer Termin$", 15))
 bild("01-kalender")

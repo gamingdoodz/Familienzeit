@@ -71,6 +71,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipp
 import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
 import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.getValue
@@ -293,6 +294,7 @@ fun EinkaufInhalt(
                     "Einkaufsliste",
                     onZurueck,
                     offline,
+                    Seitentipp.EINKAUF.takeIf { offen > 0 && darfSchreiben },
                 )
                 if (darfSchreiben) Eingabe(onEintragen, ergaenzen, fokus)
             }

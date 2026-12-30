@@ -21,6 +21,7 @@ import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.gestalten.Einzeln
+import de.gamingdoodz.familienzeit.ui.gestalten.FertigeAnsicht
 import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
 import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
 import de.gamingdoodz.familienzeit.ui.gestalten.Ordner
@@ -155,7 +156,7 @@ class GestaltenBilder {
         assertTrue(da("Zurück"))
     }
 
-    /** Ansichten, Zeilen im Termin, langes Drücken auf den Plus, Vorlagen und QR-Code. */
+    /** Ansichten im Kalender und QR-Code. */
     @Test fun mehrAnpassen() {
         starten()
         compose.ausMenue("Anpassen"); warten()
@@ -166,14 +167,6 @@ class GestaltenBilder {
         knopf("Agenda nach vorn").tippen(); warten()
         foto("ge_21_ansichten")
         zurueck()
-        knopf("Zeilen im Termin").performScrollTo().tippen(); warten()
-        knopf("Countdown").tippen(); knopf("Ort").tippen(); warten()
-        foto("ge_22_zeilen")
-        zurueck()
-        knopf("Plus lange drücken").performScrollTo().tippen(); warten()
-        knopf("Neue Aufgabe").tippen(); warten()
-        foto("ge_23_plus")
-        zurueck()
         knopf("Auf ein anderes Handy").performScrollTo().tippen(); warten()
         foto("ge_24_qr")
         zurueck()
@@ -182,50 +175,32 @@ class GestaltenBilder {
         zurueck()
         foto("ge_25_kalender")
         assertEquals(0, compose.onAllNodes(hasText("Planer") and isSelectable()).fetchSemanticsNodes().size)
-        // Plus antippen: Ort und Countdown fehlen, kommen aber mit einem Tipp dazu
-        knopf("Neuer Termin").tippen(); warten()
-        assertTrue(!da("Ort") && da("Notiz"))
-        knopf("Mehr anzeigen").performScrollTo(); warten()
-        foto("ge_26_termin")
-        knopf("Mehr anzeigen").tippen(); warten()
-        assertTrue(da("Ort") && da("Countdown") && !da("Mehr anzeigen"))
-        zurueck()
-        // Lange drücken: neue Aufgabe, auch vom Kalender aus
-        knopf("Neuer Termin").performSemanticsAction(SemanticsActions.OnLongClick); warten(1500); warten()
-        assertTrue(reiterAn("Aufgaben"))
-        foto("ge_27_neue_aufgabe")
     }
 
-    @Test fun fertigeVorlagen() {
+    @Test fun fertigeAnsichten() {
         starten()
         compose.ausMenue("Anpassen"); warten()
-        knopf("Fertige Vorlagen").performScrollTo().tippen(); warten()
-        foto("ge_30_vorlagen")
-        compose.onNode(hasText("Familie mit Kindern") and hasClickAction()).tippen(); warten()
+        knopf("Fertige Ansichten").performScrollTo().tippen(); warten()
+        foto("ge_30_ansichten")
+        knopf("Übernehmen").tippen(); warten()
         foto("ge_31_mit_kindern")
         knopf("Rückgängig").tippen(); warten()
         assertEquals(Gestaltung.standard(), einstellungen.gestaltung)
-        knopf("Fertige Vorlagen").performScrollTo().tippen(); warten()
-        compose.onNode(hasText("Einfach") and hasClickAction()).tippen(); warten()
-        knopf("Fertig").tippen(); warten()
-        foto("ge_32_einfach_alle")
-        zurueck()
-        foto("ge_33_einfach_kalender")
-        assertTrue(reiterAn("Kalender"))
-    }
-
-    /** Nach vier Wochen einmal: was nie geöffnet wurde, zum Ausblenden anbieten. */
-    @Test fun aufraeumen() {
-        val jetzt = System.currentTimeMillis() / 1000
-        compose.activity.getSharedPreferences("einstellungen", android.content.Context.MODE_PRIVATE).edit()
-            .putLong("benutzt_seit", jetzt - 40L * 24 * 3600)
-            .putString("benutzt", listOf("EINKAUF", "AUFGABEN", "ESSEN", "GEBURTSTAGE", "INFOS", "KARTEN", "DRUCKEN").joinToString(",") { "$it:$jetzt" }).commit()
-        starten()
-        compose.menueOeffnen()
-        foto("ge_34_aufraeumen")
-        knopf("Ausblenden").tippen(); warten()
-        assertEquals(setOf(Kachel.HEUTE, Kachel.FREIE_ZEIT, Kachel.ABSTIMMUNGEN, Kachel.TERMINE_TEILEN, Kachel.PINNWAND, Kachel.KINDER), einstellungen.gestaltung.versteckt)
-        assertTrue(!da("Aufräumen?") && einstellungen.aufraeumGefragt)
+        knopf("Fertige Ansichten").performScrollTo().tippen(); warten()
+        FertigeAnsicht.entries.forEach { a -> knopf(a.titel).tippen(); warten(); foto("ge_32_${a.name.lowercase()}") }
+        knopf("Groß und ruhig").performScrollTo().tippen(); warten()
+        assertTrue(einstellungen.grossRuhig)
+        foto("ge_33_gross")
+        knopf("Groß und ruhig").performScrollTo().tippen(); warten()
+        assertTrue(!einstellungen.grossRuhig)
+        knopf("Übernehmen").tippen(); warten()
+        assertEquals(FertigeAnsicht.UEBERBLICK, FertigeAnsicht.wie(einstellungen.gestaltung))
+        assertEquals(FertigeAnsicht.UEBERBLICK.seite, einstellungen.startseite)
+        // Eine selbst gebaute Seite „Heute“ bleibt
+        val eigene = einstellungen.startseite.ohne(1)
+        einstellungen.setzeStartseite(eigene)
+        einstellungen.nimmSeite(FertigeAnsicht.KALENDER)
+        assertEquals(eigene, einstellungen.startseite)
     }
 
     /** Mit Kinderschutz fragt Anpassen nach der PIN. */

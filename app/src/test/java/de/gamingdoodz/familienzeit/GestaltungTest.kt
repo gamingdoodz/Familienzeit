@@ -1,12 +1,11 @@
 package de.gamingdoodz.familienzeit
 
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
-import de.gamingdoodz.familienzeit.ui.gestalten.ANFANGSFRAGE
 import de.gamingdoodz.familienzeit.ui.gestalten.Einzeln
-import de.gamingdoodz.familienzeit.ui.gestalten.FertigeVorlage
+import de.gamingdoodz.familienzeit.ui.gestalten.FertigeAnsicht
+import de.gamingdoodz.familienzeit.ui.gestalten.Was
+import de.gamingdoodz.familienzeit.ui.gestalten.Wer
 import de.gamingdoodz.familienzeit.ui.gestalten.PLAETZE
-import de.gamingdoodz.familienzeit.ui.gestalten.PlusLang
-import de.gamingdoodz.familienzeit.ui.gestalten.TerminFeld
 import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
 import de.gamingdoodz.familienzeit.ui.gestalten.IM_ORDNER
 import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
@@ -122,13 +121,11 @@ class GestaltungTest {
         assertTrue(Kachel.suchen("a", alles).isEmpty() && Kachel.suchen("xyz", alles).isEmpty())
     }
 
-    /** Ansichten, Zeilen im Termin und Plus überstehen Speichern und Weitergeben. */
+    /** Ordner und Ansichten überstehen Speichern und Weitergeben. */
     @Test fun weitergeben() {
         val (g, nr) = neu.zuOrdner(3)!!
         val alles = g.aendern(nr) { it.copy(name = "Für uns", inhalt = Kachel.waehlbar.filter { k -> k !in g.inDerLeiste }.take(IM_ORDNER)) }.copy(
             ansichten = listOf(Ansicht.MONAT, Ansicht.TAG),
-            felderAus = setOf(TerminFeld.ORT),
-            plusLang = PlusLang.EINKAUF,
         )
         assertEquals(alles, Gestaltung.aus(alles.json()))
         val code = alles.code()
@@ -140,26 +137,29 @@ class GestaltungTest {
         assertEquals(Ansicht.entries, Gestaltung.aus("""{"leiste":["KALENDER"]}""")!!.ansichten)
     }
 
-    @Test fun fertigeVorlagen() {
-        FertigeVorlage.entries.forEach { v ->
-            vollstaendig(v.gestaltung)
-            assertEquals(v.titel, v.gestaltung, Gestaltung.aus(v.gestaltung.json()))
-            assertTrue(Kachel.KALENDER in v.gestaltung.inDerLeiste)
+    @Test fun fertigeAnsichten() {
+        val eigene = neu.copy(ansichten = listOf(Ansicht.MONAT))
+        FertigeAnsicht.entries.forEach { a ->
+            val g = a.gestaltung
+            vollstaendig(g)
+            assertEquals(a.titel, g, Gestaltung.aus(g.json()))
+            assertTrue(Kachel.KALENDER in g.inDerLeiste)
+            // Ansichten oben im Kalender bleiben, erkannt wird sie trotzdem
+            assertEquals(listOf(Ansicht.MONAT), a.auf(eigene).ansichten)
+            assertEquals(a, FertigeAnsicht.wie(a.auf(eigene)))
+            // Die Seite „Heute“ zeigt nur, was nicht ausgeblendet ist
+            assertTrue(a.titel, a.seite.bausteine.all { it.art.geht(alles, g.versteckt) })
         }
-        assertEquals(neu, FertigeVorlage.ALLES.gestaltung)
+        assertNull(FertigeAnsicht.wie(neu.verstecken(Kachel.KARTEN)))
+        assertEquals(Kachel.HEUTE, FertigeAnsicht.UEBERBLICK.gestaltung.start(alles))
     }
 
-    @Test fun frageAmAnfang() {
-        assertNull(Gestaltung.fuerAuswahl(ANFANGSFRAGE, emptySet()))
-        // Müll allein ändert nichts an der Leiste
-        assertNull(Gestaltung.fuerAuswahl(ANFANGSFRAGE, setOf(Kachel.MUELL)))
-        val g = Gestaltung.fuerAuswahl(ANFANGSFRAGE, setOf(Kachel.ESSEN, Kachel.EINKAUF))!!
-        assertEquals(listOf("KALENDER", "EINKAUF", "ESSEN"), leiste(g))
-        assertTrue(Kachel.AUFGABEN in g.versteckt && Kachel.DRUCKEN !in g.versteckt)
-        vollstaendig(g)
-        // Mehr als in die Leiste passt: der Rest bleibt als Kachel
-        val viel = Gestaltung.fuerAuswahl(ANFANGSFRAGE, ANFANGSFRAGE.toSet())!!
-        assertEquals(PLAETZE, viel.leiste.size)
-        vollstaendig(viel)
+    @Test fun fragenAmAnfang() {
+        assertEquals(FertigeAnsicht.KINDER, FertigeAnsicht.passend(Wer.KINDER, Was.ALLTAG))
+        assertEquals(FertigeAnsicht.ZU_ZWEIT, FertigeAnsicht.passend(Wer.OHNE, Was.ALLTAG))
+        Wer.entries.forEach {
+            assertEquals(FertigeAnsicht.KALENDER, FertigeAnsicht.passend(it, Was.TERMINE))
+            assertEquals(FertigeAnsicht.UEBERBLICK, FertigeAnsicht.passend(it, Was.ALLES))
+        }
     }
 }

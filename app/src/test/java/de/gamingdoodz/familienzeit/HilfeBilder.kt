@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -65,15 +66,15 @@ class HilfeBilder {
         starten("ersteller")
         // Darunter ist nichts bedienbar
         assertFalse(menueDa())
-        repeat(6) { i ->
+        repeat(3) { i ->
             foto("hi_tutorial_${i + 1}")
-            if (i < 5) { knopf("Weiter").tippen(); warten() }
+            if (i < 2) { knopf("Weiter").tippen(); warten() }
         }
-        assertTrue(da("Jemanden einladen") && da("Müllkalender einrichten") && da("Hilfe"))
+        assertTrue(da("Jemanden einladen") && da("Müllkalender einrichten"))
         zurueck()
         assertTrue(da("Weiter"))
         knopf("Weiter").tippen(); warten()
-        knopf("Zum Kalender").tippen(); warten()
+        knopf("Los geht’s").tippen(); warten()
         assertTrue(menueDa())
         assertFalse(einstellungen.fuehrungOffen)
         einstellungen.fuehrungVormerken()
@@ -88,41 +89,52 @@ class HilfeBilder {
 
     @Test fun vorschlagFuehrtHin() {
         starten("ersteller")
-        repeat(5) { knopf("Weiter").tippen(); warten() }
+        repeat(2) { knopf("Weiter").tippen(); warten() }
         knopf("Müllkalender einrichten").tippen(); warten()
         assertFalse(einstellungen.fuehrungOffen)
         zurueck()
         assertTrue(menueDa())
-        assertFalse(da("Zum Kalender"))
+        assertFalse(da("Los geht’s"))
     }
 
-    /** Beim ersten Öffnen: Gewähltes steht in der Leiste, Nichtgewähltes ist ausgeblendet, danach kommt das Tutorial. */
-    @Test fun wofuerDieApp() {
+    /** Beim ersten Öffnen: zwei Fragen, daraus eine fertige Ansicht, danach kommt das Tutorial. */
+    @Test fun fragenAmAnfang() {
         starten("ersteller", mitFrage = true)
         assertFalse(menueDa())
-        knopf("Einkauf").tippen(); warten()
-        knopf("Geburtstagskalender").tippen(); warten()
-        knopf("Müllkalender").apply { performScrollTo() }.tippen(); warten()
-        foto("hi_wofuer")
+        knopf("Weiter").assertIsNotEnabled()
+        knopf("Familie mit Kindern").tippen(); warten()
+        knopf("Termine, Einkauf und Haushalt").tippen(); warten()
+        foto("hi_fragen")
         knopf("Weiter").tippen(); warten()
-        foto("hi_wofuer_danach")
-        assertEquals(listOf("KALENDER", "EINKAUF", "GEBURTSTAGE"), einstellungen.gestaltung.inDerLeiste.map { it.name })
-        assertFalse(einstellungen.an(de.gamingdoodz.familienzeit.einstellungen.Funktion.AUFGABEN))
-        assertTrue(da("Weiter"))
+        foto("hi_vorschlag")
+        zurueck(); warten()
+        knopf("Alles auf einer Seite").tippen(); warten()
+        knopf("Weiter").tippen(); warten()
+        knopf("Groß und ruhig").performScrollTo().tippen(); warten()
+        foto("hi_vorschlag_gross")
+        knopf("Groß und ruhig").performScrollTo().tippen(); warten()
+        knopf("Übernehmen").tippen(); warten()
+        foto("hi_vorschlag_danach")
+        assertEquals(listOf("HEUTE", "KALENDER", "EINKAUF", "AUFGABEN"), einstellungen.gestaltung.inDerLeiste.map { it.name })
+        // Neue Nutzer beginnen mit drei Ansichten
+        assertEquals(listOf("TAG", "WOCHE", "MONAT"), einstellungen.gestaltung.ansichten.map { it.name })
         knopf("Überspringen").tippen(); warten()
         assertTrue(menueDa())
+        // Die App ist gleich dort, womit sie ab jetzt beginnt. Leer erklärt sich die Seite selbst, darum noch kein Tipp
+        foto("hi_start_heute")
+        assertFalse(da("Verstanden"))
     }
 
     @Test fun kind() {
         starten("kind")
-        repeat(4) { knopf("Weiter").tippen(); warten() }
+        repeat(1) { knopf("Weiter").tippen(); warten() }
         assertFalse(da("Jemanden einladen") || da("Müllkalender einrichten"))
         foto("hi_tutorial_kind")
     }
 
     @Test fun dunkel() {
         starten("ersteller", dunkel = true)
-        repeat(2) { knopf("Weiter").tippen(); warten() }
+        repeat(1) { knopf("Weiter").tippen(); warten() }
         foto("hi_tutorial_dunkel")
         knopf("Überspringen").tippen(); warten()
         compose.ausMenue("Hilfe"); warten()
@@ -133,21 +145,21 @@ class HilfeBilder {
     @Test fun grosseSchrift() {
         RuntimeEnvironment.setFontScale(2f)
         starten("ersteller")
-        repeat(5) { knopf("Weiter").tippen(); warten() }
+        repeat(2) { knopf("Weiter").tippen(); warten() }
         foto("hi_tutorial_schrift200")
     }
 
     @Config(qualifiers = "de-rDE-w832dp-h384dp-land-450dpi")
     @Test fun quer() {
         starten("ersteller")
-        repeat(4) { i -> knopf("Weiter").tippen(); warten(); foto("hi_quer_${i + 2}") }
+        repeat(2) { i -> knopf("Weiter").tippen(); warten(); foto("hi_quer_${i + 2}") }
     }
 
     @Config(qualifiers = "de-rDE-w1280dp-h800dp-land-240dpi")
     @Test fun tablet() {
         starten("ersteller")
-        repeat(4) { i -> knopf("Weiter").tippen(); warten(); foto("hi_tablet_${i + 2}") }
-        knopf("Überspringen").tippen(); warten()
+        repeat(2) { i -> knopf("Weiter").tippen(); warten(); foto("hi_tablet_${i + 2}") }
+        knopf("Los geht’s").tippen(); warten()
         compose.ausMenue("Hilfe"); warten()
         knopf("Ansichten").tippen(); warten()
         foto("hi_tablet_hilfe")
@@ -203,7 +215,7 @@ class HilfeBilder {
         Shadows.shadowOf(AppWidgetManager.getInstance(compose.activity)).setRequestPinAppWidgetSupported(true)
         val kalender = Kalender(compose.activity, konto, CoroutineScope(Dispatchers.Main))
         einstellungen = Einstellungen(compose.activity)
-        einstellungen.fuehrungVormerken()
+        einstellungen.fuehrungVormerken(neu = true)
         compose.setContent {
             FamilienZeitTheme(dunkel = dunkel, schrift = einstellungen.schrift.faktor) {
                 FamilienZeitApp(einstellungen, konto, kalender)
@@ -211,9 +223,9 @@ class HilfeBilder {
         }
         warten(2000)
         assertEquals(true, da("Überspringen"))
-        // Vorher die Frage „Wofür nutzt du die App?“ (nicht für Kinder), siehe GestaltenBilder.anfang
+        // Vorher die Fragen am Anfang (nicht für Kinder), siehe fragenAmAnfang
         if (mitFrage) return
-        if (compose.onAllNodes(hasText("Wofür nutzt du die App?")).fetchSemanticsNodes().isNotEmpty()) { knopf("Weiter").tippen(); warten() }
+        if (compose.onAllNodes(hasText("Wie nutzt du die App?")).fetchSemanticsNodes().isNotEmpty()) { knopf("Überspringen").tippen(); warten() }
     }
 
     private fun menueDa() = compose.onAllNodes(hasContentDescription("Menü")).fetchSemanticsNodes().isNotEmpty()

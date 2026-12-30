@@ -177,11 +177,11 @@ schreibe(0, "Kev")
 schreibe(1, "Familie Update")
 tastatur_weg()
 tippe(r"^Familie gründen$")
-warte(r"^Weiter$|^Willkommen in|^Zum Kalender$", 30)
+warte(r"^Weiter$|^Überspringen$|^Willkommen in|^Zum Kalender$", 30)
 for _ in range(14):
     if warte(r"^Neuer Termin$", 2) is not None:
         break
-    if not tippe(r"^(Weiter|Zum Kalender)$", 2):
+    if not tippe(r"^(Überspringen|Weiter|Zum Kalender|Los geht’s)$", 2):
         hoch()
 schritt("Alt: Familie gegründet", warte(r"^Neuer Termin$", 10) is not None)
 if fehler:  # ohne Familie sagt der Rest nichts aus

@@ -73,8 +73,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
-import de.gamingdoodz.familienzeit.ui.hilfe.Stelle
-import de.gamingdoodz.familienzeit.ui.hilfe.tutorialStelle
 import de.gamingdoodz.familienzeit.ui.listen.WerkzeugPille
 import de.gamingdoodz.familienzeit.ui.listen.Werkzeuge
 import androidx.compose.runtime.LaunchedEffect
@@ -667,7 +665,6 @@ private fun Ansichtswahl(ansicht: Ansicht, gewaehlte: List<Ansicht>, modifier: M
         BoxWithConstraints(
             modifier
                 .fillMaxWidth()
-                .tutorialStelle(Stelle.ANSICHTEN)
                 .clip(CircleShape)
                 .background(schema.surfaceContainer)
                 .padding(3.dp),

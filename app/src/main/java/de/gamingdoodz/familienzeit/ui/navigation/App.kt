@@ -1,8 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.navigation
 
-import de.gamingdoodz.familienzeit.ui.gestalten.PlusLang
 import de.gamingdoodz.familienzeit.ui.gestalten.AnfangsAuswahl
-import de.gamingdoodz.familienzeit.ui.gestalten.ANFANGSFRAGE
+import de.gamingdoodz.familienzeit.ui.hilfe.LocalSeitentipps
+import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipps
 import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
 import de.gamingdoodz.familienzeit.ui.gestalten.AlleFunktionenBildschirm
 import de.gamingdoodz.familienzeit.ui.gestalten.AnpassenBildschirm
@@ -187,7 +187,7 @@ private fun StartOderKalender(einstellungen: Einstellungen, konto: Konto, kalend
                 konto,
                 start = if (konto.offeneEinladung != null) Schritt.BEITRETEN else Schritt.START,
                 onFertig = {},
-                onNeu = einstellungen::fuehrungVormerken,
+                onNeu = { einstellungen.fuehrungVormerken(neu = true) },
             )
         }
     }
@@ -237,9 +237,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     val gestaltung = einstellungen.gestaltung
     val start = gestaltung.start(lage)
     var bereich by rememberSaveable { mutableStateOf(if (einstellungen.fuehrungOffen) Kachel.KALENDER else start) }
-    // „Wofür nutzt du die App?“ beim ersten Öffnen
+    // „Wie nutzt du die App?“ beim ersten Öffnen
     var anfangGefragt by rememberSaveable { mutableStateOf(false) }
-    var anfang by rememberSaveable { mutableStateOf(setOf<Kachel>()) }
     // Von „Alle Funktionen“ aus geöffnet: Zurück führt wieder dorthin
     var ausAllen by rememberSaveable { mutableStateOf(false) }
     val bereiche = rememberSaveableStateHolder()
@@ -523,21 +522,6 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     var sprechen by rememberSaveable { mutableStateOf(false) }
     var bundesland by rememberSaveable { mutableStateOf(false) }
     var widgetWahl by remember { mutableStateOf(false) }
-    // Langes Drücken auf den Plus: dieser Plus wird gedrückt, sobald sein Bereich zu sehen ist
-    var druecke by remember { mutableStateOf<String?>(null) }
-    val plusLang = gestaltung.plusLang.takeIf { it.bereich == null || it.bereich !in gestaltung.versteckt } ?: PlusLang.SPRECHEN
-    val plusGedrueckt: () -> Unit = {
-        when (plusLang) {
-            PlusLang.SPRECHEN -> sprechen = true
-            PlusLang.TERMIN -> oeffneTermin(Auftrag(null, LocalDate.now()))
-            PlusLang.FOTO -> oeffneFoto()
-            PlusLang.NICHTS -> Unit
-            else -> {
-                druecke = plusLang.plus
-                if (bereich != plusLang.bereich) zumBereich(plusLang.bereich!!)
-            }
-        }
-    }
     var familienTeil by rememberSaveable { mutableStateOf<FamilienTeil?>(null) }
     val zurFamilie: (FamilienTeil?) -> Unit = { t ->
         familienTeil = t
@@ -699,7 +683,11 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     }
     BackHandler(enabled = navigator.aktuell == Ziel.KALENDER && !tutorialAn && (ausAllen || bereich != start)) { bereichZurueck() }
 
-    CompositionLocalProvider(LocalTutorialStellen provides tutorialStellen) { Box(Modifier.fillMaxSize()) {
+    val seitentipps = Seitentipps(
+        zeigt = { it.name !in einstellungen.tippsGesehen && (it.fuerAlle || einstellungen.neuerNutzer) },
+        onVerstanden = einstellungen::tippVerstanden,
+    )
+    CompositionLocalProvider(LocalTutorialStellen provides tutorialStellen, LocalSeitentipps provides seitentipps) { Box(Modifier.fillMaxSize()) {
     AnimatedContent(
         targetState = navigator.aktuell,
         modifier = Modifier
@@ -752,10 +740,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     plaetze = gestaltung.sichtbareLeiste(lage),
                     onKachel = oeffneKachel,
                     onNeu = if (konto.darfSchreiben) ({ oeffneTermin(Auftrag(null, LocalDate.now())) }) else null,
-                    onPlusLang = if (konto.darfSchreiben) plusGedrueckt else null,
-                    plusLang = plusLang.titel.takeIf { plusLang != PlusLang.NICHTS },
-                    druecke = druecke,
-                    onGedrueckt = { druecke = null },
+                    onSprechen = if (konto.darfSchreiben) ({ sprechen = true }) else null,
                     onVersteck = {
                         val heute = LocalDate.now()
                         Versteck.zeigen(Versteck.zumTag(heute, kalender.daten.personen.any { it.geburtstagIm(heute.year) == heute }))
@@ -832,11 +817,6 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 onKachel = oeffneKachel,
                                 onAnpassen = { oeffneKachel(Kachel.ANPASSEN) },
                                 onHilfe = oeffneHilfe,
-                                aufraeumen = if (konto.kinderschutz) emptyList() else einstellungen.langeUnbenutzt(lage),
-                                onAufraeumen = { weg ->
-                                    if (weg) einstellungen.setzeGestaltung(einstellungen.langeUnbenutzt(lage).fold(gestaltung) { g, k -> g.verstecken(k) })
-                                    einstellungen.aufraeumenBeantwortet()
-                                },
                             )
                         }
                     }
@@ -885,7 +865,6 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                             sprechen = true
                         },
                         onVorlagen = { navigator.geheZu(Ziel.VORLAGEN) },
-                        felderAus = gestaltung.felderAus,
                     ) }
                 }
             }
@@ -903,7 +882,14 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 zeige = familienTeil,
                 onGezeigt = { familienTeil = null },
             )
-            Ziel.ANPASSEN -> AnpassenBildschirm(gestaltung, lage, onAendern = einstellungen::setzeGestaltung, onZurueck = navigator::zurueck)
+            Ziel.ANPASSEN -> AnpassenBildschirm(
+                gestaltung, lage,
+                onAendern = einstellungen::setzeGestaltung,
+                onZurueck = navigator::zurueck,
+                onSeiteDazu = einstellungen::nimmSeite,
+                grossRuhig = einstellungen.grossRuhig,
+                onGrossRuhig = einstellungen::setzeGrossRuhig,
+            )
             Ziel.SICHERHEIT -> de.gamingdoodz.familienzeit.ui.einstellungen.SicherheitBildschirm(
                 konto,
                 kalender,
@@ -1090,25 +1076,27 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         }
     }
     // Beim ersten Öffnen einmal fragen, was gebraucht wird, danach kommt das Tutorial
-    val frageAnfang = tutorialAn && einstellungen.fuehrungOffen && !anfangGefragt && konto.darfSchreiben
+    val frageAnfang = tutorialAn && einstellungen.fuehrungOffen && !anfangGefragt && konto.darfSchreiben && einstellungen.neuerNutzer
     if (frageAnfang) {
-        AnfangsAuswahl(anfang, onAendern = { anfang = it }) { wahl ->
+        AnfangsAuswahl(lage, einstellungen.grossRuhig, einstellungen::setzeGrossRuhig) { ansicht ->
             anfangGefragt = true
-            anfang = wahl
-            Gestaltung.fuerAuswahl(ANFANGSFRAGE, wahl)?.let { einstellungen.setzeGestaltung(it) }
+            ansicht?.let { einstellungen.setzeGestaltung(it.auf(gestaltung)); einstellungen.nimmSeite(it) }
         }
     } else if (tutorialAn) {
         val fertig: () -> Unit = {
             tutorial = false
-            if (einstellungen.fuehrungOffen) einstellungen.fuehrungFertig()
+            if (einstellungen.fuehrungOffen) {
+                einstellungen.fuehrungFertig()
+                // Jetzt dorthin, womit die App ab heute beginnt
+                bereich = start
+            }
         }
         Tutorial(
             schritte = tutorialSchritte(konto.darfSchreiben, gestaltung.sichtbareLeiste(lage).mapNotNull { if (it is Einzeln) it.kachel.kurz.takeIf { _ -> it.kachel != Kachel.KALENDER } else (it as Ordner).titel }),
             stellen = tutorialStellen,
             vorschlaege = buildList {
                 if (konto.hatFamilie && konto.istErsteller) add(Vorschlag(Symbole.PersonPlus, "Jemanden einladen") { fertig(); navigator.geheZu(Ziel.EINLADEN) })
-                if (konto.darfSchreiben && (anfang.isEmpty() || Kachel.MUELL in anfang)) add(Vorschlag(Symbole.Muell, "Müllkalender einrichten") { fertig(); navigator.geheZu(Ziel.MUELL) })
-                add(Vorschlag(Symbole.Frage, HILFE_TITEL) { fertig(); oeffneHilfe() })
+                if (konto.darfSchreiben) add(Vorschlag(Symbole.Muell, "Müllkalender einrichten") { fertig(); navigator.geheZu(Ziel.MUELL) })
             },
             onFertig = fertig,
         )

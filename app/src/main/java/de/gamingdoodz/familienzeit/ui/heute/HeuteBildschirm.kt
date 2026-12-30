@@ -82,6 +82,7 @@ import de.gamingdoodz.familienzeit.daten.Pflicht
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
 import de.gamingdoodz.familienzeit.ui.hilfe.Lage
+import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipp
 import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
 import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
@@ -309,7 +310,7 @@ fun HeuteBildschirm(
                         onFertig = { haptik.tippen(); fertig() },
                     )
                 } else {
-                    ListenKopf(DATUM.format(d.heute), HEUTE_TITEL, onZurueck, offline)
+                    ListenKopf(DATUM.format(d.heute), HEUTE_TITEL, onZurueck, offline, Seitentipp.HEUTE.takeIf { Startseite.sichtbar(geht, d::leer).isNotEmpty() })
                 }
             }
         },

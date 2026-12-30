@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,8 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,12 +26,15 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,7 +45,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.ui.einstellungen.Gruppe
@@ -61,29 +60,25 @@ import de.gamingdoodz.familienzeit.ui.einstellungen.Kachel as SymbolKreis
 
 /** Was man außer Leiste und Kacheln noch anpassen kann, je eine eigene kleine Seite. */
 enum class AnpassSeite(val titel: String, symbol: () -> ImageVector) {
-    VORLAGEN("Fertige Vorlagen", { Symbole.Vorlage }),
+    FERTIG("Fertige Ansichten", { Symbole.Vorlage }),
     ANSICHTEN("Ansichten im Kalender", { Symbole.Woche }),
-    FELDER("Zeilen im Termin", { Symbole.Liste }),
-    PLUS("Plus lange drücken", { Symbole.PlusKreis }),
     WEITERGEBEN("Auf ein anderes Handy", { Symbole.Handy }),
     ;
 
     val symbol: ImageVector by lazy(symbol)
 
     fun stand(g: Gestaltung): String = when (this) {
-        VORLAGEN -> "Einfach, mit Kindern oder alles"
+        FERTIG -> FertigeAnsicht.wie(g)?.titel ?: "Mit einem Tipp alles einrichten"
         ANSICHTEN -> g.ansichten.joinToString(", ") { it.titel }
-        FELDER -> if (g.felderAus.isEmpty()) "Alle sichtbar" else "${g.felderAus.size} ausgeblendet"
-        PLUS -> g.plusLang.titel
         WEITERGEBEN -> "Diese Einrichtung als QR-Code"
     }
 }
 
 /** Zeilen zu den übrigen Seiten, unter den Kacheln. */
 @Composable
-internal fun MehrAnpassen(g: Gestaltung, lage: Lage, onSeite: (AnpassSeite) -> Unit) {
+internal fun MehrAnpassen(g: Gestaltung, onSeite: (AnpassSeite) -> Unit) {
     // Ohne Rand der Gruppe: die Seite hält schon Abstand
-    AnpassSeite.entries.filter { lage.schreiben || (it != AnpassSeite.FELDER && it != AnpassSeite.PLUS) }.forEach { s ->
+    AnpassSeite.entries.forEach { s ->
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -106,11 +101,31 @@ internal fun MehrAnpassen(g: Gestaltung, lage: Lage, onSeite: (AnpassSeite) -> U
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun AnpassUnterseite(seite: AnpassSeite, g: Gestaltung, onAendern: (Gestaltung) -> Unit, onZurueck: () -> Unit) {
+internal fun AnpassUnterseite(
+    seite: AnpassSeite,
+    g: Gestaltung,
+    lage: Lage,
+    onAendern: (Gestaltung) -> Unit,
+    onFertigeAnsicht: (FertigeAnsicht) -> Unit,
+    grossRuhig: Boolean,
+    onGrossRuhig: (Boolean) -> Unit,
+    onZurueck: () -> Unit,
+) {
     BackHandler(onBack = onZurueck)
     val haptik = rememberHaptik()
     val setze: (Gestaltung) -> Unit = { haptik.tippen(); onAendern(it) }
+    var gewaehlt by rememberSaveable { mutableStateOf(FertigeAnsicht.wie(g) ?: FertigeAnsicht.KINDER) }
     Scaffold(
+        bottomBar = {
+            if (seite == AnpassSeite.FERTIG) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).navigationsRand(), contentAlignment = Alignment.Center) {
+                    Button(
+                        onClick = { haptik.fertig(); onFertigeAnsicht(gewaehlt); onZurueck() },
+                        modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 52.dp),
+                    ) { KnopfText("Übernehmen") }
+                }
+            }
+        },
         topBar = {
             TopAppBar(
                 title = { KnopfText(seite.titel, maxLines = 1, textAlign = TextAlign.Start, modifier = Modifier.semantics { heading() }) },
@@ -120,10 +135,11 @@ internal fun AnpassUnterseite(seite: AnpassSeite, g: Gestaltung, onAendern: (Ges
     ) { innen ->
         Column(Modifier.padding(innen).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             when (seite) {
-                AnpassSeite.VORLAGEN -> VorlagenTeil(g, setze, onZurueck)
+                AnpassSeite.FERTIG -> {
+                    Erklaerung("So sieht es danach aus. Weiter ändern oder rückgängig machen geht jederzeit.")
+                    AnsichtWahl(gewaehlt, lage, onWahl = { haptik.tippen(); gewaehlt = it }, grossRuhig, { haptik.tippen(); onGrossRuhig(it) }, Modifier.padding(horizontal = 16.dp))
+                }
                 AnpassSeite.ANSICHTEN -> AnsichtenTeil(g, setze)
-                AnpassSeite.FELDER -> FelderTeil(g, setze)
-                AnpassSeite.PLUS -> PlusTeil(g, setze)
                 AnpassSeite.WEITERGEBEN -> WeitergebenTeil(g, setze, onZurueck)
             }
         }
@@ -137,31 +153,6 @@ private fun Erklaerung(text: String) = Text(
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
 )
-
-@Composable
-private fun ColumnScope.VorlagenTeil(g: Gestaltung, setze: (Gestaltung) -> Unit, onFertig: () -> Unit) {
-    Erklaerung("Ein Tipp richtet alles ein. Danach kannst du weiter ändern oder es rückgängig machen.")
-    FertigeVorlage.entries.forEach { v ->
-        Gruppe {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // Eigene Startseite und Plus bleiben, eine Vorlage ordnet nur, was man sieht
-                    .clickable(role = Role.Button) { setze(v.gestaltung.copy(plusLang = g.plusLang)); onFertig() }
-                    .padding(16.dp),
-            ) {
-                SymbolKreis(v.symbol)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(v.titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(v.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-    }
-}
 
 @Composable
 private fun AnsichtenTeil(g: Gestaltung, setze: (Gestaltung) -> Unit) {
@@ -185,54 +176,6 @@ private fun AnsichtenTeil(g: Gestaltung, setze: (Gestaltung) -> Unit) {
                     onCheckedChange = { setze(g.copy(ansichten = if (it) g.ansichten + a else g.ansichten - a)) },
                     modifier = Modifier.semantics { contentDescription = "${a.titel} zeigen" },
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FelderTeil(g: Gestaltung, setze: (Gestaltung) -> Unit) {
-    Erklaerung("Was du nie brauchst, blendest du hier aus. Im Termin holst du es mit „Mehr anzeigen“ jederzeit dazu.")
-    Gruppe {
-        TerminFeld.entries.forEach { f ->
-            val an = f !in g.felderAus
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(an, role = Role.Switch) { setze(g.copy(felderAus = if (it) g.felderAus - f else g.felderAus + f)) }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                SymbolKreis(f.symbol)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(f.titel, style = MaterialTheme.typography.titleMedium)
-                    Text(f.wozu, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Spacer(Modifier.width(8.dp))
-                Switch(checked = an, onCheckedChange = null)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlusTeil(g: Gestaltung, setze: (Gestaltung) -> Unit) {
-    Erklaerung("Antippen trägt immer etwas ein, passend zur Seite. Was soll passieren, wenn du lange drückst?")
-    Gruppe {
-        PlusLang.entries.filter { it.bereich == null || it.bereich !in g.versteckt }.forEach { p ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(g.plusLang == p, role = Role.RadioButton) { setze(g.copy(plusLang = p)) }
-                    .heightIn(min = 60.dp)
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-            ) {
-                SymbolKreis(p.symbol)
-                Spacer(Modifier.width(12.dp))
-                Text(p.titel, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                RadioButton(selected = g.plusLang == p, onClick = null)
             }
         }
     }
@@ -276,47 +219,5 @@ private fun ColumnScope.WeitergebenTeil(g: Gestaltung, setze: (Gestaltung) -> Un
         Icon(Symbole.Kamera, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         KnopfText("Code scannen", style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-/** Was am Anfang gefragt wird. Müll ist keine Funktion der Leiste, sondern führt zum Einrichten. */
-internal val ANFANGSFRAGE = listOf(Kachel.EINKAUF, Kachel.AUFGABEN, Kachel.ESSEN, Kachel.GEBURTSTAGE, Kachel.INFOS, Kachel.KARTEN)
-
-/**
- * Einmal beim ersten Öffnen: „Wofür nutzt du die App?“. [onFertig] bekommt das Gewählte (leer = nichts ändern).
- * Überspringen geht immer, und alles lässt sich später ändern.
- */
-@Composable
-fun AnfangsAuswahl(gewaehlt: Set<Kachel>, onAendern: (Set<Kachel>) -> Unit, onFertig: (Set<Kachel>) -> Unit) {
-    val haptik = rememberHaptik()
-    BackHandler { onFertig(emptySet()) }
-    Scaffold(
-        bottomBar = {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).navigationsRand(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                FilledTonalButton(onClick = { onFertig(emptySet()) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { KnopfText("Überspringen") }
-                Button(onClick = { onFertig(gewaehlt) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) { KnopfText("Weiter") }
-            }
-        },
-    ) { innen ->
-        Column(Modifier.padding(innen).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp)) {
-            Text(
-                "Wofür nutzt du die App?",
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(horizontal = 4.dp).semantics { heading() },
-            )
-            Text(
-                "Der Kalender ist immer dabei. Was du nicht antippst, blenden wir aus. Ändern kannst du das jederzeit.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 16.dp),
-            )
-            Kachelgitter(ANFANGSFRAGE + Kachel.MUELL) { k, m ->
-                val an = k in gewaehlt
-                WahlKachel(k, an, m) { haptik.tippen(); onAendern(if (an) gewaehlt - k else gewaehlt + k) }
-            }
-        }
     }
 }

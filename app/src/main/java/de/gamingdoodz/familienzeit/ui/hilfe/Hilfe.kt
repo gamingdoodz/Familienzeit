@@ -289,7 +289,7 @@ enum class Thema(
         Abschnitt.EINSTELLEN, "App selbst gestalten",
         "Unter [Anpassen](ANPASSEN) legst du fest, was unten in der Leiste steht, machst Ordner und blendest aus, was du nicht brauchst. " +
             "Eingetragenes bleibt erhalten. Es gilt nur für dieses Handy, und „Zurücksetzen“ holt die übliche Leiste zurück. " +
-            "Dort gibt es auch fertige Vorlagen, du sortierst die Ansichten im Kalender, wählst die Zeilen im Termin und zeigst alles als QR-Code einem anderen Handy.",
+            "Unter „Fertige Ansichten“ richtet ein Tipp alles ein. Dort schaltest du auch Ansichten im Kalender dazu, zum Beispiel Planer und Agenda, und zeigst alles als QR-Code einem anderen Handy.",
         { Symbole.Stift }, "leiste ordner verschieben sortieren funktionen ausblenden ausschalten abschalten weniger einschalten",
     ),
     ;

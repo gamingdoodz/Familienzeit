@@ -122,6 +122,11 @@ fun AnpassenBildschirm(
     /** null = zurücksetzen. */
     onAendern: (Gestaltung?) -> Unit,
     onZurueck: () -> Unit,
+    /** Zu einer fertigen Ansicht gehört auch die Seite „Heute“. */
+    onSeiteDazu: (FertigeAnsicht) -> Unit = {},
+    /** Große Schrift und ruhige Farben, gleich hier umschaltbar. */
+    grossRuhig: Boolean = false,
+    onGrossRuhig: (Boolean) -> Unit = {},
     /** Für die Bilder: diese Kachel ist schon ausgewählt oder dieser Ordner offen. */
     startKachel: Kachel? = null,
     startOrdner: Int? = null,
@@ -171,7 +176,13 @@ fun AnpassenBildschirm(
             onFertig = { ordnerNr = null },
         )
     } else if (seite != null) {
-        AnpassUnterseite(seite!!, g, onAendern = { wahl = null; aendern(it) }, onZurueck = { seite = null })
+        AnpassUnterseite(
+            seite!!, g, lage,
+            onAendern = { wahl = null; aendern(it) },
+            onFertigeAnsicht = { wahl = null; aendern(it.auf(g)); onSeiteDazu(it); sage("Fertig. Mit dem Pfeil oben machst du es rückgängig.") },
+            grossRuhig, onGrossRuhig,
+            onZurueck = { seite = null },
+        )
     } else {
         val neuerOrdner = {
             val neu = g.mitOrdner()
@@ -341,7 +352,7 @@ fun AnpassenBildschirm(
                         ),
                     )
                     GruppenTitel("Noch mehr anpassen")
-                    MehrAnpassen(g, lage) { haptik.tippen(); seite = it }
+                    MehrAnpassen(g) { haptik.tippen(); seite = it }
                 }
             }
             Box(Modifier.padding(innen).fillMaxSize()) {

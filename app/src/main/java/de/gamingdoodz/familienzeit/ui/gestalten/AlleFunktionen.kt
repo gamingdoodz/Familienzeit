@@ -73,10 +73,6 @@ fun AlleFunktionenBildschirm(
     onKachel: (Kachel) -> Unit,
     onAnpassen: () -> Unit,
     onHilfe: () -> Unit,
-    /** Lange nicht Benutztes, einmal zum Ausblenden angeboten (leer = nichts). */
-    aufraeumen: List<Kachel> = emptyList(),
-    /** Antwort darauf: true = ausblenden. */
-    onAufraeumen: (Boolean) -> Unit = {},
 ) {
     val haptik = rememberHaptik()
     val tippe: (Kachel) -> Unit = { haptik.tippen(); onKachel(it) }
@@ -100,7 +96,6 @@ fun AlleFunktionenBildschirm(
             val gruppen = KachelGruppe.entries.map { it to gestaltung.kacheln(it, lage) }.filter { it.second.isNotEmpty() }
             val da = gruppen.flatMap { it.second }.toSet()
             val zuletzt = benutzt.entries.filter { it.key in da }.sortedByDescending { it.value }.take(ZULETZT).map { it.key }
-            if (aufraeumen.isNotEmpty()) AufraeumKarte(aufraeumen, { haptik.fertig(); onAufraeumen(true) }, { haptik.tippen(); onAufraeumen(false) })
             if (zuletzt.isNotEmpty()) {
                 GruppenTitel("Zuletzt benutzt")
                 Row(Modifier.fillMaxWidth()) {
@@ -264,26 +259,3 @@ internal fun WahlKachel(k: Kachel, an: Boolean, modifier: Modifier, onClick: () 
 
 @Composable
 internal fun Modifier.navigationsRand(): Modifier = navigationBarsPadding()
-
-/** Was seit Wochen niemand auf diesem Handy geöffnet hat: einmal fragen, ob es weg kann. */
-@Composable
-private fun AufraeumKarte(kacheln: List<Kachel>, onAusblenden: () -> Unit, onBehalten: () -> Unit) {
-    Column(
-        Modifier
-            .padding(top = 12.dp)
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f), MaterialTheme.shapes.large)
-            .padding(16.dp),
-    ) {
-        Text("Aufräumen?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(
-            "Das hast du seit Wochen nicht geöffnet: " + kacheln.joinToString(", ") { it.titel } + ". Ausgeblendetes holst du unter „$ANPASSEN_TITEL“ zurück.",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = onAusblenden, modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 10.dp)) { KnopfText("Ausblenden") }
-            FilledTonalButton(onClick = onBehalten, modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 10.dp)) { KnopfText("Behalten") }
-        }
-    }
-}

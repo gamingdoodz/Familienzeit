@@ -69,7 +69,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.ui.einstellungen.Kachel
 import de.gamingdoodz.familienzeit.ui.gestalten.ALLE_FUNKTIONEN_TITEL
-import de.gamingdoodz.familienzeit.ui.gestalten.ANPASSEN_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
@@ -78,7 +77,7 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import kotlin.math.roundToInt
 
 /** Teile des Hauptbildschirms, auf die das Tutorial zeigt. */
-enum class Stelle { ANSICHTEN, PLUS, LEISTE, MENUE }
+enum class Stelle { PLUS, LEISTE, MENUE }
 
 /** Wo diese Teile gerade auf dem Bildschirm sind; sie melden sich selbst mit [tutorialStelle]. */
 @Stable
@@ -101,17 +100,14 @@ fun Modifier.tutorialStelle(stelle: Stelle): Modifier {
 /** Ein Schritt des Tutorials. [stelle] null = Karte in der Mitte. */
 data class TutorialSchritt(val stelle: Stelle?, val titel: String, val text: String)
 
-/** Die Schritte, passend zu dem, was auf diesem Handy zu sehen ist. [listen] sind die Bereiche neben dem Kalender. */
+/** Die drei Schritte, passend zu dem, was auf diesem Handy zu sehen ist. [listen] steht in der Leiste neben dem Kalender. */
 fun tutorialSchritte(schreiben: Boolean, listen: List<String>): List<TutorialSchritt> = buildList {
-    add(TutorialSchritt(null, "Schön, dass du da bist", "Wir zeigen dir kurz, wo du was findest. Das dauert eine Minute."))
-    add(TutorialSchritt(Stelle.ANSICHTEN, "Dein Kalender", "Hier wechselst du die Ansicht. Im Planer hat jede Person eine eigene Spalte, die Agenda zeigt alles, was kommt."))
     if (schreiben) add(TutorialSchritt(Stelle.PLUS, "Termin eintragen", "Antippen und eintragen. Oder lange drücken und einfach sagen: „Morgen 15 Uhr Turnen“."))
     if (listen.isNotEmpty()) {
         val namen = if (listen.size == 1) listen[0] else listen.dropLast(1).joinToString(", ") + " und " + listen.last()
-        add(TutorialSchritt(Stelle.LEISTE, "Alles für die Familie", "$namen findest du unten. Was dort steht, sehen alle in der Familie."))
+        add(TutorialSchritt(Stelle.LEISTE, "Unten in der Leiste", "$namen ${if (listen.size == 1) "ist" else "sind"} immer nur einen Tipp entfernt."))
     }
-    add(TutorialSchritt(Stelle.MENUE, "Suche und alles andere", "Die Lupe findet alles wieder. Hinter den drei Strichen stehen „$ALLE_FUNKTIONEN_TITEL“, zum Beispiel Geburtstage und Karten, und die Einstellungen."))
-    add(TutorialSchritt(null, "Das war es schon", "Was unten in der Leiste steht, bestimmst du selbst: unter „$ALLE_FUNKTIONEN_TITEL“ auf „$ANPASSEN_TITEL“. Dort ist auch die Hilfe, in der du das Tutorial wiederholen kannst."))
+    add(TutorialSchritt(Stelle.MENUE, "Alles andere", "Hinter den drei Strichen stehen „$ALLE_FUNKTIONEN_TITEL“ und die Einstellungen, dort ist auch die Hilfe. Die Lupe daneben findet alles."))
 }
 
 /** Womit es nach dem Tutorial weitergehen kann. */
@@ -261,7 +257,7 @@ private fun TutorialKarte(schritte: List<TutorialSchritt>, i: Int, vorschlaege: 
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             if (letzter) {
-                Button(onClick = { haptik.fertig(); onFertig() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { KnopfText("Zum Kalender") }
+                Button(onClick = { haptik.fertig(); onFertig() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { KnopfText("Los geht’s") }
             } else {
                 TextButton(onClick = { haptik.tippen(); onFertig() }) { KnopfText("Überspringen") }
                 Button(onClick = { haptik.tippen(); onWeiter() }) { KnopfText("Weiter") }

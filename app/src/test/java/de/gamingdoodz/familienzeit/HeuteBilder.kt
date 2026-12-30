@@ -36,6 +36,10 @@ import de.gamingdoodz.familienzeit.ui.heute.HeuteDaten
 import de.gamingdoodz.familienzeit.ui.heute.HeuteZiele
 import de.gamingdoodz.familienzeit.ui.heute.Startseite
 import de.gamingdoodz.familienzeit.ui.hilfe.Lage
+import de.gamingdoodz.familienzeit.ui.hilfe.LocalSeitentipps
+import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipp
+import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipps
+import androidx.compose.runtime.CompositionLocalProvider
 import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
 import de.gamingdoodz.familienzeit.ui.listen.Werkzeuge
 import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
@@ -177,6 +181,15 @@ class HeuteBilder {
         foto("he_12_voll_unten")
     }
 
+    /** Beim ersten Öffnen steht oben ein Satz, bis „Verstanden“. */
+    @Test fun tipp() {
+        var gesehen by mutableStateOf(false)
+        starten(tipps = Seitentipps({ it == Seitentipp.HEUTE && !gesehen }, { gesehen = true }))
+        foto("he_tipp")
+        knopf("Verstanden").tippen(); warten()
+        assertTrue(gesehen && !da("Verstanden"))
+    }
+
     @Test fun leer() {
         daten = HeuteDaten(Kalenderdaten(emptyList(), emptyList()), jetzt = heute.atTime(14, 0))
         starten()
@@ -229,11 +242,11 @@ class HeuteBilder {
         )
     }
 
-    private fun starten(dunkel: Boolean = false) {
+    private fun starten(dunkel: Boolean = false, tipps: Seitentipps? = null) {
         if (daten == null) daten = beispiel()
         val leiste = Gestaltung.standard().beginnenMit(Kachel.HEUTE).first
         compose.setContent {
-            FamilienZeitTheme(dunkel = dunkel) {
+            FamilienZeitTheme(dunkel = dunkel) { CompositionLocalProvider(LocalSeitentipps provides tipps) {
                 Hauptrahmen(Kachel.HEUTE, onKachel = {}, zahl = { 0 }, plaetze = leiste.leiste, werkzeuge = Werkzeuge({}, {}, {}), onNeu = {}) {
                     HeuteBildschirm(
                         daten!!, seite, Lage(mitFamilie = true, ersteller = true, schreiben = true), emptySet(),
@@ -248,7 +261,7 @@ class HeuteBilder {
                         onAendern = { seite = it }, onZurueck = null,
                     )
                 }
-            }
+            } }
         }
         warten(1500)
         Thread.sleep(300); warten()

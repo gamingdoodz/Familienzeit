@@ -459,7 +459,7 @@ class BarrierefreiheitTest {
         }
         schritt("Weitere Seiten beim Anpassen") {
             compose.ausMenue("Anpassen"); warten()
-            listOf("Fertige Vorlagen", "Ansichten im Kalender", "Zeilen im Termin", "Plus lange drücken", "Auf ein anderes Handy").forEach { s ->
+            listOf("Fertige Ansichten", "Ansichten im Kalender", "Auf ein anderes Handy").forEach { s ->
                 text(s).performScrollTo().tippen(); warten(); pruefeMitScrollen(); zurueck()
             }
             zurueck()
@@ -503,7 +503,7 @@ class BarrierefreiheitTest {
                 pruefe()
                 if (compose.onAllNodes(hasText("Weiter") and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) { text("Weiter").tippen(); warten() }
             }
-            text("Zum Kalender").tippen(); warten()
+            text("Los geht’s").tippen(); warten()
         }
         schritt("Wichtige Infos") { compose.ausMenue("Wichtige Infos"); warten(); pruefeMitScrollen(); zurueck() }
         schritt("Termin-Details") {
