@@ -22,6 +22,8 @@ import de.gamingdoodz.familienzeit.daten.BesondereTage
 import de.gamingdoodz.familienzeit.daten.Feiertage
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
+import de.gamingdoodz.familienzeit.daten.Pinnwand
+import de.gamingdoodz.familienzeit.daten.Zettel
 import de.gamingdoodz.familienzeit.daten.Muell
 import de.gamingdoodz.familienzeit.daten.Vorschau
 import de.gamingdoodz.familienzeit.daten.Teilen
@@ -101,6 +103,7 @@ class Benachrichtigungen(
                     einstellungen.wochenvorschau,
                     einstellungen.wochenvorschauZeit,
                     andere.map { it.daten to (it.konto.familieId ?: it.konto.gesperrtIn ?: it.konto.wartetAuf) },
+                    alle.map { it.zettel },
                 )
             }.collect { s ->
                 if (!s.geladen) return@collect
@@ -126,6 +129,7 @@ class Benachrichtigungen(
         val woche: Boolean = true,
         val wochenZeit: Int = 19 * 60,
         val weitere: List<Pair<Kalenderdaten, String?>> = emptyList(),
+        val zettel: List<List<Zettel>> = emptyList(),
     )
 
     /** Darf die App überhaupt Benachrichtigungen zeigen? */
@@ -639,7 +643,10 @@ class Benachrichtigungen(
      */
     fun aenderungenPruefen() {
         val sichtbar = kalender?.sichtbar == true
-        for (q in alle) aenderungenPruefen(q, sichtbar)
+        for (q in alle) {
+            aenderungenPruefen(q, sichtbar)
+            zettelPruefen(q, sichtbar)
+        }
     }
 
     private fun aenderungenPruefen(k: Kalender, sichtbar: Boolean) {
@@ -718,6 +725,41 @@ class Benachrichtigungen(
                 .setContentIntent(oeffnen(null, null, ID_AENDERUNGEN))
         }
         NotificationManagerCompat.from(context).notify(ID_AENDERUNGEN, b.build())
+    }
+
+    /** Neue Zettel an der Pinnwand von anderen seit dem letzten Mal. Geändertes meldet niemand. */
+    private fun zettelPruefen(k: Kalender, sichtbar: Boolean) {
+        val d = echteDaten(k) ?: return
+        val fam = k.konto.familieId ?: return
+        if (k.zuletzt == null) return
+        val merkpunkt = Familien.name(MERK_ZETTEL, k.konto.platz)
+        val neuester = k.zettel.mapNotNull { it.erstellt }.maxOrNull() ?: Instant.EPOCH
+        val merk = speicher.getString(merkpunkt, null)?.split("|")?.takeIf { it.size == 2 && it[0] == fam }?.get(1)?.toLongOrNull()?.let(Instant::ofEpochMilli)
+        val punkt = if (merk == null) neuester else maxOf(merk, neuester)
+        if (punkt != merk) speicher.edit().putString(merkpunkt, "$fam|${punkt.toEpochMilli()}").apply()
+        // Beim ersten Mal nur merken: was schon hängt, ist keine Neuigkeit
+        if (merk == null || sichtbar || !einstellungen.aenderungen || !erlaubt()) return
+        Pinnwand.neue(k.zettel, merk, k.konto.nutzerId, LocalDate.now(zone)).forEach { zettelZeigen(it, d, k) }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun zettelZeigen(z: Zettel, d: Kalenderdaten, q: Kalender) {
+        val wer = Pinnwand.name(z, d.personen) ?: q.konto.mitglieder.firstOrNull { it.id == z.von }?.name?.ifBlank { null }
+        val titel = "Neuer Zettel" + (wer?.let { " von $it" } ?: "")
+        val i = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(MainActivity.PLATZ, q.konto.platz)
+            .putExtra(MainActivity.LISTE, MainActivity.LISTE_PINNWAND)
+        val b = NotificationCompat.Builder(context, KANAL_AENDERUNG)
+            .setSilent(einstellungen.istRuhezeit())
+            .setSmallIcon(R.drawable.ic_benachrichtigung)
+            .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+            .setAutoCancel(true)
+            .setContentTitle(familieVon(q)?.let { "$it: $titel" } ?: titel)
+            .setContentText(z.text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(z.text))
+            .setContentIntent(PendingIntent.getActivity(context, z.id.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        NotificationManagerCompat.from(context).notify(z.id, ID_ZETTEL, b.build())
     }
 
     // ---------------- Kanäle ----------------
@@ -870,6 +912,8 @@ class Benachrichtigungen(
         private const val BEITRITTE_GEMELDET = "beitritte_gemeldet"
         internal const val ID_WOCHE = 10
         private const val ID_UMFRAGE = 11
+        private const val ID_ZETTEL = 12
+        private const val MERK_ZETTEL = "merk_zettel"
         private const val WOCHE_GEZEIGT = "woche_gezeigt"
         private const val ABEND_GEZEIGT = "abend_gezeigt"
 

@@ -3,7 +3,7 @@ package de.gamingdoodz.familienzeit.daten
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Aufgaben (mit Haken), Essensplan und Infos, wie sie in einer Sicherung stehen. */
+/** Aufgaben (mit Haken), Essensplan und Infos, wie sie in einer Sicherung stehen. Zettel der Pinnwand nicht: sie sind nach Tagen ohnehin weg. */
 data class Listen(
     val aufgaben: List<Aufgabe> = emptyList(),
     val haken: List<Haken> = emptyList(),

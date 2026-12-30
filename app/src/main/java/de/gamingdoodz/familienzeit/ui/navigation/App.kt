@@ -71,6 +71,7 @@ import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufBildschirm
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenBildschirm
 import de.gamingdoodz.familienzeit.ui.essen.EssenBildschirm
 import de.gamingdoodz.familienzeit.ui.infos.InfosBildschirm
+import de.gamingdoodz.familienzeit.ui.pinnwand.PinnwandBildschirm
 import de.gamingdoodz.familienzeit.ui.gruss.Anlass
 import de.gamingdoodz.familienzeit.ui.gruss.GrussAuftrag
 import de.gamingdoodz.familienzeit.ui.gruss.EinladungBildschirm
@@ -224,6 +225,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             ?.takeIf { it in Liste.an(einstellungen.funktionen) }
             ?.let { bereich = it }
         while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
+        if (name == MainActivity.LISTE_PINNWAND) navigator.geheZu(Ziel.PINNWAND)
     }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
@@ -508,6 +510,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 navigator.geheZu(Ziel.SUCHE)
             }
             Weg.INFOS -> navigator.geheZu(Ziel.INFOS)
+            Weg.PINNWAND -> navigator.geheZu(Ziel.PINNWAND)
             Weg.FAMILIE -> navigator.geheZu(Ziel.FAMILIE)
             Weg.EINLADEN -> navigator.geheZu(Ziel.EINLADEN)
             Weg.MUELL -> navigator.geheZu(Ziel.MUELL)
@@ -733,6 +736,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
             )
             Ziel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
+            Ziel.PINNWAND -> PinnwandBildschirm(kalender, konto.darfSchreiben, onZurueck = navigator::zurueck)
             Ziel.KARTEN -> KartenBildschirm(
                 onZurueck = navigator::zurueck,
                 onAnlass = {
@@ -986,7 +990,7 @@ private val FORMULARE = setOf(Ziel.TERMIN, Ziel.PERSON, Ziel.VORLAGE)
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(
-    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.EINLADUNGSKARTE, Ziel.SICHERHEIT, Ziel.WER_KOMMT, Ziel.HILFE,
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.PINNWAND, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.EINLADUNGSKARTE, Ziel.SICHERHEIT, Ziel.WER_KOMMT, Ziel.HILFE,
 )
 
 @Composable

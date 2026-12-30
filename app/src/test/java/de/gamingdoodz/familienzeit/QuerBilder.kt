@@ -84,7 +84,7 @@ open class QuerBilder : HandyBilder() {
                     kinder(true)
                 } else {
                     WandInhalt(
-                        daten = daten, aufgaben = aufgaben, haken = haken, essen = beispielEssen(), infos = beispielInfos(),
+                        daten = daten, aufgaben = aufgaben, haken = haken, essen = beispielEssen(), infos = beispielInfos(), zettel = beispielZettel(daten.personen),
                         jetzt = LocalDate.now().atTime(10, 0), onZurueck = {}, onAbhaken = { _, _ -> },
                         art = art, onArt = { art = it }, kinder = { kinder(false) },
                     )
