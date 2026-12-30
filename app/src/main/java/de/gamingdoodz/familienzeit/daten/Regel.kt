@@ -84,6 +84,8 @@ class Regel private constructor(
 
     /** Letzter Beginn-Tag bei begrenzten Regeln (UNTIL oder COUNT), sonst null. */
     fun letzter(start: LocalDate): LocalDate? = when {
+        // Geburtstage können früh beginnen: ausrechnen statt suchen, sonst wäre nach 50 Jahren Schluss
+        anzahl != null && einfach(start)?.wiederholung == Wiederholung.JAEHRLICH -> start.plusYears(minOf(anzahl - 1, 500).toLong())
         anzahl != null -> vorkommen(start, start, start.plusYears(50), hoechstens = anzahl).lastOrNull()
         else -> bis
     }

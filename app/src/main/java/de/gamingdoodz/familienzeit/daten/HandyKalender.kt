@@ -163,12 +163,6 @@ class HandyKalender(private val context: Context) {
         return m
     }
 
-    /** Ganztägige Termine liegen bei Android auf 00:00 UTC. */
-    private fun zeit(ms: Long, ganztags: Boolean, zone: ZoneId): FremdeZeit {
-        val i = Instant.ofEpochMilli(ms)
-        return if (ganztags) FremdeZeit(i.atZone(ZoneOffset.UTC).toLocalDate()) else FremdeZeit.von(i.atZone(zone))
-    }
-
     /** EXDATE wie `20261225T070000Z,20270101T070000Z` oder `Europe/Berlin;20261225T080000`. */
     private fun ausnahmen(text: String, zone: ZoneId): List<FremdeZeit> =
         text.split('\n').flatMap { zeile ->
@@ -180,5 +174,16 @@ class HandyKalender(private val context: Context) {
         typ == CalendarContract.ACCOUNT_TYPE_LOCAL || konto.isBlank() -> "Auf diesem Handy"
         typ.contains("samsung", true) || konto.contains("samsung", true) -> "Samsung"
         else -> konto
+    }
+
+    companion object {
+        /**
+         * Ganztägige Termine liegen bei Android auf 00:00 UTC. Manche Apps nehmen Mitternacht hier, das ist bei uns 22 oder
+         * 23 Uhr am Vortag: spät am Abend zählt darum schon zum nächsten Tag.
+         */
+        internal fun zeit(ms: Long, ganztags: Boolean, zone: ZoneId): FremdeZeit {
+            val i = Instant.ofEpochMilli(ms)
+            return if (ganztags) FremdeZeit(i.plusSeconds(11 * 3600).atZone(ZoneOffset.UTC).toLocalDate()) else FremdeZeit.von(i.atZone(zone))
+        }
     }
 }

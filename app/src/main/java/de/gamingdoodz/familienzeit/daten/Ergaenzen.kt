@@ -8,6 +8,7 @@ import java.time.temporal.ChronoUnit
 /**
  * Derselbe Eintrag kommt noch einmal (Import) und weiß mehr als der im Kalender: Was dort leer ist, wird ergänzt.
  * Geburtsjahr, Uhrzeit bis wann, Ort, Notiz, für wen, wer bringt und holt. Was schon dasteht, bleibt immer, wie es ist.
+ * Einzige Ausnahme: ein Geburtsjahr 1970, das nur ein Platzhalter war ([Geburtstage.platzhalterJahr]).
  * Erinnerungen werden nicht ergänzt: Keine Erinnerung ist oft Absicht.
  */
 object Ergaenzen {
@@ -80,6 +81,7 @@ object Ergaenzen {
         fun name(id: String?) = personen.firstOrNull { it.id == id }?.name
         val jahr = if (istGeburtstag(n)) Geburtstage.jahr(n).takeIf { Geburtstage.jahr(v) == null } else null
         if (jahr != null) add("Geburtsjahr $jahr")
+        if (Geburtstage.platzhalterJahr(v, n)) add("Geburtsjahr ${Geburtstage.jahr(n)} statt ${Geburtstage.jahr(v)}")
         if (v.wiederholung == null && n.wiederholung != null) add("Jedes Jahr")
         if (v.bis != n.bis) add("Bis ${uhr.format(n.bis)} Uhr")
         if (v.ort != n.ort && n.ort != null) add("Ort: ${n.ort}")

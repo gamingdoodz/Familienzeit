@@ -154,13 +154,15 @@ class MainActivity : ComponentActivity() {
         }
         // „Zum Kalender hinzufügen“ aus einer anderen App, z. B. nach dem Scannen mit der Kamera: Vorschau zeigen
         if (intent?.action == Intent.ACTION_INSERT) {
-            val beginn = intent.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0L).takeIf { it > 0 }?.let(java.time.Instant::ofEpochMilli) ?: java.time.Instant.now()
+            // Vor 1970 sind die Zeiten negativ (Geburtstage)
+            fun zeit(feld: String) = if (intent.hasExtra(feld)) java.time.Instant.ofEpochMilli(intent.getLongExtra(feld, 0L)) else null
+            val beginn = zeit(CalendarContract.EXTRA_EVENT_BEGIN_TIME) ?: java.time.Instant.now()
             Uebergabe.text = Ics.ausEinfuegen(
                 titel = intent.getStringExtra(CalendarContract.Events.TITLE),
                 ort = intent.getStringExtra(CalendarContract.Events.EVENT_LOCATION),
                 notiz = intent.getStringExtra(CalendarContract.Events.DESCRIPTION),
                 beginn = beginn,
-                ende = intent.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, 0L).takeIf { it > 0 }?.let(java.time.Instant::ofEpochMilli),
+                ende = zeit(CalendarContract.EXTRA_EVENT_END_TIME),
                 ganztaegig = intent.getBooleanExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, false),
                 regel = intent.getStringExtra(CalendarContract.Events.RRULE),
             )

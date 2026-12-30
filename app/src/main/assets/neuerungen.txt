@@ -4,6 +4,10 @@
 # Der Workflow „Play“ macht daraus die Versionshinweise (neueste Punkte, höchstens 500 Zeichen).
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
+== 30.12.2026
+Geburtstage vor 1970 stimmen | Manche Kalender geben bei älteren Geburtstagen 1970 als Jahr an. Beim Importieren wird daraus kein falsches Alter mehr. Fehlt das Alter, trägst du das Geburtsjahr beim Geburtstag selbst ein.
+Lange Titel beim Importieren | Die Vorschau zeigt jeden Titel ganz. Ist einer zu lang für den Kalender, steht der ganze Text in der Notiz.
+
 == 29.12.2026
 Geburtstage aus den Kontakten | Nur wenn du möchtest: Du wählst aus, wessen Geburtstag in den Kalender kommt. Mehr bekommt FamilienZeit nicht zu sehen, einen Zugriff auf dein Adressbuch gibt es nicht. Menü oben rechts → Geburtstagskalender → Aus den Kontakten.
 Geburtstage aus dem Stammbaum | Hast du einen Stammbaum bei MyHeritage, Ancestry oder woanders, holst du die Geburtstage samt Alter in den Kalender und hakst an, wen du möchtest. Menü oben rechts → Geburtstagskalender → Aus dem Stammbaum.

@@ -954,7 +954,7 @@ private fun VielleichtZeile(
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(t.titel, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(t.titel, style = MaterialTheme.typography.titleMedium)
                     Text(
                         wochentag.format(t.beginn).replaceFirstChar { it.uppercase() } + " · " + wannText(t),
                         style = MaterialTheme.typography.bodyMedium,
@@ -1024,7 +1024,7 @@ private fun ErgaenztZeile(e: Ergaenzen.Ergaenzung, personen: List<Person>, an: B
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(t.titel, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(t.titel, style = MaterialTheme.typography.titleMedium)
                 Dazu(Ergaenzen.inWorten(e, personen))
             }
         }
@@ -1066,7 +1066,7 @@ private fun VorschauZeile(t: Termin) {
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(t.titel, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(t.titel, style = MaterialTheme.typography.titleMedium)
                 Text(
                     wochentag.format(t.beginn).replaceFirstChar { it.uppercase() } + " · " + wann,
                     style = MaterialTheme.typography.bodyMedium,
