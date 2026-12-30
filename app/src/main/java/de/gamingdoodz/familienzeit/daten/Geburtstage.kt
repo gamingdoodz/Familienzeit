@@ -35,6 +35,18 @@ object Geburtstage {
     private val JAHR_ZEILE = Regex("^(Geboren|Geburtsjahr) (\\d{4})(?:\\n|$)")
     /** Ab hier gab es Handy-Kalender. Eine Reihe, die später beginnt, sagt nichts über das Geburtsjahr. */
     private const val KALENDER_AB = 2005
+    /**
+     * Manche Kalender kennen keine Jahre vor 1970 und lassen solche Geburtstage 1970 beginnen, andere nehmen es, wenn das
+     * Jahr fehlt (am 29. Februar das Schaltjahr 1972). Der Beginn allein sagt dann nichts über das Geburtsjahr.
+     */
+    private const val PLATZHALTER = 1970
+
+    private fun platzhalter(beginn: LocalDate): Boolean =
+        beginn.year == PLATZHALTER || (beginn.year == PLATZHALTER + 2 && beginn.monthValue == 2 && beginn.dayOfMonth == 29)
+
+    /** Geburtsjahr aus dem Beginn einer jährlichen Reihe, oder null, wenn er nicht sicher das Geburtsjahr ist. */
+    private fun jahrAusBeginn(t: Termin): Int? =
+        t.beginn.year.takeIf { t.wiederholung == Wiederholung.JAEHRLICH && it in 1900 until KALENDER_AB && !platzhalter(t.beginn) }
     private val GRUSS = Regex("(?iu)\\bherzliche\\w*\\s+gl(?:ü|ue)ckw(?:u|ü|ue)nsch\\w*")
     private val FUELL = Regex("(?iu)\\b(vom|hat|heute|alles\\s+gute|zum|die|des|happy|of)\\b")
     /** „von“ und „der“ fallen am Anfang weg („Geburtstag von Nora“), mitten im Namen gehören sie dazu („Nora von der Berg“). */
@@ -194,7 +206,7 @@ object Geburtstage {
      * wenn er sicher das Geburtsjahr ist.
      */
     fun jahr(t: Termin): Int? = jahrIn(t.notiz) ?: erkennen(t)?.jahr
-        ?: t.beginn.year.takeIf { t.wiederholung == Wiederholung.JAEHRLICH && it in 1900 until KALENDER_AB }
+        ?: jahrAusBeginn(t)
 
     /** Was in der Notiz außer dem Geburtsjahr noch steht, sonst leer. */
     fun eigeneNotiz(notiz: String?): String =
@@ -203,11 +215,21 @@ object Geburtstage {
     /** Notiz von [a], ergänzt um Geburtsjahr und Notiz von [n], soweit [a] sie nicht hat (für [Ergaenzen]). */
     fun notizErgaenzt(a: Termin, n: Termin): String? {
         val rest = eigeneNotiz(n.notiz).takeIf { it.isNotEmpty() && eigeneNotiz(a.notiz).isEmpty() }
-        val neuesJahr = if (jahr(a) == null) jahr(n) else null
+        val falsch = platzhalterJahr(a, n)
+        val neuesJahr = if (jahr(a) == null || falsch) jahr(n) else null
         if (rest == null && neuesJahr == null) return a.notiz
         // Steht das Jahr von [a] nur im Titel oder Beginn, bleibt es dort
-        return notizMitJahr(rest ?: a.notiz, neuesJahr ?: jahrIn(a.notiz))
+        return notizMitJahr(rest ?: if (falsch) ohneJahr(a.notiz) else a.notiz, neuesJahr ?: jahrIn(a.notiz))
     }
+
+    /**
+     * Bei [a] steht „Geboren 1970“ nur, weil die Reihe 1970 beginnt (so übernahm es die App bis Version 777), und [n] weiß
+     * ein früheres Jahr. Das ist die einzige Angabe, die ein Import ersetzt.
+     */
+    fun platzhalterJahr(a: Termin, n: Termin): Boolean =
+        platzhalter(a.beginn) && a.wiederholung == Wiederholung.JAEHRLICH &&
+            a.notiz?.let { JAHR_ZEILE.find(it) }?.groupValues?.let { it[1] == "Geboren" && it[2] == "${a.beginn.year}" } == true &&
+            (jahr(n) ?: PLATZHALTER) < PLATZHALTER
 
     /** Notiz ohne die Zeile mit dem Geburtsjahr, der Rest unverändert. */
     fun ohneJahr(notiz: String?): String = notiz.orEmpty().replace(JAHR_ZEILE, "")
@@ -264,7 +286,7 @@ object Geburtstage {
             val (erster, g) = sortiert.first()
             // Jahr: aus Titel oder Notiz, sonst Beginn einer Serie, wenn der sicher das Geburtsjahr ist (z. B. Kontakte-Kalender)
             val jahr = sortiert.firstNotNullOfOrNull { it.second.jahr }
-                ?: erster.beginn.year.takeIf { erster.wiederholung == Wiederholung.JAEHRLICH && it in 1900 until minOf(KALENDER_AB, heute.year) }
+                ?: jahrAusBeginn(erster)?.takeIf { it < heute.year }
             // Notiz: am liebsten eine, in der mehr steht als das Geburtsjahr
             val notizen = sortiert.mapNotNull { it.first.notiz?.takeIf(String::isNotBlank) }
             val notiz = notizMitJahr(notizen.firstOrNull { eigeneNotiz(it).isNotEmpty() } ?: notizen.firstOrNull(), jahr)

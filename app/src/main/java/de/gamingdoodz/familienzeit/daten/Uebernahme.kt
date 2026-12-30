@@ -3,6 +3,7 @@ package de.gamingdoodz.familienzeit.daten
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.MonthDay
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
@@ -17,6 +18,7 @@ import java.time.temporal.TemporalAdjusters
  *   Wissen sie mehr als der vorhandene (Geburtsjahr, Ort, Notiz …), kommt das in [Ergebnis.ergaenzt] ([Ergaenzen]).
  * - Vielleicht Doppelte (gleicher Tag, ähnlicher Titel oder andere Uhrzeit) kommen in [Ergebnis.vielleicht]:
  *   nur dazu, wenn man sie in der Vorschau anhakt.
+ * - Ein Titel, der zu lang ist, steht ganz in der Notiz.
  */
 object Uebernahme {
     /** So weit in die Zukunft werden Serien aufgelöst, die FamilienZeit nicht kennt. */
@@ -192,6 +194,17 @@ object Uebernahme {
         vorhanden.amRoh(t.beginn)
             .filter { !it.imPapierkorb }
             .firstOrNull { vielleichtGleich(t, it) }
+            ?: gleicheReihe(t, vorhanden)
+
+    /** Jährliche Reihe mit gleichem Titel am gleichen Tag, die später beginnt (z. B. 1970 statt im richtigen Jahr). */
+    private fun gleicheReihe(t: Termin, vorhanden: Kalenderdaten): Termin? {
+        if (t.wiederholung != Wiederholung.JAEHRLICH) return null
+        val titel = vergleichbar(t.titel).ifEmpty { return null }
+        return vorhanden.termine.firstOrNull {
+            it.wiederholung == Wiederholung.JAEHRLICH && !it.imPapierkorb && it.beginn.isAfter(t.beginn) &&
+                MonthDay.from(it.beginn) == MonthDay.from(t.beginn) && vergleichbar(it.titel) == titel
+        }
+    }
 
     /**
      * Gleicher Tag und
@@ -248,7 +261,8 @@ object Uebernahme {
     fun schluessel(t: Termin): String = t.titel.trim().lowercase() + "|" + t.beginn + "|" + (t.von ?: "")
 
     /** Zeiten, Titel, Ort und Notiz (ohne Personen und Wiederholung). */
-    private fun basis(f: FremderTermin, zone: ZoneId): Termin? {
+    private fun basis(fremd: FremderTermin, zone: ZoneId): Termin? {
+        val f = ganzeTage(fremd, zone)
         val beginn: LocalDate
         var ende: LocalDate
         var von: LocalTime? = null
@@ -278,17 +292,41 @@ object Uebernahme {
         if (ende.isBefore(beginn)) ende = beginn
         // Mehr als ein Jahr lang ist kein Familientermin, sondern ein Fehler in der Quelle
         if (ChronoUnit.DAYS.between(beginn, ende) > 366) ende = beginn.plusDays(366)
+        val titel = f.titel.trim().replace(Regex("\\s+"), " ").ifBlank { "Ohne Titel" }
+        val notiz = f.notiz?.trim()?.ifBlank { null }
         return Termin(
             id = "",
-            titel = f.titel.trim().replace(Regex("\\s+"), " ").ifBlank { "Ohne Titel" }.take(120),
+            titel = titel.take(TITEL_LAENGE),
             beginn = beginn,
             ende = ende,
             von = von,
             bis = bis,
             ort = f.ort?.trim()?.ifBlank { null }?.take(200),
-            notiz = f.notiz?.trim()?.ifBlank { null }?.take(1000),
+            notiz = (if (titel.length > TITEL_LAENGE) listOfNotNull(titel, notiz).joinToString("\n\n") else notiz)?.take(1000),
         )
     }
+
+    /**
+     * Manche Kalender (z. B. Outlook) schreiben ganze Tage als Zeitpunkte, Geburtstage von früher sogar mit Sommerzeit in
+     * Jahren, in denen es keine gab: dann beginnt der Tag hier um 23 oder 1 Uhr. Nur jährliche Reihen vor 1980.
+     */
+    private fun ganzeTage(f: FremderTermin, zone: ZoneId): FremderTermin {
+        val um = f.start.um?.withZoneSameInstant(zone) ?: return f
+        if (um.year >= SOMMERZEIT_AB || Regel.lesen(f.regel, zone)?.frequenz != Regel.Frequenz.JAEHRLICH) return f
+        val ende = f.ende?.um ?: f.dauer?.let { um.plus(it) } ?: return f
+        val minuten = ChronoUnit.MINUTES.between(um, ende)
+        val mitte = um.plusHours(12)
+        val abstand = ChronoUnit.MINUTES.between(mitte.toLocalDate().atStartOfDay(zone), um)
+        if (minuten <= 0 || minuten % (24 * 60) != 0L || abstand !in -60..60) return f
+        val tag = mitte.toLocalDate()
+        return f.copy(start = FremdeZeit(tag), ende = FremdeZeit(tag.plusDays(minuten / (24 * 60))), dauer = null)
+    }
+
+    /** Seit 1980 gibt es in Deutschland die Sommerzeit. */
+    private const val SOMMERZEIT_AB = 1980
+
+    /** So lang darf ein Titel sein (auch auf dem Server). */
+    private const val TITEL_LAENGE = 120
 
     /** Fremde Alarme (Minuten relativ zum Beginn) in FamilienZeit-Erinnerungen umrechnen. */
     private fun erinnerungen(f: FremderTermin, ganztaegig: Boolean): List<Int> =
