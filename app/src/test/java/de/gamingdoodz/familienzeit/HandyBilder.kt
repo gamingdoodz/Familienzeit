@@ -479,7 +479,7 @@ open class HandyBilder {
         val offline = androidx.compose.runtime.mutableStateOf<String?>(null)
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                Hauptrahmen(bereich = Kachel.EINKAUF, onKachel = {}, zahl = { if (it == Kachel.AUFGABEN) 3 else 9 }, werkzeuge = werkzeuge) {
+                Hauptrahmen(bereich = Kachel.EINKAUF, onKachel = {}, zahl = { if (it == Kachel.EINKAUF) 9 else if (it == Kachel.AUFGABEN) 3 else 0 }, werkzeuge = werkzeuge) {
                     EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = null, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(liste), offline = offline.value)
                 }
             }
@@ -516,7 +516,7 @@ open class HandyBilder {
         val heute = LocalDate.now()
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                Hauptrahmen(bereich = Kachel.AUFGABEN, onKachel = {}, zahl = { if (it == Kachel.EINKAUF) 9 else 3 }, werkzeuge = werkzeuge) {
+                Hauptrahmen(bereich = Kachel.AUFGABEN, onKachel = {}, zahl = { if (it == Kachel.EINKAUF) 9 else if (it == Kachel.AUFGABEN) 3 else 0 }, werkzeuge = werkzeuge) {
                     AufgabenInhalt(
                         liste = Aufgaben.liste(aufgaben, haken, heute),
                         personen = personen,
