@@ -132,6 +132,7 @@ import de.gamingdoodz.familienzeit.ui.scanner.rememberQrScanner
 import android.widget.Toast
 import de.gamingdoodz.familienzeit.ui.suche.Suchfrage
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.heute.HeuteSeite
 import de.gamingdoodz.familienzeit.ui.hilfe.HILFE_TITEL
 import de.gamingdoodz.familienzeit.ui.hilfe.HilfeBildschirm
 import de.gamingdoodz.familienzeit.ui.hilfe.LocalTutorialStellen
@@ -625,6 +626,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Weg.KALENDER_EINSTELLUNGEN -> zurSeite(Seite.KALENDER)
             Weg.ALLE_FUNKTIONEN -> zumBereich(Kachel.ALLE_FUNKTIONEN)
             Weg.ANPASSEN -> navigator.geheZu(Ziel.ANPASSEN)
+            Weg.HEUTE -> zumBereich(Kachel.HEUTE)
             Weg.HILFE -> {
                 scope.launch { hilfeStand.vonVorn() }
                 navigator.geheZu(Ziel.HILFE)
@@ -797,6 +799,13 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                     }
                                 },
                                 fremde = fremde(),
+                            )
+                            Kachel.HEUTE -> HeuteSeite(
+                                einstellungen, kalender, konto, lage,
+                                onZurueck = zurueckPfeil,
+                                mitPin = mitPin,
+                                onKachel = oeffneKachel,
+                                onMonat = { zurAnsicht(Ansicht.MONAT) },
                             )
                             Kachel.EINKAUF -> EinkaufBildschirm(
                                 kalender, konto.darfSchreiben, onZurueck = zurueckPfeil, darfAbhaken = konto.darfAbhaken,

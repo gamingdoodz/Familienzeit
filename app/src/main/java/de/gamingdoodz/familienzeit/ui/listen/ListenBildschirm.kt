@@ -258,7 +258,7 @@ fun Hauptrahmen(
 }
 
 /** Bereiche ohne eigenen Plus: dort trägt der Plus einen Termin ein. */
-private val OHNE_PLUS = setOf(Kachel.GEBURTSTAGE, Kachel.FREIE_ZEIT, Kachel.ALLE_FUNKTIONEN)
+private val OHNE_PLUS = setOf(Kachel.HEUTE, Kachel.GEBURTSTAGE, Kachel.FREIE_ZEIT, Kachel.ALLE_FUNKTIONEN)
 
 /** Ein Platz der Leiste, fertig zum Zeichnen. */
 private class Anzeige(val titel: String, val beschreibung: String, val gewaehlt: Boolean, val symbol: ImageVector, val zahl: Int)

@@ -451,6 +451,19 @@ class BarrierefreiheitTest {
             text("Ordner daraus machen").tippen(); warten(); pruefeMitScrollen()
             text("Fertig").tippen(); warten(); text("Fertig").tippen(); warten()
         }
+        schritt("Heute") {
+            compose.ausMenue("Heute"); warten(1500); pruefeMitScrollen()
+            text("Anpassen").performScrollTo().tippen(); warten(); pruefeMitScrollen()
+            text("Baustein dazu").tippen(); warten(); pruefeMitScrollen(); zurueck()
+            text("Fertig").tippen(); warten(); zurueck(); zurueck()
+        }
+        schritt("Weitere Seiten beim Anpassen") {
+            compose.ausMenue("Anpassen"); warten()
+            listOf("Fertige Vorlagen", "Ansichten im Kalender", "Zeilen im Termin", "Lange aufs Plus drücken", "Auf ein anderes Handy").forEach { s ->
+                text(s).performScrollTo().tippen(); warten(); pruefeMitScrollen(); zurueck()
+            }
+            zurueck()
+        }
         schritt("Ordner") {
             compose.onAllNodes(hasContentDescription("Ordner", substring = true) and hasClickAction()).onFirst().tippen(); warten(); pruefe(); zurueck()
             compose.ausMenue("Anpassen"); warten()

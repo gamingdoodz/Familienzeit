@@ -11,6 +11,7 @@ import de.gamingdoodz.familienzeit.daten.FreieZeit
 import de.gamingdoodz.familienzeit.daten.Woche
 import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
 import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
+import de.gamingdoodz.familienzeit.ui.heute.Startseite
 import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.Jahreszeit
 import java.time.DayOfWeek
@@ -233,6 +234,15 @@ class Einstellungen(context: Context) {
             val an = wert == null || Kachel.fuer(f) !in wert.versteckt
             if (an != an(f)) setzeFunktion(f, an)
         }
+    }
+
+    /** Startseite „Heute“ dieses Handys. */
+    var startseite by mutableStateOf(Startseite.aus(speicher.getString(STARTSEITE, null)) ?: Startseite.STANDARD)
+        private set
+
+    fun setzeStartseite(wert: Startseite) {
+        startseite = wert
+        speicher.edit().putString(STARTSEITE, wert.json()).apply()
     }
 
     /** Wann welche Funktion zuletzt geöffnet wurde (Epochensekunden). Bleibt nur auf diesem Handy. */
@@ -534,6 +544,7 @@ class Einstellungen(context: Context) {
         const val WOCHENVORSCHAU_ZEIT = "wochenvorschau_zeit"
         const val FUNKTIONEN_AUS = "funktionen_aus"
         const val GESTALTUNG = "gestaltung"
+        const val STARTSEITE = "startseite"
         const val BENUTZT = "benutzt"
         const val BENUTZT_SEIT = "benutzt_seit"
         const val AUFRAEUM_GEFRAGT = "aufraeum_gefragt"

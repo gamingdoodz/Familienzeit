@@ -6,6 +6,7 @@ import de.gamingdoodz.familienzeit.ui.daten.TERMINE_TEILEN_TITEL
 import de.gamingdoodz.familienzeit.ui.druck.DRUCKEN_TITEL
 import de.gamingdoodz.familienzeit.ui.druck.DRUCKEN_ZEILE
 import de.gamingdoodz.familienzeit.ui.gruss.KARTEN_TITEL
+import de.gamingdoodz.familienzeit.ui.heute.HEUTE_TITEL
 import de.gamingdoodz.familienzeit.ui.hilfe.HILFE_TITEL
 import de.gamingdoodz.familienzeit.ui.hilfe.Hilfe
 import de.gamingdoodz.familienzeit.ui.hilfe.Lage
@@ -56,6 +57,7 @@ enum class Kachel(
     val unter: String? = null,
 ) {
     KALENDER(KachelGruppe.KALENDER, "Kalender", { Symbole.Heute }, null, bereich = true, woerter = "termine woche monat tag planer agenda"),
+    HEUTE(KachelGruppe.KALENDER, HEUTE_TITEL, { Symbole.Sonne }, Weg.HEUTE, bereich = true, woerter = "startseite übersicht bausteine widgets tag anfang"),
     GEBURTSTAGE(KachelGruppe.KALENDER, GEBURTSTAGE_TITEL, { Symbole.Torte }, Weg.GEBURTSTAGE, "Geburtstage", "alter liste jubiläum", bereich = true),
     FREIE_ZEIT(KachelGruppe.KALENDER, FREIE_ZEIT_TITEL, { Symbole.Uhr }, Weg.FREIE_ZEIT, woerter = "gemeinsam frei lücke ausflug", bereich = true),
 
@@ -251,6 +253,16 @@ data class Gestaltung(
 
     /** Bereich, mit dem die App beginnt: der erste von links, auch aus einem Ordner. */
     fun start(lage: Lage): Kachel = sichtbareLeiste(lage).flatMap { it.inhalt }.firstOrNull { it.bereich } ?: Kachel.KALENDER
+
+    /**
+     * Mit [k] beginnen, also ganz links in die Leiste. Ist sie voll, macht der letzte Platz mit einer einzelnen Funktion
+     * frei; die steht dann als Kachel da und kommt als Zweites zurück.
+     */
+    fun beginnenMit(k: Kachel): Pair<Gestaltung, Kachel?> {
+        val frei = heraus(k)
+        val weg = if (frei.voll) (frei.leiste.lastOrNull { it is Einzeln && it.kachel != Kachel.KALENDER } as? Einzeln)?.kachel else null
+        return (if (weg != null) frei.heraus(weg) else frei).inLeiste(k, 0) to weg
+    }
 
     /** Aus der Leiste oder dem Ordner nehmen: wird wieder eine Kachel. */
     fun heraus(k: Kachel): Gestaltung = copy(

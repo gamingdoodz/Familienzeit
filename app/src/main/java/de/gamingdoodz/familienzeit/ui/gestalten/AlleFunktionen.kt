@@ -108,6 +108,14 @@ fun AlleFunktionenBildschirm(
                     repeat(ZULETZT - zuletzt.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+            if (gruppen.isEmpty()) {
+                Text(
+                    "Alles, was du brauchst, steht unten in der Leiste. Was ausgeblendet ist, holst du mit „$ANPASSEN_TITEL“ zurück.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 20.dp),
+                )
+            }
             gruppen.forEach { (gruppe, kacheln) ->
                 GruppenTitel(gruppe.titel)
                 Kachelgitter(kacheln) { k, m -> FunktionsKachel(k, m) { tippe(k) } }

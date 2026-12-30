@@ -21,7 +21,7 @@ enum class Weg {
     FAMILIE, EINLADEN, MUELL, FERIEN, IMPORTIEREN, SICHERN, FOTO, SPRACHE, VORLAGEN, PAPIERKORB,
     KINDER, WAND, KINDER_UND_WAND, DRUCKEN, GEBURTSTAGE, FREIE_ZEIT, KARTEN, ABSTIMMUNGEN, TERMINE_TEILEN, WIDGET,
     ERINNERUNGEN, AUSSEHEN, KALENDER_EINSTELLUNGEN, KONTO, SICHERHEIT, ANDERE_KALENDER,
-    MEHRERE_FAMILIEN, COMPUTER, ALLE_FUNKTIONEN, ANPASSEN, HILFE, EINSTELLUNGEN,
+    MEHRERE_FAMILIEN, COMPUTER, ALLE_FUNKTIONEN, ANPASSEN, HILFE, EINSTELLUNGEN, HEUTE,
 }
 
 /** Abschnitte der Hilfe. */
@@ -71,6 +71,13 @@ enum class Thema(
         "Hinter den drei Strichen oben rechts stehen [$ALLE_FUNKTIONEN_TITEL](ALLE_FUNKTIONEN) und die [Einstellungen](EINSTELLUNGEN). Unter $ALLE_FUNKTIONEN_TITEL ist alles, was du immer wieder brauchst und was nicht unten in der Leiste steht. " +
             "Was man nur einmal einrichtet, steht in den Einstellungen. Unten auf der Seite sind [Anpassen](ANPASSEN) und diese [Hilfe](HILFE).",
         { Symbole.Kacheln }, "menü übersicht finden drei striche",
+    ),
+    HEUTE(
+        Abschnitt.KALENDER, "Startseite „Heute“",
+        "Auf [Heute](HEUTE) siehst du auf einen Blick Termine, Einkauf, Essen, Aufgaben und mehr. Was leer ist, verschwindet von selbst. " +
+            "Zum Ändern lange auf einen Baustein drücken: dann verschieben oder an den Punkten größer ziehen. " +
+            "Mit „Baustein dazu“ kommen eigene Überschriften, Texte und Bilder auf die Seite.",
+        { Symbole.Sonne }, "übersicht startseite bausteine widget foto überschrift anfang",
     ),
     SUCHE(
         Abschnitt.KALENDER, "Suchen",
@@ -275,7 +282,8 @@ enum class Thema(
     ANPASSEN(
         Abschnitt.EINSTELLEN, "App selbst gestalten",
         "Unter [Anpassen](ANPASSEN) legst du fest, was unten in der Leiste steht, machst Ordner und blendest aus, was du nicht brauchst. " +
-            "Eingetragenes bleibt erhalten. Es gilt nur für dieses Handy, und „Zurücksetzen“ holt die übliche Leiste zurück.",
+            "Eingetragenes bleibt erhalten. Es gilt nur für dieses Handy, und „Zurücksetzen“ holt die übliche Leiste zurück. " +
+            "Dort gibt es auch fertige Vorlagen, du sortierst die Ansichten im Kalender, wählst die Zeilen im Termin und zeigst alles als QR-Code einem anderen Handy.",
         { Symbole.Stift }, "leiste ordner verschieben sortieren funktionen ausblenden ausschalten abschalten weniger einschalten",
     ),
     ;
