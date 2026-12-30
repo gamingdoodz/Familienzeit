@@ -402,7 +402,7 @@ private fun Eingabe(
     ergaenzen: (String) -> List<Vorschlag>,
     fokus: FocusRequester = remember { FocusRequester() },
 ) {
-    var text by remember { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf("") }
     val schema = MaterialTheme.colorScheme
     val haptik = rememberHaptik()
     val passend = remember(text, ergaenzen) { if (text.isBlank()) emptyList() else ergaenzen(text) }
