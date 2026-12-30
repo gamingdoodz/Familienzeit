@@ -189,7 +189,7 @@ enum class Thema(
 
     EINKAUF(
         Abschnitt.ZUHAUSE, "Einkaufsliste",
-        "Unter [Einkauf](EINKAUF) schreiben alle auf dieselbe Liste. „2 l Milch, Brot, Eier“ werden drei Einträge, sortiert wie im Laden.",
+        "Unter [Einkauf](EINKAUF) schreiben alle auf dieselbe Liste. „2 l Milch, Brot, Eier“ werden drei Einträge, sortiert wie im Laden. Kreis antippen hakt ab, Name antippen ändert Menge und Notiz.",
         { Symbole.Einkauf }, "einkaufen einkaufszettel supermarkt", { Funktion.EINKAUF in it.funktionen },
     ),
     AUFGABEN(

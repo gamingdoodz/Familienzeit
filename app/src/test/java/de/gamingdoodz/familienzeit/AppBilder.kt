@@ -698,13 +698,13 @@ class AppBilder {
 /** Beispiel-Einkaufsliste für die Bilder (Personen mit Konto, damit man sieht, wer was eingetragen hat). */
 internal fun beispielEinkauf(): Pair<List<de.gamingdoodz.familienzeit.daten.Person>, List<de.gamingdoodz.familienzeit.daten.Artikel>> {
     val personen = Beispieldaten.erzeugen(LocalDate.now()).personen.mapIndexed { i, p -> p.copy(nutzer = "u$i") }
-    fun a(id: String, titel: String, menge: String = "", von: Int = 0, erledigt: Boolean = false) =
+    fun a(id: String, titel: String, menge: String = "", von: Int = 0, erledigt: Boolean = false, notiz: String = "") =
         de.gamingdoodz.familienzeit.daten.Artikel(
-            id, titel, menge, de.gamingdoodz.familienzeit.daten.Einkauf.abteilungFuer(titel).schluessel, erledigt, "u${von % personen.size}",
+            id, titel, menge, de.gamingdoodz.familienzeit.daten.Einkauf.abteilungFuer(titel).schluessel, erledigt, "u${von % personen.size}", notiz = notiz,
         )
     return personen to listOf(
         a("1", "Bananen", "6", 0), a("2", "Tomaten", "500 g", 1), a("3", "Milch", "2 l", 0), a("4", "Joghurt", "4x", 2),
-        a("5", "Brötchen", "8", 1), a("6", "Nudeln", von = 0), a("7", "Fischstäbchen", von = 2), a("8", "Windeln", "Gr. 4", 1),
+        a("5", "Brötchen", "8", 1), a("6", "Nudeln", von = 0), a("7", "Fischstäbchen", von = 2), a("8", "Windeln", "Gr. 4", 1, notiz = "Die blaue Packung"),
         a("9", "Apfelschorle", "1 Kiste", 3), a("10", "Butter", erledigt = true), a("11", "Eier", "10", erledigt = true),
     )
 }

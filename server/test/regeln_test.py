@@ -361,7 +361,8 @@ s,e2=req("PATCH",f"/api/collections/events/records/{ev0['id']}",{"title":"fz1:ne
 check("Umstellung: wer zuletzt geändert hat bleibt", s==200 and e2.get("updated_by")==v2 and e2.get("umgestellt") is True and e2.get("start_at")=="")
 s,e3=req("PATCH",f"/api/collections/events/records/{ev0['id']}",{"title":"fz1:neu2"},V1); check("echte Änderung danach", s==200 and e3.get("updated_by")==v1 and e3.get("umgestellt") is False)
 s,_=req("POST","/api/collections/shopping/records",{"family":fvid,"title":"Milch"},V1); check("Einkauf lesbar abgelehnt", s==423)
-s,_=req("POST","/api/collections/shopping/records",{"family":fvid,"title":"fz1:milch","amount":"fz1:2l"},V1); check("Einkauf verschlüsselt", s==200)
+s,_=req("POST","/api/collections/shopping/records",{"family":fvid,"title":"fz1:milch","amount":"fz1:2l","note":"fz1:blau"},V1); check("Einkauf verschlüsselt, mit Notiz", s==200 and _.get("note")=="fz1:blau")
+s,_=req("POST","/api/collections/shopping/records",{"family":fvid,"title":"fz1:milch","note":"die blaue"},V1); check("Notiz am Einkauf lesbar abgelehnt", s==423)
 s,pl=req("GET","/api/collections/persons/records?perPage=50",None,V1); pv=pl["items"][0]
 s,_=req("PATCH",f"/api/collections/persons/records/{pv['id']}",{"birthday":"2015-03-01 00:00:00.000Z"},V1); check("lesbarer Geburtstag abgelehnt", s==423)
 s,_=req("PATCH",f"/api/collections/persons/records/{pv['id']}",{"name":"fz1:name","geheim":"fz1:geb","birthday":""},V1); check("Person verschlüsselt", s==200)

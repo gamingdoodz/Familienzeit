@@ -193,6 +193,7 @@ h2.abschnitt { font-size: 1.05em; font-weight: 800; color: var(--leise); margin:
 .zeile.erledigt .haken .sym { opacity: 1 }
 .zeile.erledigt .text { text-decoration: line-through; color: var(--blass) }
 .zeile .text { font-weight: 700; flex: 1; min-width: 0; overflow-wrap: anywhere }
+.zeile .notiz { display: block; font-size: .85em; font-weight: 500; color: var(--leise) }
 .zeile .menge { color: var(--leise); font-weight: 600 }
 .zeile .sterne { color: #E0A100; display: inline-flex }
 .zeile .sterne .sym { width: 1.1em; height: 1.1em }
