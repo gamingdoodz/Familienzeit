@@ -59,6 +59,12 @@ enum class Thema(
     val woerter: String = "",
     val wenn: (Lage) -> Boolean = { true },
 ) {
+    BEDIENEN(
+        Abschnitt.KALENDER, "Überall gleich",
+        "Antippen öffnet. Der Kreis hakt ab. Lange drücken führt gleich zum Bearbeiten. " +
+            "Etwas aus Versehen gelöscht? Tippe unten auf „Rückgängig“.",
+        { Symbole.Haken }, "bedienung antippen lange drücken bearbeiten ändern abhaken rückgängig löschen kreis",
+    ),
     ANSICHTEN(
         Abschnitt.KALENDER, "Ansichten",
         "Oben im Kalender wechselst du zwischen [Tag](TAG), [Woche](WOCHE), [Monat](MONAT), [Planer](PLANER) und [Agenda](AGENDA). " +
@@ -130,7 +136,7 @@ enum class Thema(
     ),
     VORLAGEN(
         Abschnitt.EINTRAGEN, "Vorlagen",
-        "Für Termine, die oft vorkommen, wie Turnen oder Kita. Im neuen Termin stehen sie ganz oben. " +
+        "Für Termine, die oft vorkommen, wie Turnen oder Kita. Im neuen Termin stehen sie unter dem Titel. " +
             "Dort legst du sie auch an und änderst sie: [Vorlagen](VORLAGEN).",
         { Symbole.Vorlage }, "häufig schnell ausfüllen", { it.schreiben },
     ),
@@ -208,7 +214,7 @@ enum class Thema(
     ),
     AUFGABEN(
         Abschnitt.ZUHAUSE, "Aufgaben",
-        "Unter [Aufgaben](AUFGABEN) verteilt ihr, was zu tun ist: für jeden, abwechselnd oder gemeinsam. Kinder sammeln Sterne.",
+        "Unter [Aufgaben](AUFGABEN) verteilt ihr, was zu tun ist: für jeden, abwechselnd oder gemeinsam. Kreis antippen hakt ab, Name antippen ändert. Kinder sammeln Sterne.",
         { Symbole.Aufgaben }, "ämtchen haushalt todo sterne belohnung putzplan", { Funktion.AUFGABEN in it.funktionen },
     ),
     ESSEN(

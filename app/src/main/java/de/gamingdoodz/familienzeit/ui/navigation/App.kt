@@ -760,33 +760,37 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 ) { b ->
                     bereiche.SaveableStateProvider(b.name) {
                         when (b) {
-                            Kachel.KALENDER -> KalenderBildschirm(
-                                kalender = kalender,
-                                darfSchreiben = konto.darfSchreiben,
-                                meldung = meldung,
-                                onMeldungWeg = { meldung = null },
-                                onNeuerTermin = { tag -> oeffneTermin(Auftrag(null, tag)) },
-                                onBearbeiten = oeffneTermin,
-                                onMeldung = { meldung = it },
-                                onFamilie = { geschuetzt(Ziel.FAMILIE) },
-                                werkzeuge = werkzeuge,
-                                startAnsicht = gestaltung.ansichten.firstOrNull { it.name == einstellungen.startAnsicht } ?: gestaltung.ansichten.first(),
-                                ansichten = gestaltung.ansichten,
-                                countdown = einstellungen.countdownZeigen,
-                                geburtstagCountdown = einstellungen.geburtstagCountdown,
-                                familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
-                                onFamilienwahl = { familienBlatt = true },
-                                zeige = zeigeAnsicht,
-                                onGezeigt = { zeigeAnsicht = null },
-                                hinweis = {
-                                    androidx.compose.foundation.layout.Column {
-                                        de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen) { oeffneHilfe() }
-                                        de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto)
-                                        de.gamingdoodz.familienzeit.ui.einstellungen.SperreHinweis(einstellungen, konto.hatFamilie)
-                                    }
-                                },
-                                fremde = fremde(),
-                            )
+                            Kachel.KALENDER -> CompositionLocalProvider(
+                                de.gamingdoodz.familienzeit.ui.listen.LocalTerminBearbeiten provides oeffneTermin.takeIf { konto.darfSchreiben && !kalender.daten.beispiel },
+                            ) {
+                                KalenderBildschirm(
+                                    kalender = kalender,
+                                    darfSchreiben = konto.darfSchreiben,
+                                    meldung = meldung,
+                                    onMeldungWeg = { meldung = null },
+                                    onNeuerTermin = { tag -> oeffneTermin(Auftrag(null, tag)) },
+                                    onBearbeiten = oeffneTermin,
+                                    onMeldung = { meldung = it },
+                                    onFamilie = { geschuetzt(Ziel.FAMILIE) },
+                                    werkzeuge = werkzeuge,
+                                    startAnsicht = gestaltung.ansichten.firstOrNull { it.name == einstellungen.startAnsicht } ?: gestaltung.ansichten.first(),
+                                    ansichten = gestaltung.ansichten,
+                                    countdown = einstellungen.countdownZeigen,
+                                    geburtstagCountdown = einstellungen.geburtstagCountdown,
+                                    familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
+                                    onFamilienwahl = { familienBlatt = true },
+                                    zeige = zeigeAnsicht,
+                                    onGezeigt = { zeigeAnsicht = null },
+                                    hinweis = {
+                                        androidx.compose.foundation.layout.Column {
+                                            de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen) { oeffneHilfe() }
+                                            de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto)
+                                            de.gamingdoodz.familienzeit.ui.einstellungen.SperreHinweis(einstellungen, konto.hatFamilie)
+                                        }
+                                    },
+                                    fremde = fremde(),
+                                )
+                            }
                             Kachel.HEUTE -> HeuteSeite(
                                 einstellungen, kalender, konto, lage,
                                 onZurueck = zurueckPfeil,

@@ -37,7 +37,7 @@ button.knopf:disabled{opacity:.55;cursor:default}
 <p class="text">FamilienZeit braucht keine Anmeldung. Dein Konto gehört zu deinem Handy und lässt sich jederzeit löschen.</p>
 
 <h2>In der App</h2>
-<ol><li>FamilienZeit öffnen</li><li><b>Einstellungen</b> antippen</li><li><b>Konto und Daten löschen</b> wählen und bestätigen</li></ol>
+<ol><li>FamilienZeit öffnen</li><li>Oben rechts auf die drei Striche, dann auf <b>Einstellungen</b></li><li><b>Konto und Geräte</b> antippen</li><li><b>Konto und Daten löschen</b> wählen und bestätigen</li></ol>
 
 <h2>Hier im Browser</h2>
 <p class="text">Du brauchst deinen Wiederherstellungscode (24 Zeichen). Er steht in der App unter <b>Einstellungen → Konto und Geräte → Code ansehen</b>.</p>

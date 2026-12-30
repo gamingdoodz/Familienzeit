@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -351,7 +352,7 @@ private fun AboKarte(
                         Spacer(Modifier.width(6.dp))
                         KnopfText("Kopieren", maxLines = 1)
                     }
-                    Button(onClick = { onTeilen(url) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                    FilledTonalButton(onClick = { onTeilen(url) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                         Icon(KontoSymbole.Teilen, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         KnopfText("Teilen", maxLines = 1)

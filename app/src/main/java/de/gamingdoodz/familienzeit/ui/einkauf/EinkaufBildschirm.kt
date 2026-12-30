@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einkauf
 
+import de.gamingdoodz.familienzeit.ui.listen.oeffnen
 import de.gamingdoodz.familienzeit.ui.versteck.Versteck
 import de.gamingdoodz.familienzeit.ui.versteck.Spass
 import de.gamingdoodz.familienzeit.ui.theme.AbhakKreis
@@ -671,7 +672,7 @@ private fun Zeile(
                 .then(
                     if (darfSchreiben) {
                         Modifier
-                            .clickable(onClickLabel = "Ändern", role = Role.Button, onClick = onBearbeiten)
+                            .oeffnen(onBearbeiten, "Bearbeiten", onBearbeiten)
                             .semantics(mergeDescendants = true) { contentDescription = name }
                     } else Modifier,
                 )

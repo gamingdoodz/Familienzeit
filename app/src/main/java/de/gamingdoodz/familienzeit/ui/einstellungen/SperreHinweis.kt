@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import androidx.compose.material3.FilledTonalButton
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -114,7 +114,7 @@ internal fun SperreKarte(sichtbar: Boolean, onVerstanden: () -> Unit, onEinricht
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = { haptik.tippen(); onVerstanden() }, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Verstanden") }
-                Button(onClick = { haptik.tippen(); onEinrichten() }, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Einrichten") }
+                FilledTonalButton(onClick = { haptik.tippen(); onEinrichten() }, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Einrichten") }
             }
         }
     }

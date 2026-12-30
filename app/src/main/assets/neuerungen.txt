@@ -15,7 +15,10 @@ Die Lupe findet auch Funktionen | Tippe zum Beispiel „Müll“ oder „Ordner�
 Sprechen im neuen Termin | Einen Termin ansagen und eigene Vorlagen findest du jetzt direkt unter dem Titel.
 Pinnwand für die Familie | Kurze Zettel für alle, zum Beispiel „Schlüssel liegt bei Oma“. Jeder Zettel verschwindet nach ein paar Tagen von selbst. Auch auf dem Wandbildschirm. Alle Funktionen → Pinnwand.
 Fristen | TÜV, Ausweis, Versicherung oder der letzte Tag zum Kündigen: einmal unter „Wichtige Infos“ eintragen, die App erinnert rechtzeitig, zum Beispiel sechs Wochen vorher.
-Zum Aufhängen | So heißt jetzt die Seite „Drucken“. Neu sind ein Aufgabenplan mit Kästchen zum Abhaken, der Essensplan der Woche und ein Notfallblatt für Babysitter oder Großeltern, bei dem du auswählst, was draufsteht. Alles auch leer zum Selberschreiben. Menü oben rechts → Teilen und drucken → Zum Aufhängen.
+Zum Aufhängen | So heißt jetzt die Seite „Drucken“. Neu sind ein Aufgabenplan mit Kästchen zum Abhaken, der Essensplan der Woche und ein Notfallblatt für Babysitter oder Großeltern, bei dem du auswählst, was draufsteht. Alles auch leer zum Selberschreiben. Alle Funktionen → Zum Aufhängen.
+Überall gleich bedienen | Antippen öffnet, der Kreis hakt ab, lange drücken führt gleich zum Bearbeiten. Das gilt für Termine, Einkauf, Aufgaben, Essen, Infos und Pinnwand.
+Rückgängig statt Nachfragen | Beim Löschen von Terminen und Vorlagen fragt die App nicht mehr nach. Aus Versehen? Tippe unten auf „Rückgängig“.
+Einfachere Texte | Kürzere Sätze und weniger Fachwörter in der ganzen App. Ist eine Liste noch leer, steht dort ein Knopf zum Anfangen.
 Karten drucken | Grußkarten und Einladungen lassen sich direkt drucken: als Klappkarte zum Falten, vier auf einem Blatt oder groß.
 Ohne Internet einkaufen | Abhaken und Eintragen geht auch im Funkloch. Oben steht dann „Kein Internet. Alles ist gespeichert.“ Sobald das Handy wieder Netz hat, sieht es die ganze Familie.
 Schneller | Kalender und Listen reagieren zügiger, auch mit vielen Terminen und auf älteren Handys.
@@ -29,7 +32,6 @@ Lange Titel beim Importieren | Die Vorschau zeigt jeden Titel ganz. Ist einer zu
 Geburtstage aus den Kontakten | Nur wenn du möchtest: Du wählst aus, wessen Geburtstag in den Kalender kommt. Mehr bekommt FamilienZeit nicht zu sehen, einen Zugriff auf dein Adressbuch gibt es nicht. Alle Funktionen → Geburtstagskalender → Aus den Kontakten.
 Geburtstage aus dem Stammbaum | Hast du einen Stammbaum bei MyHeritage, Ancestry oder woanders, holst du die Geburtstage samt Alter in den Kalender und hakst an, wen du möchtest. Alle Funktionen → Geburtstagskalender → Aus dem Stammbaum.
 Import ergänzt Fehlendes | Steht ein Eintrag schon im Kalender und beim Importieren ist mehr dabei, zum Beispiel Geburtsjahr, Ort oder Notiz, kommt das dazu. Was schon dasteht, bleibt. Du siehst vorher, was ergänzt wird.
-Menü aufgeräumt | Oben rechts sind es jetzt weniger Zeilen. Karten, Abstimmungen, Mehrere Termine teilen und Drucken liegen zusammen unter „Teilen und drucken“.
 Hilfe | Alle Funktionen kurz erklärt. Tippe auf ein farbiges Wort, und du bist gleich an der richtigen Stelle. Alle Funktionen → Hilfe.
 Tutorial | Zeigt neuen Nutzern in einer Minute, wo was ist. Ansehen kannst du es jederzeit: Alle Funktionen → Hilfe.
 Anonym abstimmen | Bei einer neuen Abstimmung unter „Mehr“ auf „Anonym“ stellen. Dann sieht niemand, wer was gewählt hat, auch du nicht. Das Ergebnis erscheint ab 3 Stimmen.
