@@ -20,6 +20,8 @@ object Geburtstage {
 
     private const val WORT = "(?:geburtstag|geb|bday|b-day|birthday|geburtstagskind)"
     private val STICHWORT = Regex("(?iu)(?<![\\p{L}])$WORT(?![\\p{L}])\\.?|🎂|🎉|🎁|🎈")
+    /** Eins davon steckt in jedem Titel, den [STICHWORT] oder [WIRD] findet. */
+    private val HINWEISE = listOf("geb", "day", "wird", "🎂", "🎉", "🎁", "🎈")
     private val WIRD = Regex("(?iu)\\bwird\\s+(\\d{1,3})\\b\\.?")
     /** Dann ist es eher eine Feier oder eine Erinnerung als der Geburtstag selbst. */
     private val KEIN = Regex(
@@ -59,6 +61,8 @@ object Geburtstage {
     }
 
     fun erkennen(titel: String, notiz: String?, tag: LocalDate): Treffer? {
+        // Die meisten Titel scheiden hier schon aus, ohne die langsamen Suchmuster (läuft über alle Termine)
+        if (HINWEISE.none { titel.contains(it, ignoreCase = true) }) return null
         val stichwort = STICHWORT.containsMatchIn(titel)
         val wird = WIRD.find(titel)
         if (!stichwort && wird == null) return null

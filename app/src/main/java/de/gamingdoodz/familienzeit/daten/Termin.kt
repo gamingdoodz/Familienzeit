@@ -6,6 +6,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.ConcurrentHashMap
 
 /** Eine Person im Kalender, auch ohne Handy (z. B. kleine Kinder). Entspricht `persons` auf dem Server. */
 data class Person(
@@ -195,6 +196,10 @@ class Kalenderdaten(
 ) {
     private val alle = alleTermine
 
+    /** Stehen genau diese Personen, Termine und Vorlagen schon darin? Termine sind dafür dieselbe Liste (siehe [Vorrat]). */
+    internal fun gleich(personen: List<Person>, termine: List<Termin>, vorlagen: List<Vorlage>): Boolean =
+        alle === termine && this.personen == personen && this.vorlagen == vorlagen
+
     /** Gleiche Daten mit anderen Feiertagen/Ferien. */
     fun mit(neu: BesondereTage): Kalenderdaten =
         if (neu === besondere) this else Kalenderdaten(personen, alle, beispiel, neu, vorlagen)
@@ -215,7 +220,11 @@ class Kalenderdaten(
     val papierkorb: List<Termin> = alleTermine.filter { it.imPapierkorb }.sortedByDescending { it.geloeschtAm }
 
     private val personNachId = personen.associateBy { it.id }
-    private val terminNachId = alleTermine.associateBy { it.id }
+    private val terminNachId by lazy { alleTermine.associateBy { it.id } }
+    /** Nachschlagen nach Tag, damit nicht jeder gezeigte Tag alle Termine durchgeht. */
+    private val nachTag by lazy { Tagesregister(termine) }
+    /** Schon zusammengestellte Tage (Blättern vor und zurück, mehrere Ansichten und Widgets fragen dieselben). */
+    private val fertigeTage = ConcurrentHashMap<LocalDate, List<Termin>>()
 
     fun person(id: String): Person? = personNachId[id]
 
@@ -229,12 +238,13 @@ class Kalenderdaten(
     fun personenVon(termin: Termin): List<Person> = termin.personen.mapNotNull(::person)
 
     /** Termine eines Tages (Wiederholungen eingerechnet), dazu Geburtstage: erst ganztägige, dann nach Uhrzeit. */
-    fun am(tag: LocalDate): List<Termin> =
-        (geburtstageAm(tag) + termine.mapNotNull { it.vorkommenAm(tag)?.let(Geburtstage::dekorieren) })
+    fun am(tag: LocalDate): List<Termin> = fertigeTage.getOrPut(tag) {
+        (geburtstageAm(tag) + nachTag.am(tag).map(Geburtstage::dekorieren))
             .sortedWith(compareBy<Termin>({ !it.ganztaegig }, { !it.istGeburtstag }, { it.von }, { it.titel }))
+    }
 
     /** Termine eines Tages, wie sie gespeichert sind (ohne Geburtstage der Personen, Titel nicht für die Anzeige geändert). */
-    fun amRoh(tag: LocalDate): List<Termin> = termine.mapNotNull { it.vorkommenAm(tag) }
+    fun amRoh(tag: LocalDate): List<Termin> = nachTag.am(tag)
 
     /** Geburtstage am [tag], jedes Jahr automatisch mit Alter. */
     fun geburtstageAm(tag: LocalDate): List<Termin> =

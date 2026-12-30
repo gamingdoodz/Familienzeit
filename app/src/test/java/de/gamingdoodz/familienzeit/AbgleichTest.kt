@@ -559,6 +559,95 @@ class AbgleichTest {
         assertNull(b.termin("Zahnarzt"))
     }
 
+    /** Im Laden ohne Empfang: abhaken, dazuschreiben, App neu öffnen. Zu Hause schreibt inzwischen jemand weiter. */
+    @Test fun einkaufImFunkloch() {
+        val (a, b) = familie()
+        runBlocking { a.kalender.einkaufEintragen("2 l Milch, Brot, Eier") }
+        a.abgleichen(); b.abgleichen()
+        fun id(k: Kalender, titel: String) = k.einkauf.first { it.titel == titel }.id
+        assertEquals(3, b.kalender.einkauf.size)
+
+        Server.umleitung = "http://127.0.0.1:9"
+        runBlocking {
+            a.kalender.einkaufAbhaken(id(a.kalender, "Milch"), true)
+            a.kalender.einkaufAbhaken(id(a.kalender, "Brot"), true)
+            a.kalender.einkaufEintragen("Käse")
+        }
+        assertFalse(a.abgleichen())
+        assertEquals("sofort zu sehen", setOf("Milch", "Brot"), a.kalender.einkauf.filter { it.erledigt }.map { it.titel }.toSet())
+        // App im Laden geschlossen und wieder geöffnet, immer noch ohne Empfang
+        val neu = Kalender(a.ctx, a.konto, a.scope)
+        warte("Liste ist nach dem Neustart da") { neu.geladen }
+        assertEquals(4, neu.einkauf.size)
+        assertEquals(2, neu.einkauf.count { it.erledigt })
+        assertEquals(3, neu.wartend)
+        assertFalse(runBlocking { neu.abgleichen(vonHand = true) })
+        assertEquals(AbgleichZustand.OFFLINE, neu.zustand)
+
+        Server.umleitung = null
+        runBlocking { b.kalender.einkaufEintragen("Butter") }
+        assertTrue(b.abgleichen())
+        assertTrue(runBlocking { neu.abgleichen(vonHand = true) })
+        b.abgleichen()
+        assertEquals(0, neu.wartend)
+        for (k in listOf(neu, b.kalender)) {
+            assertEquals(listOf("Brot", "Butter", "Eier", "Käse", "Milch"), k.einkauf.map { it.titel }.sorted())
+            assertEquals(setOf("Milch", "Brot"), k.einkauf.filter { it.erledigt }.map { it.titel }.toSet())
+        }
+    }
+
+    /** Schlechter Empfang: Der Server bekommt die Änderung, aber seine Antwort kommt nie an. Nichts doppelt, nichts weg. */
+    @Test fun antwortGehtUnterwegsVerloren() {
+        val (a, b) = familie()
+        runBlocking { a.kalender.einkaufEintragen("Milch, Brot") }
+        assertTrue(a.abgleichen())
+        java.net.ServerSocket(0).use { tor ->
+            // Reicht jede Anfrage weiter und legt auf, statt die Antwort zurückzugeben
+            Thread {
+                while (true) {
+                    val von = runCatching { tor.accept() }.getOrNull() ?: break
+                    runCatching {
+                        von.use {
+                            val ein = java.io.BufferedInputStream(von.getInputStream())
+                            val kopf = StringBuilder()
+                            while (!kopf.endsWith("\r\n\r\n")) kopf.append(ein.read().also { z -> check(z >= 0) }.toChar())
+                            val laenge = Regex("(?i)content-length: (\\d+)").find(kopf)?.groupValues?.get(1)?.toInt() ?: 0
+                            val inhalt = ein.readNBytes(laenge)
+                            val ziel = java.net.URL(System.getProperty("familienzeit.server"))
+                            java.net.Socket(ziel.host, ziel.port).use { s ->
+                                s.getOutputStream().apply {
+                                    write(kopf.toString().replace(Regex("(?i)connection: keep-alive"), "Connection: close").toByteArray(Charsets.ISO_8859_1))
+                                    write(inhalt)
+                                    flush()
+                                }
+                                s.getInputStream().readBytes()
+                            }
+                        }
+                    }
+                }
+            }.apply { isDaemon = true }.start()
+            Server.umleitung = "http://127.0.0.1:${tor.localPort}"
+            runBlocking {
+                a.kalender.einkaufEintragen("Käse, Eier")
+                a.kalender.einkaufAbhaken(a.kalender.einkauf.first { it.titel == "Milch" }.id, true)
+            }
+            assertFalse(a.abgleichen())
+            assertEquals(3, a.kalender.wartend)
+            Server.umleitung = null
+        }
+        // Angekommen ist es trotzdem schon
+        b.abgleichen()
+        assertEquals(4, b.kalender.einkauf.size)
+        // Der Server nimmt nur wenige Stapel pro Sekunde an, darum notfalls noch einmal
+        warte("A hat alles übertragen") { a.abgleichen() }
+        b.abgleichen()
+        for (g in listOf(a, b)) {
+            assertEquals(g.name, listOf("Brot", "Eier", "Käse", "Milch"), g.kalender.einkauf.map { it.titel }.sorted())
+            assertEquals(g.name, listOf("Milch"), g.kalender.einkauf.filter { it.erledigt }.map { it.titel })
+            assertEquals(g.name, 0, g.kalender.wartend)
+        }
+    }
+
     @Test fun papierkorbZurückholenUndEndgültigLöschen() {
         val (a, b) = familie()
         val t = speichern(a, Termin("", "Schwimmen", tag))

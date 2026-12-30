@@ -45,6 +45,7 @@ enum class AbgleichZustand {
  * Danach wird sparsam abgeglichen:
  * - nach einer eigenen Änderung (kurz gesammelt, dann ein Aufruf),
  * - beim Öffnen der App (höchstens einmal pro Minute),
+ * - sobald nach einem Funkloch wieder Internet da ist,
  * - solange die App offen ist alle 5 Minuten, bei "sparsam" alle 15, bei "pause" alle 30 nur Senden,
  * - fehlt das Internet, übernimmt Android später im Hintergrund ([AbgleichArbeit]).
  */
@@ -58,6 +59,20 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     val umfragen = Umfragen(context, konto, tresor)
     private val speicher = context.getSharedPreferences(Familien.name("kalender", konto.platz), Context.MODE_PRIVATE)
     private val sperre = Mutex()
+    /** Immer nur ein [neuLaden] zur selben Zeit, sonst könnte ein älterer Stand einen neueren überschreiben. */
+    private val ladesperre = Mutex()
+    private val personenVorrat = Vorrat(db, Abgleich.PERSONEN, Umwandlung::person)
+    private val terminVorrat = Vorrat(db, Abgleich.TERMINE, Umwandlung::termin)
+    private val vorlagenVorrat = Vorrat(db, Abgleich.VORLAGEN, Umwandlung::vorlage)
+    private val einkaufVorrat = Vorrat(db, Abgleich.EINKAUF, Einkauf::artikel)
+    private val aufgabenVorrat = Vorrat(db, Abgleich.AUFGABEN, Aufgaben::aufgabe)
+    private val hakenVorrat = Vorrat(db, Abgleich.HAKEN, Aufgaben::haken)
+    private val essenVorrat = Vorrat(db, Abgleich.ESSEN, Essen::gericht)
+    private val infosVorrat = Vorrat(db, Abgleich.INFOS, Infos::info)
+    /** Wieder Internet nach einem Funkloch: nicht erst mit dem nächsten Takt abgleichen. */
+    private val netz = Netzwacht(context) {
+        scope.launch { if (vordergrund != null && zustand == AbgleichZustand.OFFLINE) abgleichen() }
+    }
     /** Einkaufs-Gewohnheiten der Familie, nur auf diesem Handy (siehe [Gewohnheiten]). */
     private val gewohnheitenSpeicher = context.getSharedPreferences(Familien.name("einkauf_gewohnheiten", konto.platz), Context.MODE_PRIVATE)
 
@@ -152,6 +167,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
 
     private var vordergrund: Job? = null
     private var gleich: Job? = null
+    private var nochmal: Job? = null
     private var letzterAbruf = 0L
 
     init {
@@ -685,6 +701,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
 
     /** App ist sichtbar: gleich abgleichen (wenn länger her) und dann regelmäßig. */
     fun vordergrund() {
+        netz.beobachten()
         vordergrund?.cancel()
         vordergrund = scope.launch {
             if (System.currentTimeMillis() - letzterAbruf > 60_000) abgleichen()
@@ -709,8 +726,11 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
     fun hintergrund() {
         vordergrund?.cancel()
         vordergrund = null
-        if (wartend > 0) AbgleichArbeit.planen(context)
+        netz.beenden()
+        // Von vorn planen: Nach vielen vergeblichen Versuchen wartet Android sonst stundenlang bis zum nächsten
+        if (wartend > 0) AbgleichArbeit.planen(context, vonVorn = true)
     }
+
 
     /** Von Hand (nach unten ziehen): sofort. */
     fun aktualisieren() {
@@ -722,6 +742,15 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
      * erst Stunden später wieder. false = kommt mit dem nächsten Abgleich.
      */
     suspend fun aboFuellen(): Boolean = abgleichen(vonHand = true) && !aboKopieFehlt
+
+    /** Eigenes ging nicht raus (schlechter Empfang, Server beschäftigt): solange die App offen ist bald wieder versuchen. */
+    private fun spaeterNochmal() {
+        nochmal?.cancel()
+        nochmal = scope.launch {
+            delay(NOCHMAL_MS)
+            if (vordergrund != null && wartend > 0) abgleichen()
+        }
+    }
 
     /** Nach einer eigenen Änderung: kurz sammeln, dann senden. */
     private fun bald() {
@@ -747,7 +776,8 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
             zustand = AbgleichZustand.AKTUELL
             return@withLock true
         }
-        zustand = AbgleichZustand.LAEUFT
+        // Im Funkloch bleibt „Offline“ stehen, bis es geklappt hat, sonst blinkt der Hinweis bei jedem Versuch
+        if (zustand != AbgleichZustand.OFFLINE && zustand != AbgleichZustand.STOERUNG) zustand = AbgleichZustand.LAEUFT
         try {
             val abgelehnt = abgleich.senden(fam)
             fotos.senden()
@@ -795,7 +825,10 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
             false
         } finally {
             neuLaden()
-            if (wartend > 0 && zustand != AbgleichZustand.AKTUELL) AbgleichArbeit.planen(context)
+            if (wartend > 0 && zustand != AbgleichZustand.AKTUELL) {
+                AbgleichArbeit.planen(context)
+                if (zustand != AbgleichZustand.SCHLUESSEL) spaeterNochmal()
+            }
         }
     }
 
@@ -809,7 +842,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         neuLaden()
         val d = daten
         if (d.beispiel) return false
-        val o = Geburtstage.ordnen(d.termine, d.personen)
+        val o = withContext(Dispatchers.Default) { Geburtstage.ordnen(d.termine, d.personen) }
         if (o.behalten.isEmpty() && o.doppelt.isEmpty()) return false
         withContext(Dispatchers.IO) {
             o.behalten.forEach { speichern(Abgleich.TERMINE, it.id, Umwandlung.felder(it)) }
@@ -829,8 +862,10 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         val d = daten
         if (d.beispiel) return false
         val heute = jetzt.atZone(ZoneOffset.UTC).toLocalDate()
-        val weg = Aufraeumen.weg(d.termine, jahre, heute).take(Aufraeumen.AUF_EINMAL)
-        val zurueck = Aufraeumen.zurueck(d.papierkorb, jahre, heute).take(Aufraeumen.AUF_EINMAL)
+        val (weg, zurueck) = withContext(Dispatchers.Default) {
+            Aufraeumen.weg(d.termine, jahre, heute).take(Aufraeumen.AUF_EINMAL) to
+                Aufraeumen.zurueck(d.papierkorb, jahre, heute).take(Aufraeumen.AUF_EINMAL)
+        }
         if (weg.isEmpty() && zurueck.isEmpty()) return false
         withContext(Dispatchers.IO) {
             val zeit = Umwandlung.text(jetzt)
@@ -866,37 +901,45 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         }
     }
 
-    private suspend fun neuLaden() {
-        val (personen, termine, anzahl, leer, vorlagen) = withContext(Dispatchers.IO) {
+    /** Stand aus der Datenbank übernehmen. Liest nur, was sich geändert hat ([Vorrat]); alles erscheint auf einmal. */
+    private suspend fun neuLaden() = ladesperre.withLock {
+        val l = withContext(Dispatchers.IO) {
             Ladung(
-                db.alle(Abgleich.PERSONEN).map(Umwandlung::person).map { p ->
+                personenVorrat.auffrischen().map { p ->
                     val f = fotos.datei(p.id)
                     if (f == null) p else p.copy(foto = f, fotoStand = f.lastModified() * 31 + f.length())
                 }.sortedWith(compareBy({ it.sortierung }, { it.name.lowercase() })),
-                papierkorbAufraeumen(db.alle(Abgleich.TERMINE).mapNotNull { runCatching { Umwandlung.termin(it) }.getOrNull() }),
+                papierkorbAufraeumen(terminVorrat.auffrischen()),
                 db.wartend() + fotos.wartend,
                 db.istLeer(),
-                db.alle(Abgleich.VORLAGEN).mapNotNull { runCatching { Umwandlung.vorlage(it) }.getOrNull() }
-                    .sortedWith(compareBy({ it.sortierung }, { it.titel.lowercase() })),
+                vorlagenVorrat.auffrischen().sortedWith(compareBy({ it.sortierung }, { it.titel.lowercase() })),
+                einkaufVorrat.auffrischen(),
+                aufgabenVorrat.auffrischen(),
+                hakenVorrat.auffrischen(),
+                essenVorrat.auffrischen(),
+                infosVorrat.auffrischen(),
+                if (gedaechtnisGeladen) null else Gewohnheiten.ausJson(gewohnheitenSpeicher.getString(GEDAECHTNIS, null)),
             )
         }
-        wartend = anzahl
-        einkauf = withContext(Dispatchers.IO) { db.alle(Abgleich.EINKAUF).mapNotNull { runCatching { Einkauf.artikel(it) }.getOrNull() } }
+        wartend = l.wartend
+        einkauf = l.einkauf
         if (!gedaechtnisGeladen) {
-            einkaufGedaechtnis = withContext(Dispatchers.IO) { Gewohnheiten.ausJson(gewohnheitenSpeicher.getString(GEDAECHTNIS, null)) }
+            einkaufGedaechtnis = l.gedaechtnis ?: Gedaechtnis.LEER
             gedaechtnisGeladen = true
         }
         gedaechtnisSetzen(Gewohnheiten.merken(einkaufGedaechtnis, einkauf, LocalDate.now()))
-        aufgaben = withContext(Dispatchers.IO) { db.alle(Abgleich.AUFGABEN).mapNotNull { runCatching { Aufgaben.aufgabe(it) }.getOrNull() } }
-        haken = withContext(Dispatchers.IO) { db.alle(Abgleich.HAKEN).mapNotNull { runCatching { Aufgaben.haken(it) }.getOrNull() } }
-        essen = withContext(Dispatchers.IO) { db.alle(Abgleich.ESSEN).mapNotNull { runCatching { Essen.gericht(it) }.getOrNull() } }
-        infos = withContext(Dispatchers.IO) { db.alle(Abgleich.INFOS).mapNotNull { runCatching { Infos.info(it) }.getOrNull() } }
-        daten = if (konto.familieId == null && leer) {
+        aufgaben = l.aufgaben
+        haken = l.haken
+        essen = l.essen
+        infos = l.infos
+        val alt = daten
+        daten = when {
             // Noch keine Familie: Beispielfamilie zum Umsehen
-            Beispieldaten.erzeugen(LocalDate.now())
-        } else {
-            Kalenderdaten(personen, termine, vorlagen = vorlagen)
-        }.mit(besondere)
+            konto.familieId == null && l.leer -> Beispieldaten.erzeugen(LocalDate.now()).mit(besondere)
+            // Nichts Neues: gleiche Daten behalten, dann rechnen Ansichten, Widgets und Erinnerungen nicht umsonst
+            geladen && !alt.beispiel && alt.besondere === besondere && alt.gleich(l.personen, l.termine, l.vorlagen) -> alt
+            else -> Kalenderdaten(l.personen, l.termine, vorlagen = l.vorlagen, besondere = besondere)
+        }
         geladen = true
     }
 
@@ -912,10 +955,15 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
         return termine - alt.toSet()
     }
 
-    private data class Ladung(val personen: List<Person>, val termine: List<Termin>, val wartend: Int, val leer: Boolean, val vorlagen: List<Vorlage>)
+    private class Ladung(
+        val personen: List<Person>, val termine: List<Termin>, val wartend: Int, val leer: Boolean, val vorlagen: List<Vorlage>,
+        val einkauf: List<Artikel>, val aufgaben: List<Aufgabe>, val haken: List<Haken>, val essen: List<Gericht>, val infos: List<Info>,
+        val gedaechtnis: Gedaechtnis?,
+    )
 
     companion object {
         private const val ZULETZT = "zuletzt"
+        private const val NOCHMAL_MS = 60_000L
         private const val SICHT = "sicht_moeglich"
         private const val SICHT_MIT = "sicht_mit_moeglich"
         private const val TEILEN = "teilen_moeglich"
