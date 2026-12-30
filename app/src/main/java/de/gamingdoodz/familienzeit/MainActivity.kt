@@ -283,7 +283,7 @@ class MainActivity : ComponentActivity() {
         const val WOCHE = "woche"
         /** Neuer Termin an diesem Tag (Plus-Knopf im Widget). */
         const val NEU = "neu"
-        /** Liste öffnen ("einkauf", "aufgaben"), aus den Widgets. */
+        /** Funktion öffnen: Name einer Kachel ("einkauf", "aufgaben" …), aus den Widgets. */
         const val LISTE = "liste"
         /** Mit [TERMIN] und [TAG]: „Wer kommt?“ zu diesem Termin öffnen, ohne sie alle Abstimmungen. */
         const val UMFRAGE = "umfrage"

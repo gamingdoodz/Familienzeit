@@ -170,7 +170,7 @@ class GestaltenBilder {
         knopf("Countdown").tippen(); knopf("Ort").tippen(); warten()
         foto("ge_22_zeilen")
         zurueck()
-        knopf("Lange aufs Plus drücken").performScrollTo().tippen(); warten()
+        knopf("Plus lange drücken").performScrollTo().tippen(); warten()
         knopf("Neue Aufgabe").tippen(); warten()
         foto("ge_23_plus")
         zurueck()

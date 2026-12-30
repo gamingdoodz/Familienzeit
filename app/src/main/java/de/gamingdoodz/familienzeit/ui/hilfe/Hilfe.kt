@@ -261,6 +261,7 @@ enum class Thema(
     WIDGET(
         Abschnitt.EINSTELLEN, "Widget",
         "Zeigt Termine, Einkauf oder Aufgaben auf dem Startbildschirm deines Handys: [Widget hinzufügen](WIDGET). " +
+            "„Heute“ zeigt alles auf einmal, so wie deine Seite [Heute](HEUTE). „Knöpfe“ öffnet deine liebsten Funktionen mit einem Tipp. " +
             "Weitere findest du, wenn du lange auf den Startbildschirm drückst.",
         { Symbole.Monat }, "startbildschirm homescreen", { it.widget },
     ),

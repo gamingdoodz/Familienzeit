@@ -7,10 +7,11 @@ import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.ActionCallback
+import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
 
 /** Ansichten der Kalender-Widgets. Beim Einrichten wählbar, später über „Einstellungen“ am Widget änderbar. */
 enum class Ansicht(val bild: String, val titel: String, val text: String) {
-    HEUTE("☀️", "Heute", "Was heute noch kommt, danach morgen"),
+    HEUTE("☀️", "Termine heute", "Was heute noch kommt, danach morgen"),
     WOCHE("📅", "Woche", "Die nächsten 7 Tage mit allen Terminen"),
     PLANER("🧑‍🤝‍🧑", "Planer", "Tage als Zeilen, jede Person eine Spalte"),
     MONAT("📆", "Monat", "Der ganze Monat auf einen Blick, zum Blättern"),
@@ -32,6 +33,8 @@ data class Wahl(
     val person: String? = null,
     val versatz: Int = 0,
     val countdown: String? = null,
+    /** Nur Knöpfe-Widget. null = noch nichts gewählt. */
+    val kacheln: List<Kachel>? = null,
 )
 
 /**
@@ -72,8 +75,8 @@ object WidgetWahl {
         e.apply()
     }
 
-    // Einfaches Format: ansicht|person|versatz|countdown
-    private fun schreiben(w: Wahl) = listOf(w.ansicht?.name.orEmpty(), w.person.orEmpty(), w.versatz.toString(), w.countdown.orEmpty()).joinToString("|")
+    // Einfaches Format: ansicht|person|versatz|countdown|kacheln (mit Komma)
+    private fun schreiben(w: Wahl) = listOf(w.ansicht?.name.orEmpty(), w.person.orEmpty(), w.versatz.toString(), w.countdown.orEmpty(), w.kacheln?.joinToString(",") { it.name }.orEmpty()).joinToString("|")
 
     private fun lesen(s: String): Wahl {
         val t = s.split('|')
@@ -82,6 +85,7 @@ object WidgetWahl {
             person = t.getOrNull(1)?.ifBlank { null },
             versatz = t.getOrNull(2)?.toIntOrNull() ?: 0,
             countdown = t.getOrNull(3)?.ifBlank { null },
+            kacheln = t.getOrNull(4)?.ifBlank { null }?.split(',')?.mapNotNull { Kachel.aus(it) },
         )
     }
 }

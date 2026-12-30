@@ -459,7 +459,7 @@ class BarrierefreiheitTest {
         }
         schritt("Weitere Seiten beim Anpassen") {
             compose.ausMenue("Anpassen"); warten()
-            listOf("Fertige Vorlagen", "Ansichten im Kalender", "Zeilen im Termin", "Lange aufs Plus drücken", "Auf ein anderes Handy").forEach { s ->
+            listOf("Fertige Vorlagen", "Ansichten im Kalender", "Zeilen im Termin", "Plus lange drücken", "Auf ein anderes Handy").forEach { s ->
                 text(s).performScrollTo().tippen(); warten(); pruefeMitScrollen(); zurueck()
             }
             zurueck()

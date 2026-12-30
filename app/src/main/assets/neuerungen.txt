@@ -7,6 +7,10 @@
 == 30.12.2026
 Alle Funktionen | Eine Seite mit allem, was du immer wieder brauchst, als große Kacheln. Zu finden hinter den drei Strichen oben rechts. Was du nur einmal einrichtest, steht in den Einstellungen.
 Leiste selbst belegen | Du bestimmst, was unten steht, und legst mehreres in einen Ordner mit eigenem Namen. Kacheln, die du nicht brauchst, blendest du aus. Alle Funktionen → Anpassen.
+Eigene Seite „Heute“ | Termine, Einkauf, Essen und mehr auf einer Seite, so wie du sie dir baust. Lange drücken, dann verschieben, größer ziehen oder wegnehmen. Eigene Texte und Bilder gehen auch. Alle Funktionen → Heute.
+Neue Widgets | „Heute“ zeigt alles auf einmal auf dem Startbildschirm deines Handys, „Knöpfe“ öffnet deine liebsten Funktionen mit einem Tipp. Das Einkaufs-Widget ist ruhiger und zeigt Notizen. Einstellungen → Widget.
+Noch mehr anpassen | Fertige Vorlagen für die Leiste, eigene Reihenfolge der Ansichten im Kalender, nur die Zeilen im Termin, die du brauchst. Alle Funktionen → Anpassen → Mehr anpassen.
+Einrichtung weitergeben | Dein Handy zeigt einen QR-Code, und das Handy von Oma oder den Kindern sieht gleich genauso aus. Alle Funktionen → Anpassen.
 Die Lupe findet auch Funktionen | Tippe zum Beispiel „Müll“ oder „Ordner“ ein, und du bist gleich dort.
 Sprechen im neuen Termin | Einen Termin ansagen und eigene Vorlagen findest du jetzt direkt unter dem Titel.
 Einkaufsliste übersichtlicher | Eure Liste steht jetzt ganz oben, eine Karte je Abteilung. Vorschläge kommen erst, wenn du auf „Vorschläge“ tippst. Zum Abhaken auf den Kreis tippen, zum Ändern auf den Namen.

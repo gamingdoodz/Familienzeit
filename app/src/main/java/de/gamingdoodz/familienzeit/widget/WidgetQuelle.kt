@@ -16,6 +16,10 @@ import de.gamingdoodz.familienzeit.daten.AufgabenTakt
 import de.gamingdoodz.familienzeit.daten.Einkauf
 import de.gamingdoodz.familienzeit.daten.Haken
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
+import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
+import de.gamingdoodz.familienzeit.ui.heute.Baustein
+import de.gamingdoodz.familienzeit.ui.heute.HeuteDaten
+import de.gamingdoodz.familienzeit.ui.hilfe.Lage
 import java.time.YearMonth
 
 /** Liest für die Widgets den Kalender der App (dieselben Daten, kein eigener Serveraufruf). */
@@ -57,6 +61,30 @@ internal class WidgetQuelle private constructor(private val app: FamilienZeit) {
     fun countdowns(gewaehlt: String?): List<WidgetCountdown> =
         WidgetCountdown.fuerWidget(app.kalender.daten, LocalDate.now(), app.einstellungen.geburtstagCountdown, gewaehlt)
 
+    /** Was die Bausteine der Seite „Heute“ zeigen. */
+    @Composable
+    fun heuteDaten(): HeuteDaten = app.kalender.let { k ->
+        HeuteDaten(k.daten, k.einkauf, k.aufgaben, k.haken, k.essen, k.infos, k.umfragen.liste, ich = k.eigenePerson())
+    }
+
+    @Composable
+    fun lage(): Lage = Lage(app.konto.hatFamilie, app.konto.istErsteller, app.konto.darfSchreiben, app.einstellungen.funktionen, false)
+
+    @Composable
+    fun versteckt(): Set<Kachel> = app.einstellungen.gestaltung.versteckt
+
+    /** Die Bausteine der Seite „Heute“, soweit es sie auf diesem Handy gibt. */
+    @Composable
+    fun bausteine(): List<Baustein> {
+        val lage = lage()
+        val versteckt = versteckt()
+        return app.einstellungen.startseite.bausteine.filter { it.art.geht(lage, versteckt) }
+            .map { b -> if (b.kacheln.isEmpty()) b else b.copy(kacheln = b.kacheln.filter { it.geht(lage) && it !in versteckt }) }
+    }
+
+    @Composable
+    fun darfAbhaken(): Boolean = app.konto.darfAbhaken
+
     @Composable
     fun farben(): WidgetFarben = WidgetFarben(app.einstellungen.darstellung, app.einstellungen.design)
 
@@ -75,17 +103,32 @@ internal class WidgetQuelle private constructor(private val app: FamilienZeit) {
             return WidgetInhalt.erstellen(Beispieldaten.erzeugen(jetzt.toLocalDate()), jetzt, darfSchreiben = true, anzahl = anzahl).copy(beispiel = false)
         }
 
+        fun beispielHeute(): HeuteDaten {
+            val jetzt = LocalDate.now().atTime(10, 0)
+            val heute = jetzt.toLocalDate()
+            return HeuteDaten(
+                Beispieldaten.erzeugen(heute),
+                einkauf = beispielArtikel(),
+                aufgaben = listOf(Aufgabe("a1", "Tisch decken", listOf("max"), takt = AufgabenTakt.TAEGLICH, sterne = 1)),
+                essen = listOf(
+                    de.gamingdoodz.familienzeit.daten.Gericht("g1", heute, titel = "Nudeln mit Tomatensoße"),
+                    de.gamingdoodz.familienzeit.daten.Gericht("g2", heute.plusDays(1), titel = "Kartoffelsuppe"),
+                ),
+                jetzt = jetzt,
+            )
+        }
+
         fun beispielMonat(): WidgetMonat {
             val heute = LocalDate.now()
             return WidgetMonat.erstellen(Beispieldaten.erzeugen(heute), YearMonth.from(heute), heute)
         }
 
-        fun beispielEinkauf(): WidgetEinkauf {
-            val l = listOf("Milch" to "2 l", "Brot" to "", "Bananen" to "", "Käse" to "", "Nudeln" to "500 g", "Zahnpasta" to "")
+        fun beispielEinkauf(): WidgetEinkauf = WidgetEinkauf.erstellen(beispielArtikel(), darfSchreiben = true)
+
+        private fun beispielArtikel(): List<Artikel> =
+            listOf("Milch" to "2 l", "Brot" to "", "Bananen" to "", "Käse" to "", "Nudeln" to "500 g", "Zahnpasta" to "")
                 .mapIndexed { n, (t, m) -> Artikel("b$n", t, m, Einkauf.abteilungFuer(t).schluessel) } +
                 Artikel("bx", "Eier", "10", Einkauf.KUEHL.schluessel, erledigt = true)
-            return WidgetEinkauf.erstellen(l, darfSchreiben = true)
-        }
 
         fun beispielAufgaben(): WidgetAufgaben {
             val heute = LocalDate.now()

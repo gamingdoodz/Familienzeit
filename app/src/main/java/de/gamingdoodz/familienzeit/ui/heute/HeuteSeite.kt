@@ -13,7 +13,10 @@ import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
+import de.gamingdoodz.familienzeit.ui.gestalten.widgetAnlegen
 import de.gamingdoodz.familienzeit.ui.hilfe.Lage
+import de.gamingdoodz.familienzeit.widget.HeuteSeiteWidget
+import de.gamingdoodz.familienzeit.widget.Widgets
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -80,5 +83,6 @@ fun HeuteSeite(
                 null
             }
         },
+        onWidget = if (lage.widget) ({ widgetAnlegen(context, Widgets.ALLE.first { it.klasse == HeuteSeiteWidget::class.java }) }) else null,
     )
 }

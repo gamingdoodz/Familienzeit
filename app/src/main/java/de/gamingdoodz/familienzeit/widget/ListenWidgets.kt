@@ -99,14 +99,14 @@ fun EinkaufInhalt(e: WidgetEinkauf, f: WidgetFarben, scrollen: Boolean = true) {
         }
         val zeile: @Composable (WidgetArtikel?) -> Unit = { a ->
             if (a == null) LeerKarte("Die Liste ist leer. Tippe auf +, um etwas einzutragen.", f, Ziele.liste(context, Ziele.EINKAUF))
-            else ArtikelZeile(a, f, kompakt, e.darfSchreiben)
+            else ArtikelZeile(a, a.id != zeilen.first()?.id, f, kompakt, e.darfSchreiben)
         }
-        ListenSpalte(zeilen, scrollen, zeile)
+        ListenSpalte(zeilen, scrollen, zeile = zeile)
     }
 }
 
 @Composable
-private fun ArtikelZeile(a: WidgetArtikel, f: WidgetFarben, kompakt: Boolean, darfSchreiben: Boolean) {
+private fun ArtikelZeile(a: WidgetArtikel, linie: Boolean, f: WidgetFarben, kompakt: Boolean, darfSchreiben: Boolean) {
     val context = LocalContext.current
     val klick = if (darfSchreiben) {
         actionRunCallback<EinkaufAbhaken>(actionParametersOf(EinkaufAbhaken.ID to a.id, EinkaufAbhaken.ERLEDIGT to !a.erledigt))
@@ -114,16 +114,17 @@ private fun ArtikelZeile(a: WidgetArtikel, f: WidgetFarben, kompakt: Boolean, da
         Ziele.liste(context, Ziele.EINKAUF)
     }
     Column(modifier = GlanceModifier.fillMaxWidth()) {
+        if (linie) Trennlinie(f)
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .flaeche(if (a.erledigt) f.hintergrund else f.karte, Form.KARTE)
-                .padding(horizontal = 10.dp, vertical = if (kompakt) 7.dp else 9.dp)
+                .padding(horizontal = 2.dp, vertical = if (kompakt) 7.dp else 9.dp)
                 .clickable(klick)
                 .semantics {
                     contentDescription = buildString {
                         append(a.titel)
                         if (a.menge.isNotBlank()) append(", ").append(a.menge)
+                        if (a.notiz.isNotBlank()) append(", ").append(a.notiz)
                         append(if (a.erledigt) ", abgehakt. Tippen holt es zurück auf die Liste" else ", tippen zum Abhaken")
                     }
                 },
@@ -132,24 +133,27 @@ private fun ArtikelZeile(a: WidgetArtikel, f: WidgetFarben, kompakt: Boolean, da
             val eng = LocalSize.current.width < 200.dp
             Abhaken(a.erledigt, f.primaer, f, if (eng) 20.dp else if (kompakt) 22.dp else 26.dp)
             Spacer(GlanceModifier.width(if (eng) 6.dp else 10.dp))
-            Text(
-                // Schmal: Menge mit in den Text, der darf umbrechen
-                text = if (eng && a.menge.isNotBlank()) "${a.titel} (${a.menge})" else a.titel,
-                maxLines = if (eng) 3 else 2,
-                modifier = GlanceModifier.defaultWeight(),
-                style = TextStyle(
-                    color = if (a.erledigt) f.textLeise else f.text,
-                    fontSize = if (eng) 13.sp else if (kompakt) 14.sp else 16.sp,
-                    fontWeight = if (a.erledigt) FontWeight.Normal else FontWeight.Medium,
-                    textDecoration = if (a.erledigt) TextDecoration.LineThrough else TextDecoration.None,
-                ),
-            )
+            Column(GlanceModifier.defaultWeight()) {
+                Text(
+                    // Schmal: Menge mit in den Text, der darf umbrechen
+                    text = if (eng && a.menge.isNotBlank()) "${a.titel} (${a.menge})" else a.titel,
+                    maxLines = if (eng) 3 else 2,
+                    style = TextStyle(
+                        color = if (a.erledigt) f.textLeise else f.text,
+                        fontSize = if (eng) 13.sp else if (kompakt) 14.sp else 16.sp,
+                        fontWeight = if (a.erledigt) FontWeight.Normal else FontWeight.Medium,
+                        textDecoration = if (a.erledigt) TextDecoration.LineThrough else TextDecoration.None,
+                    ),
+                )
+                if (a.notiz.isNotBlank() && !a.erledigt && LocalSize.current.height >= 150.dp) {
+                    Text(a.notiz, maxLines = 3, style = TextStyle(color = f.textLeise, fontSize = if (eng) 12.sp else 13.sp))
+                }
+            }
             if (a.menge.isNotBlank() && !eng) {
                 Spacer(GlanceModifier.width(6.dp))
                 Text(text = a.menge, maxLines = 1, style = TextStyle(color = f.textLeise, fontSize = if (kompakt) 12.sp else 13.sp))
             }
         }
-        Spacer(GlanceModifier.height(5.dp))
     }
 }
 
@@ -248,22 +252,22 @@ fun AufgabenInhalt(a: WidgetAufgaben, f: WidgetFarben, scrollen: Boolean = true)
         val zeilen: List<WidgetAufgabe?> = a.zeilen.ifEmpty { listOf(null) }
         ListenSpalte(zeilen, scrollen) { z ->
             if (z == null) LeerKarte("Heute stehen keine Aufgaben an.", f, Ziele.liste(context, Ziele.AUFGABEN))
-            else AufgabenZeile(z, f, kompakt)
+            else AufgabenZeile(z, z !== zeilen.first(), f, kompakt)
         }
     }
 }
 
 @Composable
-private fun AufgabenZeile(z: WidgetAufgabe, f: WidgetFarben, kompakt: Boolean) {
+private fun AufgabenZeile(z: WidgetAufgabe, linie: Boolean, f: WidgetFarben, kompakt: Boolean) {
     val g = LocalSize.current
     val eng = g.width < 200.dp
     val klick = actionRunCallback<AufgabeAbhaken>(actionParametersOf(AufgabeAbhaken.SCHLUESSEL to z.schluessel, AufgabeAbhaken.ERLEDIGT to !z.erledigt))
     Column(modifier = GlanceModifier.fillMaxWidth()) {
+        if (linie) Trennlinie(f)
         Row(
             modifier = GlanceModifier
                 .fillMaxWidth()
-                .flaeche(if (z.erledigt) f.hintergrund else f.personFlaeche(z.farbe), Form.KARTE)
-                .padding(horizontal = 10.dp, vertical = if (kompakt) 7.dp else 8.dp)
+                .padding(horizontal = 2.dp, vertical = if (kompakt) 7.dp else 8.dp)
                 .clickable(klick)
                 .semantics {
                     contentDescription = buildString {
@@ -307,7 +311,6 @@ private fun AufgabenZeile(z: WidgetAufgabe, f: WidgetFarben, kompakt: Boolean) {
                 }
             }
         }
-        Spacer(GlanceModifier.height(5.dp))
     }
 }
 
@@ -590,25 +593,25 @@ private fun beschreibung(c: WidgetCountdown): String =
 
 /** Runder Haken zum Antippen: leer = offen, gefüllt mit Haken = erledigt. */
 @Composable
-private fun Abhaken(an: Boolean, farbe: ColorProvider, f: WidgetFarben, groesse: Dp) {
+internal fun Abhaken(an: Boolean, farbe: ColorProvider, f: WidgetFarben, groesse: Dp) {
     Box(modifier = GlanceModifier.size(groesse).flaeche(farbe, Form.KREIS), contentAlignment = Alignment.Center) {
         if (an) {
             WBild("✓", groesse * 0.62f, f.aufPrimaer)
         } else {
             // Innen hell: wirkt wie ein Ring
-            Box(modifier = GlanceModifier.size(groesse - 5.dp).flaeche(f.karte, Form.KREIS)) {}
+            Box(modifier = GlanceModifier.size(groesse - 5.dp).flaeche(f.hintergrund, Form.KREIS)) {}
         }
     }
 }
 
 /** Liste, die auf dem Handy scrollt ([scrollen] = false nur für die Bilder im Workflow). */
 @Composable
-private fun <T> ColumnScope.ListenSpalte(zeilen: List<T>, scrollen: Boolean, zeile: @Composable (T) -> Unit) {
+internal fun <T> ColumnScope.ListenSpalte(zeilen: List<T>, scrollen: Boolean, hoechstens: Int = 8, zeile: @Composable (T) -> Unit) {
     val m = GlanceModifier.fillMaxWidth().defaultWeight()
     if (scrollen) {
         LazyColumn(modifier = m) { zeilen.forEach { z -> item { zeile(z) } } }
     } else {
-        Column(modifier = m) { zeilen.take(8).forEach { zeile(it) } }
+        Column(modifier = m) { zeilen.take(hoechstens).forEach { zeile(it) } }
     }
 }
 

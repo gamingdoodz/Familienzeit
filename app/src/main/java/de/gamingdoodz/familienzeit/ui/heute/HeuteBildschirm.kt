@@ -131,6 +131,8 @@ fun HeuteBildschirm(
     istStart: Boolean = false,
     /** Als Startseite setzen oder nicht mehr; gibt zurück, was dafür aus der Leiste musste. */
     onStart: (Boolean) -> Kachel? = { null },
+    /** Diese Seite als Widget auf den Startbildschirm, null = geht hier nicht. */
+    onWidget: (() -> Unit)? = null,
 ) {
     val haptik = rememberHaptik()
     val scope = rememberCoroutineScope()
@@ -374,6 +376,9 @@ fun HeuteBildschirm(
                                 haptik.tippen()
                                 val weg = onStart(an)
                                 if (weg != null) sage("„${weg.titel}“ steht jetzt unter „Alle Funktionen“.")
+                            }
+                            if (onWidget != null) {
+                                Fussknopf(Symbole.Widget, "Als Widget ablegen", Modifier.fillMaxWidth().padding(top = 4.dp)) { haptik.tippen(); onWidget() }
                             }
                         } else {
                             Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

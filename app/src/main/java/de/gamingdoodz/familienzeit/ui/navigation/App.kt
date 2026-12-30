@@ -245,20 +245,16 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Aus der Suche angetippter Eintrag (id): der Bereich springt hin und zeigt ihn kurz umrandet
     var zeige by remember { mutableStateOf<String?>(null) }
     val gezeigt = { zeige = null }
-    // Einkaufs- oder Aufgaben-Widget: gleich diesen Bereich zeigen
+    // Angetippt in einem Widget: gleich diese Funktion zeigen (geöffnet wird sie weiter unten)
+    var ausWidget by remember { mutableStateOf<Kachel?>(null) }
     LaunchedEffect(kalender.oeffneListe) {
         val name = kalender.oeffneListe ?: return@LaunchedEffect
         if (name == MainActivity.LISTE_FAMILIE) return@LaunchedEffect // siehe unten, die Seite kann eine PIN brauchen
         kalender.oeffneListe = null
         if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
-        Liste.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
-            ?.takeIf { it in Liste.an(einstellungen.funktionen) }
-            ?.let {
-                bereich = it.kachel
-                einstellungen.merkeBenutzt(it.kachel)
-                ausAllen = false
-            }
         while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
+        // Wie ein Tipp auf die Kachel: was gesperrt ist, fragt nach der PIN
+        Kachel.aus(name.uppercase())?.takeIf { it.geht(lage) && it !in gestaltung.versteckt }?.let { ausWidget = it }
     }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
@@ -658,6 +654,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             }
         }
         if (k.ohnePin) gehe() else mitPin(gehe)
+    }
+    LaunchedEffect(ausWidget) {
+        ausWidget?.let(oeffneKachel)
+        ausWidget = null
     }
     // Beide gibt es als Bereich der Leiste und als Seite über der Hilfe
     val geburtstage: @Composable ((() -> Unit)?) -> Unit = { zurueck ->

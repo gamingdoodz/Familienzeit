@@ -20,7 +20,7 @@ import java.util.Locale
 // ---------------------------------------------------------------- Einkauf
 
 /** Eine Sache auf der Einkaufsliste im Widget. */
-data class WidgetArtikel(val id: String, val titel: String, val menge: String, val bild: String, val erledigt: Boolean)
+data class WidgetArtikel(val id: String, val titel: String, val menge: String, val bild: String, val erledigt: Boolean, val notiz: String = "")
 
 /** Einkaufsliste fürs Widget: offene Sachen in Laden-Reihenfolge, darunter die zuletzt abgehakten (zum Zurücknehmen). */
 data class WidgetEinkauf(val offen: List<WidgetArtikel>, val zuletzt: List<WidgetArtikel>, val darfSchreiben: Boolean) {
@@ -33,7 +33,7 @@ data class WidgetEinkauf(val offen: List<WidgetArtikel>, val zuletzt: List<Widge
             return WidgetEinkauf(offen, zuletzt, darfSchreiben)
         }
 
-        private fun artikel(a: Artikel, bild: String) = WidgetArtikel(a.id, a.titel, a.menge, bild, a.erledigt)
+        private fun artikel(a: Artikel, bild: String) = WidgetArtikel(a.id, a.titel, a.menge, bild, a.erledigt, a.notiz)
     }
 }
 

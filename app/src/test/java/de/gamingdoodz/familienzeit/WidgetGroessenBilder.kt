@@ -38,6 +38,13 @@ import de.gamingdoodz.familienzeit.widget.WidgetMonat
 import de.gamingdoodz.familienzeit.widget.WidgetPlaner
 import de.gamingdoodz.familienzeit.widget.WidgetQuelle
 import de.gamingdoodz.familienzeit.widget.WocheInhalt
+import de.gamingdoodz.familienzeit.widget.HeuteSeiteInhalt
+import de.gamingdoodz.familienzeit.widget.KnoepfeInhalt
+import de.gamingdoodz.familienzeit.widget.KnoepfeWidget
+import de.gamingdoodz.familienzeit.ui.heute.Baustein
+import de.gamingdoodz.familienzeit.ui.heute.Bausteinart
+import de.gamingdoodz.familienzeit.ui.heute.HeuteDaten
+import de.gamingdoodz.familienzeit.ui.heute.Startseite
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,6 +93,18 @@ class WidgetGroessenBilder {
     private fun inhalt(anzahl: Int = WidgetInhalt.TAGE) = WidgetInhalt.erstellen(daten, jetzt, darfSchreiben = true, anzahl = anzahl).copy(beispiel = false)
 
     @Test fun alleWidgets() {
+        val voll = WidgetQuelle.beispielHeute()
+        val eigene = Startseite(
+            Startseite.STANDARD.bausteine + Baustein(20, Bausteinart.UEBERSCHRIFT, text = "Nicht vergessen") + Baustein(21, Bausteinart.TEXT, text = "Oma anrufen") +
+                Baustein(22, Bausteinart.COUNTDOWN) + Baustein(23, Bausteinart.KNOEPFE, kacheln = Startseite.KNOEPFE),
+        ).bausteine
+        bogen("heute_seite", normal + DpSize(330.dp, 700.dp)) { HeuteSeiteInhalt(voll, eigene, f, scrollen = false) }
+        bogen("heute_seite_knoepfe", listOf(DpSize(200.dp, 300.dp), DpSize(330.dp, 300.dp))) { HeuteSeiteInhalt(voll, eigene.drop(5), f, scrollen = false) }
+        bogen("heute_seite_leer") { HeuteSeiteInhalt(HeuteDaten(Kalenderdaten(emptyList(), emptyList()), jetzt = jetzt), eigene.take(5), f, scrollen = false) }
+        val reihe = listOf(DpSize(70.dp, 60.dp), DpSize(150.dp, 60.dp), DpSize(150.dp, 110.dp), DpSize(330.dp, 60.dp), DpSize(330.dp, 90.dp), DpSize(330.dp, 200.dp), DpSize(110.dp, 330.dp))
+        bogen("knoepfe", reihe) { KnoepfeInhalt(KnoepfeWidget.STANDARD, f, scrollen = false) }
+        bogen("knoepfe_viele", reihe) { KnoepfeInhalt(KnoepfeWidget.WAEHLBAR.take(KnoepfeWidget.HOECHSTENS), f, scrollen = false) }
+        bogen("knoepfe_leer", reihe) { KnoepfeInhalt(emptyList(), f, scrollen = false) }
         bogen("heute") { HeuteInhalt(inhalt(), f, scrollen = false) }
         bogen("woche") { WocheInhalt(inhalt(), f, scrollen = false) }
         bogen("monat") { MonatInhalt(WidgetMonat.erstellen(daten, YearMonth.from(jetzt), jetzt.toLocalDate()), f, darfSchreiben = true, versatz = 0) }

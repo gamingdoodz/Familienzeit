@@ -64,19 +64,21 @@ internal object Ziele {
             .setData(Uri.parse("familienzeit-widget://$pfad"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
-    fun kalender(context: Context): Action = actionStartActivity(app(context, "kalender"))
+    fun kalender(context: Context): Action = kachel(context, de.gamingdoodz.familienzeit.ui.gestalten.Kachel.KALENDER)
+
+    /** Eine Funktion der App öffnen, egal womit die App sonst beginnt. */
+    fun kachel(context: Context, k: de.gamingdoodz.familienzeit.ui.gestalten.Kachel): Action = liste(context, k.name.lowercase())
 
     fun tag(context: Context, tag: LocalDate): Action =
         actionStartActivity(app(context, "tag/$tag").putExtra(MainActivity.TAG, tag.toString()))
 
     fun termin(context: Context, t: WidgetTermin): Action {
-        if (t.id == null) return tag(context, t.tag)
-        return actionStartActivity(
-            app(context, "termin/${t.id}/${t.tag}")
-                .putExtra(MainActivity.TERMIN, t.id)
-                .putExtra(MainActivity.TAG, t.tag.toString()),
-        )
+        return termin(context, t.id ?: return tag(context, t.tag), t.tag)
     }
+
+    fun termin(context: Context, id: String, tag: LocalDate): Action = actionStartActivity(
+        app(context, "termin/$id/$tag").putExtra(MainActivity.TERMIN, id).putExtra(MainActivity.TAG, tag.toString()),
+    )
 
     fun neu(context: Context, tag: LocalDate): Action =
         actionStartActivity(app(context, "neu/$tag").putExtra(MainActivity.NEU, tag.toString()))
@@ -108,10 +110,10 @@ internal object Ziele {
 
 /** Grundfläche eines Widgets, mit den runden Ecken des Startbildschirms. */
 @Composable
-internal fun WidgetRahmen(f: WidgetFarben, content: @Composable ColumnScope.() -> Unit) {
+internal fun WidgetRahmen(f: WidgetFarben, seitlich: Dp = 14.dp, oben: Dp = 12.dp, content: @Composable ColumnScope.() -> Unit) {
     var m = GlanceModifier.fillMaxSize().appWidgetBackground().flaeche(f.hintergrund, Form.GROSS)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) m = m.cornerRadius(android.R.dimen.system_app_widget_background_radius)
-    Column(modifier = m.padding(horizontal = 14.dp, vertical = 12.dp), content = content)
+    Column(modifier = m.padding(horizontal = seitlich, vertical = oben), content = content)
 }
 
 /**
@@ -335,13 +337,19 @@ internal fun ColumnScope.Liste(eintraege: List<Eintrag>, f: WidgetFarben, kompak
     }
 }
 
+/** Feine Linie zwischen zwei Zeilen: ruhiger als eine Karte um jede Sache. */
+@Composable
+internal fun Trennlinie(f: WidgetFarben) {
+    Box(GlanceModifier.fillMaxWidth().height(1.dp).background(f.linie)) {}
+}
+
 /** Kleiner farbiger Punkt (Personen mit Terminen an einem Tag). */
 @Composable
-internal fun Punkt(farbe: ColorProvider) {
+internal fun Punkt(farbe: ColorProvider, groesse: Dp = 6.dp) {
     Image(
         provider = ImageProvider(R.drawable.widget_form_kreis),
         contentDescription = null,
-        modifier = GlanceModifier.size(6.dp),
+        modifier = GlanceModifier.size(groesse),
         colorFilter = ColorFilter.tint(farbe),
     )
 }

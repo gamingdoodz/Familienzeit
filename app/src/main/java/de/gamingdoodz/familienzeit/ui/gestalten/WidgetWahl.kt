@@ -3,21 +3,32 @@ package de.gamingdoodz.familienzeit.ui.gestalten
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -41,27 +52,41 @@ fun WidgetWahl(onWeg: () -> Unit) {
         )
         return
     }
-    val widgets = remember {
-        val namen = AppWidgetManager.getInstance(context).installedProviders.associate { it.provider.className to it.loadLabel(context.packageManager) }
-        Widgets.ALLE.mapNotNull { a -> a.empfaenger.java.let { k -> namen[k.name]?.let { it to ComponentName(context, k) } } }
-    }
     AlertDialog(
         onDismissRequest = onWeg,
         title = { Text("Welches Widget?", style = MaterialTheme.typography.titleLarge) },
         text = {
-            LazyColumn {
-                items(widgets) { (name, wo) ->
-                    ListItem(
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        headlineContent = { Text(name) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) {
-                            onWeg()
-                            runCatching { AppWidgetManager.getInstance(context).requestPinAppWidget(wo, null, null) }
-                        },
-                    )
-                }
+            WidgetListe { art ->
+                onWeg()
+                widgetAnlegen(context, art)
             }
         },
         confirmButton = { TextButton(onClick = onWeg) { KnopfText("Abbrechen") } },
     )
+}
+
+/** Android fragt danach selbst nach, wohin es soll. */
+fun widgetAnlegen(context: Context, art: Widgets.Art) {
+    runCatching { AppWidgetManager.getInstance(context).requestPinAppWidget(ComponentName(context, art.empfaenger.java), null, null) }
+}
+
+/** Alle Widgets mit Bild und einem Satz, damit man sie auch ohne Ausprobieren findet. */
+@Composable
+fun WidgetListe(onWahl: (Widgets.Art) -> Unit) {
+    LazyColumn {
+        items(Widgets.ALLE) { art ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(role = Role.Button) { onWahl(art) }
+                    .semantics(mergeDescendants = true) {}.heightIn(min = 72.dp).padding(vertical = 8.dp),
+            ) {
+                Image(painterResource(art.bild), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(64.dp))
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(art.name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(art.beschreibung), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+    }
 }

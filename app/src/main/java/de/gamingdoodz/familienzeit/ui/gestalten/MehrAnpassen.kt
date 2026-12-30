@@ -64,7 +64,7 @@ enum class AnpassSeite(val titel: String, symbol: () -> ImageVector) {
     VORLAGEN("Fertige Vorlagen", { Symbole.Vorlage }),
     ANSICHTEN("Ansichten im Kalender", { Symbole.Woche }),
     FELDER("Zeilen im Termin", { Symbole.Liste }),
-    PLUS("Lange aufs Plus drücken", { Symbole.PlusKreis }),
+    PLUS("Plus lange drücken", { Symbole.PlusKreis }),
     WEITERGEBEN("Auf ein anderes Handy", { Symbole.Handy }),
     ;
 

@@ -6,6 +6,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.runtime.snapshotFlow
 import android.appwidget.AppWidgetManager
 import androidx.glance.GlanceId
@@ -16,6 +18,7 @@ import kotlin.reflect.KClass
 import androidx.glance.appwidget.updateAll
 import de.gamingdoodz.familienzeit.Absturzprotokoll
 import de.gamingdoodz.familienzeit.FamilienZeit
+import de.gamingdoodz.familienzeit.R
 import de.gamingdoodz.familienzeit.daten.Kalender
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -43,6 +46,7 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
                 listOf(
                     kalender.daten, app.konto.darfSchreiben, app.einstellungen.darstellung, app.einstellungen.design,
                     kalender.einkauf, kalender.aufgaben, kalender.haken, app.einstellungen.aus, app.einstellungen.geburtstagCountdown, app.einstellungen.wochenstart,
+                    kalender.essen, kalender.infos, kalender.umfragen.liste, app.einstellungen.startseite, app.einstellungen.gestaltung,
                 )
             }
                 .distinctUntilChanged()
@@ -69,8 +73,14 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
         }
     }
 
-    /** Ein Widget-Typ: Empfänger (steht im Manifest) und das Widget selbst. */
-    class Art(val empfaenger: KClass<out GlanceAppWidgetReceiver>, val widget: () -> GlanceAppWidget) {
+    /** Ein Widget-Typ: Empfänger (steht im Manifest), wie er in der Auswahl heißt und aussieht, und das Widget selbst. */
+    class Art(
+        val empfaenger: KClass<out GlanceAppWidgetReceiver>,
+        @param:StringRes val name: Int,
+        @param:StringRes val beschreibung: Int,
+        @param:DrawableRes val bild: Int,
+        val widget: () -> GlanceAppWidget,
+    ) {
         val klasse: Class<out GlanceAppWidget> by lazy { widget()::class.java }
     }
 
@@ -79,15 +89,17 @@ class Widgets(private val app: FamilienZeit, private val scope: CoroutineScope) 
 
         /** Alle Widgets der App. Neue hier eintragen. */
         val ALLE = listOf(
-            Art(HeuteEmpfaenger::class) { HeuteWidget() },
-            Art(WocheEmpfaenger::class) { WocheWidget() },
-            Art(MonatEmpfaenger::class) { MonatWidget() },
-            Art(TermineEmpfaenger::class) { TermineWidget() },
-            Art(FamilieEmpfaenger::class) { FamilieWidget() },
-            Art(PlanerEmpfaenger::class) { PlanerWidget() },
-            Art(EinkaufEmpfaenger::class) { EinkaufWidget() },
-            Art(AufgabenEmpfaenger::class) { AufgabenWidget() },
-            Art(CountdownEmpfaenger::class) { CountdownWidget() },
+            Art(HeuteSeiteEmpfaenger::class, R.string.widget_heute_seite_name, R.string.widget_heute_seite_beschreibung, R.drawable.widget_vorschau_heute_seite) { HeuteSeiteWidget() },
+            Art(KnoepfeEmpfaenger::class, R.string.widget_knoepfe_name, R.string.widget_knoepfe_beschreibung, R.drawable.widget_vorschau_knoepfe) { KnoepfeWidget() },
+            Art(HeuteEmpfaenger::class, R.string.widget_heute_name, R.string.widget_heute_beschreibung, R.drawable.widget_vorschau_heute) { HeuteWidget() },
+            Art(WocheEmpfaenger::class, R.string.widget_woche_name, R.string.widget_woche_beschreibung, R.drawable.widget_vorschau_woche) { WocheWidget() },
+            Art(MonatEmpfaenger::class, R.string.widget_monat_name, R.string.widget_monat_beschreibung, R.drawable.widget_vorschau_monat) { MonatWidget() },
+            Art(TermineEmpfaenger::class, R.string.widget_termine_name, R.string.widget_termine_beschreibung, R.drawable.widget_vorschau_termine) { TermineWidget() },
+            Art(FamilieEmpfaenger::class, R.string.widget_familie_name, R.string.widget_familie_beschreibung, R.drawable.widget_vorschau_familie) { FamilieWidget() },
+            Art(PlanerEmpfaenger::class, R.string.widget_planer_name, R.string.widget_planer_beschreibung, R.drawable.widget_vorschau_planer) { PlanerWidget() },
+            Art(EinkaufEmpfaenger::class, R.string.widget_einkauf_name, R.string.widget_einkauf_beschreibung, R.drawable.widget_vorschau_einkauf) { EinkaufWidget() },
+            Art(AufgabenEmpfaenger::class, R.string.widget_aufgaben_name, R.string.widget_aufgaben_beschreibung, R.drawable.widget_vorschau_aufgaben) { AufgabenWidget() },
+            Art(CountdownEmpfaenger::class, R.string.widget_countdown_name, R.string.widget_countdown_beschreibung, R.drawable.widget_vorschau_countdown) { CountdownWidget() },
         )
 
         /** Alle Widgets neu zeichnen (nur wenn welche auf dem Startbildschirm liegen). */
