@@ -174,8 +174,8 @@ enum class Thema(
     ),
     KARTEN(
         Abschnitt.TEILEN, KARTEN_TITEL,
-        "Grußkarten zu jedem Fest und Einladungen, viele davon bewegt: unter „$ALLE_FUNKTIONEN_TITEL“: [$KARTEN_TITEL](KARTEN).",
-        { Symbole.Post }, "grußkarte einladung geburtstag weihnachten ostern gif",
+        "Grußkarten zu jedem Fest und Einladungen, zum Verschicken oder Drucken: unter „$ALLE_FUNKTIONEN_TITEL“: [$KARTEN_TITEL](KARTEN).",
+        { Symbole.Post }, "drucken grußkarte einladung geburtstag weihnachten ostern gif",
     ),
 
     EINLADEN(
@@ -248,8 +248,8 @@ enum class Thema(
     ),
     DRUCKEN(
         Abschnitt.ZUHAUSE, DRUCKEN_TITEL,
-        "Kalender und Pläne drucken: Familienplaner, Monat, Woche oder Jahr, in A4 oder A3, unter „$ALLE_FUNKTIONEN_TITEL“: [$DRUCKEN_TITEL](DRUCKEN).",
-        { Symbole.Drucker }, "drucker papier pdf wandkalender ausdrucken",
+        "Kalender, Aufgabenplan, Essensplan und ein Blatt mit Notfallnummern drucken, in A4 oder A3: unter „$ALLE_FUNKTIONEN_TITEL“: [$DRUCKEN_TITEL](DRUCKEN).",
+        { Symbole.Drucker }, "drucken drucker papier pdf wandkalender ausdrucken notfall babysitter putzplan",
     ),
 
     ERINNERUNGEN(

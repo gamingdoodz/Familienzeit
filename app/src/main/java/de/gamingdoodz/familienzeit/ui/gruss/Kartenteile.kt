@@ -30,14 +30,23 @@ import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.istDunkel
+import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.niedrig
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
@@ -88,28 +98,48 @@ internal fun DesignReihen(designs: List<Design>, gewaehlt: Design, karte: Karte,
     }
 }
 
-/** Der eine große Knopf, steht immer sichtbar unten; nichts verdeckt die Karte. */
+/** Der große Knopf und daneben das Drucken, stehen immer sichtbar unten; nichts verdeckt die Karte. [onDrucken]: false, wenn das Gerät nicht drucken kann. */
 @Composable
-internal fun SendeLeiste(titel: String, sendet: Boolean, fertig: Float, onSenden: () -> Unit) {
+internal fun SendeLeiste(titel: String, sendet: Boolean, fertig: Float, onDrucken: (Kartenblatt) -> Boolean, onSenden: () -> Unit) {
+    val haptik = rememberHaptik()
+    var offen by remember { mutableStateOf(false) }
+    var kannDrucken by remember { mutableStateOf(true) }
     Surface(color = MaterialTheme.colorScheme.surface) {
-        Button(
-            onClick = onSenden,
-            enabled = !sendet,
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-                .heightIn(min = 56.dp),
-        ) {
-            if (sendet) CircularProgressIndicator(
-                progress = { fertig },
-                strokeWidth = 3.dp,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp),
-            ) else Icon(Symbole.Teilen, contentDescription = null, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(10.dp))
-            KnopfText(if (sendet) "Karte entsteht …" else titel, style = MaterialTheme.typography.titleMedium)
+        Column(Modifier.navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+            if (!kannDrucken) Text(
+                "Dieses Gerät kann nicht direkt drucken. Verschick die Karte als Bild.",
+                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f)) {
+                    FilledTonalButton(onClick = { haptik.tippen(); offen = true }, enabled = !sendet, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                        KnopfText("Drucken", style = MaterialTheme.typography.titleMedium)
+                    }
+                    DropdownMenu(expanded = offen, onDismissRequest = { offen = false }, shape = RoundedCornerShape(20.dp), containerColor = kartenFarbe()) {
+                        Kartenblatt.entries.forEach { b ->
+                            DropdownMenuItem(
+                                text = {
+                                    Column(Modifier.padding(vertical = 6.dp)) {
+                                        Text(b.titel, style = MaterialTheme.typography.bodyLarge)
+                                        Text(b.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                },
+                                onClick = { offen = false; kannDrucken = onDrucken(b) },
+                            )
+                        }
+                    }
+                }
+                Button(onClick = onSenden, enabled = !sendet, modifier = Modifier.weight(1.4f).heightIn(min = 56.dp)) {
+                    if (sendet) CircularProgressIndicator(
+                        progress = { fertig },
+                        strokeWidth = 3.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    ) else Icon(Symbole.Teilen, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(10.dp))
+                    KnopfText(if (sendet) "Karte entsteht …" else titel, style = MaterialTheme.typography.titleMedium)
+                }
+            }
         }
     }
 }

@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Aufgabe
 import de.gamingdoodz.familienzeit.daten.Geburtstage
 import de.gamingdoodz.familienzeit.daten.Gericht
+import de.gamingdoodz.familienzeit.daten.Haken
+import de.gamingdoodz.familienzeit.daten.Info
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Woche
@@ -38,8 +40,15 @@ enum class Druckvorlage(val titel: String, val quer: Boolean) {
     PLANER("Familienplaner", false),
     MONAT("Monat", true),
     WOCHE("Woche", true),
+    AUFGABEN("Aufgabenplan", true),
+    ESSEN("Essensplan", false),
+    NOTFALL("Notfallblatt", false),
     JAHR("Jahreskalender", false),
     GEBURTSTAGE("Geburtstage", false),
+    ;
+
+    /** Jedes Blatt zeigt eine Woche. */
+    val wochenweise: Boolean get() = this == WOCHE || this == AUFGABEN || this == ESSEN
 }
 
 /** Papiergröße im Hochformat, in Punkt (1/72 Zoll) wie im PDF. */
@@ -67,6 +76,9 @@ data class Druckauftrag(
     val mitAufgaben: Boolean = true,
     /** Leerer Familienplaner: Namen über den Spalten, sonst schreibt man auch die selbst. */
     val mitNamen: Boolean = true,
+    /** Welche wichtigen Infos auf das Notfallblatt kommen (ids). Was hier fehlt, wird nicht gedruckt. */
+    val nummern: List<String> = emptyList(),
+    val mitNotizen: Boolean = true,
 ) {
     val leer: Boolean get() = !mitTerminen
     val mitBild: Boolean get() = design != Druckdesign.SCHLICHT
@@ -74,14 +86,15 @@ data class Druckauftrag(
     val seiten: Int
         get() = when (vorlage) {
             Druckvorlage.JAHR -> 13
-            Druckvorlage.GEBURTSTAGE -> 1
+            Druckvorlage.GEBURTSTAGE, Druckvorlage.NOTFALL -> 1
             else -> anzahl
         }
 
     /** Erster Tag dessen, was auf [seite] steht (beim Deckblatt der 1. Januar). */
     fun beginn(seite: Int): LocalDate = when (vorlage) {
         Druckvorlage.PLANER, Druckvorlage.MONAT -> ab.withDayOfMonth(1).plusMonths(seite.toLong())
-        Druckvorlage.WOCHE -> Woche.beginn(ab).plusWeeks(seite.toLong())
+        Druckvorlage.WOCHE, Druckvorlage.AUFGABEN, Druckvorlage.ESSEN -> Woche.beginn(ab).plusWeeks(seite.toLong())
+        Druckvorlage.NOTFALL -> ab
         Druckvorlage.JAHR -> ab.withDayOfYear(1).plusMonths((seite - 1).coerceAtLeast(0).toLong())
         Druckvorlage.GEBURTSTAGE -> ab.withDayOfYear(1)
     }
@@ -107,6 +120,8 @@ class Druck(
     val aufgaben: List<Aufgabe> = emptyList(),
     val essen: List<Gericht> = emptyList(),
     val fotos: Druckfotos? = null,
+    val haken: List<Haken> = emptyList(),
+    val infos: List<Info> = emptyList(),
     messer: TextMeasurer,
 ) {
     val daten: Kalenderdaten = if (auftrag.mitPrivaten) alle else alle.ohnePrivate()
@@ -140,6 +155,9 @@ class Druck(
                 Druckvorlage.PLANER -> planer(this@Druck, tag, blatt)
                 Druckvorlage.MONAT -> monat(this@Druck, tag, blatt)
                 Druckvorlage.WOCHE -> woche(this@Druck, tag, blatt)
+                Druckvorlage.AUFGABEN -> aufgabenplan(this@Druck, tag, blatt)
+                Druckvorlage.ESSEN -> essensplan(this@Druck, tag, blatt)
+                Druckvorlage.NOTFALL -> notfallblatt(this@Druck, tag, blatt)
                 Druckvorlage.JAHR -> if (seite == 0) deckblatt(this@Druck, tag, blatt) else jahresblatt(this@Druck, tag, blatt)
                 Druckvorlage.GEBURTSTAGE -> geburtstagsblatt(this@Druck, tag, blatt)
             }

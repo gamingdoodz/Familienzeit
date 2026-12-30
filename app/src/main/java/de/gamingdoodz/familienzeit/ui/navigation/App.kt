@@ -959,7 +959,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 kalender = kalender,
             ) }
             Ziel.GEBURTSTAGE -> geburtstage(navigator::zurueck)
-            Ziel.DRUCKEN -> DruckBildschirm(kalender.daten, kalender.aufgaben, kalender.essen, onZurueck = navigator::zurueck)
+            Ziel.DRUCKEN -> DruckBildschirm(kalender.daten, kalender.aufgaben, kalender.essen, onZurueck = navigator::zurueck, haken = kalender.haken, infos = kalender.infos)
             Ziel.AUSWAHL -> {
                 val eigene = kalender.daten
                 val andere = fremde()

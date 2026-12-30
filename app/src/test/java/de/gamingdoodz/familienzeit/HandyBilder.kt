@@ -184,7 +184,7 @@ open class HandyBilder {
         foto("h_25_neuer_geburtstag")
     }
 
-    /** Menü oben rechts → Drucken: jede Vorlage mit Vorschau, das Blatt groß und das PDF-Menü. */
+    /** Menü oben rechts → Zum Aufhängen: jede Vorlage mit Vorschau, das Blatt groß und das PDF-Menü. */
     @Test fun drucken() {
         starten()
         // Die Blätter entstehen in echter Zeit im Hintergrund, die Uhr des Tests allein bringt sie nicht voran
@@ -192,7 +192,7 @@ open class HandyBilder {
         compose.ausMenue("Zum Aufhängen"); gezeichnet()
         foto("h_44_drucken")
         compose.onAllNodes(hasText("Drucken") and hasClickAction()).onFirst().assertExists()
-        listOf("Monat" to "monat", "Woche" to "woche", "Jahreskalender" to "jahr", "Geburtstage" to "geburtstage").forEach { (titel, datei) ->
+        listOf("Monat" to "monat", "Woche" to "woche", "Aufgabenplan" to "aufgaben", "Essensplan" to "essen", "Notfallblatt" to "notfall", "Jahreskalender" to "jahr", "Geburtstage" to "geburtstage").forEach { (titel, datei) ->
             compose.onAllNodes(hasText(titel) and isSelectable()).onFirst().performScrollTo().tippen(); gezeichnet()
             foto("h_44_drucken_$datei")
         }
