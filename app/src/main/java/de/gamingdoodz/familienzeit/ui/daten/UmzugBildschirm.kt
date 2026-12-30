@@ -634,7 +634,7 @@ private fun Teil(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                         ) { KnopfText("Aus der Zwischenablage einfügen") }
                     }
-                    Hinweis("Die Termine kommen einmal herüber. Später noch einmal holen ist kein Problem: Doppelte lässt FamilienZeit weg.")
+                    Hinweis("Die Termine kommen einmal herüber. Du kannst sie später noch einmal holen, nichts wird doppelt.")
                 }
             }
             anleitung.hinweis?.let { Hinweis(it) }
@@ -766,7 +766,7 @@ private fun Ende(laeuft: Boolean, onRueckgaengig: () -> Unit, onFertig: () -> Un
         Button(onClick = onFertig, enabled = !laeuft, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             KnopfText("Fertig", style = MaterialTheme.typography.titleMedium)
         }
-        TextButton(onClick = { s.neu() }, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Noch etwas importieren") }
+        TextButton(onClick = { s.neu() }, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) { KnopfText("Noch etwas holen") }
         if (s.einkaufIds.isNotEmpty() || s.aufgabenIds.isNotEmpty()) {
             TextButton(onClick = onRueckgaengig, enabled = !laeuft, modifier = Modifier.heightIn(min = 48.dp)) {
                 KnopfText("Listen rückgängig machen", textAlign = TextAlign.Center)

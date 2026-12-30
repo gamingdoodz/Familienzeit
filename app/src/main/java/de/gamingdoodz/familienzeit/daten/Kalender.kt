@@ -820,7 +820,7 @@ class Kalender(private val context: Context, val konto: Konto, private val scope
             val abgelehnt = abgleich.senden(fam)
             fotos.senden()
             if (abgelehnt > 0) {
-                hinweis = if (abgelehnt == 1) "Eine Änderung hat der Server nicht angenommen." else "$abgelehnt Änderungen hat der Server nicht angenommen."
+                hinweis = if (abgelehnt == 1) "Eine Änderung konnte nicht gespeichert werden." else "$abgelehnt Änderungen konnten nicht gespeichert werden."
             }
             // Bei "pause" nur Eigenes senden, außer von Hand
             var wartet = false

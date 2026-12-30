@@ -5,13 +5,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 
-/** „Neue Version verfügbar“. `onFertig` kommt immer, `onOeffnen` nur, wenn jemand aktualisieren möchte. */
+/** „Neue Version da“. `onFertig` kommt immer, `onOeffnen` nur, wenn jemand aktualisieren möchte. */
 @Composable
 fun NeueVersionHinweis(quelle: NeueVersion.Quelle, onOeffnen: () -> Unit, onFertig: () -> Unit) {
     val play = quelle == NeueVersion.Quelle.PLAY
     AlertDialog(
         onDismissRequest = onFertig,
-        title = { Text("Neue Version verfügbar") },
+        title = { Text("Neue Version da") },
         text = {
             Text(
                 if (play) {

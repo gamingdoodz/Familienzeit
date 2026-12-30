@@ -383,7 +383,7 @@ fun FamilieBildschirm(
                 titel = "Familie löschen?",
                 text = "Alle Termine, Personen und Vorlagen von ${konto.familienName} werden für alle Mitglieder gelöscht. " +
                     "Das lässt sich nicht rückgängig machen.",
-                knopf = "Endgültig löschen",
+                knopf = "Für immer löschen",
                 aktion = a,
                 symbol = KontoSymbole.Loeschen,
                 onJa = { a.starte({ ende = false }) { konto.familieLoeschen() } },
@@ -852,7 +852,7 @@ private fun DoppeltMitgliedKarte(name: String, modifier: Modifier = Modifier) {
             Column(Modifier.weight(1f)) {
                 Text("$name ist zweimal Mitglied", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Wohl mit zwei Handys angemeldet. Auf dem einen Handy: Einstellungen → Konto und Geräte → Weiteres Gerät verbinden. " +
+                    "Das sind wohl zwei Handys. Auf dem einen: Einstellungen → Konto und Geräte → Weiteres Gerät verbinden. " +
                         "Auf dem anderen: Einstellungen → Konto und Geräte → Konto von einem anderen Gerät holen und den QR-Code scannen. " +
                         "Danach ist $name auf beiden Handys dieselbe Person.",
                     style = MaterialTheme.typography.bodyMedium,

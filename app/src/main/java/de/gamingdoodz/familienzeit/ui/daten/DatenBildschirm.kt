@@ -245,7 +245,7 @@ fun DatenInhalt(
                     WegKarte(
                         Symbole.Sicherung,
                         "Sicherung",
-                        staende.firstOrNull()?.let { "Automatisch, zuletzt ${wann(it.erstellt)}" } ?: "Automatisch jeden Tag",
+                        staende.firstOrNull()?.let { "Automatisch, zuletzt ${wann(it.erstellt)}" } ?: "Jeden Tag von selbst",
                     ) { sicherung = true }
                 }
             }
@@ -294,7 +294,7 @@ private fun SicherungsSeite(
     Gruppe {
         Zeile(
             Symbole.Haken,
-            "Automatisch jeden Tag",
+            "Jeden Tag von selbst",
             staende.firstOrNull()?.let { "Zuletzt ${wann(it.erstellt)}" } ?: "Noch keine Sicherung",
             Modifier.padding(top = 6.dp),
         )

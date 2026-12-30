@@ -69,7 +69,7 @@ enum class Thema(
     ALLE_FUNKTIONEN(
         Abschnitt.KALENDER, ALLE_FUNKTIONEN_TITEL,
         "Hinter den drei Strichen oben rechts stehen [$ALLE_FUNKTIONEN_TITEL](ALLE_FUNKTIONEN) und die [Einstellungen](EINSTELLUNGEN). Unter $ALLE_FUNKTIONEN_TITEL ist alles, was du immer wieder brauchst und was nicht unten in der Leiste steht. " +
-            "Was man nur einmal einrichtet, steht in den Einstellungen. Unten auf der Seite sind [Anpassen](ANPASSEN) und diese [Hilfe](HILFE).",
+            "Was du nur einmal einrichtest, steht in den Einstellungen. Unten auf der Seite sind [Anpassen](ANPASSEN) und diese [Hilfe](HILFE).",
         { Symbole.Kacheln }, "menü übersicht finden drei striche",
     ),
     HEUTE(
@@ -86,7 +86,7 @@ enum class Thema(
     ),
     GEBURTSTAGE(
         Abschnitt.KALENDER, GEBURTSTAGE_TITEL,
-        "Alle Geburtstage nach Monaten, mit Alter und Tagen bis dahin: unter [$GEBURTSTAGE_TITEL](GEBURTSTAGE).",
+        "Alle Geburtstage nach Monaten, mit Alter und wie lange es noch dauert: unter [$GEBURTSTAGE_TITEL](GEBURTSTAGE).",
         { Symbole.Torte }, "geburtstag alter stammbaum kontakte adressbuch",
     ),
     FERIEN(

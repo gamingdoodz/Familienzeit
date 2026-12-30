@@ -158,7 +158,7 @@ fun FreieZeitBildschirm(
             }
             if (tage.isEmpty()) {
                 item(key = "nichts") {
-                    Hinweis("Nichts gefunden", "Bis ${tagMonat.format(bis)} gibt es keine passende gemeinsame Zeit. Versuche es kürzer oder mit weniger Personen.")
+                    Hinweis("Nichts gefunden", "Bis ${tagMonat.format(bis)} habt ihr keine gemeinsame Zeit. Versuch es kürzer oder mit weniger Personen.")
                 }
             }
             paarweise(tage.entries.toList(), zwei, key = { "w${it.key}" }, abstand = 16.dp) { (montag, liste), m ->

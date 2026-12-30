@@ -101,7 +101,7 @@ internal fun SperreKarte(sichtbar: Boolean, onVerstanden: () -> Unit, onEinricht
                 Column(Modifier.weight(1f)) {
                     Text("Keine Bildschirmsperre gefunden", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                     Text(
-                        "Ohne sie kann jeder mit diesem Handy euren Kalender lesen, und Android sichert die App nicht mit. " +
+                        "Ohne sie kann jeder, der dieses Handy hat, euren Kalender lesen. Und Android sichert die App nicht. " +
                             "Schreib dir deinen Wiederherstellungscode auf (Einstellungen → Konto und Geräte).",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

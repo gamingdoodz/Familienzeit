@@ -175,7 +175,7 @@ fun TerminAuswahlBildschirm(daten: Kalenderdaten, vorn: String, onZurueck: () ->
             item(key = "kopf") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Kreuze an, was mit soll. Alles kommt als eine Datei an, die Google, Apple, Outlook und andere Kalender öffnen.",
+                        "Kreuze an, was mit soll. Du verschickst eine Datei, die fast jeder Kalender öffnen kann.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp),

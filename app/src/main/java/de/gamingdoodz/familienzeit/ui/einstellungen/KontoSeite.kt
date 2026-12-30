@@ -127,7 +127,7 @@ internal fun KontoSeite(
         val a = rememberAktion()
         Bestaetigen(
             titel = "„${g.name}“ abmelden?",
-            text = "Dieses Handy kommt danach nicht mehr an deinen Kalender. Sobald es Internet hat, löscht FamilienZeit dort alles.\n\n" +
+            text = "Dieses Handy zeigt deinen Kalender dann nicht mehr. Sobald es Internet hat, löscht FamilienZeit dort alles.\n\n" +
                 "Zur Sicherheit bekommst du gleich einen neuen Wiederherstellungscode.",
             knopf = "Abmelden",
             aktion = a,
@@ -152,7 +152,7 @@ internal fun KontoSeite(
         val a = rememberAktion()
         Bestaetigen(
             titel = "Neuen Code erstellen?",
-            text = "Dein bisheriger Wiederherstellungscode gilt danach nirgends mehr. Deine Handys bleiben angemeldet. " +
+            text = "Dein alter Wiederherstellungscode gilt dann nicht mehr. Deine Handys bleiben angemeldet. " +
                 "Schreib dir den neuen Code gleich auf.",
             knopf = "Neuer Code",
             aktion = a,
@@ -188,10 +188,10 @@ internal fun KontoSeite(
             title = { Text("Handy verloren oder kaputt?") },
             text = {
                 Text(
-                    "Du hast noch ein anderes Handy mit FamilienZeit: Tippe dort hier in der Liste beim verlorenen auf „Abmelden“.\n\n" +
+                    "Du hast noch ein anderes Handy mit FamilienZeit: Öffne dort diese Liste und tippe beim verlorenen auf „Abmelden“.\n\n" +
                         "Es war dein einziges: Wähle auf dem neuen Handy „Ich nutze FamilienZeit schon“ und gib deinen " +
                         "Wiederherstellungscode ein. Dann melde hier das alte ab.\n\n" +
-                        "FamilienZeit löscht auf dem verlorenen Handy alles, sobald es Internet hat. Bis dahin schützt es die Bildschirmsperre.",
+                        "FamilienZeit löscht auf dem verlorenen Handy alles, sobald es Internet hat. Bis dahin schützt dich die Bildschirmsperre.",
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
@@ -293,7 +293,7 @@ internal fun KontoInhalt(
             KontoZeile(
                 Symbole.Schloss,
                 "Keine Bildschirmsperre gefunden",
-                "Ohne sie sichert Android die App nicht mit. Dann hilft auf einem neuen Handy nur dieser Code.",
+                "Ohne sie holt dir auf einem neuen Handy nur dieser Code alles zurück.",
                 onClick = onSperre,
             )
         }
@@ -303,7 +303,7 @@ internal fun KontoInhalt(
         ListItem(
             colors = farblos,
             headlineContent = { Text("Konto und Daten löschen", color = MaterialTheme.colorScheme.error) },
-            supportingContent = { Text("Überall und endgültig") },
+            supportingContent = { Text("Überall und für immer") },
             leadingContent = { Kachel(KontoSymbole.Loeschen, warnung = true) },
             modifier = Modifier.clickable(role = Role.Button, onClick = onLoeschen).padding(top = 6.dp),
         )

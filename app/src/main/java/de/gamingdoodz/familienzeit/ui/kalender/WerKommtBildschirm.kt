@@ -354,7 +354,7 @@ fun WerKommtBildschirm(
                             Leise(
                                 when {
                                     !offen -> "Beendet. Niemand kann mehr antworten."
-                                    zusage?.aussen == true -> "Der Link gilt. Wer ihn hat, sieht nur diesen Termin und antwortet ohne App."
+                                    zusage?.aussen == true -> "Wer den Link hat, sieht nur diesen Termin und antwortet ohne App."
                                     else -> "Auch für Leute ohne App: Sie sehen nur diesen Termin."
                                 },
                             )

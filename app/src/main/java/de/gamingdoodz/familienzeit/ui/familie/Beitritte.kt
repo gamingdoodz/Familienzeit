@@ -96,7 +96,7 @@ internal fun BeitrittKarte(
     if (ablehnen) {
         Bestaetigen(
             titel = "$name ablehnen?",
-            text = "$name kommt nicht in die Familie und sieht nichts. Die Einladung ist verbraucht, zum Beitreten braucht es eine neue.",
+            text = "$name kommt nicht in die Familie und sieht nichts. Zum Beitreten braucht es dann eine neue Einladung.",
             knopf = "Ablehnen",
             aktion = aktion,
             onJa = { aktion.starte({ ablehnen = false; onAbgelehnt() }) { konto.beitrittAblehnen(wer) } },

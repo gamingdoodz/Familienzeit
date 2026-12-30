@@ -215,7 +215,7 @@ fun GoogleKalenderBildschirm(kalender: Kalender, spiegel: Spiegel, konto: Konto,
             scope.launch {
                 val z = spiegel.eigenerKalender()
                 if (z == null) {
-                    melden("Der Kalender ließ sich nicht anlegen.")
+                    melden("Das hat nicht geklappt. Versuch es noch einmal.")
                 } else {
                     spiegel.einschalten(z)
                     ziele = spiegel.ziele()
@@ -350,7 +350,7 @@ private fun SpiegelTeil(
     }
     if (abgelehnt) {
         Hinweis(
-            "FamilienZeit braucht die Erlaubnis für deine Kalender, um die Termine dort einzutragen. Gelesen wird nichts weiter.",
+            "Damit FamilienZeit die Termine dort eintragen kann, braucht sie deine Erlaubnis. Sonst liest sie dort nichts.",
             knopf = "In den Einstellungen erlauben",
             onKnopf = onEinstellungen,
         )
@@ -404,7 +404,7 @@ private fun SpiegelTeil(
                     Switch(checked = a.geburtstage, onCheckedChange = null)
                 }
                 Text(
-                    "Nur in eine Richtung: Ändern geht in FamilienZeit, der Kalender zieht nach. Erinnerungen kommen weiter von FamilienZeit. " +
+                    "Ändere Termine nur in FamilienZeit, der andere Kalender folgt von selbst. Auch erinnern tut dich FamilienZeit. " +
                         "Private Termine bleiben draußen.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = schema.onSurfaceVariant,

@@ -455,7 +455,7 @@ fun PersonBildschirm(
                     if (geburtstag != null) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Steht jedes Jahr automatisch im Kalender, mit Alter.",
+                            "Steht jedes Jahr von selbst im Kalender, mit Alter.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
