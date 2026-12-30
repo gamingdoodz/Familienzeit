@@ -35,10 +35,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -127,6 +125,7 @@ fun AnpassenBildschirm(
     /** Für die Bilder: diese Kachel ist schon ausgewählt oder dieser Ordner offen. */
     startKachel: Kachel? = null,
     startOrdner: Int? = null,
+    startSeite: AnpassSeite? = null,
 ) {
     // Was auf diesem Handy nicht geht (zum Beispiel für Kinder), würde hier unsichtbar Plätze belegen
     val g = remember(gestaltung, lage) {
@@ -143,7 +142,14 @@ fun AnpassenBildschirm(
     var wahl by remember { mutableStateOf<Teil?>(startKachel?.let { Teil.Funktion(it) }) }
     var ordnerNr by rememberSaveable { mutableStateOf(startOrdner) }
     var liste by remember { mutableStateOf<Auswahl?>(null) }
-    val setze: (Gestaltung) -> Unit = { haptik.tippen(); onAendern(it) }
+    // Jede Änderung lässt sich zurücknehmen, solange die Seite offen ist
+    var verlauf by remember { mutableStateOf(listOf<Gestaltung>()) }
+    val aendern: (Gestaltung?) -> Unit = { neu ->
+        if (neu != gestaltung) verlauf = (verlauf + gestaltung).takeLast(30)
+        onAendern(neu)
+    }
+    val setze: (Gestaltung) -> Unit = { haptik.tippen(); aendern(it) }
+    var seite by rememberSaveable { mutableStateOf(startSeite) }
     val sage: (String) -> Unit = { t -> scope.launch { meldung.currentSnackbarData?.dismiss(); meldung.showSnackbar(t) } }
 
     val ordner = ordnerNr?.let { g.ordner(it) }
@@ -151,7 +157,7 @@ fun AnpassenBildschirm(
         BackHandler { ordnerNr = null }
         OrdnerSeite(
             ordner,
-            onAendern = { neu -> onAendern(g.aendern(ordner.nr) { neu }) },
+            onAendern = { neu -> aendern(g.aendern(ordner.nr) { neu }) },
             onDazu = {
                 liste = kachelWahl("Was soll in den Ordner?", Kachel.waehlbar.filter { it.geht(lage) && it !in ordner.inhalt }) { k ->
                     setze(g.inOrdner(k, ordner.nr))
@@ -164,6 +170,8 @@ fun AnpassenBildschirm(
             },
             onFertig = { ordnerNr = null },
         )
+    } else if (seite != null) {
+        AnpassUnterseite(seite!!, g, onAendern = { wahl = null; aendern(it) }, onZurueck = { seite = null })
     } else {
         val neuerOrdner = {
             val neu = g.mitOrdner()
@@ -257,7 +265,18 @@ fun AnpassenBildschirm(
                 TopAppBar(
                     title = { Text(ANPASSEN_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                     navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
-                    actions = { Button(onClick = onZurueck, modifier = Modifier.padding(end = 12.dp)) { KnopfText("Fertig") } },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                haptik.tippen()
+                                wahl = null
+                                onAendern(verlauf.last())
+                                verlauf = verlauf.dropLast(1)
+                            },
+                            enabled = verlauf.isNotEmpty(),
+                        ) { Icon(Symbole.Zurueckholen, contentDescription = "Rückgängig") }
+                        Button(onClick = onZurueck, modifier = Modifier.padding(end = 12.dp)) { KnopfText("Fertig") }
+                    },
                 )
             },
         ) { innen ->
@@ -313,19 +332,16 @@ fun AnpassenBildschirm(
                     Knopfreihe(
                         listOf(
                             Aktion(Symbole.OrdnerPlus, "Neuer Ordner") { neuerOrdner() },
-                            Aktion(Symbole.Zurueckholen, "Zurücksetzen") {
-                                val vorher = g
+                            Aktion(Symbole.Wiederholen, "Zurücksetzen") {
                                 haptik.tippen()
                                 wahl = null
-                                onAendern(null)
-                                scope.launch {
-                                    meldung.currentSnackbarData?.dismiss()
-                                    val r = meldung.showSnackbar("Alles steht wieder wie am Anfang.", "Rückgängig", duration = SnackbarDuration.Long)
-                                    if (r == SnackbarResult.ActionPerformed) onAendern(vorher)
-                                }
+                                aendern(null)
+                                sage("Alles steht wieder wie am Anfang. Mit dem Pfeil oben machst du es rückgängig.")
                             },
                         ),
                     )
+                    GruppenTitel("Noch mehr anpassen")
+                    MehrAnpassen(g, lage) { haptik.tippen(); seite = it }
                 }
             }
             Box(Modifier.padding(innen).fillMaxSize()) {

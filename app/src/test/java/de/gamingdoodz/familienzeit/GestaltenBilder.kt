@@ -155,6 +155,79 @@ class GestaltenBilder {
         assertTrue(da("Zurück"))
     }
 
+    /** Ansichten, Zeilen im Termin, langes Drücken auf den Plus, Vorlagen und QR-Code. */
+    @Test fun mehrAnpassen() {
+        starten()
+        compose.ausMenue("Anpassen"); warten()
+        knopf("Ansichten im Kalender").performScrollTo(); warten()
+        foto("ge_20_mehr")
+        knopf("Ansichten im Kalender").tippen(); warten()
+        schalter("Tag zeigen"); schalter("Planer zeigen")
+        knopf("Agenda nach vorn").tippen(); warten()
+        foto("ge_21_ansichten")
+        zurueck()
+        knopf("Zeilen im Termin").performScrollTo().tippen(); warten()
+        knopf("Countdown").tippen(); knopf("Ort").tippen(); warten()
+        foto("ge_22_zeilen")
+        zurueck()
+        knopf("Lange aufs Plus drücken").performScrollTo().tippen(); warten()
+        knopf("Neue Aufgabe").tippen(); warten()
+        foto("ge_23_plus")
+        zurueck()
+        knopf("Auf ein anderes Handy").performScrollTo().tippen(); warten()
+        foto("ge_24_qr")
+        zurueck()
+        assertEquals(listOf("WOCHE", "LISTE", "MONAT"), einstellungen.gestaltung.ansichten.map { it.name })
+        knopf("Fertig").tippen(); warten()
+        zurueck()
+        foto("ge_25_kalender")
+        assertEquals(0, compose.onAllNodes(hasText("Planer") and isSelectable()).fetchSemanticsNodes().size)
+        // Plus antippen: Ort und Countdown fehlen, kommen aber mit einem Tipp dazu
+        knopf("Neuer Termin").tippen(); warten()
+        assertTrue(!da("Ort") && da("Notiz"))
+        knopf("Mehr anzeigen").performScrollTo(); warten()
+        foto("ge_26_termin")
+        knopf("Mehr anzeigen").tippen(); warten()
+        assertTrue(da("Ort") && da("Countdown") && !da("Mehr anzeigen"))
+        zurueck()
+        // Lange drücken: neue Aufgabe, auch vom Kalender aus
+        knopf("Neuer Termin").performSemanticsAction(SemanticsActions.OnLongClick); warten(1500); warten()
+        assertTrue(reiterAn("Aufgaben"))
+        foto("ge_27_neue_aufgabe")
+    }
+
+    @Test fun fertigeVorlagen() {
+        starten()
+        compose.ausMenue("Anpassen"); warten()
+        knopf("Fertige Vorlagen").performScrollTo().tippen(); warten()
+        foto("ge_30_vorlagen")
+        compose.onNode(hasText("Familie mit Kindern") and hasClickAction()).tippen(); warten()
+        foto("ge_31_mit_kindern")
+        knopf("Rückgängig").tippen(); warten()
+        assertEquals(Gestaltung.standard(), einstellungen.gestaltung)
+        knopf("Fertige Vorlagen").performScrollTo().tippen(); warten()
+        compose.onNode(hasText("Einfach") and hasClickAction()).tippen(); warten()
+        knopf("Fertig").tippen(); warten()
+        foto("ge_32_einfach_alle")
+        zurueck()
+        foto("ge_33_einfach_kalender")
+        assertTrue(reiterAn("Kalender"))
+    }
+
+    /** Nach vier Wochen einmal: was nie geöffnet wurde, zum Ausblenden anbieten. */
+    @Test fun aufraeumen() {
+        val jetzt = System.currentTimeMillis() / 1000
+        compose.activity.getSharedPreferences("einstellungen", android.content.Context.MODE_PRIVATE).edit()
+            .putLong("benutzt_seit", jetzt - 40L * 24 * 3600)
+            .putString("benutzt", listOf("EINKAUF", "AUFGABEN", "ESSEN", "GEBURTSTAGE", "INFOS", "KARTEN", "DRUCKEN").joinToString(",") { "$it:$jetzt" }).commit()
+        starten()
+        compose.menueOeffnen()
+        foto("ge_34_aufraeumen")
+        knopf("Ausblenden").tippen(); warten()
+        assertEquals(setOf(Kachel.FREIE_ZEIT, Kachel.ABSTIMMUNGEN, Kachel.TERMINE_TEILEN, Kachel.KINDER), einstellungen.gestaltung.versteckt)
+        assertTrue(!da("Aufräumen?") && einstellungen.aufraeumGefragt)
+    }
+
     /** Mit Kinderschutz fragt Anpassen nach der PIN. */
     @Test fun kinderschutz() {
         Konto(compose.activity).kinderschutzAn("1234")
@@ -233,6 +306,7 @@ class GestaltenBilder {
         warten()
     }
 
+    private fun schalter(name: String) { compose.onNode(hasContentDescription(name)).tippen(); warten() }
     private fun platz(name: String) = compose.onNode(hasContentDescription(name, substring = true) and isSelectable())
     private fun reiterAn(name: String) = compose.onAllNodes(hasContentDescription(name, substring = true) and isSelectable() and isSelected()).fetchSemanticsNodes().isNotEmpty()
     private fun knopf(name: String) = compose.onAllNodes(genau(name) and hasClickAction()).onFirst()

@@ -1,5 +1,9 @@
 package de.gamingdoodz.familienzeit.ui.navigation
 
+import de.gamingdoodz.familienzeit.ui.gestalten.PlusLang
+import de.gamingdoodz.familienzeit.ui.gestalten.AnfangsAuswahl
+import de.gamingdoodz.familienzeit.ui.gestalten.ANFANGSFRAGE
+import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
 import de.gamingdoodz.familienzeit.ui.gestalten.AlleFunktionenBildschirm
 import de.gamingdoodz.familienzeit.ui.gestalten.AnpassenBildschirm
 import de.gamingdoodz.familienzeit.ui.gestalten.Einzeln
@@ -231,6 +235,9 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     val gestaltung = einstellungen.gestaltung
     val start = gestaltung.start(lage)
     var bereich by rememberSaveable { mutableStateOf(if (einstellungen.fuehrungOffen) Kachel.KALENDER else start) }
+    // „Wofür nutzt du die App?“ beim ersten Öffnen
+    var anfangGefragt by rememberSaveable { mutableStateOf(false) }
+    var anfang by rememberSaveable { mutableStateOf(setOf<Kachel>()) }
     // Von „Alle Funktionen“ aus geöffnet: Zurück führt wieder dorthin
     var ausAllen by rememberSaveable { mutableStateOf(false) }
     val bereiche = rememberSaveableStateHolder()
@@ -247,6 +254,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             ?.takeIf { it in Liste.an(einstellungen.funktionen) }
             ?.let {
                 bereich = it.kachel
+                einstellungen.merkeBenutzt(it.kachel)
                 ausAllen = false
             }
         while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
@@ -517,6 +525,21 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     var sprechen by rememberSaveable { mutableStateOf(false) }
     var bundesland by rememberSaveable { mutableStateOf(false) }
     var widgetWahl by remember { mutableStateOf(false) }
+    // Langes Drücken auf den Plus: dieser Plus wird gedrückt, sobald sein Bereich zu sehen ist
+    var druecke by remember { mutableStateOf<String?>(null) }
+    val plusLang = gestaltung.plusLang.takeIf { it.bereich == null || it.bereich !in gestaltung.versteckt } ?: PlusLang.SPRECHEN
+    val plusGedrueckt: () -> Unit = {
+        when (plusLang) {
+            PlusLang.SPRECHEN -> sprechen = true
+            PlusLang.TERMIN -> oeffneTermin(Auftrag(null, LocalDate.now()))
+            PlusLang.FOTO -> oeffneFoto()
+            PlusLang.NICHTS -> Unit
+            else -> {
+                druecke = plusLang.plus
+                if (bereich != plusLang.bereich) zumBereich(plusLang.bereich!!)
+            }
+        }
+    }
     var familienTeil by rememberSaveable { mutableStateOf<FamilienTeil?>(null) }
     val zurFamilie: (FamilienTeil?) -> Unit = { t ->
         familienTeil = t
@@ -725,6 +748,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     plaetze = gestaltung.sichtbareLeiste(lage),
                     onKachel = oeffneKachel,
                     onNeu = if (konto.darfSchreiben) ({ oeffneTermin(Auftrag(null, LocalDate.now())) }) else null,
+                    onPlusLang = if (konto.darfSchreiben) plusGedrueckt else null,
+                    plusLang = plusLang.titel.takeIf { plusLang != PlusLang.NICHTS },
+                    druecke = druecke,
+                    onGedrueckt = { druecke = null },
                     onVersteck = {
                         val heute = LocalDate.now()
                         Versteck.zeigen(Versteck.zumTag(heute, kalender.daten.personen.any { it.geburtstagIm(heute.year) == heute }))
@@ -754,7 +781,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 onMeldung = { meldung = it },
                                 onFamilie = { geschuetzt(Ziel.FAMILIE) },
                                 werkzeuge = werkzeuge,
-                                startAnsicht = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht } ?: Ansicht.WOCHE,
+                                startAnsicht = gestaltung.ansichten.firstOrNull { it.name == einstellungen.startAnsicht } ?: gestaltung.ansichten.first(),
+                                ansichten = gestaltung.ansichten,
                                 countdown = einstellungen.countdownZeigen,
                                 geburtstagCountdown = einstellungen.geburtstagCountdown,
                                 familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
@@ -792,6 +820,11 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                 onKachel = oeffneKachel,
                                 onAnpassen = { oeffneKachel(Kachel.ANPASSEN) },
                                 onHilfe = oeffneHilfe,
+                                aufraeumen = if (konto.kinderschutz) emptyList() else einstellungen.langeUnbenutzt(lage),
+                                onAufraeumen = { weg ->
+                                    if (weg) einstellungen.setzeGestaltung(einstellungen.langeUnbenutzt(lage).fold(gestaltung) { g, k -> g.verstecken(k) })
+                                    einstellungen.aufraeumenBeantwortet()
+                                },
                             )
                         }
                     }
@@ -840,6 +873,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                             sprechen = true
                         },
                         onVorlagen = { navigator.geheZu(Ziel.VORLAGEN) },
+                        felderAus = gestaltung.felderAus,
                     ) }
                 }
             }
@@ -1042,7 +1076,15 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         }
         }
     }
-    if (tutorialAn) {
+    // Beim ersten Öffnen einmal fragen, was gebraucht wird, danach kommt das Tutorial
+    val frageAnfang = tutorialAn && einstellungen.fuehrungOffen && !anfangGefragt && konto.darfSchreiben
+    if (frageAnfang) {
+        AnfangsAuswahl(anfang, onAendern = { anfang = it }) { wahl ->
+            anfangGefragt = true
+            anfang = wahl
+            Gestaltung.fuerAuswahl(ANFANGSFRAGE, wahl)?.let { einstellungen.setzeGestaltung(it) }
+        }
+    } else if (tutorialAn) {
         val fertig: () -> Unit = {
             tutorial = false
             if (einstellungen.fuehrungOffen) einstellungen.fuehrungFertig()
@@ -1052,7 +1094,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             stellen = tutorialStellen,
             vorschlaege = buildList {
                 if (konto.hatFamilie && konto.istErsteller) add(Vorschlag(Symbole.PersonPlus, "Jemanden einladen") { fertig(); navigator.geheZu(Ziel.EINLADEN) })
-                if (konto.darfSchreiben) add(Vorschlag(Symbole.Muell, "Müllkalender einrichten") { fertig(); navigator.geheZu(Ziel.MUELL) })
+                if (konto.darfSchreiben && (anfang.isEmpty() || Kachel.MUELL in anfang)) add(Vorschlag(Symbole.Muell, "Müllkalender einrichten") { fertig(); navigator.geheZu(Ziel.MUELL) })
                 add(Vorschlag(Symbole.Frage, HILFE_TITEL) { fertig(); oeffneHilfe() })
             },
             onFertig = fertig,

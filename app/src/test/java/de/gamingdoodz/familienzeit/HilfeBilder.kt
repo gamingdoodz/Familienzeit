@@ -96,6 +96,23 @@ class HilfeBilder {
         assertFalse(da("Zum Kalender"))
     }
 
+    /** Beim ersten Öffnen: Gewähltes steht in der Leiste, Nichtgewähltes ist ausgeblendet, danach kommt das Tutorial. */
+    @Test fun wofuerDieApp() {
+        starten("ersteller", mitFrage = true)
+        assertFalse(menueDa())
+        knopf("Einkauf").tippen(); warten()
+        knopf("Geburtstagskalender").tippen(); warten()
+        knopf("Müllkalender").apply { performScrollTo() }.tippen(); warten()
+        foto("hi_wofuer")
+        knopf("Weiter").tippen(); warten()
+        foto("hi_wofuer_danach")
+        assertEquals(listOf("KALENDER", "EINKAUF", "GEBURTSTAGE"), einstellungen.gestaltung.inDerLeiste.map { it.name })
+        assertFalse(einstellungen.an(de.gamingdoodz.familienzeit.einstellungen.Funktion.AUFGABEN))
+        assertTrue(da("Weiter"))
+        knopf("Überspringen").tippen(); warten()
+        assertTrue(menueDa())
+    }
+
     @Test fun kind() {
         starten("kind")
         repeat(4) { knopf("Weiter").tippen(); warten() }
@@ -173,7 +190,7 @@ class HilfeBilder {
         foto("hi_hilfe_suche")
     }
 
-    private fun starten(rolle: String, dunkel: Boolean = false) {
+    private fun starten(rolle: String, dunkel: Boolean = false, mitFrage: Boolean = false) {
         compose.activity.getSharedPreferences("konto", Context.MODE_PRIVATE).edit().clear()
             .putString("nutzer", "kev").putString("name", "Kev")
             .putString("familie", "fam1").putString("familien_name", "Familie Sonnenschein")
@@ -194,6 +211,9 @@ class HilfeBilder {
         }
         warten(2000)
         assertEquals(true, da("Überspringen"))
+        // Vorher die Frage „Wofür nutzt du die App?“ (nicht für Kinder), siehe GestaltenBilder.anfang
+        if (mitFrage) return
+        if (compose.onAllNodes(hasText("Wofür nutzt du die App?")).fetchSemanticsNodes().isNotEmpty()) { knopf("Weiter").tippen(); warten() }
     }
 
     private fun menueDa() = compose.onAllNodes(hasContentDescription("Menü")).fetchSemanticsNodes().isNotEmpty()

@@ -249,6 +249,28 @@ class Einstellungen(context: Context) {
         speicher.edit().putString(BENUTZT, benutzt.entries.joinToString(",") { "${it.key.name}:${it.value}" }).apply()
     }
 
+    /** Einmal nach vier Wochen fragen, ob lange nicht Benutztes ausgeblendet werden soll. */
+    var aufraeumGefragt by mutableStateOf(speicher.getBoolean(AUFRAEUM_GEFRAGT, false))
+        private set
+
+    fun aufraeumenBeantwortet() {
+        aufraeumGefragt = true
+        speicher.edit().putBoolean(AUFRAEUM_GEFRAGT, true).apply()
+    }
+
+    /** Seit wann [benutzt] mitzählt (Epochensekunden). */
+    private val benutztSeit: Long = speicher.getLong(BENUTZT_SEIT, 0).takeIf { it > 0 }
+        ?: (System.currentTimeMillis() / 1000).also { speicher.edit().putLong(BENUTZT_SEIT, it).apply() }
+
+    /** Sichtbare Funktionen, die auf diesem Handy seit vier Wochen niemand geöffnet hat. */
+    fun langeUnbenutzt(lage: de.gamingdoodz.familienzeit.ui.hilfe.Lage, jetzt: Long = System.currentTimeMillis() / 1000): List<Kachel> {
+        val grenze = jetzt - VIER_WOCHEN
+        if (aufraeumGefragt || benutztSeit > grenze) return emptyList()
+        return Kachel.waehlbar.filter { it != Kachel.KALENDER && it.geht(lage) && it !in gestaltung.versteckt && (benutzt[it] ?: 0) < grenze }
+            // Für eine einzige lohnt sich die Frage nicht
+            .takeIf { it.size >= 2 }.orEmpty()
+    }
+
     // ---------------- Benachrichtigungen ----------------
 
     /** Erinnerungen an Termine (Zeitpunkte stehen am Termin). */
@@ -513,6 +535,9 @@ class Einstellungen(context: Context) {
         const val FUNKTIONEN_AUS = "funktionen_aus"
         const val GESTALTUNG = "gestaltung"
         const val BENUTZT = "benutzt"
+        const val BENUTZT_SEIT = "benutzt_seit"
+        const val AUFRAEUM_GEFRAGT = "aufraeum_gefragt"
+        const val VIER_WOCHEN = 28L * 24 * 3600
         const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
         const val BUNDESLAND_HINWEIS_WEG = "bundesland_hinweis_weg"

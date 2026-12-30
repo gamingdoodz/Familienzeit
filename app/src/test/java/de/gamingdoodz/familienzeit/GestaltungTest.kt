@@ -1,7 +1,12 @@
 package de.gamingdoodz.familienzeit
 
 import de.gamingdoodz.familienzeit.einstellungen.Funktion
+import de.gamingdoodz.familienzeit.ui.gestalten.ANFANGSFRAGE
 import de.gamingdoodz.familienzeit.ui.gestalten.Einzeln
+import de.gamingdoodz.familienzeit.ui.gestalten.FertigeVorlage
+import de.gamingdoodz.familienzeit.ui.gestalten.PLAETZE
+import de.gamingdoodz.familienzeit.ui.gestalten.PlusLang
+import de.gamingdoodz.familienzeit.ui.gestalten.TerminFeld
 import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
 import de.gamingdoodz.familienzeit.ui.gestalten.IM_ORDNER
 import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
@@ -9,6 +14,7 @@ import de.gamingdoodz.familienzeit.ui.gestalten.KachelGruppe
 import de.gamingdoodz.familienzeit.ui.gestalten.Ordner
 import de.gamingdoodz.familienzeit.ui.gestalten.OrdnerSymbol
 import de.gamingdoodz.familienzeit.ui.hilfe.Lage
+import de.gamingdoodz.familienzeit.ui.kalender.Ansicht
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -114,5 +120,46 @@ class GestaltungTest {
         assertEquals(Kachel.GEBURTSTAGE, Kachel.suchen("geburtstag", alles).first())
         assertTrue(Kachel.MUELL !in Kachel.suchen("müll", kind))
         assertTrue(Kachel.suchen("a", alles).isEmpty() && Kachel.suchen("xyz", alles).isEmpty())
+    }
+
+    /** Ansichten, Zeilen im Termin und Plus überstehen Speichern und Weitergeben. */
+    @Test fun weitergeben() {
+        val (g, nr) = neu.zuOrdner(3)!!
+        val alles = g.aendern(nr) { it.copy(name = "Für uns", inhalt = Kachel.waehlbar.filter { k -> k !in g.inDerLeiste }.take(IM_ORDNER)) }.copy(
+            ansichten = listOf(Ansicht.MONAT, Ansicht.TAG),
+            felderAus = setOf(TerminFeld.ORT),
+            plusLang = PlusLang.EINKAUF,
+        )
+        assertEquals(alles, Gestaltung.aus(alles.json()))
+        val code = alles.code()
+        assertEquals(alles, Gestaltung.ausCode(code))
+        assertTrue("QR-Code zu dicht: ${code.length}", code.length < 700)
+        assertNull(Gestaltung.ausCode("https://example.org"))
+        assertNull(Gestaltung.ausCode("familienzeit-einrichtung:kaputt"))
+        // Vor diesem Umbau Gespeichertes: alle Ansichten, nichts ausgeblendet
+        assertEquals(Ansicht.entries, Gestaltung.aus("""{"leiste":["KALENDER"]}""")!!.ansichten)
+    }
+
+    @Test fun fertigeVorlagen() {
+        FertigeVorlage.entries.forEach { v ->
+            vollstaendig(v.gestaltung)
+            assertEquals(v.titel, v.gestaltung, Gestaltung.aus(v.gestaltung.json()))
+            assertTrue(Kachel.KALENDER in v.gestaltung.inDerLeiste)
+        }
+        assertEquals(neu, FertigeVorlage.ALLES.gestaltung)
+    }
+
+    @Test fun frageAmAnfang() {
+        assertNull(Gestaltung.fuerAuswahl(ANFANGSFRAGE, emptySet()))
+        // Müll allein ändert nichts an der Leiste
+        assertNull(Gestaltung.fuerAuswahl(ANFANGSFRAGE, setOf(Kachel.MUELL)))
+        val g = Gestaltung.fuerAuswahl(ANFANGSFRAGE, setOf(Kachel.ESSEN, Kachel.EINKAUF))!!
+        assertEquals(listOf("KALENDER", "EINKAUF", "ESSEN"), leiste(g))
+        assertTrue(Kachel.AUFGABEN in g.versteckt && Kachel.DRUCKEN !in g.versteckt)
+        vollstaendig(g)
+        // Mehr als in die Leiste passt: der Rest bleibt als Kachel
+        val viel = Gestaltung.fuerAuswahl(ANFANGSFRAGE, ANFANGSFRAGE.toSet())!!
+        assertEquals(PLAETZE, viel.leiste.size)
+        vollstaendig(viel)
     }
 }

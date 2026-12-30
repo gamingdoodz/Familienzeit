@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -74,6 +75,7 @@ import de.gamingdoodz.familienzeit.daten.Teilen
 import de.gamingdoodz.familienzeit.daten.Termin
 import de.gamingdoodz.familienzeit.daten.Ueberschneidungen
 import de.gamingdoodz.familienzeit.daten.Umwandlung
+import de.gamingdoodz.familienzeit.ui.gestalten.TerminFeld
 import de.gamingdoodz.familienzeit.ui.kalender.farbenVon
 import de.gamingdoodz.familienzeit.ui.kalender.karteOeffnen
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
@@ -96,6 +98,8 @@ fun TerminBearbeitenBildschirm(
     onSprechen: (() -> Unit)? = null,
     /** Vorlagen anlegen, ändern und löschen. */
     onVorlagen: (() -> Unit)? = null,
+    /** Unter „Anpassen“ ausgeblendete Zeilen. */
+    felderAus: Set<TerminFeld> = emptySet(),
 ) {
     val lage = remember(auftrag) { ausgangslage(kalender, auftrag) }
     var entwurf by rememberSaveable(auftrag, stateSaver = TerminSaver) { mutableStateOf(lage.entwurf) }
@@ -292,16 +296,33 @@ fun TerminBearbeitenBildschirm(
 
                 }, rechts = {
                 // Was man nur manchmal braucht: je eine Zeile mit dem, was gerade gilt
+                // Ausgeblendetes zeigt sich trotzdem, wenn schon etwas darin steht
+                var alleFelder by rememberSaveable { mutableStateOf(false) }
+                val mitFahrt = daten.personen.isNotEmpty() && !auftrag.geburtstag
+                val mitSicht = (kalender.sichtMoeglich && !daten.beispiel) || entwurf.privat
+                val mitWiederholung = !(lage.serie && auftrag.nurDieses)
+                val belegt = remember(auftrag) {
+                    buildSet {
+                        val e = lage.entwurf
+                        if (e.wiederholung != null) add(TerminFeld.WIEDERHOLEN)
+                        if (!e.ort.isNullOrBlank()) add(TerminFeld.ORT)
+                        if (!(if (mitGeburtsjahr) Geburtstage.ohneJahr(e.notiz) else e.notiz).isNullOrBlank()) add(TerminFeld.NOTIZ)
+                        if (fahrtKurz(e, daten.personen).isNotBlank()) add(TerminFeld.FAHRT)
+                        if (e.privat) add(TerminFeld.SICHT)
+                        if (e.countdown) add(TerminFeld.COUNTDOWN)
+                    }
+                }
+                fun da(f: TerminFeld) = alleFelder || f !in felderAus || f in belegt
                 MehrKarte {
-                    if (!(lage.serie && auftrag.nurDieses)) {
+                    if (mitWiederholung && da(TerminFeld.WIEDERHOLEN)) {
                         KlappZeile(Symbole.Wiederholen, "Wiederholen", wiederholungKurz(entwurf)) {
                             WiederholungsWahl(entwurf) { entwurf = it }
                         }
                     }
-                    KlappZeile(Symbole.Glocke, "Erinnern", erinnerungKurz(entwurf)) {
+                    if (da(TerminFeld.ERINNERN)) KlappZeile(Symbole.Glocke, "Erinnern", erinnerungKurz(entwurf)) {
                         ErinnerungsWahl(entwurf) { entwurf = entwurf.copy(erinnerungen = it) }
                     }
-                    KlappZeile(Symbole.Ort, "Ort", entwurf.ort.orEmpty()) {
+                    if (da(TerminFeld.ORT)) KlappZeile(Symbole.Ort, "Ort", entwurf.ort.orEmpty()) {
                         OutlinedTextField(
                             value = entwurf.ort.orEmpty(),
                             onValueChange = { entwurf = entwurf.copy(ort = it.take(200)) },
@@ -317,7 +338,7 @@ fun TerminBearbeitenBildschirm(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    KlappZeile(Symbole.Notiz, "Notiz", (if (mitGeburtsjahr) Geburtstage.ohneJahr(entwurf.notiz) else entwurf.notiz).orEmpty().lineSequence().first()) {
+                    if (da(TerminFeld.NOTIZ)) KlappZeile(Symbole.Notiz, "Notiz", (if (mitGeburtsjahr) Geburtstage.ohneJahr(entwurf.notiz) else entwurf.notiz).orEmpty().lineSequence().first()) {
                         OutlinedTextField(
                             value = if (mitGeburtsjahr) Geburtstage.ohneJahr(entwurf.notiz) else entwurf.notiz.orEmpty(),
                             onValueChange = {
@@ -331,20 +352,26 @@ fun TerminBearbeitenBildschirm(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    if (daten.personen.isNotEmpty() && !auftrag.geburtstag) {
+                    if (mitFahrt && da(TerminFeld.FAHRT)) {
                         KlappZeile(Symbole.Auto, "Bringen und abholen", fahrtKurz(entwurf, daten.personen)) {
                             BringtHoltTeil(entwurf, daten.personen) { entwurf = it }
                         }
                     }
                     // Wer sieht das? (erst, wenn der Server verborgene Termine wirklich zurückhält)
-                    if ((kalender.sichtMoeglich && !daten.beispiel) || entwurf.privat) {
+                    if (mitSicht && da(TerminFeld.SICHT)) {
                         val ich = remember(daten) { kalender.eigenePerson() }
                         KlappZeile(Symbole.Schloss, "Wer sieht das?", sichtKurz(entwurf)) {
                             SichtWahl(entwurf, daten.personen.filter { it.id != ich }, mitMoeglich = kalender.sichtMitMoeglich) { entwurf = it }
                         }
                     }
-                    KlappZeile(Symbole.Sanduhr, "Countdown", if (entwurf.countdown) "An" else "Aus") {
+                    if (da(TerminFeld.COUNTDOWN)) KlappZeile(Symbole.Sanduhr, "Countdown", if (entwurf.countdown) "An" else "Aus") {
                         CountdownWahl(entwurf, LocalDate.now()) { entwurf = entwurf.copy(countdown = it) }
+                    }
+                    val fehlt = TerminFeld.entries.any {
+                        !da(it) && (it != TerminFeld.FAHRT || mitFahrt) && (it != TerminFeld.SICHT || mitSicht) && (it != TerminFeld.WIEDERHOLEN || mitWiederholung)
+                    }
+                    if (fehlt) {
+                        TextButton(onClick = { alleFelder = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { KnopfText("Mehr anzeigen") }
                     }
                 }
                 })

@@ -104,8 +104,10 @@ fun KalenderEinstellungen(einstellungen: Einstellungen, ueberschrift: @Composabl
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).selectableGroup(),
     ) {
-        Ansicht.entries.forEach { a ->
-            val gewaehlt = einstellungen.startAnsicht == a.name
+        val ansichten = einstellungen.gestaltung.ansichten
+        val start = ansichten.firstOrNull { it.name == einstellungen.startAnsicht } ?: ansichten.first()
+        ansichten.forEach { a ->
+            val gewaehlt = start == a
             FilterChip(
                 selected = gewaehlt,
                 onClick = { haptik.tippen(); einstellungen.setzeStartAnsicht(a.name) },

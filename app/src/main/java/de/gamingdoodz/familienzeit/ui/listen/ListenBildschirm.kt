@@ -67,6 +67,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
@@ -140,6 +141,12 @@ fun Hauptrahmen(
     werkzeuge: Werkzeuge? = null,
     /** Plus für Bereiche ohne eigenen, damit er in der Leiste nie fehlt. null = darf nichts eintragen. */
     onNeu: (() -> Unit)? = null,
+    /** Langes Drücken auf den Plus, in jedem Bereich gleich, und wie es heißt. null = der Bereich entscheidet selbst. */
+    onPlusLang: (() -> Unit)? = null,
+    plusLang: String? = null,
+    /** Diesen Plus (Name) gleich drücken, sobald der Bereich zu sehen ist. */
+    druecke: String? = null,
+    onGedrueckt: () -> Unit = {},
     /** Im Kalender fünfmal schnell auf „Kalender“ getippt. */
     onVersteck: () -> Unit = {},
     /** Jahreszeit hinter den Karten: Bild und leise Bewegung. */
@@ -177,7 +184,18 @@ fun Hauptrahmen(
     val platz = remember { PlusPlatz() }
     val neu by rememberUpdatedState(onNeu)
     val ersatz = remember(onNeu != null) { if (onNeu != null) PlusAktion("Neuer Termin", null, null) { neu?.invoke() } else null }
-    val plus = platz.aktion ?: ersatz.takeIf { bereich in OHNE_PLUS }
+    val eigener = platz.aktion ?: ersatz.takeIf { bereich in OHNE_PLUS }
+    val lang by rememberUpdatedState(onPlusLang)
+    val plus = remember(eigener, onPlusLang != null, plusLang) {
+        if (eigener == null || onPlusLang == null) eigener else PlusAktion(eigener.beschreibung, plusLang, if (plusLang != null) ({ lang?.invoke() }) else null, eigener.onClick)
+    }
+    LaunchedEffect(druecke, platz.aktion) {
+        val a = platz.aktion ?: return@LaunchedEffect
+        if (druecke != null && a.beschreibung == druecke) {
+            onGedrueckt()
+            a.onClick()
+        }
+    }
     val reihenfolge = plaetze.flatMap { it.inhalt }
     // Tablet, Foldable, Querformat: Leiste seitlich, damit der Kalender die ganze Höhe hat
     val seitlich = fenster().gross && mitLeiste
