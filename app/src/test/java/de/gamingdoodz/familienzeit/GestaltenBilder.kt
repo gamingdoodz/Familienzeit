@@ -224,7 +224,7 @@ class GestaltenBilder {
         compose.menueOeffnen()
         foto("ge_34_aufraeumen")
         knopf("Ausblenden").tippen(); warten()
-        assertEquals(setOf(Kachel.HEUTE, Kachel.FREIE_ZEIT, Kachel.ABSTIMMUNGEN, Kachel.TERMINE_TEILEN, Kachel.KINDER), einstellungen.gestaltung.versteckt)
+        assertEquals(setOf(Kachel.HEUTE, Kachel.FREIE_ZEIT, Kachel.ABSTIMMUNGEN, Kachel.TERMINE_TEILEN, Kachel.PINNWAND, Kachel.KINDER), einstellungen.gestaltung.versteckt)
         assertTrue(!da("Aufräumen?") && einstellungen.aufraeumGefragt)
     }
 
