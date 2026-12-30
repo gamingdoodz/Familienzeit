@@ -70,7 +70,7 @@ class PinnwandBilder {
     @Test fun schreiben() {
         RuntimeEnvironment.setFontScale(1.15f)
         zeigen(emptyList())
-        compose.onNode(hasText("Neuer Zettel") and hasClickAction()).performClick()
+        compose.onNode(hasText("Zettel schreiben") and hasClickAction()).performClick()
         warten()
         compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextReplacement("  Schlüssel liegt bei Oma ")
         bild("pw_4_schreiben") { warten() }

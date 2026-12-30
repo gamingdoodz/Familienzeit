@@ -105,7 +105,7 @@ fun tutorialSchritte(schreiben: Boolean, listen: List<String>): List<TutorialSch
     if (schreiben) add(TutorialSchritt(Stelle.PLUS, "Termin eintragen", "Antippen und eintragen. Oder lange drücken und einfach sagen: „Morgen 15 Uhr Turnen“."))
     if (listen.isNotEmpty()) {
         val namen = if (listen.size == 1) listen[0] else listen.dropLast(1).joinToString(", ") + " und " + listen.last()
-        add(TutorialSchritt(Stelle.LEISTE, "Unten in der Leiste", "$namen ${if (listen.size == 1) "ist" else "sind"} immer nur einen Tipp entfernt."))
+        add(TutorialSchritt(Stelle.LEISTE, "Deine Leiste", "$namen ${if (listen.size == 1) "ist" else "sind"} immer nur einen Tipp entfernt."))
     }
     add(TutorialSchritt(Stelle.MENUE, "Alles andere", "Hinter den drei Strichen stehen „$ALLE_FUNKTIONEN_TITEL“ und die Einstellungen, dort ist auch die Hilfe. Die Lupe daneben findet alles."))
 }

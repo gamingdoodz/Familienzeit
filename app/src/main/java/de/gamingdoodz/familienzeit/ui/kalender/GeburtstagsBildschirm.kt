@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.listen.LeereSeite
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -47,7 +48,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -140,10 +140,15 @@ fun GeburtstagsBildschirm(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (monate.isEmpty()) item(key = "leer") { KeineGeburtstage() }
+            if (monate.isEmpty()) item(key = "leer") {
+                LeereSeite(
+                    "Noch keine Geburtstage", "Trag den ersten ein, dann erinnert dich die App jedes Jahr.".takeIf { darfSchreiben } ?: "Hier stehen die Geburtstage der Familie.",
+                    "Neuer Geburtstag".takeIf { darfSchreiben }, onKnopf = { onTermin(Auftrag(null, heute, geburtstag = true)) },
+                ) { Icon(Symbole.Torte, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(56.dp)) }
+            }
             // Fester Knopf statt schwebendem: verdeckt nichts
             if (darfSchreiben) {
-                item(key = "neu") {
+                if (monate.isNotEmpty()) item(key = "neu") {
                     FilledTonalButton(
                         onClick = { onTermin(Auftrag(null, heute, geburtstag = true)) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -259,23 +264,5 @@ private fun GeburtstagsKarte(t: Termin, heute: LocalDate, daten: Kalenderdaten, 
             }
             Icon(Symbole.Torte, contentDescription = null, modifier = Modifier.padding(6.dp).size(28.dp))
         }
-    }
-}
-
-@Composable
-private fun KeineGeburtstage() {
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(Symbole.Torte, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(56.dp))
-        Text("Noch keine Geburtstage", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(
-            "Wer unter Einstellungen → Familie einen Geburtstag hat, steht hier von selbst.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }

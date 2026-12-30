@@ -1,5 +1,9 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import de.gamingdoodz.familienzeit.ui.listen.oeffnen
 import de.gamingdoodz.familienzeit.ui.theme.AbhakKreis
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.symbole.SternZahl
@@ -8,9 +12,7 @@ import de.gamingdoodz.familienzeit.daten.namenListe
 import de.gamingdoodz.familienzeit.ui.symbole.Sterne
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +41,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
@@ -53,7 +54,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -64,7 +64,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Aufgabe
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.daten.AufgabenTakt
@@ -145,20 +144,38 @@ fun AufgabeZeile(
     val mit = p.gemeinsam.mapNotNull { id -> personen.firstOrNull { it.id == id } }
     val unter = listOf(unterzeile(p, heute), artHinweis(p, personen, heute)).filter { it.isNotBlank() }.joinToString(" · ")
     val titel = Aufgaben.titelOhneBild(p.aufgabe)
+    val hoehe = if (gross) 84.dp else 64.dp
+    val k = if (gross) 40.dp else 30.dp
+    // Wie in der Einkaufsliste: Kreis hakt ab, Name öffnet. Wer nicht ändern darf, hakt mit der ganzen Zeile ab.
+    val abhaken = Modifier.toggleable(value = erledigt, role = Role.Checkbox) { onAbhaken(it) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .weicherSchatten(form, if (erledigt) 0.dp else 3.dp)
             .background(flaeche, form)
-            .heightIn(min = if (gross) 84.dp else 64.dp),
+            .clip(form)
+            .height(IntrinsicSize.Min)
+            .heightIn(min = hoehe),
     ) {
+        if (onBearbeiten != null) {
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(k + 26.dp)
+                    .then(abhaken)
+                    .semantics { contentDescription = "$titel abhaken" }
+                    .padding(start = 14.dp),
+            ) { AbhakKreis(erledigt, k) }
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = if (gross) 84.dp else 64.dp)
-                .toggleable(value = erledigt, role = Role.Checkbox) { onAbhaken(it) }
+                .fillMaxHeight()
+                .heightIn(min = hoehe)
+                .then(if (onBearbeiten != null) Modifier.oeffnen(onBearbeiten, "Bearbeiten", onBearbeiten) else abhaken)
                 .semantics(mergeDescendants = true) {
                     contentDescription = buildList {
                         add(titel)
@@ -168,11 +185,12 @@ fun AufgabeZeile(
                         if (p.aufgabe.sterne > 0) add(if (p.aufgabe.sterne == 1) "1 Stern" else "${p.aufgabe.sterne} Sterne")
                     }.joinToString(", ")
                 }
-                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = if (onBearbeiten != null) 0.dp else 14.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
         ) {
-            val k = if (gross) 40.dp else 30.dp
-            AbhakKreis(erledigt, k)
-            Spacer(Modifier.width(12.dp))
+            if (onBearbeiten == null) {
+                AbhakKreis(erledigt, k)
+                Spacer(Modifier.width(12.dp))
+            }
             Bildsymbol(Aufgaben.bild(p.aufgabe), groesse = if (gross) 36.dp else 28.dp, farbe = if (erledigt) schema.onSurfaceVariant else grund ?: schema.primary)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
@@ -223,13 +241,6 @@ fun AufgabeZeile(
                     Text("+${mit.size - 3}", style = MaterialTheme.typography.labelMedium, color = schema.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp))
                 }
             }
-        }
-        if (onBearbeiten != null) {
-            IconButton(onClick = onBearbeiten) {
-                Icon(Symbole.Stift, contentDescription = "$titel ändern", tint = schema.onSurfaceVariant, modifier = Modifier.size(20.dp))
-            }
-        } else {
-            Spacer(Modifier.width(12.dp))
         }
     }
 }

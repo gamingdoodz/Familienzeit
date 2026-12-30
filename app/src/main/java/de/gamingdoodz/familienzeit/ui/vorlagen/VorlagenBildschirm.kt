@@ -1,5 +1,10 @@
 package de.gamingdoodz.familienzeit.ui.vorlagen
 
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.LaunchedEffect
 import de.gamingdoodz.familienzeit.ui.theme.paarweise
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.theme.Zweispaltig
@@ -31,7 +36,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -97,11 +101,23 @@ import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalTime
 
+/** Gerade gelöschte Vorlage: Die Liste zeigt danach kurz „Rückgängig“. */
+private var geloescht by mutableStateOf<Vorlage?>(null)
+
 /** Vorlagen der Familie: ansehen, Vorschläge übernehmen, bearbeiten. */
 @Composable
 fun VorlagenBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: () -> Unit, onBearbeiten: (String) -> Unit) {
     val scope = rememberCoroutineScope()
+    val leiste = remember { SnackbarHostState() }
+    LaunchedEffect(geloescht) {
+        val v = geloescht ?: return@LaunchedEffect
+        val r = leiste.showSnackbar("„${v.titel}“ gelöscht", actionLabel = "Rückgängig", withDismissAction = true, duration = SnackbarDuration.Long)
+        // Als neue Vorlage: Die alte Nummer ist auf den anderen Handys schon gelöscht
+        if (r == SnackbarResult.ActionPerformed) scope.launch { runCatching { kalender.vorlageSpeichern(v.copy(id = "")) } }
+        geloescht = null
+    }
     VorlagenInhalt(
+        leiste = leiste,
         daten = kalender.daten,
         darfSchreiben = darfSchreiben,
         onZurueck = onZurueck,
@@ -119,11 +135,13 @@ fun VorlagenInhalt(
     onZurueck: () -> Unit,
     onBearbeiten: (String) -> Unit,
     onUebernehmen: (Vorlage) -> Unit,
+    leiste: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     // In der Beispielfamilie nur ansehen: sonst wäre die Beispielfamilie gleich weg
     val aendern = darfSchreiben && !daten.beispiel
     val schema = MaterialTheme.colorScheme
     Scaffold(
+        snackbarHost = { SnackbarHost(leiste) },
         topBar = {
             TopAppBar(
                 title = { Text("Vorlagen", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
@@ -294,13 +312,13 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
     var v by rememberSaveable(id, stateSaver = VorlageSaver) { mutableStateOf(start) }
     var symbolOffen by remember { mutableStateOf(false) }
     var zeitWahl by remember { mutableStateOf(false) }
-    var frage by remember { mutableStateOf<String?>(null) }
+    var frage by remember { mutableStateOf(false) }
     var fehler by remember { mutableStateOf<String?>(null) }
     var speichert by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val neu = start.id.isBlank()
     val geaendert = v != start
-    val abbrechen = { if (geaendert) frage = "verwerfen" else onZurueck() }
+    val abbrechen = { if (geaendert) frage = true else onZurueck() }
     BackHandler(onBack = abbrechen)
     val probe = v.alsTermin(LocalDate.now())
 
@@ -479,7 +497,17 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
 
             if (!neu) {
                 Spacer(Modifier.height(4.dp))
-                TextButton(onClick = { frage = "loeschen" }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
+                TextButton(onClick = {
+                    scope.launch {
+                        try {
+                            kalender.vorlageLoeschen(start.id)
+                            geloescht = start
+                            onZurueck()
+                        } catch (e: Exception) {
+                            fehler = e.message ?: "Löschen hat nicht geklappt."
+                        }
+                    }
+                }, modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) {
                     Icon(Symbole.Loeschen, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     KnopfText("Vorlage löschen", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
@@ -491,33 +519,13 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
     if (zeitWahl) {
         ZeitDialog(v.von ?: LocalTime.of(15, 0), "Uhrzeit", onWeg = { zeitWahl = false }) { v = v.copy(von = it) }
     }
-    when (frage) {
-        "verwerfen" -> AlertDialog(
-            onDismissRequest = { frage = null },
+    if (frage) {
+        AlertDialog(
+            onDismissRequest = { frage = false },
             title = { Text(if (neu) "Vorlage verwerfen?" else "Änderungen verwerfen?") },
             text = { Text("Was du eingegeben hast, geht verloren.") },
-            confirmButton = { TextButton(onClick = { frage = null; onZurueck() }) { KnopfText("Verwerfen") } },
-            dismissButton = { TextButton(onClick = { frage = null }) { KnopfText("Weiter bearbeiten") } },
-        )
-        "loeschen" -> AlertDialog(
-            onDismissRequest = { frage = null },
-            icon = { Icon(Symbole.Loeschen, contentDescription = null) },
-            title = { Text("Vorlage „${start.titel}“ löschen?") },
-            text = { Text("Termine, die mit der Vorlage eingetragen wurden, bleiben.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    frage = null
-                    scope.launch {
-                        try {
-                            kalender.vorlageLoeschen(start.id)
-                            onZurueck()
-                        } catch (e: Exception) {
-                            fehler = e.message ?: "Löschen hat nicht geklappt."
-                        }
-                    }
-                }) { KnopfText("Löschen", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { frage = null }) { KnopfText("Abbrechen") } },
+            confirmButton = { TextButton(onClick = { frage = false; onZurueck() }) { KnopfText("Verwerfen") } },
+            dismissButton = { TextButton(onClick = { frage = false }) { KnopfText("Weiter bearbeiten") } },
         )
     }
     fehler?.let {

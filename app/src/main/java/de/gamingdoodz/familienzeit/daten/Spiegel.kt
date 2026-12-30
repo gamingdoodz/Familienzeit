@@ -284,7 +284,7 @@ class Spiegel(private val context: Context, private val konto: Konto, private va
         } catch (e: SecurityException) {
             fehler = "FamilienZeit darf nicht mehr in deine Kalender schreiben."
         } catch (e: Exception) {
-            fehler = "Der Kalender auf dem Handy hat nicht mitgespielt. Versuch es später noch mal."
+            fehler = "Das Eintragen in den Handy-Kalender hat nicht geklappt. Versuch es später noch einmal."
         }
     }
 

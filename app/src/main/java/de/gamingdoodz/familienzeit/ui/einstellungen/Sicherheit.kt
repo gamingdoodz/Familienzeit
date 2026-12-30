@@ -147,17 +147,17 @@ internal fun sicherheitsPunkte(lage: SicherheitsLage): List<SicherheitsPunkt> = 
             )
             SpiegelZiel.GOOGLE -> SicherheitsPunkt(
                 "Termine stehen auch bei Google",
-                "Dein Google Kalender ist eingeschaltet. Dort gilt unsere Verschlüsselung nicht, Google kann diese Termine lesen.",
+                "Dein Google Kalender ist eingeschaltet. Google kann diese Termine lesen, unser Schutz gilt dort nicht.",
                 achtung = true, weg = SicherheitsWeg.ANDERE_KALENDER,
             )
             SpiegelZiel.HANDY -> SicherheitsPunkt(
                 "Termine stehen auch im Handy-Kalender",
-                "Sie bleiben auf diesem Handy. Andere Apps mit Kalender-Erlaubnis können sie dort aber lesen.",
+                "Sie bleiben auf diesem Handy. Apps, die deinen Kalender sehen dürfen, können sie aber lesen.",
                 achtung = true, weg = SicherheitsWeg.ANDERE_KALENDER,
             )
             SpiegelZiel.ANDERER -> SicherheitsPunkt(
                 "Termine stehen auch in einem anderen Kalender",
-                "Dort gilt unsere Verschlüsselung nicht. Der Anbieter dieses Kalenders kann diese Termine lesen.",
+                "Der Anbieter dieses Kalenders kann diese Termine lesen, unser Schutz gilt dort nicht.",
                 achtung = true, weg = SicherheitsWeg.ANDERE_KALENDER,
             )
         },
@@ -166,7 +166,7 @@ internal fun sicherheitsPunkte(lage: SicherheitsLage): List<SicherheitsPunkt> = 
     add(
         if (lage.sperreFehlt) SicherheitsPunkt(
             "Keine Bildschirmsperre gefunden",
-            "Wer dieses Handy in die Hand bekommt, kann euren Kalender lesen. Antippen und eine einrichten.",
+            "Wer dieses Handy findet, kann euren Kalender lesen. Antippen und eine Sperre einrichten.",
             achtung = true, weg = SicherheitsWeg.SPERRE,
         ) else SicherheitsPunkt(
             "Bildschirmsperre ist an",
@@ -181,7 +181,7 @@ private fun aboPunkt(lage: SicherheitsLage): SicherheitsPunkt {
     val aktiv = lage.abos?.filter { !it.abgelaufen() }
     return when {
         aktiv == null && lage.laedt -> SicherheitsPunkt("Abo-Links", "Wird geprüft …", achtung = false, weg = weg)
-        aktiv == null -> SicherheitsPunkt("Abo-Links", "Ließ sich gerade nicht prüfen. Dafür braucht es Internet.", achtung = false, weg = weg)
+        aktiv == null -> SicherheitsPunkt("Abo-Links", "Zum Prüfen brauchst du Internet.", achtung = false, weg = weg)
         aktiv.isEmpty() -> SicherheitsPunkt("Kein Abo-Link von dir", "Über einen Link von dir kann niemand mitlesen.", achtung = false, weg = weg)
         else -> SicherheitsPunkt(
             if (aktiv.size == 1) "1 Abo-Link ist an" else "${aktiv.size} Abo-Links sind an",
@@ -203,8 +203,8 @@ private fun bildschirmPunkt(lage: SicherheitsLage): SicherheitsPunkt {
     val namen = lage.bildschirme
     return when {
         namen == null && lage.laedt -> SicherheitsPunkt("PC und Wandbildschirm", "Wird geprüft …", achtung = false, weg = weg)
-        namen == null -> SicherheitsPunkt("PC und Wandbildschirm", "Ließ sich gerade nicht prüfen. Dafür braucht es Internet.", achtung = false, weg = weg)
-        namen.isEmpty() -> SicherheitsPunkt("Kein PC oder Wandbildschirm", "Gerade ist kein Browser mit eurer Familie verbunden.", achtung = false, weg = weg)
+        namen == null -> SicherheitsPunkt("PC und Wandbildschirm", "Zum Prüfen brauchst du Internet.", achtung = false, weg = weg)
+        namen.isEmpty() -> SicherheitsPunkt("Kein PC oder Wandbildschirm", "Gerade ist kein Browser verbunden.", achtung = false, weg = weg)
         else -> SicherheitsPunkt(
             if (namen.size == 1) "1 Bildschirm ist verbunden" else "${namen.size} Bildschirme sind verbunden",
             namen.joinToString(", ") { it.ifBlank { "Bildschirm" } } + ". Verschlüsselt wie auf dem Handy, aber wer davor sitzt, sieht euren Kalender.",
@@ -340,10 +340,10 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                 }
                 ErklaerKarte(Symbole.Schluessel, "So funktioniert die Verschlüsselung", null) {
                     Punkt("Auf dem Handy: Hier werden eure Daten verschlüsselt, bevor sie losgehen, und hier wieder lesbar gemacht.")
-                    Punkt("Auf dem Server: Er gleicht euren Kalender zwischen euren Geräten ab, hat aber keinen Schlüssel dafür.")
+                    Punkt("Auf dem Server: Er bringt euren Kalender auf alle eure Geräte, hat aber keinen Schlüssel dafür.")
                     Punkt("Im Browser und an der Wand: genauso wie auf dem Handy. Erst der Browser, den ihr selbst verbunden habt, macht sie lesbar.")
                     Punkt("Andere Familien sehen nichts von euch.")
-                    Punkt("Zum Nachprüfen: Der Programmcode von App und Server ist auf GitHub öffentlich einsehbar.")
+                    Punkt("Zum Nachprüfen: Den Programmcode von App und Server kann jeder auf GitHub ansehen.")
                 }
                 // Fristen und Löschen: server/pb_hooks/familie.pb.js (Aufräumen in der Nacht), Sicherung: server/aussensicherung
                 ErklaerKarte(Symbole.Wolke, "Wo eure Daten liegen", null) {
@@ -376,7 +376,7 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                         "Startet von selbst, etwa zwei Tage nachdem alle in der Familie die neueste FamilienZeit haben.",
                     ) { SpaeterVerschluesselt() }
                 }
-                ErklaerKarte(Symbole.Info, "Kann der Server lesen", "Damit Einladungen und Abgleich funktionieren.") {
+                ErklaerKarte(Symbole.Info, "Kann der Server lesen", "Damit Einladungen gehen und alle dasselbe sehen.") {
                     Punkt("Familienname, eure Kontonamen, wer dazugehört, wer beitreten möchte und wer gesperrt ist")
                     Punkt("Bundesland, Farben und wie lange ihr alte Termine behaltet")
                     Punkt("Namen eurer Geräte und wann sie zuletzt da waren")
@@ -390,7 +390,7 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                     Punkt("Auf dem Server liegen die Termine auch dafür verschlüsselt. Der Schlüssel steckt im Link, der Server speichert ihn nicht.")
                     Punkt("Holt ein Kalender die Termine ab, schließt der Server sie dafür kurz auf und vergisst sie gleich wieder.")
                     Punkt("Einkaufsliste, Aufgaben, Essensplan, Infos und Pinnwand sind nie dabei, eingeschränkte Termine auch nicht.")
-                    Punkt("Jeder Link lässt sich befristen und einzeln abschalten.")
+                    Punkt("Jeder Link kann ein Enddatum haben, und du kannst jeden einzeln abschalten.")
                 }
                 ErklaerKarte(Symbole.Aufgaben, "Links für Gäste", null) {
                     Punkt("Unter „Wer kommt?“ und bei Abstimmungen könnt ihr einen Link verschicken. Gäste antworten im Browser, ohne App und ohne in eure Familie zu kommen.")
@@ -416,7 +416,7 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                 }
                 ErklaerKarte(Symbole.Info, "Was niemand versprechen kann", null) {
                     Punkt("Wer ein entsperrtes Handy von euch in der Hand hat, sieht den Kalender.")
-                    Punkt("Ganz unangreifbar ist kein Server. Wer an die gespeicherten Daten kommt, findet aber nur Verschlüsseltes und das, was der Server lesen kann.")
+                    Punkt("Kein Server ist ganz sicher. Wer dort einbricht, findet aber nur Verschlüsseltes und das, was der Server lesen kann.")
                 }
             }
             TextButton(

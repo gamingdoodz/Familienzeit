@@ -157,16 +157,16 @@ fun PapierkorbBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: 
     fragen?.let { t ->
         val a = rememberAktion()
         Bestaetigen(
-            titel = "Endgültig löschen?",
-            text = "„${t.titel}“ wird für die ganze Familie gelöscht. Das lässt sich nicht rückgängig machen.",
-            knopf = "Endgültig löschen",
+            titel = "Für immer löschen?",
+            text = "„${t.titel}“ wird für die ganze Familie für immer gelöscht.",
+            knopf = "Für immer löschen",
             aktion = a,
             symbol = Symbole.Loeschen,
             onJa = {
                 haptik.deutlich()
                 a.starte({
                     fragen = null
-                    melden("„${t.titel}“ ist endgültig gelöscht")
+                    melden("„${t.titel}“ ist für immer gelöscht")
                 }) { kalender.endgueltigLoeschen(t.id) }
             },
             onAbbrechen = { fragen = null },
@@ -178,7 +178,7 @@ fun PapierkorbBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: 
         Bestaetigen(
             titel = "Papierkorb leeren?",
             text = (if (n == 1) "Ein Termin wird" else "$n Termine werden") +
-                " für die ganze Familie endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+                " für die ganze Familie für immer gelöscht.",
             knopf = "Alle löschen",
             aktion = a,
             symbol = Symbole.Loeschen,
@@ -306,7 +306,7 @@ private fun Hinweis(darfSchreiben: Boolean, modifier: Modifier = Modifier) {
             Spacer(Modifier.width(14.dp))
             Text(
                 if (darfSchreiben) {
-                    "Gelöschte Termine bleiben 30 Tage hier. Danach verschwinden sie von selbst, auf allen Handys der Familie."
+                    "Gelöschte Termine bleiben 30 Tage hier. Danach sind sie ganz weg, bei allen in der Familie."
                 } else {
                     "Gelöschte Termine bleiben 30 Tage hier. Zurückholen können sie die Erwachsenen der Familie."
                 },
@@ -352,7 +352,7 @@ private fun GeloeschterTermin(
                 if (darfSchreiben) {
                     customActions = listOf(
                         CustomAccessibilityAction("Zurückholen") { onZurueckholen(); true },
-                        CustomAccessibilityAction("Endgültig löschen") { onLoeschen(); true },
+                        CustomAccessibilityAction("Für immer löschen") { onLoeschen(); true },
                     )
                 }
             },
@@ -408,7 +408,7 @@ private fun GeloeschterTermin(
                 if (darfSchreiben) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
                         IconButton(onClick = onLoeschen) {
-                            Icon(Symbole.Loeschen, contentDescription = "„${termin.titel}“ endgültig löschen", tint = schema.onSurfaceVariant)
+                            Icon(Symbole.Loeschen, contentDescription = "„${termin.titel}“ für immer löschen", tint = schema.onSurfaceVariant)
                         }
                         FilledTonalButton(onClick = onZurueckholen, contentPadding = PaddingValues(start = 14.dp, end = 18.dp)) {
                             Icon(Symbole.Zurueckholen, contentDescription = null, modifier = Modifier.size(18.dp))

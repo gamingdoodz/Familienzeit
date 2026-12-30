@@ -84,9 +84,9 @@ abstract class LadbaresPaket(
                 } else {
                     zustand = PaketZustand.FEHLER
                     fehler = when (ok.exceptionOrNull()) {
-                        is PruefFehler -> "$bezeichnung kam beschädigt an. Versuch es bitte noch mal."
-                        is PlatzFehler -> "Auf dem Handy ist nicht genug Platz frei (etwa $platzMb MB nötig)."
-                        else -> "Laden hat nicht geklappt. Prüfe das Internet und versuch es noch mal."
+                        is PruefFehler -> "$bezeichnung ist nicht ganz angekommen. Versuch es noch einmal."
+                        is PlatzFehler -> "Auf dem Handy ist zu wenig Platz. Nötig sind etwa $platzMb MB."
+                        else -> "Das Laden hat nicht geklappt. Hast du Internet? Versuch es noch einmal."
                     }
                 }
             }

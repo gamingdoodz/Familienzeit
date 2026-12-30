@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.infos
 
+import androidx.compose.ui.draw.clip
+import de.gamingdoodz.familienzeit.ui.listen.oeffnen
+import de.gamingdoodz.familienzeit.ui.listen.LeereSeite
 import androidx.compose.foundation.layout.Box
 import de.gamingdoodz.familienzeit.ui.theme.paarweise
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
@@ -24,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,7 +41,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -73,10 +74,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Frist
 import de.gamingdoodz.familienzeit.daten.Fristen
 import de.gamingdoodz.familienzeit.daten.Info
@@ -195,13 +194,19 @@ fun InfosInhalt(
             if (darfSchreiben) {
                 item(key = "neu") {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (!plusInDerLeiste) NeuKnopf("Neue Info", Modifier.weight(1f)) { haptik.tippen(); bearbeiten = Info("", "") }
+                        if (!plusInDerLeiste && infos.isNotEmpty()) NeuKnopf("Neue Info", Modifier.weight(1f)) { haptik.tippen(); bearbeiten = Info("", "") }
                         NeuKnopf("Neue Frist", Modifier.weight(1f)) { haptik.tippen(); neueFrist = true; bearbeiten = Info("", "") }
                     }
                 }
             }
             if (infos.isEmpty()) {
-                item(key = "leer") { Leer(darfSchreiben) { titel -> bearbeiten = Info("", titel) } }
+                item(key = "leer") {
+                    LeereSeite(
+                        "Noch keine Infos",
+                        if (darfSchreiben) "Nummern und Notizen für alle, zum Beispiel vom Kinderarzt." else "Hier stehen wichtige Nummern und Notizen der Familie.",
+                        "Neue Info".takeIf { darfSchreiben }, onKnopf = { bearbeiten = Info("", "") },
+                    ) { Icon(Symbole.Pin, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp)) }
+                }
             } else if (liste.isEmpty()) {
                 item(key = "nichts") {
                     Text(
@@ -306,6 +311,8 @@ private fun InfoKarte(
             .fillMaxWidth()
             .weicherSchatten(form, 4.dp)
             .background(kartenFarbe(), form)
+            .clip(form)
+            .then(if (darfSchreiben) Modifier.oeffnen(onBearbeiten, "Bearbeiten", onBearbeiten) else Modifier)
             .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -319,11 +326,6 @@ private fun InfoKarte(
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (i.oben) Icon(Symbole.Pin, contentDescription = "Oben angeheftet", tint = schema.tertiary, modifier = Modifier.padding(horizontal = 4.dp).size(18.dp))
-            if (darfSchreiben) {
-                IconButton(onClick = onBearbeiten) {
-                    Icon(Symbole.Stift, contentDescription = "${Infos.titelOhneBild(i)} ändern", tint = schema.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                }
-            }
         }
         i.frist?.let { f ->
             val knapp = !f.am.isAfter(heute.plusDays(7))
@@ -399,45 +401,6 @@ private fun NotrufZeile(n: Notruf, onAnrufen: (String) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Leer(darfSchreiben: Boolean, onVorschlag: (String) -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
-    ) {
-        Icon(Symbole.Pin, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp))
-        Spacer(Modifier.size(10.dp))
-        Text("Noch keine Infos", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Spacer(Modifier.size(6.dp))
-        Text(
-            if (darfSchreiben) {
-                "Kinderarzt, Kita, Babysitter, WLAN: einmal eintragen, alle in der Familie haben es dabei. An Fristen wie TÜV oder Ausweis erinnert die App rechtzeitig."
-            } else {
-                "Hier stehen wichtige Nummern und Notizen der Familie."
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        if (darfSchreiben) {
-            Spacer(Modifier.size(14.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                Infos.VORSCHLAEGE.forEach { v ->
-                    SuggestionChip(
-                        onClick = { onVorschlag(v) },
-                        label = { KnopfText(v, maxLines = 1) },
-                        icon = { Bildsymbol(Infos.bild(Info("", v)), groesse = 18.dp) },
-                        shape = CircleShape,
-                        // Volle 48 dp Tippfläche, auch wenn die Vorschläge bei großer Schrift mehrzeilig stehen
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
 /** Info anlegen oder ändern: Titel, Telefon, Notiz, Frist, oben anheften. [alsFrist]: die Frist steht vorn und ist an. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -495,6 +458,11 @@ private fun InfoBearbeiten(info: Info, alsFrist: Boolean, heute: LocalDate, onSp
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (!alsFrist && info.id.isBlank() && titel.isBlank()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Infos.VORSCHLAEGE.forEach { v -> SuggestionChip(onClick = { titel = v }, label = { KnopfText(v, maxLines = 1) }, shape = CircleShape) }
+                    }
+                }
                 if (alsFrist) {
                     if (info.id.isBlank() && titel.isBlank()) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

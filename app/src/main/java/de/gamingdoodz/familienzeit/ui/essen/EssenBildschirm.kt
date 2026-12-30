@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.essen
 
+import de.gamingdoodz.familienzeit.ui.listen.oeffnen
 import androidx.compose.foundation.lazy.LazyListScope
 import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
 import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
@@ -69,7 +70,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Artikel
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.daten.Rezepte
@@ -437,7 +437,7 @@ private fun GerichtZeile(g: Gericht, darfSchreiben: Boolean, onClick: () -> Unit
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 56.dp)
-                .clickable(enabled = darfSchreiben, role = Role.Button, onClickLabel = "Ändern", onClick = onClick)
+                .then(if (darfSchreiben) Modifier.oeffnen(onClick, "Bearbeiten", onClick) else Modifier)
                 .semantics(mergeDescendants = true) {
                     contentDescription = "${g.mahlzeit.text}: ${Essen.titelOhneBild(g)}" + if (n > 0) ", $n Zutaten" else ""
                 }

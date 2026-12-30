@@ -63,7 +63,7 @@ fun AbgleichLeiste(kalender: Kalender, onFamilie: () -> Unit) {
     val farben = MaterialTheme.colorScheme
     val meldung: Meldung? = when {
         kalender.konto.gesperrtIn != null -> Meldung("Du bist in deiner Familie gerade gesperrt. Tippe hier für mehr.", farben.error, onFamilie)
-        kalender.konto.wartetAuf != null -> Meldung("Deine Anfrage zum Beitreten wartet auf Bestätigung. Tippe hier für mehr.", farben.primary, onFamilie)
+        kalender.konto.wartetAuf != null -> Meldung("Du musst noch bestätigt werden. Tippe hier für mehr.", farben.primary, onFamilie)
         kalender.konto.beitritte.isNotEmpty() -> Meldung(moechteBeitreten(kalender.konto.beitritte) + ". Tippe hier zum Bestätigen.", farben.primary, onFamilie)
         kalender.daten.beispiel && kalender.beispielHinweis -> Meldung(
             "Beispielfamilie zum Umsehen. Tippe hier, um deine Familie zu gründen.",
@@ -73,7 +73,7 @@ fun AbgleichLeiste(kalender: Kalender, onFamilie: () -> Unit) {
         kalender.hinweis != null -> Meldung(kalender.hinweis!!, farben.error) { kalender.hinweis = null }
         kalender.zustand == AbgleichZustand.OFFLINE -> Meldung(offlineText(kalender)!!, farben.tertiary, null)
         kalender.zustand == AbgleichZustand.SCHLUESSEL -> Meldung(
-            "Eure Daten sind verschlüsselt. Der Schlüssel kommt, sobald jemand aus der Familie FamilienZeit öffnet.",
+            "Gleich geht es los: Jemand aus deiner Familie muss kurz FamilienZeit öffnen.",
             farben.primary,
             null,
         )

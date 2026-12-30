@@ -67,8 +67,8 @@ object KalenderLink {
                         adresse = normalisieren(URL(URL(adresse), weiter).toString()) ?: throw Fehler("Der Link führt nirgendwohin.")
                         return@repeat
                     }
-                    401, 403 -> throw Fehler("Der Link ist nicht freigegeben. Prüf in der anderen App, ob der Kalender geteilt ist.")
-                    404, 410 -> throw Fehler("Den Kalender gibt es unter diesem Link nicht (mehr). Erzeug in der anderen App einen neuen Link.")
+                    401, 403 -> throw Fehler("Der Link ist gesperrt. Schau in der anderen App, ob der Kalender geteilt ist.")
+                    404, 410 -> throw Fehler("Unter diesem Link ist kein Kalender mehr. Hol dir in der anderen App einen neuen Link.")
                     !in 200..299 -> throw Fehler("Die andere App antwortet gerade nicht ($code). Versuch es später noch einmal.")
                 }
                 val text = v.inputStream.use { ein ->
@@ -83,7 +83,7 @@ object KalenderLink {
                     puffer.toString(Charsets.UTF_8.name())
                 }
                 if (!Textliste.istKalender(text)) {
-                    throw Fehler("Unter dem Link ist kein Kalender. Kopier den Link, den die App bei „iCal“ oder „Kalender teilen“ zeigt.")
+                    throw Fehler("Das ist kein Kalender-Link. Den richtigen zeigt die andere App bei „iCal“ oder „Kalender teilen“.")
                 }
                 return text
             } catch (e: Fehler) {

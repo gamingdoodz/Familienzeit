@@ -212,7 +212,7 @@ fun MuellBildschirm(
                     val arten = Muell.arten(l)
                     if (arten.isEmpty()) {
                         fehler = if (q.system == Muellquelle.LINK) "Unter dem Link stehen keine kommenden Abholtermine."
-                        else "Für diese Adresse hat der Betrieb gerade keine Termine. Versuch es später noch einmal oder nimm den Kalender-Link."
+                        else "Für diese Adresse gibt es gerade keine Termine. Versuch es später noch einmal oder nimm den Kalender-Link."
                     } else {
                         quelle = q
                         abfuhren = l
@@ -498,7 +498,7 @@ fun MuellBildschirm(
         AlertDialog(
             onDismissRequest = { entfernenFragen = false },
             title = { Text("Müllkalender entfernen?") },
-            text = { Text("Die kommenden Abholtermine verschwinden aus dem Kalender der ganzen Familie. Vergangene bleiben stehen.") },
+            text = { Text("Alle kommenden Abholtermine verschwinden, für die ganze Familie. Vergangene bleiben.") },
             confirmButton = {
                 TextButton(onClick = {
                     entfernenFragen = false
@@ -535,7 +535,7 @@ internal fun Kopf() {
                 Spacer(Modifier.size(6.dp))
                 Text(
                     "Die Abholtermine stehen von selbst im Kalender der ganzen Familie, jede Tonne in ihrer Farbe. " +
-                        "Am Abend vorher kommt ein Hinweis. Jedes Jahr aktualisiert sich alles allein.",
+                        "Am Abend vorher kommt ein Hinweis. Die Termine fürs nächste Jahr kommen von selbst.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = schema.onPrimaryContainer,
                 )
@@ -726,7 +726,7 @@ internal fun Auswahl(
         "Gefunden für " + quelle.adresse + (quelle.betriebName.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") + ".",
     )
     Muell.mehrdeutig(arten.map { it.first }).takeIf { it.isNotEmpty() }?.let { l ->
-        Hinweis("Bei ${l.joinToString(" und ") { it.titel }} gibt es mehrere Rhythmen. Hak an, was auf eurer Tonne steht oder was ihr bestellt habt.")
+        Hinweis("Bei ${l.joinToString(" und ") { it.titel }} gibt es mehrere Möglichkeiten, wie oft geleert wird. Hak an, was auf eurer Tonne steht oder was ihr bestellt habt.")
     }
     // Container, Sammlungen und Ähnliches erst auf Wunsch zeigen, damit die Liste kurz bleibt
     var alle by remember { mutableStateOf(false) }
@@ -889,7 +889,7 @@ internal fun Uebersicht(
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
-        Zeile("Jetzt aktualisieren", "Neue Termine beim Abfallbetrieb abholen", laedt = laeuft, vorne = { Kreis(Symbole.Neu) }, onClick = onAuffrischen)
+        Zeile("Neue Termine holen", "Neue Termine beim Abfallbetrieb abholen", laedt = laeuft, vorne = { Kreis(Symbole.Neu) }, onClick = onAuffrischen)
         Zeile("Tonnen und Erinnerung", "Auswählen, was im Kalender steht", vorne = { Kreis(Symbole.Stift) }, onClick = onTonnen)
         Zeile("Andere Adresse", "Umgezogen oder falsche Straße", vorne = { Kreis(Symbole.Ort) }, onClick = onNeu)
     } else {

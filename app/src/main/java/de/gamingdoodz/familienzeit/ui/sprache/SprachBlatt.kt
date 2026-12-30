@@ -162,7 +162,7 @@ fun SprachBlatt(
         abgelehnt && !erlaubt -> SprachZustand.FEHLER
         else -> erkennung.zustand
     }
-    val fehler = if (abgelehnt && !erlaubt) "Ohne Erlaubnis für das Mikrofon geht es nicht. Tippe den Satz einfach, das geht genauso." else erkennung.fehler
+    val fehler = if (abgelehnt && !erlaubt) "Zum Sprechen braucht die App das Mikrofon. Du kannst den Satz auch tippen." else erkennung.fehler
 
     val blatt = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onWeg, sheetState = blatt) {
@@ -259,8 +259,8 @@ fun SprachInhalt(
             SprachZustand.HOERT -> teilText.ifBlank { "Ich höre zu …" }
             SprachZustand.DENKT -> teilText.ifBlank { "Einen Moment …" }
             SprachZustand.FEHLER -> fehler ?: ""
-            SprachZustand.OHNE -> if (paket != null) "Dein Handy hat keine eigene Spracherkennung. Tippe den Satz einfach oder lade unten das Sprachpaket."
-                else "Spracheingabe gibt es auf diesem Handy nicht. Tippe den Satz einfach, auch das Mikrofon der Tastatur geht."
+            SprachZustand.OHNE -> if (paket != null) "Dein Handy versteht noch keine Sprache. Lade unten das Sprachpaket oder tippe den Satz."
+                else "Sprechen geht auf diesem Handy nicht. Tippe den Satz, oder nimm das Mikrofon der Tastatur."
             SprachZustand.BEREIT -> if (text.isBlank()) "Tippe aufs Mikrofon und sag zum Beispiel, was, wann und für wen." else ""
         }
         AnimatedContent(
@@ -436,7 +436,7 @@ private fun Mikrofon(zustand: SprachZustand, pegel: Float, antippen: () -> Unit)
     val zeichen = if (aus) schema.onSurfaceVariant else if (hoert) schema.onPrimary else schema.onPrimaryContainer
     val name = when (zustand) {
         SprachZustand.HOERT -> "Fertig gesprochen"
-        SprachZustand.OHNE -> "Spracheingabe nicht verfügbar"
+        SprachZustand.OHNE -> "Sprechen geht hier nicht"
         else -> "Sprechen"
     }
     Box(

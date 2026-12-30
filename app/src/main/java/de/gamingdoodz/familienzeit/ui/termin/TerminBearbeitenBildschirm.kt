@@ -356,7 +356,18 @@ fun TerminBearbeitenBildschirm(
                 if (!lage.neu) {
                     Spacer(Modifier.height(4.dp))
                     TextButton(
-                        onClick = { fragen = Frage.LOESCHEN },
+                        // Ohne Rückfrage: danach steht „Rückgängig“ da, und 30 Tage liegt der Termin im Papierkorb
+                        onClick = {
+                            val original = lage.original ?: return@TextButton
+                            haptik.deutlich()
+                            scope.launch {
+                                try {
+                                    onFertig(loeschen(kalender, auftrag, original))
+                                } catch (e: Exception) {
+                                    fehler = e.message ?: "Löschen hat nicht geklappt."
+                                }
+                            }
+                        },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     ) {
                         Icon(Symbole.Loeschen, contentDescription = null, tint = schema.error, modifier = Modifier.size(20.dp))
@@ -385,27 +396,6 @@ fun TerminBearbeitenBildschirm(
             confirmButton = { TextButton(onClick = { fragen = null; onFertig(null) }) { KnopfText("Verwerfen") } },
             dismissButton = { TextButton(onClick = { fragen = null }) { KnopfText("Weiter bearbeiten") } },
         )
-        Frage.LOESCHEN -> AlertDialog(
-            onDismissRequest = { fragen = null },
-            icon = { Icon(Symbole.Loeschen, contentDescription = null) },
-            title = { Text("„${lage.original?.titel}“ löschen?") },
-            text = { Text("Du kannst es gleich danach rückgängig machen. Gelöschte Termine bleiben 30 Tage im Papierkorb.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    fragen = null
-                    val original = lage.original ?: return@TextButton
-                    haptik.deutlich()
-                    scope.launch {
-                        try {
-                            onFertig(loeschen(kalender, auftrag, original))
-                        } catch (e: Exception) {
-                            fehler = e.message ?: "Löschen hat nicht geklappt."
-                        }
-                    }
-                }) { KnopfText("Löschen", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { fragen = null }) { KnopfText("Abbrechen") } },
-        )
         null -> {}
     }
     if (alsVorlage) {
@@ -432,7 +422,7 @@ fun TerminBearbeitenBildschirm(
     }
 }
 
-private enum class Frage { VERWERFEN, LOESCHEN }
+private enum class Frage { VERWERFEN }
 
 /** Großes Titelfeld ohne Rahmen, mit Farbpunkt der gewählten Personen. */
 @Composable

@@ -128,7 +128,7 @@ object Abo {
     private fun verschlossen(konto: Konto, tresor: Tresor, innen: Inhalt): String {
         val fam = konto.familieId ?: throw ServerFehler(400, "Erst eine Familie gründen oder beitreten.")
         return tresor.textVerschliessen(fam, aad(konto), innen.text())
-            ?: throw ServerFehler(400, "Der Schlüssel eurer Familie kommt noch. Bitte später noch mal.")
+            ?: throw ServerFehler(400, "Dieses Handy ist noch nicht ganz fertig eingerichtet. Versuch es später noch einmal.")
     }
 
     private fun adresse(geheimnis: String) = "https://${BuildConfig.WEB_HOST}/abo/$geheimnis.ics"

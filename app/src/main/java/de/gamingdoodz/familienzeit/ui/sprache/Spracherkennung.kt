@@ -183,14 +183,14 @@ class Spracherkennung(private val context: Context) {
         pegel = 0f
         zustand = SprachZustand.FEHLER
         fehler = when (code) {
-            6, 7 -> "Ich habe nichts verstanden. Tippe aufs Mikrofon und sprich noch mal."
+            6, 7 -> "Ich habe nichts gehört. Tippe aufs Mikrofon und sprich noch einmal."
             9 -> "Ohne Erlaubnis für das Mikrofon geht es nicht. Du kannst den Termin auch tippen."
             1, 2, 4, 11 -> "Die Spracherkennung braucht gerade Internet. Du kannst den Satz auch tippen."
-            8 -> "Die Spracherkennung ist gerade beschäftigt. Versuch es gleich noch mal."
+            8 -> "Das geht gerade nicht. Versuch es gleich noch einmal."
             3 -> "Das Mikrofon ist gerade nicht frei."
             12, 13 -> "Deutsch ist für die Spracherkennung noch nicht geladen. Du kannst den Satz tippen."
             OfflineErkenner.FEHLER_PAKET -> "Das Sprachpaket ließ sich nicht öffnen. Lade es bitte neu."
-            else -> "Die Spracherkennung hat nicht geklappt. Versuch es noch mal oder tippe den Satz."
+            else -> "Die Spracherkennung hat nicht geklappt. Versuch es noch einmal oder tippe den Satz."
         }
     }
 

@@ -460,9 +460,9 @@ fun FotoInhalt(
                     Symbole.Lupe,
                     "Kein Datum gefunden",
                     if (z.text.isBlank()) {
-                        "Auf dem Foto war kein Text zu lesen. Halte das Handy gerade darüber, mit gutem Licht und nicht zu weit weg."
+                        "Auf dem Foto ist nichts zu lesen. Halte das Handy gerade und nah darüber, bei gutem Licht."
                     } else {
-                        "Text war da, aber kein Datum, das FamilienZeit sicher lesen kann. Versuch es gerader und näher, oder trag den Termin selbst ein."
+                        "FamilienZeit findet kein Datum. Geh näher heran und halte das Handy gerade, oder trag den Termin selbst ein."
                     },
                 ) {
                     Button(onClick = onKamera, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
@@ -610,8 +610,8 @@ private fun PaketLaden(paket: PaketAnzeige, onLaden: () -> Unit, onAbbrechen: ()
     Mitte(
         Symbole.Wolke,
         "Texterkennung einmal laden",
-        "Damit FamilienZeit dein Foto lesen kann, braucht sie einmal die Texterkennung (${Textmodell.GROESSE_MB} MB). " +
-            "Danach liest dein Handy Fotos ganz allein, ohne Internet und ohne Google.",
+        "Damit FamilienZeit Fotos lesen kann, lade einmal die Texterkennung (${Textmodell.GROESSE_MB} MB). " +
+            "Danach geht es ohne Internet und ohne Google.",
     ) {
         when (paket.zustand) {
             PaketZustand.LAEDT, PaketZustand.DA -> {

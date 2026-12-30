@@ -208,7 +208,7 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when {
                     fertig -> Text(
-                        "Der Bildschirm lädt jetzt euren Kalender. Den Schlüssel dafür hat er gerade verschlüsselt von diesem Handy bekommen.",
+                        "Der Bildschirm lädt jetzt euren Kalender.",
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     info == null -> {
@@ -217,7 +217,7 @@ private fun BildschirmVerbinden(konto: Konto, kalender: Kalender, start: String,
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Text(
-                            "Eure Daten bleiben auch dabei verschlüsselt. Lesbar macht sie erst der Browser, den du hier verbindest.",
+                            "Lesen kann eure Termine nur der Browser, den du hier verbindest.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

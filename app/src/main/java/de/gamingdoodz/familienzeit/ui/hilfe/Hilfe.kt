@@ -59,17 +59,23 @@ enum class Thema(
     val woerter: String = "",
     val wenn: (Lage) -> Boolean = { true },
 ) {
+    BEDIENEN(
+        Abschnitt.KALENDER, "Tippen und drücken",
+        "Antippen öffnet. Der Kreis hakt ab. Lange drücken führt gleich zum Bearbeiten. " +
+            "Etwas aus Versehen gelöscht? Tippe unten auf „Rückgängig“.",
+        { Symbole.Haken }, "bedienung antippen lange drücken bearbeiten ändern abhaken rückgängig löschen kreis",
+    ),
     ANSICHTEN(
         Abschnitt.KALENDER, "Ansichten",
-        "Oben im Kalender wechselst du zwischen [Tag](TAG), [Woche](WOCHE), [Monat](MONAT), [Planer](PLANER) und [Agenda](AGENDA). " +
+        "Oben im Kalender wechselst du zwischen [Tag](TAG), [Woche](WOCHE) und [Monat](MONAT). Dazu gibt es [Planer](PLANER) und [Agenda](AGENDA), ein- und ausblenden kannst du sie unter [Anpassen](ANPASSEN). " +
             "Im Planer hat jede Person eine eigene Spalte, die Agenda zeigt alles, was kommt. " +
-            "Fehlt dir eine, holst du sie unter [Anpassen](ANPASSEN) dazu. Welche zuerst kommt, legst du in den [Einstellungen für den Kalender](KALENDER_EINSTELLUNGEN) fest.",
+            "Welche zuerst kommt, legst du in den [Einstellungen für den Kalender](KALENDER_EINSTELLUNGEN) fest.",
         { Symbole.Woche }, "wechseln startansicht übersicht spalten",
     ),
     ALLE_FUNKTIONEN(
         Abschnitt.KALENDER, ALLE_FUNKTIONEN_TITEL,
         "Hinter den drei Strichen oben rechts stehen [$ALLE_FUNKTIONEN_TITEL](ALLE_FUNKTIONEN) und die [Einstellungen](EINSTELLUNGEN). Unter $ALLE_FUNKTIONEN_TITEL ist alles, was du immer wieder brauchst und was nicht unten in der Leiste steht. " +
-            "Was man nur einmal einrichtet, steht in den Einstellungen. Unten auf der Seite sind [Anpassen](ANPASSEN) und diese [Hilfe](HILFE).",
+            "Was du nur einmal einrichtest, steht in den Einstellungen. Unten auf der Seite sind [Anpassen](ANPASSEN) und diese [Hilfe](HILFE).",
         { Symbole.Kacheln }, "menü übersicht finden drei striche",
     ),
     HEUTE(
@@ -86,7 +92,7 @@ enum class Thema(
     ),
     GEBURTSTAGE(
         Abschnitt.KALENDER, GEBURTSTAGE_TITEL,
-        "Alle Geburtstage nach Monaten, mit Alter und Tagen bis dahin: unter [$GEBURTSTAGE_TITEL](GEBURTSTAGE).",
+        "Alle Geburtstage nach Monaten, mit Alter und wie lange es noch dauert: unter [$GEBURTSTAGE_TITEL](GEBURTSTAGE).",
         { Symbole.Torte }, "geburtstag alter stammbaum kontakte adressbuch",
     ),
     FERIEN(
@@ -130,7 +136,7 @@ enum class Thema(
     ),
     VORLAGEN(
         Abschnitt.EINTRAGEN, "Vorlagen",
-        "Für Termine, die oft vorkommen, wie Turnen oder Kita. Im neuen Termin stehen sie ganz oben. " +
+        "Für Termine, die oft vorkommen, wie Turnen oder Kita. Im neuen Termin stehen sie unter dem Titel. " +
             "Dort legst du sie auch an und änderst sie: [Vorlagen](VORLAGEN).",
         { Symbole.Vorlage }, "häufig schnell ausfüllen", { it.schreiben },
     ),
@@ -208,7 +214,7 @@ enum class Thema(
     ),
     AUFGABEN(
         Abschnitt.ZUHAUSE, "Aufgaben",
-        "Unter [Aufgaben](AUFGABEN) verteilt ihr, was zu tun ist: für jeden, abwechselnd oder gemeinsam. Kinder sammeln Sterne.",
+        "Unter [Aufgaben](AUFGABEN) verteilt ihr, was zu tun ist: für jeden, abwechselnd oder gemeinsam. Kreis antippen hakt ab, Name antippen ändert. Kinder sammeln Sterne.",
         { Symbole.Aufgaben }, "ämtchen haushalt todo sterne belohnung putzplan", { Funktion.AUFGABEN in it.funktionen },
     ),
     ESSEN(
@@ -289,7 +295,7 @@ enum class Thema(
         Abschnitt.EINSTELLEN, "App selbst gestalten",
         "Unter [Anpassen](ANPASSEN) legst du fest, was unten in der Leiste steht, machst Ordner und blendest aus, was du nicht brauchst. " +
             "Eingetragenes bleibt erhalten. Es gilt nur für dieses Handy, und „Zurücksetzen“ holt die übliche Leiste zurück. " +
-            "Unter „Fertige Ansichten“ richtet ein Tipp alles ein. Unter „Oben im Kalender“ schaltest du Ansichten wie Planer und Agenda dazu oder weg. Außerdem zeigst du dort alles als QR-Code einem anderen Handy.",
+            "Unter „Schnell einrichten“ wählst du einen von vier Vorschlägen. Unter „Ansichten im Kalender“ schaltest du zum Beispiel Planer und Agenda dazu. „Auf ein anderes Handy“ gibt alles per QR-Code weiter.",
         { Symbole.Stift }, "leiste ordner verschieben sortieren funktionen ausblenden ausschalten abschalten weniger einschalten",
     ),
     ;

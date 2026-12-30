@@ -188,7 +188,7 @@ class Umfragen(context: Context, private val konto: Konto, private val tresor: T
         konto.familieId?.let { tresor.textVerschliessen(it, Umfrage.aad(id, "link"), geheimnis) }
 
     private fun verschlossen(id: String, geheimnis: String): String =
-        verschlossenOderNull(id, geheimnis) ?: throw ServerFehler(503, "Dieses Handy wartet noch auf den Familienschlüssel. Bitte gleich noch mal.")
+        verschlossenOderNull(id, geheimnis) ?: throw ServerFehler(503, "Dieses Handy ist noch nicht ganz fertig eingerichtet. Versuch es gleich noch einmal.")
 
     companion object {
         private const val PFAD = "/api/familienzeit/umfragen"

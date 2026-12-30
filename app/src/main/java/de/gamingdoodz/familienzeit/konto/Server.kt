@@ -158,11 +158,11 @@ object Server {
     private fun fehlerText(status: Int, json: JSONObject): String {
         val text = json.optString("message")
         return when {
-            status == 429 -> "Zu viele Versuche. Bitte gleich noch mal."
-            status >= 500 -> "Der Server hat gerade ein Problem. Bitte später noch mal."
+            status == 429 -> "Das waren zu viele Versuche. Warte kurz und versuch es noch einmal."
+            status >= 500 -> "Das geht gerade nicht. Versuch es später noch einmal."
             // Eigene Texte vom Server sind deutsch, PocketBase-Standardtexte englisch.
             text.isNotBlank() && ENGLISCH.none { text.contains(it) } -> text
-            status == 401 || status == 403 -> "Dafür fehlt dir die Berechtigung."
+            status == 401 || status == 403 -> "Das darfst du in dieser Familie nicht."
             status == 404 -> "Nicht gefunden."
             else -> "Das hat nicht geklappt."
         }
@@ -173,5 +173,5 @@ object Server {
         "You ", "allowed", "Only ", "authorization", "token", "the ", "The ",
     )
 
-    const val KEINE_VERBINDUNG = "Keine Verbindung zum Internet."
+    const val KEINE_VERBINDUNG = "Kein Internet."
 }

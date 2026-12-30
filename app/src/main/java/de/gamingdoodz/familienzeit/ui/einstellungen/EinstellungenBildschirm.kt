@@ -700,7 +700,7 @@ private fun KontoDialoge(konto: Konto, dialog: String?, onSchliessen: () -> Unit
             Bestaetigen(
                 titel = "Dieses Handy abmelden?",
                 text = "FamilienZeit vergisst auf diesem Handy dein Konto, deine Familie und alle Termine. " +
-                    "Auf dem Server bleibt alles: Du bleibst in der Familie, deine anderen Handys merken nichts. " +
+                    "Du bleibst aber in der Familie, und auf deinen anderen Handys bleibt alles da. " +
                     "Danach fängt das Handy neu an, z. B. mit einem eigenen Konto für ein Kind.\n\n" +
                     "Ist das dein einziges Handy? Dann schreib dir vorher den Wiederherstellungscode auf.",
                 knopf = "Abmelden",
@@ -726,9 +726,9 @@ private fun KontoDialoge(konto: Konto, dialog: String?, onSchliessen: () -> Unit
                     val weg = if (gegruendet.isEmpty()) "" else
                         "Du hast ${gegruendet.joinToString(" und ")} gegründet. Diese Familie wird mit allen Terminen für alle gelöscht. "
                     val alle = if (eintraege.size > 1) "Du verlässt dabei alle ${eintraege.size} Familien. " else ""
-                    "Dein Konto wird vom Server gelöscht. " + weg + alle + "Das lässt sich nicht rückgängig machen."
+                    "Dein Konto wird ganz gelöscht. " + weg + alle + "Das lässt sich nicht rückgängig machen."
                 },
-                knopf = "Endgültig löschen",
+                knopf = "Für immer löschen",
                 aktion = a,
                 symbol = KontoSymbole.Loeschen,
                 onJa = {

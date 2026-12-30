@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.aufgaben
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import de.gamingdoodz.familienzeit.ui.listen.LeereSeite
 import de.gamingdoodz.familienzeit.ui.versteck.Versteck
 import de.gamingdoodz.familienzeit.ui.versteck.Spass
 import androidx.compose.foundation.lazy.LazyListScope
@@ -60,7 +63,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.gamingdoodz.familienzeit.daten.Aufgabe
 import de.gamingdoodz.familienzeit.daten.Aufgaben
 import de.gamingdoodz.familienzeit.daten.Aufgabenliste
@@ -233,7 +235,14 @@ fun AufgabenInhalt(
             label = "Aufgaben",
         ) { leer ->
             if (leer) {
-                Leer(darfSchreiben)
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                    LeereSeite(
+                        "Noch keine Aufgaben",
+                        if (darfSchreiben) "Zum Beispiel „Zimmer aufräumen“, jeden Tag für Lena." else "Hier stehen deine Aufgaben. Hak ab, was du geschafft hast, und sammle Sterne!",
+                        "Neue Aufgabe".takeIf { darfSchreiben }, onKnopf = neu,
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    ) { Bildsymbol("🧹", groesse = 72.dp, farbe = MaterialTheme.colorScheme.primary) }
+                }
                 return@AnimatedContent
             }
             val zeigePerson = nur == null && personen.size > 1
@@ -356,29 +365,5 @@ private fun Geschafft(modifier: Modifier = Modifier) {
     ) {
         Icon(Symbole.Pokal, contentDescription = null, tint = SternFarbe, modifier = Modifier.size(48.dp))
         Text("Alles für heute geschafft!", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-private fun Leer(darfSchreiben: Boolean) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) { Bildsymbol("🧹", groesse = 72.dp, farbe = MaterialTheme.colorScheme.primary) }
-        Spacer(Modifier.size(12.dp))
-        Text("Noch keine Aufgaben", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Spacer(Modifier.size(6.dp))
-        Text(
-            if (darfSchreiben) {
-                "Tipp auf Plus: zum Beispiel „Zimmer aufräumen“ jeden Tag für Lena, mit Sternen. Die Kinder haken selbst ab."
-            } else {
-                "Hier stehen deine Aufgaben. Hak ab, was du geschafft hast, und sammle Sterne!"
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }

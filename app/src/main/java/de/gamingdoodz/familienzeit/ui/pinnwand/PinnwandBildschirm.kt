@@ -1,7 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.pinnwand
 
+import de.gamingdoodz.familienzeit.ui.listen.oeffnen
+import de.gamingdoodz.familienzeit.ui.listen.LeereSeite
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -54,14 +55,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Haengedauer
@@ -166,8 +165,14 @@ fun PinnwandInhalt(
                 verticalItemSpacing = 12.dp,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (liste.isEmpty()) item(key = "leer", span = StaggeredGridItemSpan.FullLine) { Leer(darfSchreiben) }
-                if (darfSchreiben && !plusInDerLeiste) {
+                if (liste.isEmpty()) item(key = "leer", span = StaggeredGridItemSpan.FullLine) {
+                    LeereSeite(
+                        "Noch kein Zettel",
+                        if (darfSchreiben) "Zum Beispiel „Schlüssel liegt bei Oma“. Alle in der Familie sehen ihn." else "Hier hängen kurze Zettel für die Familie.",
+                        "Zettel schreiben".takeIf { darfSchreiben }, onKnopf = { offen = "" },
+                    ) { Icon(Symbole.Pin, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp)) }
+                }
+                if (darfSchreiben && !plusInDerLeiste && liste.isNotEmpty()) {
                     item(key = "neu", span = StaggeredGridItemSpan.FullLine) {
                         FilledTonalButton(
                             onClick = { haptik.tippen(); offen = "" },
@@ -223,7 +228,7 @@ fun ZettelKarte(z: Zettel, personen: List<Person>, heute: LocalDate, onClick: ((
             .clip(form)
             .background(kartenFarbe())
             .background(farben.flaeche)
-            .then(if (onClick != null) Modifier.clickable(onClickLabel = "Ändern oder abnehmen", role = Role.Button, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.oeffnen(onClick, "Bearbeiten", onClick) else Modifier)
             .clearAndSetSemantics { contentDescription = gelesen }
             .padding(14.dp),
     ) {
@@ -250,25 +255,6 @@ fun ZettelKarte(z: Zettel, personen: List<Person>, heute: LocalDate, onClick: ((
                 if (bis != null) Text(bis, style = MaterialTheme.typography.bodySmall, color = farben.leise)
             }
         }
-    }
-}
-
-@Composable
-private fun Leer(darfSchreiben: Boolean) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
-    ) {
-        Icon(Symbole.Pin, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp))
-        Spacer(Modifier.size(10.dp))
-        Text("Noch kein Zettel", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Spacer(Modifier.size(6.dp))
-        Text(
-            if (darfSchreiben) "„Schlüssel liegt bei Oma“: Alle in der Familie sehen den Zettel, nach ein paar Tagen verschwindet er von selbst." else "Hier hängen kurze Zettel für die Familie.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
