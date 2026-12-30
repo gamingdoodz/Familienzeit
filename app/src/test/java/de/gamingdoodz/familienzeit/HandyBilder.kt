@@ -495,7 +495,7 @@ open class HandyBilder {
         val (personen, _) = beispielEinkauf()
         compose.setContent {
             FamilienZeitTheme(dunkel = true, design = de.gamingdoodz.familienzeit.ui.theme.Design.SILVESTER) {
-                Hauptrahmen(bereich = Liste.EINKAUF, onBereich = {}, zahl = { 0 }, werkzeuge = werkzeuge) {
+                Hauptrahmen(bereich = de.gamingdoodz.familienzeit.ui.gestalten.Kachel.EINKAUF, onKachel = {}, zahl = { 0 }, werkzeuge = werkzeuge) {
                     EinkaufInhalt(emptyList(), personen, darfSchreiben = true, onZurueck = null, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(emptyList()))
                 }
             }
