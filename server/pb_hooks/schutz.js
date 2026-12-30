@@ -32,7 +32,7 @@ function pfadErlaubt(pfad) {
   return OFFEN.some((r) => r.test(pfad))
 }
 
-const FAMILIENDATEN = ["persons", "events", "templates", "shopping", "tasks", "task_log", "meals", "infos", "schluessel", "umfragen", "umfrage_antworten"]
+const FAMILIENDATEN = ["persons", "events", "templates", "shopping", "tasks", "task_log", "meals", "infos", "notes", "schluessel", "umfragen", "umfrage_antworten"]
 // Länge der Texte eines Eintrags, ohne die ganze Anfrage noch einmal umzuwandeln (spart Speicher)
 function textLaenge(record) {
   let n = 0

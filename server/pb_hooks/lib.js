@@ -111,6 +111,7 @@ const GEHEIM_TEXT = {
   tasks: ["title"],
   meals: ["title", "ingredients"],
   infos: ["title", "phone", "note", "symbol"],
+  notes: ["title"],
 }
 const GEHEIM_BUENDEL = {
   events: ["start_at", "end_at", "all_day", "repeat", "repeat_until", "skip_dates", "reminders", "time_zone", "countdown"],
@@ -127,6 +128,7 @@ const GEHEIM2 = {
   meals: ["day", "slot"],
   shopping: [],
   infos: [],
+  notes: ["bis"],
 }
 const buendel2 = (coll) => (coll === "events" ? "geheim2" : "geheim")
 const STUNDE = 3600 * 1000

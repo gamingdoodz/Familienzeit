@@ -68,18 +68,18 @@ onRecordUpdateRequest((e) => {
   e.next()
 }, "events", "templates")
 
-// Einkaufsliste, Aufgaben und Haken: wer etwas eingetragen hat, setzt der Server
+// Einkaufsliste, Aufgaben, Haken, Zettel …: wer etwas eingetragen hat, setzt der Server
 onRecordCreateRequest((e) => {
   e.record.set("created_by", e.auth ? e.auth.id : "")
   require(`${__hooks}/lib.js`).stufe2Speichern(e, true)
   e.next()
-}, "shopping", "tasks", "task_log", "meals", "infos")
+}, "shopping", "tasks", "task_log", "meals", "infos", "notes")
 
 onRecordUpdateRequest((e) => {
   e.record.set("created_by", e.record.original().getString("created_by"))
   require(`${__hooks}/lib.js`).stufe2Speichern(e, false)
   e.next()
-}, "shopping", "tasks", "task_log", "meals", "infos")
+}, "shopping", "tasks", "task_log", "meals", "infos", "notes")
 
 // Aufgaben: Personen müssen zur Familie gehören
 onRecordCreateRequest((e) => {
@@ -140,7 +140,7 @@ onRecordAfterDeleteSuccess((e) => {
     }
   } catch (_) {}
   e.next()
-}, "persons", "events", "templates", "shopping", "tasks", "task_log", "meals", "infos")
+}, "persons", "events", "templates", "shopping", "tasks", "task_log", "meals", "infos", "notes")
 
 // ---------- Einladungen: Code und 48 Stunden setzt der Server ----------
 onRecordCreateRequest((e) => {
@@ -392,6 +392,10 @@ cronAdd("familienzeit_aufraeumen", "17 3 * * *", () => {
   // (Tag verschlüsselt: dann zählt die letzte Änderung)
   loeschen("meals", `day != '' && day < '${lib.zeit(-400 * tag).slice(0, 10)}'`)
   loeschen("meals", `day = '' && updated < '${lib.zeit(-400 * tag)}'`)
+  // Zettel: abgelaufene nehmen die Handys selbst ab. Was liegen bleibt (alle Handys aus), geht hier weg:
+  // lesbares Datum vorbei, sonst 30 Tage nach der letzten Änderung (länger als 2 Wochen hängt keiner)
+  loeschen("notes", `bis != '' && bis < '${lib.zeit(-3 * tag).slice(0, 10)}'`)
+  loeschen("notes", `updated < '${lib.zeit(-30 * tag)}'`)
   loeschen("tombstones", `created < '${lib.zeit(-90 * tag)}'`)
   // Gelöschtes und Überschriebenes (z. B. von vor der Verschlüsselung) auch aus der Datenbankdatei entfernen,
   // vor der nächtlichen Sicherung

@@ -26,7 +26,7 @@ enum class Lage(val wert: String) {
  *
  * Senden: alle wartenden Änderungen in einem Aufruf über `/api/batch` (bis 50 Stück).
  * Holen: ein einziger Aufruf `/api/familienzeit/abgleich` liefert alle Änderungen seit dem letzten Stand
- * (Personen, Termine, Vorlagen, Einkaufsliste, Aufgaben, Haken, Essensplan, Infos, Löschliste), dazu Familie, Rolle und die Lage der Serverabsprache.
+ * (Personen, Termine, Vorlagen, Einkaufsliste, Aufgaben, Haken, Essensplan, Infos, Zettel, Löschliste), dazu Familie, Rolle und die Lage der Serverabsprache.
  * Ist nichts passiert, ist die Antwort winzig.
  */
 class Abgleich(private val konto: Konto, private val db: Datenbank, private val tresor: Tresor) {
@@ -101,7 +101,9 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
     private suspend fun sendenMitSchluessel(familie: String): Int {
         val k = sendeSchluessel(familie)
         var abgelehnt = 0
-        val liste = db.ausgang().sortedWith(REIHENFOLGE)
+        // Der Server lernt die Pinnwand vielleicht erst nach der App: bis dahin warten Zettel, statt abgelehnt zu werden
+        val zettel = db.stand(KANN_ZETTEL).isNotEmpty()
+        val liste = db.ausgang().filter { zettel || it.coll != ZETTEL }.sortedWith(REIHENFOLGE)
         for ((i, stueck) in liste.chunked(50).withIndex()) {
             // Der Server nimmt höchstens 3 Stapel pro Sekunde an: bei sehr vielen Änderungen kurz verschnaufen
             if (i > 0) delay(400)
@@ -138,6 +140,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
             sichtMit = "sicht_mit" in kann
             umfragen = if ("umfragen" in kann) antwort.optString("umfragen") else null
             geteilt = "geteilt" in kann
+            merkeZettel("pinnwand" in kann)
 
             val ich = antwort.optJSONObject("ich")
             val fam = ich?.optString("family").orEmpty().ifBlank { null }
@@ -202,6 +205,11 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
             if (!antwort.optBoolean("mehr") || ++runde >= 20) break
         }
         Ergebnis(lage, 0, familieGeaendert = false, abos = abos, alteAbos = alteAbos, neuDabei = neuDabei, sicht = sicht, sichtMit = sichtMit, geteilt = geteilt, behalten = behalten, jetzt = jetzt, umfragen = umfragen)
+    }
+
+    private fun merkeZettel(kann: Boolean) {
+        val wert = if (kann) "1" else ""
+        if (db.stand(KANN_ZETTEL) != wert) db.standSetzen(KANN_ZETTEL, wert)
     }
 
     // ---------------- Senden ----------------
@@ -309,13 +317,17 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         const val HAKEN = "task_log"
         const val ESSEN = "meals"
         const val INFOS = "infos"
+        const val ZETTEL = "notes"
         const val TOMBSTONES = "tombstones"
 
         /** Server: „Familie ist verschlüsselt, lesbar geht nicht mehr“ (erst Lage holen, dann verschlüsselt senden). */
         const val VERSCHLUESSELT = 423
 
+        /** Merker in der Datenbank: dieser Server kennt die Pinnwand. */
+        private const val KANN_ZETTEL = "kann_zettel"
+
         /** Sammlung und Kürzel im Abgleich-Aufruf. */
-        private val SAMMLUNGEN = listOf(PERSONEN to "p", TERMINE to "e", VORLAGEN to "t", EINKAUF to "s", AUFGABEN to "a", HAKEN to "l", ESSEN to "m", INFOS to "i", TOMBSTONES to "g")
+        private val SAMMLUNGEN = listOf(PERSONEN to "p", TERMINE to "e", VORLAGEN to "t", EINKAUF to "s", AUFGABEN to "a", HAKEN to "l", ESSEN to "m", INFOS to "i", ZETTEL to "n", TOMBSTONES to "g")
 
         private val GESCHUETZT = listOf(
             "id", "family", "created", "updated", "collectionId", "collectionName", "expand", "created_by", "updated_by",
@@ -325,7 +337,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         private val REIHENFOLGE = compareBy<Aenderung>(
             { if (it.aktion == Aktion.LOESCHEN) 1 else 0 },
             {
-                val rang = listOf(PERSONEN, VORLAGEN, TERMINE, EINKAUF, AUFGABEN, HAKEN, ESSEN, INFOS).indexOf(it.coll)
+                val rang = listOf(PERSONEN, VORLAGEN, TERMINE, EINKAUF, AUFGABEN, HAKEN, ESSEN, INFOS, ZETTEL).indexOf(it.coll)
                 if (it.aktion == Aktion.LOESCHEN) -rang else rang
             },
             { it.nr },

@@ -18,6 +18,7 @@ import de.gamingdoodz.familienzeit.daten.UmfrageAntwort
 import de.gamingdoodz.familienzeit.daten.UmfrageGeheimnis
 import de.gamingdoodz.familienzeit.daten.UmfrageInhalt
 import de.gamingdoodz.familienzeit.daten.Umfragen
+import de.gamingdoodz.familienzeit.daten.Zettel
 import de.gamingdoodz.familienzeit.daten.Zusage
 import de.gamingdoodz.familienzeit.daten.Zustandsmelder
 import de.gamingdoodz.familienzeit.konto.Familien
@@ -504,6 +505,34 @@ class AbgleichTest {
         a.abgleichen(); b.abgleichen(); a.abgleichen()
         assertEquals(stand, roh("events", t.id).getString("updated"))
         assertEquals(0, a.kalender.wartend)
+    }
+
+    /** Pinnwand: kommt an, der Server sieht weder Text noch Tag noch wer, Abgelaufenes nimmt ein Handy ganz ab. */
+    @Test fun zettelAnDerPinnwand() {
+        val (a, b) = familie()
+        val z = runBlocking { a.kalender.zettelSpeichern(Zettel("", "Schlüssel liegt bei Oma", tag)) }
+        assertEquals(a.konto.nutzerId, a.kalender.zettel.single().von)
+        assertTrue(a.abgleichen())
+        assertEquals(0, a.kalender.wartend)
+        val roh = runBlocking { a.konto.anfrage("GET", "/api/collections/notes/records/${z.id}") }.toString()
+        for (w in listOf("Schlüssel", "Oma", tag.toString(), a.konto.nutzerId!!)) assertFalse(w, roh.contains(w))
+        assertTrue(b.abgleichen())
+        val beiB = b.kalender.zettel.single()
+        assertEquals("Schlüssel liegt bei Oma", beiB.text)
+        assertEquals(tag, beiB.bis)
+        assertEquals(a.konto.nutzerId, beiB.von)
+        assertNotNull(beiB.erstellt)
+        // B verlängert, A sieht es; wer ihn geschrieben hat, bleibt
+        runBlocking { b.kalender.zettelSpeichern(beiB.copy(bis = tag.plusDays(4))) }
+        b.abgleichen(); a.abgleichen()
+        assertEquals(tag.plusDays(4), a.kalender.zettel.single().bis)
+        assertEquals(a.konto.nutzerId, a.kalender.zettel.single().von)
+        // Abgelaufen: verschwindet auf allen Handys und auf dem Server
+        runBlocking { a.kalender.zettelSpeichern(a.kalender.zettel.single().copy(bis = LocalDate.now().minusDays(2))) }
+        a.abgleichen(); b.abgleichen()
+        assertTrue(a.kalender.zettel.isEmpty() && b.kalender.zettel.isEmpty())
+        val rest = runBlocking { a.konto.anfrage("GET", "/api/collections/notes/records") }
+        assertEquals(0, rest.getInt("totalItems"))
     }
 
     @Test fun terminKommtBeimAnderenAn() {

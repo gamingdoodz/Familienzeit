@@ -5,6 +5,7 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 30.12.2026
+Pinnwand für die Familie | Kurze Zettel für alle, zum Beispiel „Schlüssel liegt bei Oma“. Jeder Zettel verschwindet nach ein paar Tagen von selbst. Auch auf dem Wandbildschirm.
 Geburtstage vor 1970 stimmen | Manche Kalender geben bei älteren Geburtstagen 1970 als Jahr an. Beim Importieren wird daraus kein falsches Alter mehr. Fehlt das Alter, trägst du das Geburtsjahr beim Geburtstag selbst ein.
 Lange Titel beim Importieren | Die Vorschau zeigt jeden Titel ganz. Ist einer zu lang für den Kalender, steht der ganze Text in der Notiz.
 

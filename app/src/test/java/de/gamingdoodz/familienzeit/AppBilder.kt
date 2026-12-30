@@ -412,6 +412,7 @@ class AppBilder {
                     haken = haken,
                     essen = beispielEssen(),
                     infos = beispielInfos(),
+                    zettel = beispielZettel(daten.personen),
                     jetzt = LocalDate.now().atTime(10, 0),
                     onZurueck = {},
                     onAbhaken = { _, _ -> },

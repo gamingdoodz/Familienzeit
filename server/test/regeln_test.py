@@ -128,6 +128,18 @@ s,_=req("POST","/api/collections/infos/records",{"family":fid,"title":"x"},K); c
 s,_=req("PATCH",f"/api/collections/infos/records/{inf['id']}",{"phone":"110"},K); check("Kind ändert keine Info", s!=200)
 s,l=req("GET","/api/collections/infos/records",None,K); check("Kind sieht Infos", l.get("totalItems")==1)
 s,l=req("GET","/api/collections/infos/records",None,C); check("Fremder sieht keine Infos", l.get("totalItems")==0)
+# ---------- Pinnwand ----------
+s,zt=req("POST","/api/collections/notes/records",{"family":fid,"title":"Schlüssel liegt bei Oma","bis":"2099-01-02","created_by":kid},A)
+check("Zettel anpinnen", s==200 and zt.get("created_by")==aid and zt["bis"]=="2099-01-02")
+s,_=req("POST","/api/collections/notes/records",{"family":fid,"title":"x"},K); check("Kind pinnt keinen Zettel an", s!=200)
+s,_=req("PATCH",f"/api/collections/notes/records/{zt['id']}",{"title":"x"},K); check("Kind ändert keinen Zettel", s!=200)
+s,_=req("DELETE",f"/api/collections/notes/records/{zt['id']}",None,K); check("Kind nimmt keinen Zettel ab", s!=204)
+s,_=req("POST","/api/collections/notes/records",{"family":fid,"title":"x","bis":"morgen"},A); check("Zettel mit falschem Tag abgelehnt", s!=200)
+s,l=req("GET","/api/collections/notes/records",None,K); check("Kind sieht Zettel", l.get("totalItems")==1)
+s,l=req("GET","/api/collections/notes/records",None,C); check("Fremder sieht keine Zettel", l.get("totalItems")==0)
+s,_=req("POST","/api/collections/notes/records",{"family":fid,"title":"x"},C); check("Fremder pinnt nichts an", s!=200)
+s,ab=req("GET","/api/familienzeit/abgleich?n=",None,K); check("Abgleich bringt Zettel", len(ab.get("notes",[]))==1 and "pinnwand" in ab["kann"])
+s,ab=req("GET","/api/familienzeit/abgleich",None,K); check("ältere App bekommt keine Zettel", ab.get("notes")==[])
 # ---------- Abgleich ----------
 s,ab=req("GET","/api/familienzeit/abgleich",None,K); check("Abgleich Kind sieht alles", s==200 and len(ab["events"])==1 and len(ab["persons"])==4 and ab["ich"]["family"]==fid and ab["lage"] in ("frei","sparsam","pause") and ab["mehr"]==False)
 check("Abgleich bringt Vorlagen", len(ab["templates"])==1 and ab["templates"][0]["title"]=="Turnen")
@@ -450,7 +462,7 @@ if os.environ.get("PB_DATEN"): # zwei Tage vorspulen
     s,_=req("POST","/api/collections/task_log/records",{"family":fvid,"task":tk0["id"],"day":"morgen"},V1); check("falscher Tag weiter abgelehnt", s!=200)
     s,es=req("POST","/api/collections/meals/records",{"family":fvid,"title":"fz1:nudeln","day":"","slot":"",**voll},V1); check("Essen ohne lesbaren Tag", s==200 and es["day"]=="" and es["created_by"]=="")
     s,vo=req("POST","/api/collections/templates/records",{"family":fvid,"title":"fz1:turnen","start_time":"","duration_min":0,"all_day":False,"persons":[],"repeat":"","reminders":None,**voll},V1); check("Vorlage verschlüsselt", s==200)
-    for c,t in (("shopping","fz1:milch"),("infos","fz1:arzt")):
+    for c,t in (("shopping","fz1:milch"),("infos","fz1:arzt"),("notes","fz1:zettel")):
         s,x=req("POST",f"/api/collections/{c}/records",{"family":fvid,"title":t,**voll},V1); check(c+": wer eingetragen hat ist weg", s==200 and x["created_by"]=="")
     s,x=req("PATCH",f"/api/collections/shopping/records/{req('GET','/api/collections/shopping/records?filter='+urllib.parse.quote('created_by!=\"\"'),None,V1)[1]['items'][0]['id']}",{"done":True},V1); check("nur Abhaken lässt den Rest", s==200 and x["created_by"]==v1)
     s,t3=req("POST","/api/collections/events/records",{"family":fvid,"title":"fz1:abc","geheim":"fz1:z","geheim2":"fz1:p","persons":[],"brings":"","picks_up":"","offen":"","geaendert":"fz1:ich","sicht":"mit","sicht_mit":[next(x["id"] for x in pl["items"] if x["user"]==v1)]},V1)
