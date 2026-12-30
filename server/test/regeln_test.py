@@ -124,6 +124,7 @@ s,l=req("GET","/api/collections/meals/records",None,C); check("Fremder sieht kei
 # ---------- Wichtige Infos ----------
 s,inf=req("POST","/api/collections/infos/records",{"family":fid,"title":"Kinderarzt","phone":"0221 123456","note":"Mo-Fr 8-12","pinned":True},A)
 check("Info anlegen", s==200 and inf.get("created_by")==aid)
+s,x=req("PATCH",f"/api/collections/infos/records/{inf['id']}",{"frist":"2027-03-31|42|24"},A); check("Info mit Frist", s==200 and x.get("frist")=="2027-03-31|42|24")
 s,_=req("POST","/api/collections/infos/records",{"family":fid,"title":"x"},K); check("Kind legt keine Info an", s!=200)
 s,_=req("PATCH",f"/api/collections/infos/records/{inf['id']}",{"phone":"110"},K); check("Kind ändert keine Info", s!=200)
 s,l=req("GET","/api/collections/infos/records",None,K); check("Kind sieht Infos", l.get("totalItems")==1)
@@ -452,6 +453,8 @@ if os.environ.get("PB_DATEN"): # zwei Tage vorspulen
     s,vo=req("POST","/api/collections/templates/records",{"family":fvid,"title":"fz1:turnen","start_time":"","duration_min":0,"all_day":False,"persons":[],"repeat":"","reminders":None,**voll},V1); check("Vorlage verschlüsselt", s==200)
     for c,t in (("shopping","fz1:milch"),("infos","fz1:arzt")):
         s,x=req("POST",f"/api/collections/{c}/records",{"family":fvid,"title":t,**voll},V1); check(c+": wer eingetragen hat ist weg", s==200 and x["created_by"]=="")
+    s,_=req("POST","/api/collections/infos/records",{"family":fvid,"title":"fz1:tuev","frist":"2027-03-31|42|24"},V1); check("lesbare Frist abgelehnt", s==423)
+    s,x=req("POST","/api/collections/infos/records",{"family":fvid,"title":"fz1:tuev","frist":"fz1:x"},V1); check("Frist verschlüsselt", s==200 and x.get("frist")=="fz1:x")
     s,x=req("PATCH",f"/api/collections/shopping/records/{req('GET','/api/collections/shopping/records?filter='+urllib.parse.quote('created_by!=\"\"'),None,V1)[1]['items'][0]['id']}",{"done":True},V1); check("nur Abhaken lässt den Rest", s==200 and x["created_by"]==v1)
     s,t3=req("POST","/api/collections/events/records",{"family":fvid,"title":"fz1:abc","geheim":"fz1:z","geheim2":"fz1:p","persons":[],"brings":"","picks_up":"","offen":"","geaendert":"fz1:ich","sicht":"mit","sicht_mit":[next(x["id"] for x in pl["items"] if x["user"]==v1)]},V1)
     check("Termin Stufe 2: niemand lesbar, Sichtbarkeit bleibt beim Server", s==200 and t3["created_by"]=="" and t3["updated_by"]=="" and t3["sicht"]=="mit" and t3["sicht_von"]==v1)

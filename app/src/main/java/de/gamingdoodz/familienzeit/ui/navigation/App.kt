@@ -220,6 +220,11 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         if (name == MainActivity.LISTE_FAMILIE) return@LaunchedEffect // siehe unten, die Seite kann eine PIN brauchen
         kalender.oeffneListe = null
         if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
+        // Frist angetippt: eigene Seite, kein Bereich der Leiste
+        if (name == MainActivity.LISTE_INFOS) {
+            if (navigator.aktuell != Ziel.INFOS) navigator.geheZu(Ziel.INFOS)
+            return@LaunchedEffect
+        }
         Liste.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
             ?.takeIf { it in Liste.an(einstellungen.funktionen) }
             ?.let { bereich = it }

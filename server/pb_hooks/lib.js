@@ -110,7 +110,7 @@ const GEHEIM_TEXT = {
   shopping: ["title", "amount", "category"],
   tasks: ["title"],
   meals: ["title", "ingredients"],
-  infos: ["title", "phone", "note", "symbol"],
+  infos: ["title", "phone", "note", "symbol", "frist"],
 }
 const GEHEIM_BUENDEL = {
   events: ["start_at", "end_at", "all_day", "repeat", "repeat_until", "skip_dates", "reminders", "time_zone", "countdown"],

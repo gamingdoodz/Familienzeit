@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertCountEquals
@@ -547,6 +548,12 @@ open class HandyBilder {
         }
         warten(1500)
         foto("h_14_infos")
+        compose.onNodeWithText("Neue Frist").performClick()
+        warten(800)
+        foto("h_14_frist_neu")
+        compose.onNodeWithText("TÜV").performClick()
+        warten(400)
+        foto("h_14_frist_tuev")
     }
 
     protected fun starten(willkommenFertig: Boolean = true): Kalender {

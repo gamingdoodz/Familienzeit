@@ -33,7 +33,7 @@ object Geheimfelder {
         "shopping" to listOf("title", "amount", "category"),
         "tasks" to listOf("title"),
         "meals" to listOf("title", "ingredients"),
-        "infos" to listOf("title", "phone", "note", "symbol"),
+        "infos" to listOf("title", "phone", "note", "symbol", "frist"),
     )
 
     /** Gebündelte Felder und ihr leerer Wert auf dem Server. */

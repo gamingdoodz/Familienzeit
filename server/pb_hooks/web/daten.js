@@ -43,7 +43,7 @@
   // Gleiche Listen wie Geheimfelder.kt und server/pb_hooks/lib.js
   const TEXT = {
     events: ["title", "location", "note", "geteilt"], templates: ["title", "location", "note", "symbol"], persons: ["name", "symbol"],
-    shopping: ["title", "amount", "category"], tasks: ["title"], meals: ["title", "ingredients"], infos: ["title", "phone", "note", "symbol"],
+    shopping: ["title", "amount", "category"], tasks: ["title"], meals: ["title", "ingredients"], infos: ["title", "phone", "note", "symbol", "frist"],
   }
   const BUENDEL = {
     events: { start_at: "", end_at: "", all_day: false, repeat: "", repeat_until: "", skip_dates: null, reminders: null, time_zone: "", countdown: false },

@@ -772,4 +772,7 @@ internal fun beispielInfos(): List<de.gamingdoodz.familienzeit.daten.Info> = lis
     de.gamingdoodz.familienzeit.daten.Info("2", "Kita Sonnenschein", "0221 987654", "Gruppe Marienkäfer, Abholen bis 16:30"),
     de.gamingdoodz.familienzeit.daten.Info("3", "WLAN", notiz = "Netz: Zuhause\nPasswort: Sonnenblume42"),
     de.gamingdoodz.familienzeit.daten.Info("4", "Babysitter Jana", "0170 1234567"),
+    de.gamingdoodz.familienzeit.daten.Info("5", "TÜV Familienauto", "0221 555666", frist = de.gamingdoodz.familienzeit.daten.Frist(LocalDate.now().plusDays(40), 42, 24)),
+    de.gamingdoodz.familienzeit.daten.Info("6", "Handyvertrag kündigen", frist = de.gamingdoodz.familienzeit.daten.Frist(LocalDate.now().plusDays(5))),
+    de.gamingdoodz.familienzeit.daten.Info("7", "Reisepass Mia", notiz = "Foto vorher machen lassen", frist = de.gamingdoodz.familienzeit.daten.Frist(LocalDate.now().plusDays(300), 90)),
 )

@@ -204,8 +204,8 @@ enum class Thema(
     ),
     INFOS(
         Abschnitt.ZUHAUSE, "Wichtige Infos",
-        "Kinderarzt, Kita oder WLAN stehen im Menü oben rechts unter [Wichtige Infos](INFOS). Eine Nummer antippen ruft an.",
-        { Symbole.Info }, "telefon nummer notruf passwort arzt", { Funktion.INFOS in it.funktionen },
+        "Kinderarzt, Kita oder WLAN stehen im Menü oben rechts unter [Wichtige Infos](INFOS). Eine Nummer antippen ruft an. TÜV, Ausweis oder Vertrag trägst du dort als Frist ein, die App erinnert rechtzeitig.",
+        { Symbole.Info }, "telefon nummer notruf passwort arzt frist tüv ausweis reisepass versicherung vertrag kündigen ablauf", { Funktion.INFOS in it.funktionen },
     ),
     KINDER(
         Abschnitt.ZUHAUSE, "Kinderansicht",

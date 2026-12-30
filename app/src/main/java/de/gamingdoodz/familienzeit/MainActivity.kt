@@ -289,6 +289,8 @@ class MainActivity : ComponentActivity() {
         const val UMFRAGE = "umfrage"
         /** Wert für [LISTE]: die Seite Familie (jemand möchte beitreten). */
         const val LISTE_FAMILIE = "familie"
+        /** Wert für [LISTE]: Wichtige Infos (Erinnerung an eine Frist). */
+        const val LISTE_INFOS = "infos"
         /** Familie (Platz auf diesem Handy), zu der ein Termin aus einer Benachrichtigung gehört. */
         const val PLATZ = "platz"
         /** Nach dem Wechsel der Familie gesetzt. */
