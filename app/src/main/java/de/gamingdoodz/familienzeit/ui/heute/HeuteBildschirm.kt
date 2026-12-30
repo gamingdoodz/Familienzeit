@@ -204,11 +204,14 @@ fun HeuteBildschirm(
     var gezogen by remember { mutableStateOf<Int?>(null) }
     var gedrueckt by remember { mutableStateOf(false) }
     var finger by remember { mutableStateOf(Offset.Zero) }
+    // Erst nach einer Bewegung mitrollen, sonst liefe die Seite schon beim Drücken am Rand los
+    var bewegt by remember { mutableStateOf(false) }
     val ziel = if (gezogen == null) null else orte.entries.firstOrNull { it.key != gezogen && it.value.contains(finger) }?.key
     val beginnen by rememberUpdatedState { o: Offset ->
         val nr = orte.entries.firstOrNull { it.value.contains(o) }?.key
         if (nr != null) {
             gedrueckt = true
+            bewegt = false
             haptik.deutlich()
             if (bearbeiten) {
                 wahl = nr
@@ -250,6 +253,7 @@ fun HeuteBildschirm(
             delay(16)
             val y = finger.y - scroll.value
             val um = when {
+                !bewegt -> 0f
                 y < rand -> -14f
                 y > scroll.viewportSize - rand -> 14f
                 else -> 0f
@@ -316,7 +320,7 @@ fun HeuteBildschirm(
                         .pointerInput(Unit) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { beginnen(it) },
-                                onDrag = { e, weg -> e.consume(); finger += weg },
+                                onDrag = { e, weg -> e.consume(); finger += weg; bewegt = true },
                                 onDragEnd = { loslassen(false) },
                                 onDragCancel = { loslassen(true) },
                             )
