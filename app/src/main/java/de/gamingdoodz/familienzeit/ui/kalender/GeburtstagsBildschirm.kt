@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.listen.LeereSeite
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -47,9 +48,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.statusBarsPadding
+import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
+import de.gamingdoodz.familienzeit.ui.listen.LocalWerkzeuge
 import de.gamingdoodz.familienzeit.daten.Countdown
 import de.gamingdoodz.familienzeit.daten.Geburtstage
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
@@ -70,7 +73,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
-/** Titel der Seite, des Punkts im Menü oben rechts und des Punkts in der Hilfe. */
+/** Titel der Seite, der Kachel unter „Alle Funktionen“ und des Punkts in der Hilfe. */
 const val GEBURTSTAGE_TITEL = "Geburtstagskalender"
 
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
@@ -86,7 +89,8 @@ private val tagKurz = DateTimeFormatter.ofPattern("EE", Zeitraum.DEUTSCH)
 fun GeburtstagsBildschirm(
     daten: Kalenderdaten,
     darfSchreiben: Boolean,
-    onZurueck: () -> Unit,
+    /** null = Bereich der Leiste, dann ohne Pfeil. */
+    onZurueck: (() -> Unit)?,
     /** Neuen Geburtstag eintragen oder einen eingetragenen bearbeiten. */
     onTermin: (Auftrag) -> Unit,
     meldung: Meldung? = null,
@@ -115,12 +119,18 @@ fun GeburtstagsBildschirm(
     }
 
     Scaffold(
+        containerColor = de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
-            TopAppBar(
-                title = { Text(GEBURTSTAGE_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
-            )
+            // In der Leiste derselbe Kopf wie bei den Listen, als eigene Seite die übliche Zeile
+            if (LocalWerkzeuge.current != null) {
+                Column(Modifier.statusBarsPadding()) { ListenKopf("Die nächsten zwölf Monate", GEBURTSTAGE_TITEL, onZurueck) }
+            } else {
+                TopAppBar(
+                    title = { Text(GEBURTSTAGE_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+                    navigationIcon = { if (onZurueck != null) IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
+                )
+            }
         },
     ) { innen ->
         val zwei = doppelt()
@@ -130,10 +140,15 @@ fun GeburtstagsBildschirm(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (monate.isEmpty()) item(key = "leer") { KeineGeburtstage() }
+            if (monate.isEmpty()) item(key = "leer") {
+                LeereSeite(
+                    "Noch keine Geburtstage", "Trag den ersten ein, dann erinnert dich die App jedes Jahr.".takeIf { darfSchreiben } ?: "Hier stehen die Geburtstage der Familie.",
+                    "Neuer Geburtstag".takeIf { darfSchreiben }, onKnopf = { onTermin(Auftrag(null, heute, geburtstag = true)) },
+                ) { Icon(Symbole.Torte, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(56.dp)) }
+            }
             // Fester Knopf statt schwebendem: verdeckt nichts
             if (darfSchreiben) {
-                item(key = "neu") {
+                if (monate.isNotEmpty()) item(key = "neu") {
                     FilledTonalButton(
                         onClick = { onTermin(Auftrag(null, heute, geburtstag = true)) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -249,23 +264,5 @@ private fun GeburtstagsKarte(t: Termin, heute: LocalDate, daten: Kalenderdaten, 
             }
             Icon(Symbole.Torte, contentDescription = null, modifier = Modifier.padding(6.dp).size(28.dp))
         }
-    }
-}
-
-@Composable
-private fun KeineGeburtstage() {
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(Symbole.Torte, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(56.dp))
-        Text("Noch keine Geburtstage", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(
-            "Wer unter Einstellungen → Familie einen Geburtstag hat, steht hier von selbst.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }

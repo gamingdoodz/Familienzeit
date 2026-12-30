@@ -330,7 +330,7 @@ private fun ColumnScope.Gruenden(konto: Konto, onErfolg: () -> Unit) {
     val bereit = name.isNotBlank()
     val los = { if (bereit) aktion.starte(onErfolg) { konto.familieGruenden(familie.ifBlank { FAMILIE_OHNE_NAMEN }, name) } }
 
-    Kopf("Familie gründen", "Du bist dann Ersteller und kannst die anderen einladen.")
+    Kopf("Familie gründen", "Danach lädst du die anderen ein.")
     Feld(name, { name = it }, "Wie heißt du?", "z. B. Kev", Modifier.focusRequester(fokus))
     Spacer(Modifier.height(16.dp))
     Feld(familie, { familie = it }, "Wie heißt eure Familie?", "z. B. Familie Sonnenschein", fertig = los, zusatz = "Kann leer bleiben, später änderbar")

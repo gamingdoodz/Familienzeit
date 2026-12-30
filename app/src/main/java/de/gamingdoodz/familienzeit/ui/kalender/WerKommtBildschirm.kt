@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.listen.LeereSeite
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -101,7 +102,7 @@ import java.time.format.DateTimeFormatter
 /** Kachel im Blatt „Teilen“ und Titel der Seite zu einem Termin. */
 const val WER_KOMMT_TITEL = "Wer kommt?"
 
-/** Titel der Seite ohne Termin, des Punkts im Menü oben rechts und des Punkts in der Hilfe. */
+/** Titel der Seite ohne Termin, der Kachel unter „Alle Funktionen“ und des Punkts in der Hilfe. */
 const val ABSTIMMUNGEN_TITEL = "Abstimmungen"
 
 /** Umfragen der angezeigten Familie, für die Zeile im Termin. */
@@ -324,7 +325,7 @@ fun WerKommtBildschirm(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (daten.beispiel) {
-                Leer("Erst eine Familie gründen", "Dann könnt ihr zusammen abstimmen und Gäste per Link fragen.")
+                LeereSeite("Erst eine Familie gründen", "Dann könnt ihr zusammen abstimmen und Gäste per Link fragen.", null, onKnopf = {}) { Icon(Symbole.Aufgaben, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(56.dp)) }
                 return@Column
             }
             if (termin != null) {
@@ -354,7 +355,7 @@ fun WerKommtBildschirm(
                             Leise(
                                 when {
                                     !offen -> "Beendet. Niemand kann mehr antworten."
-                                    zusage?.aussen == true -> "Der Link gilt. Wer ihn hat, sieht nur diesen Termin und antwortet ohne App."
+                                    zusage?.aussen == true -> "Wer den Link hat, sieht nur diesen Termin und antwortet ohne App."
                                     else -> "Auch für Leute ohne App: Sie sehen nur diesen Termin."
                                 },
                             )
@@ -371,7 +372,11 @@ fun WerKommtBildschirm(
                 )
             } else {
                 if (abstimmungen.isEmpty()) {
-                    Leer("Noch keine Abstimmung", if (darfSchreiben) "Frag die Familie oder Freunde: Welcher Tag passt, was gibt es zu essen, wohin geht es?" else "Hier siehst du, worüber deine Familie abstimmt.")
+                    LeereSeite(
+                        "Noch keine Abstimmung",
+                        if (darfSchreiben) "Frag die Familie oder Freunde, zum Beispiel: Welcher Tag passt?" else "Hier siehst du, worüber deine Familie abstimmt.",
+                        "Neue Abstimmung".takeIf { darfSchreiben }, onKnopf = { neu = true },
+                    ) { Icon(Symbole.Aufgaben, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(56.dp)) }
                 }
                 val karte: @Composable (Umfrage) -> Unit = { roh ->
                     val u = roh.jetzt(roh.id)
@@ -415,7 +420,7 @@ fun WerKommtBildschirm(
                     }
                 }
                 karten(laufende)
-                if (darfSchreiben) {
+                if (darfSchreiben && abstimmungen.isNotEmpty()) {
                     FilledTonalButton(onClick = { neu = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
@@ -490,7 +495,7 @@ private fun Kommst(meine: UmfrageAntwort?, onAntwort: (Zusage?, Int) -> Unit) = 
 
 @Composable
 private fun LinkKnopf(offen: Boolean, arbeitet: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = offen && !arbeitet, modifier = modifier.heightIn(min = 52.dp)) {
+    FilledTonalButton(onClick = onClick, enabled = offen && !arbeitet, modifier = modifier.heightIn(min = 52.dp)) {
         Icon(Symbole.Teilen, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         KnopfText("Link verschicken", style = MaterialTheme.typography.titleMedium)
@@ -719,17 +724,4 @@ private fun MehrMenue(u: Umfrage, onAussen: () -> Unit, onZeigen: () -> Unit, on
 @Composable
 internal fun Leise(text: String) {
     if (text.isNotEmpty()) Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun Leer(titel: String, text: String) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(Symbole.Aufgaben, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(56.dp))
-        Text(titel, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-    }
 }

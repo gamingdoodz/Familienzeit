@@ -24,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -82,8 +83,19 @@ class Rundgang {
         felder[0].performTextInput("Kev")
         felder[1].performTextInput("Familie Emulator")
         tippe(knopf("Familie gründen"))
-        // Der Knopf erscheint mit einer Animation: notfalls noch einmal tippen. Danach liegt das Tutorial über dem Kalender
-        // („Weiter“ steht auch dort), am Ende führt es gleich zum Müllkalender.
+        // Erst der Wiederherstellungscode mit „Weiter“ (erscheint mit einer Animation: notfalls noch einmal tippen),
+        // dann zwei Fragen, daraus eine fertige Ansicht, dann das Tutorial, das am Ende gleich zum Müllkalender führt.
+        val fragen = knopf("Familie mit Kindern")
+        for (versuch in 1..20) {
+            Thread.sleep(1_000)
+            compose.waitForIdle()
+            if (compose.onAllNodes(fragen).fetchSemanticsNodes().isNotEmpty()) break
+            runCatching { compose.onAllNodes(knopf("Weiter")).onFirst().performClick() }
+        }
+        tippe(fragen)
+        tippe(knopf("Termine, Einkauf und Haushalt"))
+        tippe(knopf("Weiter"))
+        tippe(knopf("Übernehmen"))
         repeat(20) {
             if (compose.onAllNodes(knopf("Müllkalender einrichten")).fetchSemanticsNodes().isNotEmpty()) return@repeat
             Thread.sleep(1_000)
@@ -91,6 +103,8 @@ class Rundgang {
             compose.waitForIdle()
         }
         tippe(knopf("Müllkalender einrichten"))
+        // Der Rest geht von der üblichen Leiste mit allen Ansichten aus
+        compose.runOnUiThread { app.einstellungen.setzeGestaltung(Gestaltung.standard()) }
         warte(symbol("Zurück"))
         tippe(symbol("Zurück"))
         warte(symbol("Menü"))

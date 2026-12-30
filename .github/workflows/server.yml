@@ -31,7 +31,7 @@ jobs:
       - name: PocketBase starten
         run: |
           PB_VER=$(sed -n 's/^PB_VER=//p' server/einrichten.sh)  # Version steht nur dort
-          curl -fsSL -o pb.zip "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VER}/pocketbase_${PB_VER}_linux_amd64.zip"
+          curl -fsSL -o pb.zip "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VER}/pocketbase_${PB_VER}_linux_amd64.zip" --retry 6 --retry-all-errors --retry-delay 10
           unzip -oq pb.zip pocketbase
           # Kopie mit Test-Abrufschlüssel und Test-Sicherung (der echte Schlüssel steht nur in den Secrets)
           cp -r server /tmp/srv && mkdir -p /tmp/srv/aussensicherung /tmp/aussen

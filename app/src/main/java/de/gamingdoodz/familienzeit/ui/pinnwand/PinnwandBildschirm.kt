@@ -1,7 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.pinnwand
 
+import de.gamingdoodz.familienzeit.ui.listen.oeffnen
+import de.gamingdoodz.familienzeit.ui.listen.LeereSeite
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -31,7 +32,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -55,14 +55,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Haengedauer
@@ -74,6 +72,9 @@ import de.gamingdoodz.familienzeit.ui.kalender.PersonBild
 import de.gamingdoodz.familienzeit.ui.kalender.PlatzFuerKnopf
 import de.gamingdoodz.familienzeit.ui.kalender.farbeVon
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
+import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
+import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
@@ -114,6 +115,7 @@ fun PinnwandBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: ((
         heute = LocalDate.now(),
         darfSchreiben = darfSchreiben,
         leiste = leiste,
+        offline = de.gamingdoodz.familienzeit.ui.kalender.offlineText(kalender),
         onZurueck = onZurueck,
         onSpeichern = { z -> haptik.fertig(); versuchen { kalender.zettelSpeichern(z) } },
         onAbnehmen = { z ->
@@ -137,37 +139,20 @@ fun PinnwandInhalt(
     onSpeichern: (Zettel) -> Unit,
     onAbnehmen: (Zettel) -> Unit,
     leiste: SnackbarHostState = remember { SnackbarHostState() },
+    /** Hinweis, solange die Verbindung fehlt. */
+    offline: String? = null,
 ) {
     // Kennung des offenen Zettels, "" = neuer; so bleibt er beim Drehen offen
     var offen by rememberSaveable { mutableStateOf<String?>(null) }
     val liste = remember(zettel, heute) { Pinnwand.haengend(zettel, heute) }
     val haptik = rememberHaptik()
+    // Eigener Bereich der Leiste: der Plus schreibt einen Zettel
+    val plusInDerLeiste = plusInLeiste("Neuer Zettel", aktiv = darfSchreiben) { offen = "" }
 
     Scaffold(
+        containerColor = seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
-        topBar = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.statusBarsPadding().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-            ) {
-                if (onZurueck != null) {
-                    IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
-                    Spacer(Modifier.width(4.dp))
-                } else {
-                    Spacer(Modifier.width(16.dp))
-                }
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-                    Text(
-                        "Für die ganze Familie",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(PINNWAND_TITEL, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        },
+        topBar = { Column(Modifier.statusBarsPadding()) { ListenKopf("Für die ganze Familie", PINNWAND_TITEL, onZurueck, offline) } },
     ) { innen ->
         BoxWithConstraints(Modifier.padding(innen).fillMaxSize()) {
             // Je größer die Schrift, desto breiter die Zettel: lange Wörter sollen nicht mitten im Wort umbrechen
@@ -180,8 +165,14 @@ fun PinnwandInhalt(
                 verticalItemSpacing = 12.dp,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (liste.isEmpty()) item(key = "leer", span = StaggeredGridItemSpan.FullLine) { Leer(darfSchreiben) }
-                if (darfSchreiben) {
+                if (liste.isEmpty()) item(key = "leer", span = StaggeredGridItemSpan.FullLine) {
+                    LeereSeite(
+                        "Noch kein Zettel",
+                        if (darfSchreiben) "Zum Beispiel „Schlüssel liegt bei Oma“. Alle in der Familie sehen ihn." else "Hier hängen kurze Zettel für die Familie.",
+                        "Zettel schreiben".takeIf { darfSchreiben }, onKnopf = { offen = "" },
+                    ) { Icon(Symbole.Pin, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp)) }
+                }
+                if (darfSchreiben && !plusInDerLeiste && liste.isNotEmpty()) {
                     item(key = "neu", span = StaggeredGridItemSpan.FullLine) {
                         FilledTonalButton(
                             onClick = { haptik.tippen(); offen = "" },
@@ -237,7 +228,7 @@ fun ZettelKarte(z: Zettel, personen: List<Person>, heute: LocalDate, onClick: ((
             .clip(form)
             .background(kartenFarbe())
             .background(farben.flaeche)
-            .then(if (onClick != null) Modifier.clickable(onClickLabel = "Ändern oder abnehmen", role = Role.Button, onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.oeffnen(onClick, "Bearbeiten", onClick) else Modifier)
             .clearAndSetSemantics { contentDescription = gelesen }
             .padding(14.dp),
     ) {
@@ -264,96 +255,6 @@ fun ZettelKarte(z: Zettel, personen: List<Person>, heute: LocalDate, onClick: ((
                 if (bis != null) Text(bis, style = MaterialTheme.typography.bodySmall, color = farben.leise)
             }
         }
-    }
-}
-
-/**
- * Baustein für die Startseite: die neuesten Zettel, Antippen öffnet die Pinnwand.
- * Ohne Zettel nur eine Zeile zum Schreiben, für Kinder dann gar nichts.
- */
-@Composable
-fun PinnwandKarte(
-    zettel: List<Zettel>,
-    personen: List<Person>,
-    heute: LocalDate,
-    darfSchreiben: Boolean,
-    onOeffnen: () -> Unit,
-    modifier: Modifier = Modifier,
-    hoechstens: Int = 3,
-) {
-    val liste = remember(zettel, heute) { Pinnwand.haengend(zettel, heute) }
-    if (liste.isEmpty() && !darfSchreiben) return
-    val schema = MaterialTheme.colorScheme
-    val form = RoundedCornerShape(24.dp)
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .weicherSchatten(form, 4.dp)
-            .clip(form)
-            .background(kartenFarbe())
-            .clickable(onClickLabel = "Pinnwand öffnen", role = Role.Button, onClick = onOeffnen)
-            .padding(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Symbole.Pin, contentDescription = null, tint = schema.primary, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(8.dp))
-            // Halbe Breite: Schrift schrumpft etwas, statt mitten im Wort umzubrechen
-            KnopfText(PINNWAND_TITEL, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Start, modifier = Modifier.weight(1f).semantics { heading() })
-            Icon(Symbole.Weiter, contentDescription = null, tint = schema.onSurfaceVariant, modifier = Modifier.size(20.dp))
-        }
-        liste.take(hoechstens).forEach { z ->
-            val person = Pinnwand.person(z, personen)
-            val farben = terminFarben(farbeVon(person))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(farben.flaeche, RoundedCornerShape(14.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-            ) {
-                if (person != null) {
-                    PersonBild(person, groesse = 26.dp)
-                    Spacer(Modifier.width(10.dp))
-                }
-                Text(
-                    z.text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = farben.text,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        val mehr = liste.size - hoechstens
-        if (liste.isEmpty() || mehr > 0) {
-            Text(
-                if (liste.isEmpty()) "Kein Zettel da. Antippen und einen schreiben." else if (mehr == 1) "und 1 weiterer Zettel" else "und $mehr weitere Zettel",
-                style = MaterialTheme.typography.bodyMedium,
-                color = schema.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun Leer(darfSchreiben: Boolean) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
-    ) {
-        Icon(Symbole.Pin, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp))
-        Spacer(Modifier.size(10.dp))
-        Text("Noch kein Zettel", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Spacer(Modifier.size(6.dp))
-        Text(
-            if (darfSchreiben) "„Schlüssel liegt bei Oma“: Alle in der Familie sehen den Zettel, nach ein paar Tagen verschwindet er von selbst." else "Hier hängen kurze Zettel für die Familie.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 

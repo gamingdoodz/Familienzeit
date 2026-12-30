@@ -44,6 +44,16 @@ internal fun moechteBeitreten(wer: List<Beitritt>): String {
     }
 }
 
+/** Was ohne Verbindung im Kalender und über den Listen steht, sonst null. */
+internal fun offlineText(kalender: Kalender): String? {
+    val warum = when (kalender.zustand) {
+        AbgleichZustand.OFFLINE -> "Kein Internet"
+        AbgleichZustand.STOERUNG -> "Keine Verbindung"
+        else -> return null
+    }
+    return "$warum. " + if (kalender.wartend > 0) "Alles ist gespeichert." else "Du siehst den letzten Stand."
+}
+
 /**
  * Ruhige Hinweisleiste über dem Kalender. Erscheint nur, wenn es etwas zu sagen gibt:
  * Beispielfamilie, offline, Server gestört oder eine abgelehnte Änderung. Sonst unsichtbar.
@@ -51,10 +61,9 @@ internal fun moechteBeitreten(wer: List<Beitritt>): String {
 @Composable
 fun AbgleichLeiste(kalender: Kalender, onFamilie: () -> Unit) {
     val farben = MaterialTheme.colorScheme
-    val warten = kalender.wartend
     val meldung: Meldung? = when {
         kalender.konto.gesperrtIn != null -> Meldung("Du bist in deiner Familie gerade gesperrt. Tippe hier für mehr.", farben.error, onFamilie)
-        kalender.konto.wartetAuf != null -> Meldung("Deine Anfrage zum Beitreten wartet auf Bestätigung. Tippe hier für mehr.", farben.primary, onFamilie)
+        kalender.konto.wartetAuf != null -> Meldung("Du musst noch bestätigt werden. Tippe hier für mehr.", farben.primary, onFamilie)
         kalender.konto.beitritte.isNotEmpty() -> Meldung(moechteBeitreten(kalender.konto.beitritte) + ". Tippe hier zum Bestätigen.", farben.primary, onFamilie)
         kalender.daten.beispiel && kalender.beispielHinweis -> Meldung(
             "Beispielfamilie zum Umsehen. Tippe hier, um deine Familie zu gründen.",
@@ -62,25 +71,13 @@ fun AbgleichLeiste(kalender: Kalender, onFamilie: () -> Unit) {
             onFamilie,
         )
         kalender.hinweis != null -> Meldung(kalender.hinweis!!, farben.error) { kalender.hinweis = null }
-        kalender.zustand == AbgleichZustand.OFFLINE -> Meldung(
-            when (warten) {
-                0 -> "Offline. Du siehst den letzten Stand."
-                1 -> "Offline. Eine Änderung wird später übertragen."
-                else -> "Offline. $warten Änderungen werden später übertragen."
-            },
-            farben.tertiary,
-            null,
-        )
+        kalender.zustand == AbgleichZustand.OFFLINE -> Meldung(offlineText(kalender)!!, farben.tertiary, null)
         kalender.zustand == AbgleichZustand.SCHLUESSEL -> Meldung(
-            "Eure Daten sind verschlüsselt. Der Schlüssel kommt, sobald jemand aus der Familie FamilienZeit öffnet.",
+            "Gleich geht es los: Jemand aus deiner Familie muss kurz FamilienZeit öffnen.",
             farben.primary,
             null,
         )
-        kalender.zustand == AbgleichZustand.STOERUNG -> Meldung(
-            if (warten > 0) "Server gerade nicht erreichbar. Deine Änderungen sind sicher gespeichert." else "Server gerade nicht erreichbar. Du siehst den letzten Stand.",
-            farben.tertiary,
-            null,
-        )
+        kalender.zustand == AbgleichZustand.STOERUNG -> Meldung(offlineText(kalender)!!, farben.tertiary, null)
         else -> null
     }
     AnimatedVisibility(

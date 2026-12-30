@@ -16,7 +16,7 @@ import org.json.JSONObject
 enum class Rolle(val wert: String, val titel: String, val erklaerung: String) {
     ERSTELLER("ersteller", "Ersteller", "Hat die Familie gegründet und verwaltet sie."),
     ERWACHSENER("erwachsener", "Erwachsener", "Darf Termine anlegen, ändern und löschen."),
-    KIND("kind", "Kind", "Darf alles ansehen, aber nichts ändern."),
+    KIND("kind", "Kind", "Darf alles ansehen und Aufgaben abhaken."),
     ;
 
     companion object {
@@ -28,7 +28,7 @@ enum class Rolle(val wert: String, val titel: String, val erklaerung: String) {
 internal const val ABGEMELDET = "Dieses Handy wurde auf einem anderen Handy abgemeldet. Deine Termine sind hier gelöscht."
 
 /** Der Code wurde auf einem anderen Handy erneuert. */
-internal const val CODE_ANDERSWO = "Dein Wiederherstellungscode wurde auf einem anderen Handy erneuert. Gib den neuen hier unter „Konto von einem anderen Gerät holen“ ein."
+internal const val CODE_ANDERSWO = "Du hast auf einem anderen Handy einen neuen Wiederherstellungscode. Gib ihn hier unter „Konto von einem anderen Gerät holen“ ein."
 
 data class Mitglied(val id: String, val name: String, val rolle: Rolle?)
 
@@ -147,7 +147,7 @@ class Konto(
     /** Erklärung für jemanden, der gerade gesperrt ist, sonst null. */
     val sperrText: String? get() = if (gesperrtIn == null) null else
         "Du bist ${if (gesperrtName.isBlank()) "in deiner Familie" else "in „$gesperrtName“"} gerade gesperrt. " +
-            "Wer die Familie gegründet hat, kann dich wieder entsperren. Dann ist hier alles von selbst wieder da."
+            "Wer die Familie gegründet hat, kann dich wieder entsperren. Dann ist hier alles wieder da."
 
     /** Erklärung für jemanden, der auf die Bestätigung wartet, sonst null. */
     val wartetText: String? get() = if (wartetAuf == null) null else

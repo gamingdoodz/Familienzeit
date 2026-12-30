@@ -32,6 +32,9 @@ class Regel private constructor(
     /** Einfache Serie: [wiederholung], bei wöchentlichen mit den [wochentagen] (eine Serie pro Wochentag). */
     data class Einfach(val wiederholung: Wiederholung, val wochentage: List<DayOfWeek> = emptyList())
 
+    /** Einmal im Jahr, auch umständlich geschrieben („alle 12 Monate“). */
+    val jedesJahr: Boolean get() = (frequenz == Frequenz.JAEHRLICH && intervall == 1) || (frequenz == Frequenz.MONATLICH && intervall == 12)
+
     /** Lässt sich die Regel ab [start] als FamilienZeit-Serie ausdrücken? */
     fun einfach(start: LocalDate): Einfach? {
         if (!vollstaendig) return null

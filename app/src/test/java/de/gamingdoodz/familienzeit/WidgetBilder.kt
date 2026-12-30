@@ -117,6 +117,10 @@ class WidgetBilder {
         bild("vorschau_termine", DpSize(290.dp, 320.dp), null) { TermineInhalt(inhalt(anzahl = 28), f, scrollen = false) }
         bild("vorschau_familie", DpSize(290.dp, 270.dp), null) { FamilieInhalt(familie(), inhalt(), f, scrollen = false) }
         bild("vorschau_planer", DpSize(330.dp, 360.dp), null) { PlanerInhalt(WidgetQuelle.beispielPlaner(), f) }
+        bild("vorschau_heute_seite", DpSize(290.dp, 330.dp), null) {
+            de.gamingdoodz.familienzeit.widget.HeuteSeiteInhalt(WidgetQuelle.beispielHeute(), de.gamingdoodz.familienzeit.ui.heute.Startseite.STANDARD.bausteine, f, scrollen = false)
+        }
+        bild("vorschau_knoepfe", DpSize(290.dp, 110.dp), null) { de.gamingdoodz.familienzeit.widget.KnoepfeInhalt(de.gamingdoodz.familienzeit.widget.KnoepfeWidget.STANDARD, f, scrollen = false) }
         bild("vorschau_einkauf", DpSize(270.dp, 290.dp), null) { EinkaufInhalt(WidgetQuelle.beispielEinkauf(), f, scrollen = false) }
         bild("vorschau_aufgaben", DpSize(270.dp, 290.dp), null) { AufgabenInhalt(WidgetQuelle.beispielAufgaben(), f, scrollen = false) }
         bild("vorschau_countdown", DpSize(300.dp, 130.dp), null) { CountdownInhalt(WidgetQuelle.beispielCountdowns(), f) }

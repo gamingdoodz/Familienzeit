@@ -1,18 +1,19 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import androidx.compose.ui.semantics.onLongClick
+import de.gamingdoodz.familienzeit.ui.listen.oeffnen
+import de.gamingdoodz.familienzeit.ui.listen.langeAuf
 import de.gamingdoodz.familienzeit.ui.theme.frischGespeichert
 import androidx.compose.ui.text.style.Hyphens
 import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import de.gamingdoodz.familienzeit.daten.Muell
 import de.gamingdoodz.familienzeit.daten.Tonne
-import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -273,7 +274,6 @@ fun TerminKarte(
     val form = MaterialTheme.shapes.large
     val tf = terminFarben(farben.first(), kraeftig = termin.ganztaegig, vorbei = vorbei)
     Surface(
-        onClick = onClick,
         shape = form,
         color = tf.flaeche,
         contentColor = tf.text,
@@ -281,8 +281,10 @@ fun TerminKarte(
             .frischGespeichert(termin.id)
             .weicherSchatten(form, 3.dp)
             .fillMaxWidth()
-            .semantics { contentDescription = beschreibung }
-            .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f },
+            .semantics(mergeDescendants = true) { contentDescription = beschreibung }
+            .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f }
+            .clip(form)
+            .oeffnen(langeAuf(termin, onClick), "Details öffnen", onClick),
     ) {
         Row(
             Modifier
@@ -352,6 +354,7 @@ fun TerminKarte(
 @Composable
 fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Boolean, zeilen: Int = 1, onClick: () -> Unit) {
     val personen = daten.personenVon(termin)
+    val lange = langeAuf(termin, onClick)
     val farben = farbenVon(termin, personen)
     val tonne = Muell.tonneVon(termin)
     val schema = MaterialTheme.colorScheme
@@ -371,8 +374,9 @@ fun TerminZeile(termin: Termin, tag: LocalDate, daten: Kalenderdaten, vorbei: Bo
                 contentDescription = beschreibung
                 role = Role.Button
                 onClick(label = "Details öffnen") { onClick(); true }
+                lange?.let { l -> onLongClick(label = "Bearbeiten") { l(); true } }
             }
-            .clickable(onClick = onClick)
+            .oeffnen(lange, onClick = onClick)
             .background(tf.flaeche)
             .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
     ) {

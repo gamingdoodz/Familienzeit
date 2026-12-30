@@ -9,10 +9,10 @@ import de.gamingdoodz.familienzeit.ui.kalender.ABSTIMMUNGEN_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.FREIE_ZEIT_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.GEBURTSTAGE_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.WER_KOMMT_TITEL
-import de.gamingdoodz.familienzeit.ui.listen.TEILEN_DRUCKEN_TITEL
+import de.gamingdoodz.familienzeit.ui.gestalten.ALLE_FUNKTIONEN_TITEL
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 
-/** Titel der Seite, des Punkts im Menü oben rechts und des Knopfs bei den Neuerungen. */
+/** Titel der Seite, der Kachel unter „Alle Funktionen“ und des Knopfs bei den Neuerungen. */
 const val HILFE_TITEL = "Hilfe"
 
 /** Wohin ein anklickbares Wort der Hilfe führt. In App.kt steht zu jedem der Bildschirm dazu. */
@@ -20,7 +20,8 @@ enum class Weg {
     TUTORIAL, TAG, WOCHE, MONAT, PLANER, AGENDA, NEUER_TERMIN, SUCHE, EINKAUF, AUFGABEN, ESSEN, INFOS, PINNWAND,
     FAMILIE, EINLADEN, MUELL, FERIEN, IMPORTIEREN, SICHERN, FOTO, SPRACHE, VORLAGEN, PAPIERKORB,
     KINDER, WAND, KINDER_UND_WAND, DRUCKEN, GEBURTSTAGE, FREIE_ZEIT, KARTEN, ABSTIMMUNGEN, TERMINE_TEILEN, WIDGET,
-    ERINNERUNGEN, AUSSEHEN, KALENDER_EINSTELLUNGEN, FUNKTIONEN, KONTO, SICHERHEIT, ANDERE_KALENDER,
+    ERINNERUNGEN, AUSSEHEN, KALENDER_EINSTELLUNGEN, KONTO, SICHERHEIT, ANDERE_KALENDER,
+    MEHRERE_FAMILIEN, COMPUTER, ALLE_FUNKTIONEN, ANPASSEN, HILFE, EINSTELLUNGEN, HEUTE,
 }
 
 /** Abschnitte der Hilfe. */
@@ -58,21 +59,40 @@ enum class Thema(
     val woerter: String = "",
     val wenn: (Lage) -> Boolean = { true },
 ) {
+    BEDIENEN(
+        Abschnitt.KALENDER, "Tippen und drücken",
+        "Antippen öffnet. Der Kreis hakt ab. Lange drücken führt gleich zum Bearbeiten. " +
+            "Etwas aus Versehen gelöscht? Tippe unten auf „Rückgängig“.",
+        { Symbole.Haken }, "bedienung antippen lange drücken bearbeiten ändern abhaken rückgängig löschen kreis",
+    ),
     ANSICHTEN(
         Abschnitt.KALENDER, "Ansichten",
-        "Oben im Kalender wechselst du zwischen [Tag](TAG), [Woche](WOCHE), [Monat](MONAT), [Planer](PLANER) und [Agenda](AGENDA). " +
+        "Oben im Kalender wechselst du zwischen [Tag](TAG), [Woche](WOCHE) und [Monat](MONAT). Dazu gibt es [Planer](PLANER) und [Agenda](AGENDA), ein- und ausblenden kannst du sie unter [Anpassen](ANPASSEN). " +
             "Im Planer hat jede Person eine eigene Spalte, die Agenda zeigt alles, was kommt. " +
-            "Womit die App startet, legst du in den [Einstellungen für den Kalender](KALENDER_EINSTELLUNGEN) fest.",
+            "Welche zuerst kommt, legst du in den [Einstellungen für den Kalender](KALENDER_EINSTELLUNGEN) fest.",
         { Symbole.Woche }, "wechseln startansicht übersicht spalten",
+    ),
+    ALLE_FUNKTIONEN(
+        Abschnitt.KALENDER, ALLE_FUNKTIONEN_TITEL,
+        "Hinter den drei Strichen oben rechts stehen [$ALLE_FUNKTIONEN_TITEL](ALLE_FUNKTIONEN) und die [Einstellungen](EINSTELLUNGEN). Unter $ALLE_FUNKTIONEN_TITEL ist alles, was du immer wieder brauchst und was nicht unten in der Leiste steht. " +
+            "Was du nur einmal einrichtest, steht in den Einstellungen. Unten auf der Seite sind [Anpassen](ANPASSEN) und diese [Hilfe](HILFE).",
+        { Symbole.Kacheln }, "menü übersicht finden drei striche",
+    ),
+    HEUTE(
+        Abschnitt.KALENDER, "Heute",
+        "Auf [Heute](HEUTE) siehst du auf einen Blick Termine, Einkauf, Essen, Aufgaben und mehr. Was leer ist, verschwindet von selbst. " +
+            "Zum Ändern lange auf einen Baustein drücken: dann verschieben oder an den Punkten größer ziehen. " +
+            "Mit „Baustein dazu“ kommen eigene Überschriften, Texte und Bilder auf die Seite.",
+        { Symbole.Sonne }, "übersicht startseite bausteine widget foto überschrift anfang",
     ),
     SUCHE(
         Abschnitt.KALENDER, "Suchen",
-        "Die [Lupe](SUCHE) oben rechts findet Termine, Aufgaben, Gerichte und Einkäufe. Wortteile reichen.",
+        "Die [Lupe](SUCHE) oben rechts findet Termine, Aufgaben, Gerichte und Einkäufe, dazu jede Funktion der App. Wortteile reichen.",
         { Symbole.Lupe }, "finden lupe",
     ),
     GEBURTSTAGE(
         Abschnitt.KALENDER, GEBURTSTAGE_TITEL,
-        "Alle Geburtstage nach Monaten, mit Alter und Tagen bis dahin: im Menü oben rechts unter [$GEBURTSTAGE_TITEL](GEBURTSTAGE).",
+        "Alle Geburtstage nach Monaten, mit Alter und wie lange es noch dauert: unter [$GEBURTSTAGE_TITEL](GEBURTSTAGE).",
         { Symbole.Torte }, "geburtstag alter stammbaum kontakte adressbuch",
     ),
     FERIEN(
@@ -89,7 +109,7 @@ enum class Thema(
     ),
     FREIE_ZEIT(
         Abschnitt.KALENDER, FREIE_ZEIT_TITEL,
-        "Zeigt, wann alle Zeit haben. Antippen, und der Termin ist fast fertig: im Menü oben rechts unter [$FREIE_ZEIT_TITEL](FREIE_ZEIT).",
+        "Zeigt, wann alle Zeit haben. Antippen, und der Termin ist fast fertig: unter [$FREIE_ZEIT_TITEL](FREIE_ZEIT).",
         { Symbole.Uhr }, "gemeinsam lücke",
     ),
     PAPIERKORB(
@@ -106,7 +126,7 @@ enum class Thema(
     ),
     SPRACHE(
         Abschnitt.EINTRAGEN, "Termin per Sprache",
-        "„Morgen 15 Uhr Turnen Lena“ genügt. [Jetzt sprechen](SPRACHE) oder im Kalender lange auf den Plus-Knopf drücken.",
+        "„Morgen 15 Uhr Turnen Lena“ genügt. [Jetzt sprechen](SPRACHE) oder im neuen Termin „Sprechen“ antippen. Im Kalender geht es auch lange auf dem Plus-Knopf.",
         { Symbole.Mikrofon }, "mikrofon sprechen diktieren", { it.schreiben },
     ),
     FOTO(
@@ -116,8 +136,8 @@ enum class Thema(
     ),
     VORLAGEN(
         Abschnitt.EINTRAGEN, "Vorlagen",
-        "Für Termine, die oft vorkommen, wie Turnen oder Kita. Anlegen unter [Vorlagen](VORLAGEN), " +
-            "im neuen Termin stehen sie dann ganz oben.",
+        "Für Termine, die oft vorkommen, wie Turnen oder Kita. Im neuen Termin stehen sie unter dem Titel. " +
+            "Dort legst du sie auch an und änderst sie: [Vorlagen](VORLAGEN).",
         { Symbole.Vorlage }, "häufig schnell ausfüllen", { it.schreiben },
     ),
     MUELL(
@@ -145,8 +165,8 @@ enum class Thema(
     ABSTIMMUNGEN(
         Abschnitt.TEILEN, ABSTIMMUNGEN_TITEL,
         "Welcher Tag passt, was gibt es zu essen? Alle stimmen ab, Gäste über einen Link, auf Wunsch anonym: " +
-            "im Menü oben rechts unter „$TEILEN_DRUCKEN_TITEL“: [$ABSTIMMUNGEN_TITEL](ABSTIMMUNGEN).",
-        { Symbole.Haken }, "umfrage abstimmen anonym termin finden gäste", { it.mitFamilie },
+            "unter „$ALLE_FUNKTIONEN_TITEL“: [$ABSTIMMUNGEN_TITEL](ABSTIMMUNGEN).",
+        { Symbole.Abstimmen }, "umfrage abstimmen anonym termin finden gäste", { it.mitFamilie },
     ),
     TERMIN_TEILEN(
         Abschnitt.TEILEN, "Einen Termin teilen",
@@ -155,13 +175,13 @@ enum class Thema(
     ),
     TERMINE_TEILEN(
         Abschnitt.TEILEN, TERMINE_TEILEN_TITEL,
-        "Zum Beispiel alle Fußballspiele ankreuzen und zusammen verschicken: im Menü oben rechts unter „$TEILEN_DRUCKEN_TITEL“: [$TERMINE_TEILEN_TITEL](TERMINE_TEILEN).",
+        "Zum Beispiel alle Fußballspiele ankreuzen und zusammen verschicken: unter „$ALLE_FUNKTIONEN_TITEL“: [$TERMINE_TEILEN_TITEL](TERMINE_TEILEN).",
         { Symbole.Datei }, "kalenderdatei ics verschicken senden",
     ),
     KARTEN(
         Abschnitt.TEILEN, KARTEN_TITEL,
-        "Grußkarten zu jedem Fest und Einladungen, viele davon bewegt: im Menü oben rechts unter „$TEILEN_DRUCKEN_TITEL“: [$KARTEN_TITEL](KARTEN).",
-        { Symbole.Post }, "grußkarte einladung geburtstag weihnachten ostern gif",
+        "Grußkarten zu jedem Fest und Einladungen, zum Verschicken oder Drucken: unter „$ALLE_FUNKTIONEN_TITEL“: [$KARTEN_TITEL](KARTEN).",
+        { Symbole.Post }, "drucken grußkarte einladung geburtstag weihnachten ostern gif",
     ),
 
     EINLADEN(
@@ -176,7 +196,7 @@ enum class Thema(
     ),
     MEHRERE(
         Abschnitt.FAMILIE, "Mehrere Familien",
-        "Mit „Weitere Familie“ unter [Familie](FAMILIE) bist du zum Beispiel auch bei Freunden oder Großeltern dabei. " +
+        "Mit „Weitere Familie“ unter [Mehrere Familien](MEHRERE_FAMILIEN) bist du zum Beispiel auch bei Freunden oder Großeltern dabei. " +
             "Oben im Kalender wechselst du zwischen ihnen.",
         { Symbole.Herz }, "gruppe freunde zweite wechseln", { it.mitFamilie },
     ),
@@ -194,7 +214,7 @@ enum class Thema(
     ),
     AUFGABEN(
         Abschnitt.ZUHAUSE, "Aufgaben",
-        "Unter [Aufgaben](AUFGABEN) verteilt ihr, was zu tun ist: für jeden, abwechselnd oder gemeinsam. Kinder sammeln Sterne.",
+        "Unter [Aufgaben](AUFGABEN) verteilt ihr, was zu tun ist: für jeden, abwechselnd oder gemeinsam. Kreis antippen hakt ab, Name antippen ändert. Kinder sammeln Sterne.",
         { Symbole.Aufgaben }, "ämtchen haushalt todo sterne belohnung putzplan", { Funktion.AUFGABEN in it.funktionen },
     ),
     ESSEN(
@@ -204,8 +224,8 @@ enum class Thema(
     ),
     INFOS(
         Abschnitt.ZUHAUSE, "Wichtige Infos",
-        "Kinderarzt, Kita oder WLAN stehen im Menü oben rechts unter [Wichtige Infos](INFOS). Eine Nummer antippen ruft an.",
-        { Symbole.Info }, "telefon nummer notruf passwort arzt", { Funktion.INFOS in it.funktionen },
+        "Kinderarzt, Kita oder WLAN stehen unter [Wichtige Infos](INFOS). Eine Nummer antippen ruft an. TÜV, Ausweis oder Vertrag trägst du dort als Frist ein, die App erinnert rechtzeitig.",
+        { Symbole.Info }, "telefon nummer notruf passwort arzt frist tüv ausweis reisepass versicherung vertrag kündigen ablauf", { Funktion.INFOS in it.funktionen },
     ),
     PINNWAND(
         Abschnitt.ZUHAUSE, "Pinnwand",
@@ -229,13 +249,13 @@ enum class Thema(
     ),
     COMPUTER(
         Abschnitt.ZUHAUSE, "Am Computer",
-        "Unter [Familie](FAMILIE) steht bei „Am PC und an der Wand“ die Adresse für den Browser. Verbunden wird per QR-Code.",
+        "Unter [PC und Fernseher](COMPUTER) steht die Adresse für den Browser. Verbunden wird per QR-Code.",
         { Symbole.Bildschirm }, "pc browser web laptop fernseher", { it.mitFamilie && it.schreiben },
     ),
     DRUCKEN(
         Abschnitt.ZUHAUSE, DRUCKEN_TITEL,
-        "Familienplaner, Monat, Woche oder Jahr zum Aufhängen, in A4 oder A3: im Menü oben rechts unter „$TEILEN_DRUCKEN_TITEL“: [$DRUCKEN_TITEL](DRUCKEN).",
-        { Symbole.Drucker }, "drucker papier pdf wandkalender ausdrucken",
+        "Kalender, Aufgabenplan, Essensplan und ein Blatt mit Notfallnummern drucken, in A4 oder A3: unter „$ALLE_FUNKTIONEN_TITEL“: [$DRUCKEN_TITEL](DRUCKEN).",
+        { Symbole.Drucker }, "drucken drucker papier pdf wandkalender ausdrucken notfall babysitter putzplan",
     ),
 
     ERINNERUNGEN(
@@ -252,6 +272,7 @@ enum class Thema(
     WIDGET(
         Abschnitt.EINSTELLEN, "Widget",
         "Zeigt Termine, Einkauf oder Aufgaben auf dem Startbildschirm deines Handys: [Widget hinzufügen](WIDGET). " +
+            "„Heute“ zeigt alles auf einmal, so wie deine Seite [Heute](HEUTE). „Knöpfe“ öffnet deine liebsten Funktionen mit einem Tipp. " +
             "Weitere findest du, wenn du lange auf den Startbildschirm drückst.",
         { Symbole.Monat }, "startbildschirm homescreen", { it.widget },
     ),
@@ -270,10 +291,12 @@ enum class Thema(
         "Eure Daten liegen verschlüsselt auf dem Server. Was genau geschützt ist, steht unter [Sicherheit und Datenschutz](SICHERHEIT).",
         { Symbole.Schloss }, "datenschutz verschlüsselung privat server",
     ),
-    FUNKTIONEN(
-        Abschnitt.EINSTELLEN, "Funktionen ausschalten",
-        "Einkauf, Aufgaben, Essen oder Infos nicht gebraucht? Unter [Funktionen](FUNKTIONEN) blendest du sie aus. Eingetragenes bleibt erhalten.",
-        { Symbole.Listen }, "ausblenden abschalten weniger einschalten",
+    ANPASSEN(
+        Abschnitt.EINSTELLEN, "App selbst gestalten",
+        "Unter [Anpassen](ANPASSEN) legst du fest, was unten in der Leiste steht, machst Ordner und blendest aus, was du nicht brauchst. " +
+            "Eingetragenes bleibt erhalten. Es gilt nur für dieses Handy, und „Zurücksetzen“ holt die übliche Leiste zurück. " +
+            "Unter „Schnell einrichten“ wählst du einen von vier Vorschlägen. Unter „Ansichten im Kalender“ schaltest du zum Beispiel Planer und Agenda dazu. „Auf ein anderes Handy“ gibt alles per QR-Code weiter.",
+        { Symbole.Stift }, "leiste ordner verschieben sortieren funktionen ausblenden ausschalten abschalten weniger einschalten",
     ),
     ;
 
@@ -294,7 +317,8 @@ object Hilfe {
         // Das Bundesland der Familie legt der Ersteller fest
         Weg.FERIEN -> l.schreiben && (!l.mitFamilie || l.ersteller)
         Weg.EINLADEN -> l.mitFamilie && l.ersteller
-        Weg.FAMILIE, Weg.ABSTIMMUNGEN -> l.mitFamilie
+        Weg.FAMILIE, Weg.ABSTIMMUNGEN, Weg.MEHRERE_FAMILIEN -> l.mitFamilie
+        Weg.COMPUTER -> l.mitFamilie && l.schreiben
         Weg.EINKAUF -> Funktion.EINKAUF in l.funktionen
         Weg.AUFGABEN -> Funktion.AUFGABEN in l.funktionen
         Weg.ESSEN -> Funktion.ESSEN in l.funktionen

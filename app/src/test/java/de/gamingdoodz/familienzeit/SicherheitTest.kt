@@ -42,7 +42,7 @@ class SicherheitTest {
 
     @Test fun nichtGeprueftWirdNichtAlsSicherGezeigt() {
         val texte = sicherheitsPunkte(ruhig.copy(abos = null, bildschirme = null)).map { it.text }
-        assertEquals(2, texte.count { it.startsWith("Ließ sich gerade nicht prüfen") })
+        assertEquals(2, texte.count { it.startsWith("Zum Prüfen brauchst du Internet") })
     }
 
     @Test fun startseiteZeigtDenStand() {

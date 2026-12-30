@@ -73,7 +73,7 @@ internal fun BeitrittKarte(
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        if (wer.rolle == Rolle.KIND) "Als Kind, darf nur ansehen" else "Als Erwachsener, darf Termine ändern",
+                        if (wer.rolle == Rolle.KIND) "Als Kind, darf ansehen und Aufgaben abhaken" else "Als Erwachsener, darf Termine ändern",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -96,7 +96,7 @@ internal fun BeitrittKarte(
     if (ablehnen) {
         Bestaetigen(
             titel = "$name ablehnen?",
-            text = "$name kommt nicht in die Familie und sieht nichts. Die Einladung ist verbraucht, zum Beitreten braucht es eine neue.",
+            text = "$name kommt nicht in die Familie und sieht nichts. Zum Beitreten braucht es dann eine neue Einladung.",
             knopf = "Ablehnen",
             aktion = aktion,
             onJa = { aktion.starte({ ablehnen = false; onAbgelehnt() }) { konto.beitrittAblehnen(wer) } },

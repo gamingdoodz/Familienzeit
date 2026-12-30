@@ -73,8 +73,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
-import de.gamingdoodz.familienzeit.ui.hilfe.Stelle
-import de.gamingdoodz.familienzeit.ui.hilfe.tutorialStelle
 import de.gamingdoodz.familienzeit.ui.listen.WerkzeugPille
 import de.gamingdoodz.familienzeit.ui.listen.Werkzeuge
 import androidx.compose.runtime.LaunchedEffect
@@ -146,20 +144,14 @@ fun KalenderBildschirm(
     onNeuerTermin: (LocalDate) -> Unit,
     onBearbeiten: (Auftrag) -> Unit,
     onFamilie: () -> Unit,
-    onEinstellungen: () -> Unit,
+    werkzeuge: Werkzeuge = Werkzeuge({}, {}, {}),
     onMeldung: (Meldung) -> Unit = {},
-    onSuche: () -> Unit = {},
-    onGeburtstage: () -> Unit = {},
-    onFreieZeit: () -> Unit = {},
-    onDrucken: () -> Unit = {},
-    onKarten: () -> Unit = {},
-    /** Wichtige Infos, null = ausgeschaltet. */
-    onInfos: (() -> Unit)? = null,
-    onHilfe: () -> Unit = {},
     countdown: Boolean = true,
     geburtstagCountdown: Boolean = true,
     /** Ansicht beim Öffnen (Einstellungen → Kalender, Standard Woche). */
     startAnsicht: Ansicht = Ansicht.WOCHE,
+    /** Ansichten oben, so wie man sie angepasst hat. */
+    ansichten: List<Ansicht> = Ansicht.entries,
     /** Von außen gewünschte Ansicht (aus der Hilfe), danach [onGezeigt]. */
     zeige: Ansicht? = null,
     onGezeigt: () -> Unit = {},
@@ -410,7 +402,7 @@ fun KalenderBildschirm(
                 // Handy quer: Ansichten mit in der Kopfzeile, so bleibt mehr Höhe für den Kalender
                 if (quer) {
                     Spacer(Modifier.width(8.dp))
-                    Ansichtswahl(ansicht, Modifier.weight(if (zeigtHeute) 1.8f else 1.5f), waehlen)
+                    Ansichtswahl(ansicht, ansichten, Modifier.weight(if (zeigtHeute) 1.8f else 1.5f), waehlen)
                 }
                 // Foldable: Blättern mit in der Kopfzeile, spart eine Zeile (Platz für die ganze Woche)
                 if (offen) blaetternNach?.let { b ->
@@ -422,7 +414,7 @@ fun KalenderBildschirm(
                 }
                 }
                 Spacer(Modifier.width(8.dp))
-                WerkzeugPille(Werkzeuge(onSuche, onEinstellungen, onGeburtstage, onFreieZeit, onDrucken, onKarten, onInfos, onHilfe))
+                WerkzeugPille(werkzeuge)
             }
             }
         },
@@ -439,7 +431,7 @@ fun KalenderBildschirm(
         Column(Modifier.padding(innen)) {
             AbgleichLeiste(kalender, onFamilie)
             // Ansicht wählen: sichtbare Schalter oben (unten sind die Bereiche Kalender, Einkauf, Aufgaben …)
-            if (!quer) Ansichtswahl(ansicht, Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = if (offen) 6.dp else 2.dp), waehlen)
+            if (!quer && (ansichten.size > 1 || ansicht !in ansichten)) Ansichtswahl(ansicht, ansichten, Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = if (offen) 6.dp else 2.dp), waehlen)
             hinweis()
             // Countdowns (Urlaub, Geburtstage …) oben in Woche und Liste
             val vorfreude = remember(daten, heute, geburtstagCountdown) {
@@ -662,7 +654,9 @@ private fun PlusKnopf(onClick: () -> Unit, onLange: () -> Unit) {
  * wird die Schrift kleiner statt dass Wörter abgeschnitten werden oder über die Markierung ragen.
  */
 @Composable
-private fun Ansichtswahl(ansicht: Ansicht, modifier: Modifier = Modifier, onAnsicht: (Ansicht) -> Unit) {
+private fun Ansichtswahl(ansicht: Ansicht, gewaehlte: List<Ansicht>, modifier: Modifier = Modifier, onAnsicht: (Ansicht) -> Unit) {
+    // Über die Suche oder Hilfe geöffnet, obwohl ausgeblendet: solange mit anzeigen, damit man weiß, wo man ist
+    val ansichten = if (ansicht in gewaehlte) gewaehlte else gewaehlte + ansicht
     val haptik = rememberHaptik()
     val schema = MaterialTheme.colorScheme
     BegrenzteSchrift(1.1f) {
@@ -671,13 +665,12 @@ private fun Ansichtswahl(ansicht: Ansicht, modifier: Modifier = Modifier, onAnsi
         BoxWithConstraints(
             modifier
                 .fillMaxWidth()
-                .tutorialStelle(Stelle.ANSICHTEN)
                 .clip(CircleShape)
                 .background(schema.surfaceContainer)
                 .padding(3.dp),
         ) {
             val dichte = LocalDensity.current
-            val woerter = Ansicht.entries.map { messer.measure(it.titel, stil, softWrap = false, maxLines = 1).size.width.toFloat() }
+            val woerter = ansichten.map { messer.measure(it.titel, stil, softWrap = false, maxLines = 1).size.width.toFloat() }
             val platz = constraints.maxWidth.toFloat()
             // Sehr eng (Handy quer): schmalerer Rand, sonst wird das letzte Wort abgeschnitten
             val breit = with(dichte) { 10.dp.toPx() }
@@ -687,7 +680,7 @@ private fun Ansichtswahl(ansicht: Ansicht, modifier: Modifier = Modifier, onAnsi
             val faktor = if (noetig <= platz) 1f else ((platz - rand * 2 * woerter.size) / woerter.sum()).coerceIn(0.7f, 1f)
             val schrift = stil.fontSize * faktor
             Row(Modifier.fillMaxWidth().selectableGroup()) {
-                Ansicht.entries.forEachIndexed { i, eintrag ->
+                ansichten.forEachIndexed { i, eintrag ->
                     val an = eintrag == ansicht
                     val hinten by animateColorAsState(if (an) schema.primary else Color.Transparent, Bewegung.weich(), label = "Ansicht")
                     val vorne by animateColorAsState(if (an) schema.onPrimary else schema.onSurfaceVariant, Bewegung.weich(), label = "Ansicht")

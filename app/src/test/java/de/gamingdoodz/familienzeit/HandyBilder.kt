@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertCountEquals
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performSemanticsAction
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
 import de.gamingdoodz.familienzeit.daten.BesondereTage
 import de.gamingdoodz.familienzeit.daten.Bundesland
 import de.gamingdoodz.familienzeit.daten.Ferientabelle
@@ -37,7 +40,6 @@ import de.gamingdoodz.familienzeit.ui.einkauf.EinkaufInhalt
 import de.gamingdoodz.familienzeit.ui.aufgaben.AufgabenInhalt
 import de.gamingdoodz.familienzeit.ui.essen.EssenInhalt
 import de.gamingdoodz.familienzeit.ui.infos.InfosInhalt
-import de.gamingdoodz.familienzeit.ui.listen.Liste
 import de.gamingdoodz.familienzeit.ui.listen.Hauptrahmen
 import de.gamingdoodz.familienzeit.ui.listen.Werkzeuge
 import de.gamingdoodz.familienzeit.daten.Aufgaben
@@ -182,15 +184,15 @@ open class HandyBilder {
         foto("h_25_neuer_geburtstag")
     }
 
-    /** Menü oben rechts → Drucken: jede Vorlage mit Vorschau, das Blatt groß und das PDF-Menü. */
+    /** Menü oben rechts → Zum Aufhängen: jede Vorlage mit Vorschau, das Blatt groß und das PDF-Menü. */
     @Test fun drucken() {
         starten()
         // Die Blätter entstehen in echter Zeit im Hintergrund, die Uhr des Tests allein bringt sie nicht voran
         fun gezeichnet() = repeat(6) { Thread.sleep(400); warten(200) }
-        compose.ausMenue("Drucken"); gezeichnet()
+        compose.ausMenue("Zum Aufhängen"); gezeichnet()
         foto("h_44_drucken")
         compose.onAllNodes(hasText("Drucken") and hasClickAction()).onFirst().assertExists()
-        listOf("Monat" to "monat", "Woche" to "woche", "Jahreskalender" to "jahr", "Geburtstage" to "geburtstage").forEach { (titel, datei) ->
+        listOf("Monat" to "monat", "Woche" to "woche", "Aufgabenplan" to "aufgaben", "Essensplan" to "essen", "Notfallblatt" to "notfall", "Jahreskalender" to "jahr", "Geburtstage" to "geburtstage").forEach { (titel, datei) ->
             compose.onAllNodes(hasText(titel) and isSelectable()).onFirst().performScrollTo().tippen(); gezeichnet()
             foto("h_44_drucken_$datei")
         }
@@ -220,12 +222,12 @@ open class HandyBilder {
         starten()
         compose.ausMenue("Freie Zeit"); warten(1500)
         foto("h_43_freie_zeit")
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Nächste Woche", substring = true)); warten()
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Nächste Woche", substring = true)); warten()
         foto("h_43_freie_zeit_wochen")
         compose.onAllNodes(hasContentDescription("frei, Termin eintragen", substring = true)).onFirst().tippen(); warten(1500)
         foto("h_43_freie_zeit_termin")
         compose.onNodeWithContentDescription("Schließen").tippen(); warten(1500)
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Wer soll Zeit haben?")); warten()
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Wer soll Zeit haben?")); warten()
         compose.onAllNodes(hasText("Ganzer Tag") and isSelectable()).onFirst().tippen(); warten()
         compose.onAllNodes(hasText("Nur am Wochenende")).onFirst().tippen(); warten()
         foto("h_43_freie_zeit_ganzer_tag")
@@ -236,8 +238,6 @@ open class HandyBilder {
         starten()
         compose.menueOeffnen()
         foto("h_27_menue")
-        compose.menuePunkt("Teilen und drucken")
-        foto("h_27_menue_teilen")
         compose.menuePunkt("Karten"); warten()
         foto("h_26_grusskarten")
         compose.onAllNodes(hasText("Geburtstag") or hasText("Weihnachten") or hasText("Silvester")).onFirst().tippen(); warten()
@@ -247,13 +247,6 @@ open class HandyBilder {
         foto("h_26_einladungen")
         compose.onNodeWithText("Kindergeburtstag").tippen(); warten()
         foto("h_26_einladung")
-    }
-
-    @Test fun funktionen() {
-        starten()
-        compose.ausMenue("Einstellungen"); warten()
-        compose.onAllNodes(hasText("Funktionen") and hasClickAction()).onFirst().tippen(); warten()
-        foto("h_15_funktionen")
     }
 
     @Test fun neueEinstellungen() {
@@ -380,7 +373,7 @@ open class HandyBilder {
         foto("h_24_neue_person")
     }
 
-    private val werkzeuge = Werkzeuge(onSuche = {}, onEinstellungen = {}, onGeburtstage = {}, onFreieZeit = {}, onDrucken = {}, onKarten = {}, onInfos = {}, onHilfe = {})
+    private val werkzeuge = Werkzeuge(onSuche = {}, onAlle = {}, onEinstellungen = {})
 
     /** Kinderschutz: „Einstellungen“ fragt nach der PIN, die Kinderansicht geht von dort ohne PIN auf. */
     @Test fun kinderschutzPin() {
@@ -414,7 +407,14 @@ open class HandyBilder {
                 compose.onAllNodes(hasText(titel)).onFirst().fetchSemanticsNode()
             }
             compose.onNodeWithContentDescription("Suchen").tippen(); undZurueck()
-            listOf("Geburtstagskalender", "Freie Zeit", "Drucken", "Karten", "Wichtige Infos", "Einstellungen").forEach { compose.ausMenue(it); undZurueck() }
+            compose.ausMenue("Einstellungen"); undZurueck()
+            // Was von „Alle Funktionen“ aus geöffnet wurde, führt dorthin zurück
+            compose.menueOeffnen()
+            listOf("Geburtstagskalender", "Freie Zeit", "Zum Aufhängen", "Karten", "Wichtige Infos").forEach {
+                compose.menuePunkt(it); warten(1500)
+                compose.onNodeWithContentDescription("Zurück").tippen(); warten(1500)
+                compose.onNodeWithText("Was möchtest du tun?").assertExists()
+            }
         }
     }
 
@@ -476,15 +476,19 @@ open class HandyBilder {
 
     @Test fun einkauf() {
         val (personen, liste) = beispielEinkauf()
+        val offline = androidx.compose.runtime.mutableStateOf<String?>(null)
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                Hauptrahmen(bereich = Liste.EINKAUF, onBereich = {}, zahl = { if (it == Liste.AUFGABEN) 3 else 9 }, werkzeuge = werkzeuge) {
-                    EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = null, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(liste))
+                Hauptrahmen(bereich = Kachel.EINKAUF, onKachel = {}, zahl = { if (it == Kachel.EINKAUF) 9 else if (it == Kachel.AUFGABEN) 3 else 0 }, werkzeuge = werkzeuge) {
+                    EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = null, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(liste), offline = offline.value)
                 }
             }
         }
         warten(1500)
         foto("h_10_einkauf")
+        offline.value = "Kein Internet. Alles ist gespeichert."; warten(1500)
+        foto("h_10_einkauf_offline")
+        offline.value = null; warten(1500)
         compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasContentDescription("Windeln, ", substring = true)); warten()
         foto("h_10_einkauf_unten")
         compose.onAllNodes(hasContentDescription("Windeln, ", substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
@@ -496,7 +500,7 @@ open class HandyBilder {
         val (personen, _) = beispielEinkauf()
         compose.setContent {
             FamilienZeitTheme(dunkel = true, design = de.gamingdoodz.familienzeit.ui.theme.Design.SILVESTER) {
-                Hauptrahmen(bereich = Liste.EINKAUF, onBereich = {}, zahl = { 0 }, werkzeuge = werkzeuge) {
+                Hauptrahmen(bereich = de.gamingdoodz.familienzeit.ui.gestalten.Kachel.EINKAUF, onKachel = {}, zahl = { 0 }, werkzeuge = werkzeuge) {
                     EinkaufInhalt(emptyList(), personen, darfSchreiben = true, onZurueck = null, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(emptyList()))
                 }
             }
@@ -512,7 +516,7 @@ open class HandyBilder {
         val heute = LocalDate.now()
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                Hauptrahmen(bereich = Liste.AUFGABEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else 3 }, werkzeuge = werkzeuge) {
+                Hauptrahmen(bereich = Kachel.AUFGABEN, onKachel = {}, zahl = { if (it == Kachel.EINKAUF) 9 else if (it == Kachel.AUFGABEN) 3 else 0 }, werkzeuge = werkzeuge) {
                     AufgabenInhalt(
                         liste = Aufgaben.liste(aufgaben, haken, heute),
                         personen = personen,
@@ -540,7 +544,7 @@ open class HandyBilder {
     @Test fun essen() {
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
-                Hauptrahmen(bereich = Liste.ESSEN, onBereich = {}, zahl = { if (it == Liste.EINKAUF) 9 else if (it == Liste.AUFGABEN) 3 else 0 }, werkzeuge = werkzeuge) {
+                Hauptrahmen(bereich = Kachel.ESSEN, onKachel = {}, zahl = { if (it == Kachel.EINKAUF) 9 else if (it == Kachel.AUFGABEN) 3 else 0 }, werkzeuge = werkzeuge) {
                     EssenInhalt(
                         gerichte = beispielEssen(),
                         montag = Aufgaben.wochenbeginn(LocalDate.now()),
@@ -568,6 +572,12 @@ open class HandyBilder {
         }
         warten(1500)
         foto("h_14_infos")
+        compose.onNodeWithText("Neue Frist").performClick()
+        warten(800)
+        foto("h_14_frist_neu")
+        compose.onNodeWithText("TÜV").performClick()
+        warten(400)
+        foto("h_14_frist_tuev")
     }
 
     protected fun starten(willkommenFertig: Boolean = true): Kalender {

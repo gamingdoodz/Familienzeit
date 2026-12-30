@@ -1,16 +1,7 @@
 package de.gamingdoodz.familienzeit
 
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
@@ -19,7 +10,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import de.gamingdoodz.familienzeit.daten.Beispieldaten
@@ -27,7 +17,6 @@ import de.gamingdoodz.familienzeit.daten.Haengedauer
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.Zettel
 import de.gamingdoodz.familienzeit.ui.pinnwand.PinnwandInhalt
-import de.gamingdoodz.familienzeit.ui.pinnwand.PinnwandKarte
 import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import org.junit.Assert.assertEquals
@@ -81,7 +70,7 @@ class PinnwandBilder {
     @Test fun schreiben() {
         RuntimeEnvironment.setFontScale(1.15f)
         zeigen(emptyList())
-        compose.onNode(hasText("Neuer Zettel") and hasClickAction()).performClick()
+        compose.onNode(hasText("Zettel schreiben") and hasClickAction()).performClick()
         warten()
         compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextReplacement("  Schlüssel liegt bei Oma ")
         bild("pw_4_schreiben") { warten() }
@@ -104,27 +93,6 @@ class PinnwandBilder {
         warten()
         assertEquals(listOf(z.copy(text = "Neu")), gespeichert)
     }
-
-    /** Baustein: ganze und halbe Breite, viele, einer, keiner. */
-    @Test fun baustein() = bild("pw_6_baustein") {
-        val alle = beispielZettel(personen)
-        compose.setContent {
-            FamilienZeitTheme(dunkel = false) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Karte(alle)
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Karte(alle.take(1), Modifier.width(170.dp))
-                            Karte(emptyList(), Modifier.width(170.dp))
-                        }
-                    }
-                }
-            }
-        }
-        warten()
-    }
-
-    @Composable private fun Karte(l: List<Zettel>, m: Modifier = Modifier) = PinnwandKarte(l, personen, heute, darfSchreiben = true, onOeffnen = {}, modifier = m)
 
     private fun bild(name: String, vorher: () -> Unit) {
         vorher()

@@ -88,6 +88,8 @@ class MainActivity : ComponentActivity() {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.foundation.LocalOverscrollFactory provides null,
                 ) {
+                    // Android und der Workflow „Tempo“ erfahren so, ab wann der Kalender wirklich da ist
+                    androidx.activity.compose.ReportDrawnWhen { (application as FamilienZeit).kalender.geladen }
                     FamilienZeitApp(einstellungen, konto, (application as FamilienZeit).kalender)
                     neueVersion?.let { hinweis ->
                         NeueVersionHinweis(
@@ -283,7 +285,7 @@ class MainActivity : ComponentActivity() {
         const val WOCHE = "woche"
         /** Neuer Termin an diesem Tag (Plus-Knopf im Widget). */
         const val NEU = "neu"
-        /** Liste öffnen ("einkauf", "aufgaben"), aus den Widgets. */
+        /** Funktion öffnen: Name einer Kachel ("einkauf", "aufgaben" …), aus den Widgets. */
         const val LISTE = "liste"
         /** Mit [TERMIN] und [TAG]: „Wer kommt?“ zu diesem Termin öffnen, ohne sie alle Abstimmungen. */
         const val UMFRAGE = "umfrage"
@@ -291,6 +293,8 @@ class MainActivity : ComponentActivity() {
         const val LISTE_FAMILIE = "familie"
         /** Wert von [LISTE]: Pinnwand (neuer Zettel). */
         const val LISTE_PINNWAND = "pinnwand"
+        /** Wert für [LISTE]: Wichtige Infos (Erinnerung an eine Frist). */
+        const val LISTE_INFOS = "infos"
         /** Familie (Platz auf diesem Handy), zu der ein Termin aus einer Benachrichtigung gehört. */
         const val PLATZ = "platz"
         /** Nach dem Wechsel der Familie gesetzt. */

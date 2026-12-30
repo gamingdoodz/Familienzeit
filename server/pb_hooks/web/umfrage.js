@@ -58,10 +58,10 @@
     let r
     try {
       r = await fetch(pfad, inhalt ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(inhalt) } : { cache: "no-store" })
-    } catch (_) { throw new Error("Keine Verbindung zum Internet.") }
+    } catch (_) { throw new Error("Kein Internet.") }
     const j = await r.json().catch(() => ({}))
     if (r.ok) return j
-    const f = new Error(r.status === 429 ? "Gerade ist viel los. Bitte in einer Minute noch mal." : r.status >= 500 ? "Der Server hat gerade ein Problem. Bitte später noch mal." : j.message || "Das hat nicht geklappt.")
+    const f = new Error(r.status === 429 ? "Gerade ist viel los. Bitte in einer Minute noch mal." : r.status >= 500 ? "Das geht gerade nicht. Versuch es später noch einmal." : j.message || "Das hat nicht geklappt.")
     f.status = r.status
     throw f
   }

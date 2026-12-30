@@ -112,4 +112,69 @@ class AlteGeburtstageTest {
         assertEquals(t.notiz, e.ergaenzt.single().nachher.notiz)
         assertNull(importieren("SUMMARY:Zahnarzt\r\nDTSTART;VALUE=DATE:20270112").termine.single().notiz)
     }
+
+    private fun erkannt(titel: String, notiz: String? = null, jahr: Int = 2027) = Geburtstage.erkennen(titel, notiz, LocalDate.of(jahr, 1, 9))
+
+    @Test fun kurzeUndLangeJahrgaenge() {
+        val werner = Geburtstage.Treffer("Winter Werner", 1946)
+        for (zusatz in listOf(
+            "Jg. 46", "Jg 46", "Jg.46", "jg. 1946", "Jg 1946", "Jahrgang 46", "Jahrgang 1946", "(Jg. 46)", "geb. 1946", "geb. 46", "geboren 1946",
+            "*1946", "* 1946", "*46", "(*1946)", "geb. 9.1.1946", "geb. 09.01.46", "*09.01.1946", "'46",
+        )) {
+            assertEquals(zusatz, werner, erkannt("Geburtstag Winter Werner $zusatz"))
+            assertEquals(zusatz, werner, erkannt("Geburtstag Winter Werner $zusatz", jahr = 1946))
+        }
+        assertEquals(Geburtstage.Treffer("Mia", 2015), erkannt("Geburtstag Mia Jg. 15"))
+        // Ohne Jahr bleibt vom Hinweis nichts im Namen, ein Tag ist kein Jahr
+        assertEquals(Geburtstage.Treffer("Winter Werner", null), erkannt("Geburtstag Winter Werner Jg."))
+        assertNull(erkannt("Geburtstag Werner", "geb. 12. Januar")!!.jahr)
+        assertNull(erkannt("Geburtstag Werner", "geb. 12.1.")!!.jahr)
+        assertEquals("Jgor", erkannt("Geburtstag Jgor")!!.name)
+        // Auch in der Notiz, auch nur die Zahl
+        for (notiz in listOf("1946", "1946\nmag Kuchen", "Jg. 46", "geb. 9.1.46", "*1946")) assertEquals(notiz, 1946, erkannt("Geburtstag Werner", notiz)!!.jahr)
+        assertNull(erkannt("Geburtstag Werner", "Haus Nr. 1946")!!.jahr)
+    }
+
+    @Test fun jahrgangImTitelUndJahrInDerNotiz() {
+        val zeile = jaehrlich("Geburtstag Winter Werner Jg. 46", "20270112") + "\r\nDESCRIPTION:1946"
+        val t = importieren(zeile).termine.single()
+        assertEquals("Geburtstag Winter Werner", t.titel)
+        assertEquals("Geboren 1946", t.notiz)
+        assertEquals("Winter Werner wird 81", anzeige(t))
+    }
+
+    /** So legte es die App bis Version 779 an. */
+    @Test fun falschAngelegterJahrgangWirdBerichtigt() {
+        val da = Termin("w", "Geburtstag Winter Werner Jg", LocalDate.of(2027, 1, 12), notiz = "1946", wiederholung = Wiederholung.JAEHRLICH)
+        assertEquals("Winter Werner wird 81", anzeige(da))
+        val e = importieren(jaehrlich("Geburtstag Winter Werner Jg. 46", "20270112") + "\r\nDESCRIPTION:1946", vorhanden = listOf(da))
+        assertTrue(e.termine.isEmpty() && e.vielleicht.isEmpty())
+        // Beim Abgleich räumt die App ihn von selbst auf
+        val sauber = Geburtstage.ordnen(listOf(da), emptyList(), heute).behalten.single()
+        assertEquals("Geburtstag Winter Werner" to "Geboren 1946", sauber.titel to sauber.notiz)
+        assertEquals("w", sauber.id)
+        assertTrue(Geburtstage.ordnen(listOf(sauber), emptyList(), heute).behalten.isEmpty())
+        // Ohne Jahr in der Notiz ergänzt es der Import
+        val ohne = importieren(jaehrlich("Geburtstag Winter Werner Jg. 46", "20270112"), vorhanden = listOf(da.copy(notiz = null)))
+        assertTrue(ohne.termine.isEmpty() && ohne.vielleicht.isEmpty())
+        assertEquals("Geboren 1946", ohne.ergaenzt.single().nachher.notiz)
+    }
+
+    /** Das Jahr steht im Datum: gilt immer, egal was im Titel und in der Notiz steht. */
+    @Test fun jahrAusDemDatum() {
+        for (zusatz in listOf("", " Jg. 46", " Jg.")) {
+            for (notiz in listOf("", "\r\nDESCRIPTION:1946")) {
+                val t = importieren(jaehrlich("Geburtstag Winter Werner$zusatz", "19460112") + notiz).termine.single()
+                assertEquals("Winter Werner wird 81", anzeige(t))
+                assertEquals("Geboren 1946", t.notiz)
+            }
+        }
+    }
+
+    @Test fun umstaendlicheRegelBehaeltDasJahr() {
+        for (regel in listOf("FREQ=MONTHLY;INTERVAL=12", "FREQ=YEARLY;BYYEARDAY=12", "FREQ=YEARLY;BYMONTH=1;BYMONTHDAY=12;BYSETPOS=1")) {
+            val t = importieren(jaehrlich("Geburtstag Winter Werner", "19460112", regel)).termine.single()
+            assertEquals(regel, "Winter Werner wird 81", anzeige(t))
+        }
+    }
 }

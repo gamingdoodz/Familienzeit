@@ -567,7 +567,7 @@ private fun KalenderWahl(
     onWeiter: () -> Unit,
 ) {
     if (quellen.isEmpty()) {
-        Mitte(Symbole.Heute, "Keine Kalender gefunden", "Auf diesem Handy ist kein Kalender eingerichtet. Du kannst stattdessen eine Kalenderdatei (.ics) übernehmen.") {}
+        Mitte(Symbole.Heute, "Keine Kalender gefunden", "Auf diesem Handy gibt es keinen Kalender. Nimm stattdessen eine Kalenderdatei (.ics).") {}
         return
     }
     val anzahl = quellen.filter { it.id in gewaehlt }.sumOf { it.anzahl }
@@ -782,7 +782,7 @@ private fun Vorschau(
                     Column(Modifier.padding(top = 12.dp, start = 4.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Vielleicht schon da", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                         Text(
-                            "Am selben Tag steht schon etwas Ähnliches im Kalender. Anhaken, wenn es trotzdem dazukommen soll.",
+                            "An dem Tag steht schon etwas Ähnliches. Anhaken, wenn es trotzdem dazukommen soll.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -812,7 +812,7 @@ private fun Vorschau(
                         Text("Für wen sind die Termine?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                         PersonenWahl(personen, fuer, onFuer)
                         Text(
-                            if (fuer.isEmpty()) "Ohne Auswahl gehören sie niemandem bestimmten. Das kannst du später bei jedem Termin ändern." else "Gilt für alle übernommenen Termine.",
+                            if (fuer.isEmpty()) "Du musst niemanden auswählen. Ändern kannst du es später bei jedem Termin." else "Gilt für alle übernommenen Termine.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

@@ -141,7 +141,7 @@ private fun SichtChip(text: String, symbol: ImageVector, an: Boolean, onClick: (
 fun sichtErklaerung(t: Termin, personen: List<Person>): String {
     return when (t.sicht) {
         Sicht.ALLE -> ""
-        Sicht.NUR_ICH -> "Nur du siehst ihn. Kein anderes Handy, nicht an der Wand."
+        Sicht.NUR_ICH -> "Nur du siehst ihn, auch an der Wand steht er nicht."
         Sicht.NUR_FUER -> {
             val namen = personen.filter { it.id in t.nurFuer }.map { it.name }
             if (namen.isEmpty()) "Tippe an, wer ihn noch sehen darf. Sonst siehst nur du ihn."

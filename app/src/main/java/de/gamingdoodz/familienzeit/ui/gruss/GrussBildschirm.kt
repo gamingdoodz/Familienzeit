@@ -128,7 +128,7 @@ fun GrussBildschirm(
             )
         },
         bottomBar = {
-            SendeLeiste("Gruß senden", sendet, if (bewegt) fertig else 0.5f) {
+            SendeLeiste("Gruß senden", sendet, if (bewegt) fertig else 0.5f, onDrucken = { karteDrucken(context, karte, schriften, it) }) {
                 haptik.fertig()
                 sendet = true
                 fertig = 0f

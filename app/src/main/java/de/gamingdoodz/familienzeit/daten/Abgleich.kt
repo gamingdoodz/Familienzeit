@@ -85,7 +85,7 @@ class Abgleich(private val konto: Konto, private val db: Datenbank, private val 
         } catch (_: SchluesselFehlt) {
             0
         } catch (e: ServerFehler) {
-            if (e.status == VERSCHLUESSELT) throw ServerFehler(503, "Verschlüsselung wird eingerichtet") else throw e
+            if (e.status == VERSCHLUESSELT) throw ServerFehler(503, "Der Schutz wird eingerichtet") else throw e
         }
     }
 

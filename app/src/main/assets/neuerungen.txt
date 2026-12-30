@@ -5,42 +5,58 @@
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
 == 30.12.2026
-Pinnwand für die Familie | Kurze Zettel für alle, zum Beispiel „Schlüssel liegt bei Oma“. Jeder Zettel verschwindet nach ein paar Tagen von selbst. Auch auf dem Wandbildschirm.
+Alle Funktionen | Eine Seite mit allem, was du immer wieder brauchst, als große Kacheln. Zu finden hinter den drei Strichen oben rechts. Was du nur einmal einrichtest, steht in den Einstellungen.
+Leiste selbst belegen | Du bestimmst, was unten steht, und legst mehreres in einen Ordner mit eigenem Namen. Kacheln, die du nicht brauchst, blendest du aus. Alle Funktionen → Anpassen.
+Eigene Seite „Heute“ | Termine, Einkauf, Essen und mehr auf einer Seite, so wie du sie dir baust. Lange drücken, dann verschieben, größer ziehen oder wegnehmen. Eigene Texte und Bilder gehen auch. Alle Funktionen → Heute.
+Neue Widgets | „Heute“ zeigt alles auf einmal auf dem Startbildschirm deines Handys, „Knöpfe“ öffnet deine liebsten Funktionen mit einem Tipp. Das Einkaufs-Widget ist ruhiger und zeigt Notizen. Einstellungen → Widget.
+Schnell einrichten | Nur Kalender, Familie mit Kindern, Haushalt zu zweit oder alles im Blick: Ein Tipp richtet die App passend ein, mit Bild vorher. Dazu ein Schalter für große Schrift und ruhige Farben. Alle Funktionen → Anpassen.
+Einrichtung weitergeben | Dein Handy zeigt einen QR-Code, und das Handy von Oma oder den Kindern sieht gleich genauso aus. Alle Funktionen → Anpassen.
+Die Lupe findet auch Funktionen | Tippe zum Beispiel „Müll“ oder „Ordner“ ein, und du bist gleich dort.
+Sprechen im neuen Termin | Einen Termin ansagen und eigene Vorlagen findest du jetzt direkt unter dem Titel.
+Pinnwand für die Familie | Kurze Zettel für alle, zum Beispiel „Schlüssel liegt bei Oma“. Jeder Zettel verschwindet nach ein paar Tagen von selbst. Auch auf dem Wandbildschirm. Alle Funktionen → Pinnwand.
+Fristen | TÜV, Ausweis, Versicherung oder der letzte Tag zum Kündigen: einmal unter „Wichtige Infos“ eintragen, die App erinnert rechtzeitig, zum Beispiel sechs Wochen vorher.
+Zum Aufhängen | So heißt jetzt die Seite „Drucken“. Neu sind ein Aufgabenplan mit Kästchen zum Abhaken, der Essensplan der Woche und ein Notfallblatt für Babysitter oder Großeltern, bei dem du auswählst, was draufsteht. Alles auch leer zum Selberschreiben. Alle Funktionen → Zum Aufhängen.
+Überall gleich bedienen | Antippen öffnet, der Kreis hakt ab, lange drücken führt gleich zum Bearbeiten. Das gilt für Termine, Einkauf, Aufgaben, Essen, Infos und Pinnwand.
+Rückgängig statt Nachfragen | Beim Löschen von Terminen und Vorlagen fragt die App nicht mehr nach. Aus Versehen? Tippe unten auf „Rückgängig“.
+Einfachere Texte | Kürzere Sätze und weniger Fachwörter in der ganzen App. Ist eine Liste noch leer, steht dort ein Knopf zum Anfangen.
+Karten drucken | Grußkarten und Einladungen lassen sich direkt drucken: als Klappkarte zum Falten, vier auf einem Blatt oder groß.
+Ohne Internet einkaufen | Abhaken und Eintragen geht auch im Funkloch. Oben steht dann „Kein Internet. Alles ist gespeichert.“ Sobald das Handy wieder Netz hat, sieht es die ganze Familie.
+Schneller | Kalender und Listen reagieren zügiger, auch mit vielen Terminen und auf älteren Handys.
 Einkaufsliste übersichtlicher | Eure Liste steht jetzt ganz oben, eine Karte je Abteilung. Vorschläge kommen erst, wenn du auf „Vorschläge“ tippst. Zum Abhaken auf den Kreis tippen, zum Ändern auf den Namen.
 Notiz beim Einkaufen | Schreib dazu, welche Sorte es sein soll, zum Beispiel „die blaue Packung“. In der Einkaufsliste auf den Namen tippen.
 Bildschirm bleibt an | Solange die Einkaufsliste offen ist und noch etwas fehlt, geht das Handy im Laden nicht ständig aus. Nach 10 Minuten ohne Abhaken gilt wieder deine Einstellung.
 Geburtstage vor 1970 stimmen | Manche Kalender geben bei älteren Geburtstagen 1970 als Jahr an. Beim Importieren wird daraus kein falsches Alter mehr. Fehlt das Alter, trägst du das Geburtsjahr beim Geburtstag selbst ein.
+Geburtsjahr aus „Jg. 46“ | Steht beim Geburtstag „Jg. 46“, „geb. 1946“ oder „*1946“, zeigt der Kalender jetzt den richtigen Namen und das Alter. Schon importierte Geburtstage berichtigen sich von selbst.
 Lange Titel beim Importieren | Die Vorschau zeigt jeden Titel ganz. Ist einer zu lang für den Kalender, steht der ganze Text in der Notiz.
 
 == 29.12.2026
-Geburtstage aus den Kontakten | Nur wenn du möchtest: Du wählst aus, wessen Geburtstag in den Kalender kommt. Mehr bekommt FamilienZeit nicht zu sehen, einen Zugriff auf dein Adressbuch gibt es nicht. Menü oben rechts → Geburtstagskalender → Aus den Kontakten.
-Geburtstage aus dem Stammbaum | Hast du einen Stammbaum bei MyHeritage, Ancestry oder woanders, holst du die Geburtstage samt Alter in den Kalender und hakst an, wen du möchtest. Menü oben rechts → Geburtstagskalender → Aus dem Stammbaum.
+Geburtstage aus den Kontakten | Nur wenn du möchtest: Du wählst aus, wessen Geburtstag in den Kalender kommt. Mehr bekommt FamilienZeit nicht zu sehen, einen Zugriff auf dein Adressbuch gibt es nicht. Alle Funktionen → Geburtstagskalender → Aus den Kontakten.
+Geburtstage aus dem Stammbaum | Hast du einen Stammbaum bei MyHeritage, Ancestry oder woanders, holst du die Geburtstage samt Alter in den Kalender und hakst an, wen du möchtest. Alle Funktionen → Geburtstagskalender → Aus dem Stammbaum.
 Import ergänzt Fehlendes | Steht ein Eintrag schon im Kalender und beim Importieren ist mehr dabei, zum Beispiel Geburtsjahr, Ort oder Notiz, kommt das dazu. Was schon dasteht, bleibt. Du siehst vorher, was ergänzt wird.
-Menü aufgeräumt | Oben rechts sind es jetzt weniger Zeilen. Karten, Abstimmungen, Mehrere Termine teilen und Drucken liegen zusammen unter „Teilen und drucken“.
-Hilfe | Alle Funktionen kurz erklärt. Tippe auf ein farbiges Wort, und du bist gleich an der richtigen Stelle. Menü oben rechts → Hilfe.
-Tutorial | Zeigt neuen Nutzern in einer Minute, wo was ist. Ansehen kannst du es jederzeit: Menü oben rechts → Hilfe.
+Hilfe | Alle Funktionen kurz erklärt. Tippe auf ein farbiges Wort, und du bist gleich an der richtigen Stelle. Alle Funktionen → Hilfe.
+Tutorial | Zeigt neuen Nutzern in einer Minute, wo was ist. Ansehen kannst du es jederzeit: Alle Funktionen → Hilfe.
 Anonym abstimmen | Bei einer neuen Abstimmung unter „Mehr“ auf „Anonym“ stellen. Dann sieht niemand, wer was gewählt hat, auch du nicht. Das Ergebnis erscheint ab 3 Stimmen.
 Abstimmungen übersichtlicher | Jede Abstimmung ist jetzt eine kurze Karte. Du siehst gleich, was vorn liegt und wo deine Stimme noch fehlt. Antippen klappt sie auf.
-Leichter zu finden | „Wer kommt?“ steht jetzt direkt im Termin. „Mehrere Termine teilen“ steht im Menü oben rechts unter „Teilen und drucken“ und im Termin unter Teilen.
+Leichter zu finden | „Wer kommt?“ steht jetzt direkt im Termin. „Mehrere Termine teilen“ steht unter „Alle Funktionen“ und im Termin unter Teilen.
 
 == 28.12.2026
 Wer kommt? | Fragt bei einem Termin, wer dabei ist. Auch Oma oder Freunde ohne App antworten über einen Link, den du zum Beispiel per WhatsApp schickst. Termin öffnen → Wer kommt?
-Abstimmungen | Welcher Tag passt, was gibt es zu essen, wo treffen wir uns? Die Familie und Gäste stimmen ab, und der beste Tag ist mit einem Tipp eingetragen. Menü oben rechts → Teilen und drucken → Abstimmungen.
+Abstimmungen | Welcher Tag passt, was gibt es zu essen, wo treffen wir uns? Die Familie und Gäste stimmen ab, und der beste Tag ist mit einem Tipp eingetragen. Alle Funktionen → Abstimmungen.
 Beitritte bestätigen | Löst jemand eine Einladung ein, fragt dich die App erst. Bis du zustimmst, ist von eurem Kalender nichts zu sehen. Gilt für die Person, die die Familie gegründet hat. Abschalten: Familie.
 Personen sperren | Wer die Familie gegründet hat, kann jemanden sperren und später wieder entsperren, ganz ohne neue Einladung. Unter Familie die Person antippen, dann ihr Handy.
 Termin in mehreren Gruppen | Bist du in mehreren Familien, zeigst du einen einzelnen Termin mit einem Tipp auch in den anderen. Alles Übrige bleibt privat. Änderst oder löschst du ihn, ändert er sich überall mit. Termin öffnen → Teilen → Auch zeigen in.
 Gibt es den schon? | Trägst du einen Termin ein, den es am selben Tag schon gibt, sagt dir die App Bescheid. Speichern kannst du trotzdem.
 Teilen aufgeräumt | Im Termin gibt es nur noch einen Knopf „Teilen“. Dahinter liegt alles übersichtlich als Kacheln.
 Einladungskarten | Aus einem Termin wird eine schöne Einladung, zum Beispiel mit Einhorn, Schatzkarte, Lichterkette oder eigenem Foto. Tag, Uhrzeit und Ort stehen schon drauf. Termin öffnen → Teilen → Einladungskarte.
-Grüße und Einladungen zusammen | Alle Karten findest du jetzt an einer Stelle: Menü oben rechts → Teilen und drucken → Karten.
+Grüße und Einladungen zusammen | Alle Karten findest du jetzt an einer Stelle: Alle Funktionen → Karten.
 Termin als QR-Code | Zeig den Termin auf deinem Handy, andere scannen ihn und haben ihn im Kalender, auch ohne FamilienZeit. Selbst scannen: neuer Termin → QR-Code.
-Mehrere Termine senden | Zum Beispiel alle Fußballspiele ankreuzen und zusammen schicken. Menü oben rechts → Teilen und drucken → Mehrere Termine teilen.
+Mehrere Termine senden | Zum Beispiel alle Fußballspiele ankreuzen und zusammen schicken. Alle Funktionen → Mehrere Termine teilen.
 Familienplaner abfotografieren | Hängt bei euch ein Planer mit einer Spalte pro Person? Abfotografieren, und jeder Termin landet beim richtigen Tag und bei der richtigen Person. Vorher siehst du alles und kannst es ändern.
-Kalender zum Ausdrucken | Familienplaner mit einer Spalte pro Person, Monat, Woche, Jahreskalender mit eigenen Fotos und Geburtstagsliste, in neun Designs von Tierfreunde bis Weltall. Eure Termine stehen schon drin, oder das Blatt bleibt leer zum Selberschreiben. In A4 oder A3, direkt drucken oder als PDF. Menü oben rechts → Teilen und drucken → Drucken.
+Kalender zum Ausdrucken | Familienplaner mit einer Spalte pro Person, Monat, Woche, Jahreskalender mit eigenen Fotos und Geburtstagsliste, in neun Designs von Tierfreunde bis Weltall. Eure Termine stehen schon drin, oder das Blatt bleibt leer zum Selberschreiben. In A4 oder A3, direkt drucken oder als PDF. Alle Funktionen → Zum Aufhängen.
 Benachrichtigung öffnet den Termin | Tippst du auf eine Benachrichtigung oder ein Widget, geht der Termin jetzt immer auf, auch wenn in der App gerade etwas anderes offen war.
 Fünf Fest-Designs | Geburtstag mit Ballons, Karneval, Valentinstag, Ostern und Halloween. Sie kommen an ihren Tagen von selbst, wenn „Mit der Jahreszeit wechseln“ an ist, das Geburtstags-Design bei jedem Geburtstag in der Familie. Einstellungen → Aussehen.
 Monat übersichtlicher | Urlaub und andere Termine über mehrere Tage sind jetzt ein durchgehender Balken. An vollen Tagen passen mehr Termine ins Kästchen, lange Titel sind besser zu lesen.
-Freie Zeit finden | Die App zeigt, wann alle aus der Familie Zeit haben. Antippen, und der Termin ist fast fertig. Menü oben rechts → Freie Zeit.
+Freie Zeit finden | Die App zeigt, wann alle aus der Familie Zeit haben. Antippen, und der Termin ist fast fertig. Alle Funktionen → Freie Zeit.
 Wochenvorschau am Sonntag | Sonntags um 19 Uhr zeigt dir das Handy kurz, was in der nächsten Woche ansteht. Antippen öffnet die Woche. Uhrzeit und Schalter: Einstellungen → Erinnerungen.
 Wo liegen unsere Daten? | Einfach erklärt, wo eure Daten liegen, wie lange sie bleiben und was beim Löschen passiert: Einstellungen → Sicherheit und Datenschutz.
 Importieren leichter zu finden | ICS-Datei, Kalender-Link, Handy-Kalender und Foto stehen jetzt gleich obenan. Sicherungen haben eine eigene Seite. Einstellungen → Sichern und Umziehen.
@@ -70,7 +86,7 @@ Menü oben rechts | Geburtstagskalender, Grußkarten, Wichtige Infos und Einstel
 Grußkarten ohne Herz | Vor dem Absender steht auf den Karten kein Herz mehr.
 
 == 24.12.2026
-Grußkarten für jedes Fest | Weihnachten, Silvester, Ostern, Muttertag, Danke, Gute Besserung und mehr: Menü oben rechts → Grußkarten. Karte aussuchen, Text anpassen, über WhatsApp und Co. verschicken.
+Grußkarten für jedes Fest | Weihnachten, Silvester, Ostern, Muttertag, Danke, Gute Besserung und mehr: Alle Funktionen → Karten. Karte aussuchen, Text anpassen, über WhatsApp und Co. verschicken.
 Karten, die sich bewegen | Schnee fällt, Feuerwerk steigt, Kerzen flackern: Grußkarten gehen jetzt als GIF raus, auch zum Geburtstag. Auf Wunsch weiter als Bild.
 Abo-Link für andere Kalender | Ein neuer Link enthält die Termine jetzt sofort. Darunter steht, wann ihn zuletzt ein Kalender geholt hat. Die Anleitung für Jolla ist genauer.
 Alter bei Geburtstagen | Ist das Geburtsjahr nicht sicher bekannt, steht kein falsches Alter mehr da. Unter Bearbeiten gibt es jetzt ein Feld für das Geburtsjahr.

@@ -93,9 +93,9 @@ def eingabefelder():
     return [n for n in baum().iter("node") if n.get("class") == "android.widget.EditText"]
 
 
-def schreibe(feld, text):
+def schreibe(feld, text, versuche=8):
     """Schreibt in das Feld und sieht nach, ob es ankam: Der langsame Emulator verschluckt manchmal Eingaben."""
-    for versuch in range(8):
+    for versuch in range(versuche):
         ende = time.time() + 10
         while len(felder := eingabefelder()) <= feld and time.time() < ende:
             time.sleep(0.7)
@@ -170,18 +170,27 @@ adb("uninstall", PAKET)
 schritt("Alte Version installiert", installieren(ALT))
 print("Alt:", version())
 adb("shell", "pm", "grant", PAKET, "android.permission.POST_NOTIFICATIONS")
-adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
-time.sleep(5)
-tippe(r"^Familie gründen$")
-schreibe(0, "Kev")
-schreibe(1, "Familie Update")
+for anlauf in range(4):
+    # Hängt der Startbildschirm des Emulators („isn't responding“), kommen Eingaben auch danach nicht mehr richtig an.
+    # Dann hilft nur: Meldung schließen und die App ganz neu öffnen.
+    tippe(r"^Close app$", 2)
+    adb("shell", "am", "force-stop", PAKET)
+    adb("shell", "am", "start", "-W", "-n", f"{PAKET}/.MainActivity")
+    time.sleep(5)
+    tippe(r"^Close app$", 1)
+    tippe(r"^Familie gründen$")
+    if schreibe(0, "Kev", 3) and schreibe(1, "Familie Update", 3):
+        break
+    print(f"   Emulator nimmt keine Eingaben an (Anlauf {anlauf + 1}), noch einmal von vorn")
+    adb("shell", "am", "force-stop", "com.google.android.apps.nexuslauncher")
+    time.sleep(20)
 tastatur_weg()
 tippe(r"^Familie gründen$")
-warte(r"^Weiter$|^Willkommen in|^Zum Kalender$", 30)
+warte(r"^Weiter$|^Überspringen$|^Willkommen in|^Zum Kalender$", 30)
 for _ in range(14):
     if warte(r"^Neuer Termin$", 2) is not None:
         break
-    if not tippe(r"^(Weiter|Zum Kalender)$", 2):
+    if not tippe(r"^(Überspringen|Weiter|Zum Kalender|Los geht’s)$", 2):
         hoch()
 schritt("Alt: Familie gegründet", warte(r"^Neuer Termin$", 10) is not None)
 if fehler:  # ohne Familie sagt der Rest nichts aus

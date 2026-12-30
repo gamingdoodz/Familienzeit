@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import androidx.compose.ui.semantics.onLongClick
+import de.gamingdoodz.familienzeit.ui.listen.oeffnen
+import de.gamingdoodz.familienzeit.ui.listen.langeAuf
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyListState
@@ -26,8 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -345,6 +346,7 @@ private fun PlanerZeile(
 @Composable
 private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, spalte: Person?, vorbei: Boolean, onClick: () -> Unit) {
     val personen = daten.personenVon(termin)
+    val lange = langeAuf(termin, onClick)
     val farbe = if (spalte != null) farbeVon(spalte) else farbenVon(termin, personen).first()
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
@@ -358,8 +360,9 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
                 contentDescription = beschreibung
                 role = Role.Button
                 onClick(label = "Details öffnen") { onClick(); true }
+                lange?.let { l -> onLongClick(label = "Bearbeiten") { l(); true } }
             }
-            .clickable(onClick = onClick)
+            .oeffnen(lange, onClick = onClick)
             .background(tf.flaeche)
             .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f }
             .height(IntrinsicSize.Min),

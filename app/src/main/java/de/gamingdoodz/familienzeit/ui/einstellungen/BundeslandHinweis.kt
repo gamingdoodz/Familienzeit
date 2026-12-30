@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import androidx.compose.material3.FilledTonalButton
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,7 +83,7 @@ fun BundeslandHinweis(einstellungen: Einstellungen, konto: Konto) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = { haptik.tippen(); einstellungen.setzeBundeslandHinweisWeg() }) { KnopfText("Nicht nötig") }
-                Button(onClick = { haptik.tippen(); waehlen = true }) { KnopfText("Wählen") }
+                FilledTonalButton(onClick = { haptik.tippen(); waehlen = true }) { KnopfText("Wählen") }
             }
         }
     }

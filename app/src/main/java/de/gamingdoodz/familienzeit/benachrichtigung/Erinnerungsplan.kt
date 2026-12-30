@@ -43,11 +43,16 @@ object Erinnerungsplan {
         filter: (Termin) -> Boolean = { true },
     ): List<Erinnerung> {
         if (!bis.isAfter(nach)) return emptyList()
-        val kandidaten = daten.termine.filter { it.erinnerungen.isNotEmpty() && filter(it) }
+        val erster: LocalDate = nach.atZone(zone).toLocalDate().minusDays(1)
+        val letzter = bis.atZone(zone).toLocalDate().plusDays(MAX_VORLAUF_TAGE)
+        // Vergangenes und weit Entferntes gleich weglassen, der Rest wird für jeden Tag geprüft
+        val kandidaten = daten.termine.filter {
+            it.erinnerungen.isNotEmpty() && !it.beginn.isAfter(letzter) &&
+                (if (it.wiederholung == null) !it.beginn.isBefore(erster) else it.wiederholenBis?.isBefore(erster) != true) && filter(it)
+        }
         if (kandidaten.isEmpty()) return emptyList()
         val ergebnis = mutableListOf<Erinnerung>()
-        var tag: LocalDate = nach.atZone(zone).toLocalDate().minusDays(1)
-        val letzter = bis.atZone(zone).toLocalDate().plusDays(MAX_VORLAUF_TAGE)
+        var tag = erster
         while (!tag.isAfter(letzter)) {
             for (t in kandidaten) {
                 val v = t.vorkommenAm(tag) ?: continue

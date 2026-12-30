@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import androidx.compose.material3.FilledTonalButton
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
@@ -139,7 +140,7 @@ fun NeuerungenHinweis(einstellungen: Einstellungen, onHilfe: (() -> Unit)? = nul
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = { haptik.tippen(); merken() }) { KnopfText("Gelesen") }
-                Button(onClick = { haptik.tippen(); offen = true }) { KnopfText("Ansehen") }
+                FilledTonalButton(onClick = { haptik.tippen(); offen = true }) { KnopfText("Ansehen") }
             }
         }
     }

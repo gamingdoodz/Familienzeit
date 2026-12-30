@@ -110,6 +110,7 @@ import de.gamingdoodz.familienzeit.ui.kalender.farbenVon
 import de.gamingdoodz.familienzeit.ui.kalender.tagName
 import de.gamingdoodz.familienzeit.ui.kalender.terminBeschreibung
 import de.gamingdoodz.familienzeit.ui.kalender.zeitText
+import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.termin.Auftrag
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
@@ -144,6 +145,9 @@ fun SucheBildschirm(
     zuerst: FundArt? = null,
     /** Treffer in einer Liste angetippt: dorthin springen. */
     onListe: (ListenTreffer) -> Unit = {},
+    /** Funktionen der App, die zur Frage passen, und was beim Antippen passiert. */
+    funktionen: (String) -> List<Kachel> = { emptyList() },
+    onFunktion: (Kachel) -> Unit = {},
 ) {
     val context = LocalContext.current
     val verlauf = remember { Suchverlauf(context) }
@@ -153,6 +157,11 @@ fun SucheBildschirm(
         daten = daten,
         listen = Listendaten(kalender.aufgaben, kalender.haken, kalender.essen, kalender.einkauf, arten),
         zuerst = zuerst,
+        funktionen = funktionen,
+        onFunktion = { k ->
+            verlauf.merken(frage.text)
+            onFunktion(k)
+        },
         onListe = { t ->
             verlauf.merken(frage.text)
             onListe(t)
@@ -208,6 +217,9 @@ fun SucheInhalt(
     listen: Listendaten = Listendaten(arten = emptySet()),
     zuerst: FundArt? = null,
     onListe: (ListenTreffer) -> Unit = {},
+    /** Funktionen der App, die zur Frage passen, und was beim Antippen passiert. */
+    funktionen: (String) -> List<Kachel> = { emptyList() },
+    onFunktion: (Kachel) -> Unit = {},
 ) {
     val fokus = remember { FocusRequester() }
     val tastatur = LocalSoftwareKeyboardController.current
@@ -219,6 +231,8 @@ fun SucheInhalt(
         fun suchen() = Funde(
             Suche.suchen(daten, frage.text, frage.personen, heute),
             Listensuche.suchen(listen, daten.personen, frage.text, frage.personen, heute),
+            // Wer nach Personen filtert, sucht Einträge
+            if (frage.personen.isEmpty()) funktionen(frage.text).take(HOECHSTENS_FUNKTIONEN) else emptyList(),
         )
         if (frage.leer) {
             value = null
@@ -267,7 +281,7 @@ fun SucheInhalt(
             when (z) {
                 0 -> Anfang(verlauf, listen.arten, onVerlauf = { onFrage(frage.copy(text = it)) }, onVerlaufLeeren = onVerlaufLeeren)
                 1 -> NichtsGefunden(frage, daten, onPersonenWeg = { onFrage(frage.copy(personen = emptySet())) })
-                2 -> ergebnis?.let { Ergebnisse(it, daten, heute, zuerst, onTreffer, onListe) }
+                2 -> ergebnis?.let { Ergebnisse(it, daten, heute, zuerst, onTreffer, onListe, onFunktion) }
                 else -> Box(Modifier.fillMaxSize())
             }
         }
@@ -380,7 +394,7 @@ private fun Anfang(verlauf: List<String>, arten: Set<FundArt>, onVerlauf: (Strin
                     "Gerichte".takeIf { FundArt.GERICHT in arten },
                     "Einkäufe".takeIf { FundArt.EINKAUF in arten },
                 )
-                "${namenListe(was)} – auch ohne Internet.\nZum Beispiel „Turnen“, „Lasagne“ oder „Oma“."
+                "${namenListe(was)} – auch ohne Internet.\nZum Beispiel „Turnen“, „Lasagne“ oder „Oma“. Funktionen der App findest du hier auch, etwa „Papierkorb“."
             },
         )
         Spacer(Modifier.weight(1.4f))
@@ -426,6 +440,7 @@ private fun Ergebnisse(
     zuerst: FundArt?,
     onTreffer: (Termin) -> Unit,
     onListe: (ListenTreffer) -> Unit,
+    onFunktion: (Kachel) -> Unit,
 ) {
     val liste = rememberLazyListState()
     // Neue Suche: wieder oben anfangen
@@ -445,6 +460,10 @@ private fun Ergebnisse(
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+        if (ergebnis.funktionen.isNotEmpty()) {
+            item(key = "kopf-funktionen") { AbschnittTitel("Funktionen", Modifier.animateItem()) }
+            paarweise(ergebnis.funktionen, zwei, key = { "f-${it.name}" }) { k, m -> FunktionsKarte(k, { onFunktion(k) }, m) }
+        }
         // Der Bereich, aus dem man kommt, steht oben; frühere Termine (oft viele) ganz unten
         val gruppen = ergebnis.listen.groupBy { it.art }
         zuerst?.let { listenAbschnitt(it, gruppen[it].orEmpty(), daten, zwei, onListe) }
@@ -455,8 +474,10 @@ private fun Ergebnisse(
 }
 
 /** Alles, was die Suche gefunden hat. */
-private data class Funde(val termine: Suchergebnis, val listen: List<ListenTreffer>) {
-    val anzahl: Int get() = termine.anzahl + listen.size
+private const val HOECHSTENS_FUNKTIONEN = 4
+
+private data class Funde(val termine: Suchergebnis, val listen: List<ListenTreffer>, val funktionen: List<Kachel>) {
+    val anzahl: Int get() = termine.anzahl + listen.size + funktionen.size
     val leer: Boolean get() = anzahl == 0
 }
 
@@ -482,6 +503,25 @@ private fun AbschnittTitel(titel: String, modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier.padding(start = 4.dp, top = 12.dp).semantics { heading() },
     )
+}
+
+/** Funktion der App: Symbol, Name, Pfeil. Tippen öffnet sie. */
+@Composable
+private fun FunktionsKarte(k: Kachel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val schema = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.large, color = schema.primaryContainer.copy(alpha = 0.55f), modifier = modifier.fillMaxWidth(), onClick = onClick) {
+        Row(Modifier.heightIn(min = 60.dp).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) {
+                Icon(k.symbol, contentDescription = null, tint = schema.primary, modifier = Modifier.size(26.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(k.titel, style = MaterialTheme.typography.titleMedium)
+                k.unter?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = schema.onSurfaceVariant) }
+            }
+            Icon(Symbole.Weiter, contentDescription = null, tint = schema.onSurfaceVariant)
+        }
+    }
 }
 
 /** Aufgabe, Gericht oder Einkauf: Bild, Titel, kleine Zeile, Personen. Tippen springt in die Liste. */

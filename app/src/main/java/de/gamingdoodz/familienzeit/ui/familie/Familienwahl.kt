@@ -221,7 +221,7 @@ fun ZusammenSchalter(an: Boolean, onAendern: (Boolean) -> Unit, modifier: Modifi
             Column(Modifier.weight(1f)) {
                 Text("Alle zusammen im Kalender", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Termine der anderen Familien in eigener Farbe mit anzeigen. Ändern geht nur in ihrer Familie.",
+                    "Zeigt auch die Termine der anderen Familien, in eigener Farbe. Ändern geht nur dort.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = farben.onSurfaceVariant,
                 )

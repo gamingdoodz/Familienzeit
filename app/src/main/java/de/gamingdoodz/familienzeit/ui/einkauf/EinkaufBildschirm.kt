@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einkauf
 
+import de.gamingdoodz.familienzeit.ui.listen.oeffnen
 import de.gamingdoodz.familienzeit.ui.versteck.Versteck
 import de.gamingdoodz.familienzeit.ui.versteck.Spass
 import de.gamingdoodz.familienzeit.ui.theme.AbhakKreis
@@ -71,6 +72,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipp
 import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
 import de.gamingdoodz.familienzeit.ui.listen.plusInLeiste
 import androidx.compose.runtime.getValue
@@ -174,6 +176,7 @@ fun EinkaufBildschirm(
         onZurueck = onZurueck,
         zeige = zeige,
         onGezeigt = onGezeigt,
+        offline = de.gamingdoodz.familienzeit.ui.kalender.offlineText(kalender),
         onEintragen = { text ->
             versuchen {
                 val e = kalender.einkaufEintragen(text)
@@ -263,6 +266,8 @@ fun EinkaufInhalt(
     /** Aus der Suche: diesen Eintrag zeigen (id), danach [onGezeigt]. */
     zeige: String? = null,
     onGezeigt: () -> Unit = {},
+    /** Hinweis, solange die Verbindung fehlt. */
+    offline: String? = null,
 ) {
     val gruppen = remember(liste) { Einkauf.nachAbteilung(liste) }
     val erledigt = remember(liste) { Einkauf.erledigte(liste) }
@@ -289,6 +294,8 @@ fun EinkaufInhalt(
                     },
                     "Einkaufsliste",
                     onZurueck,
+                    offline,
+                    Seitentipp.EINKAUF.takeIf { offen > 0 && darfSchreiben },
                 )
                 if (darfSchreiben) Eingabe(onEintragen, ergaenzen, fokus)
             }
@@ -396,7 +403,7 @@ private fun Eingabe(
     ergaenzen: (String) -> List<Vorschlag>,
     fokus: FocusRequester = remember { FocusRequester() },
 ) {
-    var text by remember { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf("") }
     val schema = MaterialTheme.colorScheme
     val haptik = rememberHaptik()
     val passend = remember(text, ergaenzen) { if (text.isBlank()) emptyList() else ergaenzen(text) }
@@ -665,7 +672,7 @@ private fun Zeile(
                 .then(
                     if (darfSchreiben) {
                         Modifier
-                            .clickable(onClickLabel = "Ändern", role = Role.Button, onClick = onBearbeiten)
+                            .oeffnen(onBearbeiten, "Bearbeiten", onBearbeiten)
                             .semantics(mergeDescendants = true) { contentDescription = name }
                     } else Modifier,
                 )

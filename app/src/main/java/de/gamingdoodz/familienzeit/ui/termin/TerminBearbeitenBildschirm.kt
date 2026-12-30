@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -92,6 +93,10 @@ fun TerminBearbeitenBildschirm(
     onFoto: (() -> Unit)? = null,
     /** Termin als QR-Code scannen (nur bei neuen Terminen angeboten). */
     onQr: (() -> Unit)? = null,
+    /** Termin sagen statt tippen (nur bei neuen Terminen angeboten). */
+    onSprechen: (() -> Unit)? = null,
+    /** Vorlagen anlegen, ändern und löschen. */
+    onVorlagen: (() -> Unit)? = null,
 ) {
     val lage = remember(auftrag) { ausgangslage(kalender, auftrag) }
     var entwurf by rememberSaveable(auftrag, stateSaver = TerminSaver) { mutableStateOf(lage.entwurf) }
@@ -221,6 +226,8 @@ fun TerminBearbeitenBildschirm(
                             gewaehlt = v.id
                         },
                         onAlsVorlage = { alsVorlage = true },
+                        onSprechen = onSprechen,
+                        onVorlagen = onVorlagen,
                         onFoto = onFoto,
                         onQr = onQr,
                     )
@@ -286,8 +293,11 @@ fun TerminBearbeitenBildschirm(
 
                 }, rechts = {
                 // Was man nur manchmal braucht: je eine Zeile mit dem, was gerade gilt
+                val mitFahrt = daten.personen.isNotEmpty() && !auftrag.geburtstag
+                val mitSicht = (kalender.sichtMoeglich && !daten.beispiel) || entwurf.privat
+                val mitWiederholung = !(lage.serie && auftrag.nurDieses)
                 MehrKarte {
-                    if (!(lage.serie && auftrag.nurDieses)) {
+                    if (mitWiederholung) {
                         KlappZeile(Symbole.Wiederholen, "Wiederholen", wiederholungKurz(entwurf)) {
                             WiederholungsWahl(entwurf) { entwurf = it }
                         }
@@ -325,13 +335,13 @@ fun TerminBearbeitenBildschirm(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    if (daten.personen.isNotEmpty() && !auftrag.geburtstag) {
+                    if (mitFahrt) {
                         KlappZeile(Symbole.Auto, "Bringen und abholen", fahrtKurz(entwurf, daten.personen)) {
                             BringtHoltTeil(entwurf, daten.personen) { entwurf = it }
                         }
                     }
                     // Wer sieht das? (erst, wenn der Server verborgene Termine wirklich zurückhält)
-                    if ((kalender.sichtMoeglich && !daten.beispiel) || entwurf.privat) {
+                    if (mitSicht) {
                         val ich = remember(daten) { kalender.eigenePerson() }
                         KlappZeile(Symbole.Schloss, "Wer sieht das?", sichtKurz(entwurf)) {
                             SichtWahl(entwurf, daten.personen.filter { it.id != ich }, mitMoeglich = kalender.sichtMitMoeglich) { entwurf = it }
@@ -346,7 +356,18 @@ fun TerminBearbeitenBildschirm(
                 if (!lage.neu) {
                     Spacer(Modifier.height(4.dp))
                     TextButton(
-                        onClick = { fragen = Frage.LOESCHEN },
+                        // Ohne Rückfrage: danach steht „Rückgängig“ da, und 30 Tage liegt der Termin im Papierkorb
+                        onClick = {
+                            val original = lage.original ?: return@TextButton
+                            haptik.deutlich()
+                            scope.launch {
+                                try {
+                                    onFertig(loeschen(kalender, auftrag, original))
+                                } catch (e: Exception) {
+                                    fehler = e.message ?: "Löschen hat nicht geklappt."
+                                }
+                            }
+                        },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     ) {
                         Icon(Symbole.Loeschen, contentDescription = null, tint = schema.error, modifier = Modifier.size(20.dp))
@@ -375,27 +396,6 @@ fun TerminBearbeitenBildschirm(
             confirmButton = { TextButton(onClick = { fragen = null; onFertig(null) }) { KnopfText("Verwerfen") } },
             dismissButton = { TextButton(onClick = { fragen = null }) { KnopfText("Weiter bearbeiten") } },
         )
-        Frage.LOESCHEN -> AlertDialog(
-            onDismissRequest = { fragen = null },
-            icon = { Icon(Symbole.Loeschen, contentDescription = null) },
-            title = { Text("„${lage.original?.titel}“ löschen?") },
-            text = { Text("Du kannst es gleich danach rückgängig machen. Gelöschte Termine bleiben 30 Tage im Papierkorb.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    fragen = null
-                    val original = lage.original ?: return@TextButton
-                    haptik.deutlich()
-                    scope.launch {
-                        try {
-                            onFertig(loeschen(kalender, auftrag, original))
-                        } catch (e: Exception) {
-                            fehler = e.message ?: "Löschen hat nicht geklappt."
-                        }
-                    }
-                }) { KnopfText("Löschen", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { fragen = null }) { KnopfText("Abbrechen") } },
-        )
         null -> {}
     }
     if (alsVorlage) {
@@ -422,7 +422,7 @@ fun TerminBearbeitenBildschirm(
     }
 }
 
-private enum class Frage { VERWERFEN, LOESCHEN }
+private enum class Frage { VERWERFEN }
 
 /** Großes Titelfeld ohne Rahmen, mit Farbpunkt der gewählten Personen. */
 @Composable

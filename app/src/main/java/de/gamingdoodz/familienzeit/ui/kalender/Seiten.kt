@@ -188,7 +188,7 @@ private fun FreierTag(text: String, modifier: Modifier = Modifier) {
         Spacer(Modifier.height(12.dp))
         Text(text, style = MaterialTheme.typography.titleMedium)
         Text(
-            "Tippe auf „Neuer Termin“, um etwas einzutragen.",
+            "Tippe auf Plus, um etwas einzutragen.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

@@ -33,7 +33,7 @@ object Geheimfelder {
         "shopping" to listOf("title", "amount", "category", "note"),
         "tasks" to listOf("title"),
         "meals" to listOf("title", "ingredients"),
-        "infos" to listOf("title", "phone", "note", "symbol"),
+        "infos" to listOf("title", "phone", "note", "symbol", "frist"),
         "notes" to listOf("title"),
     )
 

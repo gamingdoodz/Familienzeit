@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -81,6 +83,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import de.gamingdoodz.familienzeit.daten.Aufgabe
 import de.gamingdoodz.familienzeit.daten.Gericht
+import de.gamingdoodz.familienzeit.daten.Haken
+import de.gamingdoodz.familienzeit.daten.Info
+import de.gamingdoodz.familienzeit.daten.Infos
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Woche
 import de.gamingdoodz.familienzeit.ui.kalender.Zeitraum
@@ -102,41 +107,54 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-/** Titel der Seite, des Punkts im Menü oben rechts und des Punkts in der Hilfe. */
-const val DRUCKEN_TITEL = "Drucken"
+/** Titel der Seite, der Kachel unter „Alle Funktionen“ und des Punkts in der Hilfe. */
+const val DRUCKEN_TITEL = "Zum Aufhängen"
+
+/** Was dort zu finden ist, als kleine Zeile zum Titel. */
+const val DRUCKEN_ZEILE = "Kalender und Pläne drucken"
 
 private val monatJahr = DateTimeFormatter.ofPattern("LLLL yyyy", Zeitraum.DEUTSCH)
-private val tagMonat = DateTimeFormatter.ofPattern("d. MMM", Zeitraum.DEUTSCH)
+private val tagKurz = DateTimeFormatter.ofPattern("d. MMM", Zeitraum.DEUTSCH)
+
+/** Diese Blätter zeigen keine Termine, also auch keine privaten. */
+private val OHNE_TERMINE = setOf(Druckvorlage.AUFGABEN, Druckvorlage.ESSEN, Druckvorlage.NOTFALL)
 
 /** Womit eine Vorlage beginnt: meist will man vorausdrucken, darum gegen Ende des Zeitraums schon der nächste. */
 internal fun druckBeginn(v: Druckvorlage, heute: LocalDate): LocalDate = when (v) {
     Druckvorlage.PLANER, Druckvorlage.MONAT -> heute.withDayOfMonth(1).plusMonths(if (heute.dayOfMonth > 20) 1 else 0)
-    Druckvorlage.WOCHE -> Woche.beginn(heute).plusWeeks(if (heute.dayOfWeek >= DayOfWeek.FRIDAY) 1 else 0)
+    Druckvorlage.WOCHE, Druckvorlage.AUFGABEN, Druckvorlage.ESSEN -> Woche.beginn(heute).plusWeeks(if (heute.dayOfWeek >= DayOfWeek.FRIDAY) 1 else 0)
     Druckvorlage.JAHR -> heute.withDayOfYear(1).plusYears(if (heute.monthValue >= 9) 1 else 0)
     Druckvorlage.GEBURTSTAGE -> heute.withDayOfYear(1).plusYears(if (heute.monthValue == 12) 1 else 0)
+    Druckvorlage.NOTFALL -> heute
 }
+
+/** Ab Werk kommt nur aufs Notfallblatt, was eine Nummer hat. WLAN-Passwort und Notizen muss man selbst dazunehmen. */
+internal fun notfallNummern(infos: List<Info>, umgestellt: Collection<String>): List<String> =
+    Infos.sortiert(infos).filter { (it.telefon.isNotBlank()) != (it.id in umgestellt) }.map { it.id }
 
 private fun weiter(v: Druckvorlage, ab: LocalDate, um: Int): LocalDate = when (v) {
     Druckvorlage.PLANER, Druckvorlage.MONAT -> ab.plusMonths(um.toLong())
-    Druckvorlage.WOCHE -> ab.plusWeeks(um.toLong())
+    Druckvorlage.WOCHE, Druckvorlage.AUFGABEN, Druckvorlage.ESSEN -> ab.plusWeeks(um.toLong())
     Druckvorlage.JAHR, Druckvorlage.GEBURTSTAGE -> ab.plusYears(um.toLong())
+    Druckvorlage.NOTFALL -> ab
 }
 
 private fun zeitText(v: Druckvorlage, ab: LocalDate): String = when (v) {
     Druckvorlage.PLANER, Druckvorlage.MONAT -> monatJahr.format(ab)
-    Druckvorlage.WOCHE -> "${Zeitraum.kwText(ab)} · ${tagMonat.format(ab)} bis ${tagMonat.format(ab.plusDays(6))}"
+    Druckvorlage.WOCHE, Druckvorlage.AUFGABEN, Druckvorlage.ESSEN -> "${Zeitraum.kwText(ab)} · ${tagKurz.format(ab)} bis ${tagKurz.format(ab.plusDays(6))}"
     Druckvorlage.JAHR, Druckvorlage.GEBURTSTAGE -> "${ab.year}"
+    Druckvorlage.NOTFALL -> ""
 }
 
 /** Wie viele Blätter auf einmal. Leer: feste Zahl. */
 private fun mengen(v: Druckvorlage): List<Int> = when (v) {
     Druckvorlage.PLANER, Druckvorlage.MONAT -> listOf(1, 3, 12)
-    Druckvorlage.WOCHE -> listOf(1, 2, 4)
+    Druckvorlage.WOCHE, Druckvorlage.AUFGABEN, Druckvorlage.ESSEN -> listOf(1, 2, 4)
     else -> emptyList()
 }
 
 /**
- * Kalender zum Ausdrucken: Vorlage und Zeitraum wählen, die Vorschau zeigt genau das Blatt, dann drucken oder als PDF
+ * Kalender und Pläne zum Ausdrucken: Vorlage und Zeitraum wählen, die Vorschau zeigt genau das Blatt, dann drucken oder als PDF
  * speichern und verschicken. Alles entsteht auf dem Handy, nichts davon geht an den Server.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -147,6 +165,8 @@ fun DruckBildschirm(
     essen: List<Gericht>,
     onZurueck: () -> Unit,
     heute: LocalDate = LocalDate.now(),
+    haken: List<Haken> = emptyList(),
+    infos: List<Info> = emptyList(),
 ) {
     val context = LocalContext.current
     val haptik = rememberHaptik()
@@ -164,6 +184,9 @@ fun DruckBildschirm(
     var design by rememberSaveable { mutableStateOf(Druckdesign.JAHRESZEIT) }
     var mitEssen by rememberSaveable { mutableStateOf(true) }
     var mitAufgaben by rememberSaveable { mutableStateOf(true) }
+    // Nummern, die anders angehakt sind als ab Werk: neue sind so von selbst richtig dabei
+    var umgestellt by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var mitNotizen by rememberSaveable { mutableStateOf(true) }
     var fotoUris by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var seite by rememberSaveable { mutableIntStateOf(0) }
     var arbeitet by remember { mutableStateOf(false) }
@@ -173,16 +196,17 @@ fun DruckBildschirm(
     val ab = weiter(vorlage, druckBeginn(vorlage, heute), versatz)
     val auftrag = Druckauftrag(
         vorlage, ab, anzahl, daten.personen.map { it.id }.filter { it !in ohne }, papier,
-        mitTerminen, mitPrivaten, design, mitEssen, mitAufgaben, mitNamen,
+        mitTerminen, mitPrivaten, design, mitEssen, mitAufgaben, mitNamen, notfallNummern(infos, umgestellt), mitNotizen,
     )
     val fotos = remember(fotoUris) { if (fotoUris.isEmpty()) null else GalerieFotos(context.applicationContext, fotoUris) }
+    val sortiert = remember(infos) { Infos.sortiert(infos) }
     // Jeder Ablauf bekommt seinen eigenen Textmesser: Vorschau und Druck laufen auch gleichzeitig
-    fun bauen(a: Druckauftrag = auftrag) = Druck(a, daten, aufgaben, essen, fotos, TextMeasurer(schriften, Density(1f), LayoutDirection.Ltr, cacheSize = 0))
+    fun bauen(a: Druckauftrag = auftrag) = Druck(a, daten, aufgaben, essen, fotos, haken, sortiert, TextMeasurer(schriften, Density(1f), LayoutDirection.Ltr, cacheSize = 0))
 
     val nr = seite.coerceIn(0, auftrag.seiten - 1)
     // Neue Vorlage: erst wieder leer, das alte Blatt hat ein anderes Format
     var vorschau by remember(vorlage) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(auftrag, nr, daten, aufgaben, essen, fotos) {
+    LaunchedEffect(auftrag, nr, daten, aufgaben, essen, fotos, haken, sortiert) {
         vorschau = withContext(Dispatchers.Default) { runCatching { Druckausgabe.bild(bauen(), nr, 1100) }.getOrNull() }
     }
 
@@ -215,7 +239,12 @@ fun DruckBildschirm(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(DRUCKEN_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+                title = {
+                    Column {
+                        Text(DRUCKEN_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+                        Text(DRUCKEN_ZEILE, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
                 navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
             )
         },
@@ -261,8 +290,10 @@ fun DruckBildschirm(
             Zweispaltig(abstand = 16.dp, auchQuer = true, links = {
                 val leute = daten.personen.map { it.id }
                 BlattWahl(
-                    remember(daten, heute) { Druckvorlage.entries.map { it to Druckauftrag(it, druckBeginn(it, heute), personen = leute) } },
-                    vorlage, { it.titel }, 84.dp, ::bauen, daten,
+                    remember(daten, heute, infos) {
+                        Druckvorlage.entries.map { it to Druckauftrag(it, druckBeginn(it, heute), personen = leute, nummern = notfallNummern(infos, emptyList())) }
+                    },
+                    vorlage, { it.titel }, 84.dp, ::bauen, listOf(daten, aufgaben, essen, infos),
                 ) { v ->
                     haptik.tippen()
                     if (v != vorlage) {
@@ -280,7 +311,7 @@ fun DruckBildschirm(
                         remember(auftrag.copy(design = Druckdesign.JAHRESZEIT, anzahl = 1, papier = Papier.A4)) {
                             Druckdesign.entries.map { it to auftrag.copy(design = it, anzahl = 1, papier = Papier.A4) }
                         },
-                        design, { it.titel }, if (vorlage.quer) 72.dp else 104.dp, ::bauen, daten,
+                        design, { it.titel }, if (vorlage.quer) 72.dp else 104.dp, ::bauen, listOf(daten, aufgaben, essen, infos),
                     ) {
                         haptik.tippen()
                         design = it
@@ -293,34 +324,68 @@ fun DruckBildschirm(
                             when {
                                 !mit -> "Leer"
                                 vorlage == Druckvorlage.JAHR || vorlage == Druckvorlage.GEBURTSTAGE -> "Mit Geburtstagen"
+                                vorlage == Druckvorlage.AUFGABEN -> "Mit Aufgaben"
+                                vorlage == Druckvorlage.ESSEN -> "Mit Gerichten"
+                                vorlage == Druckvorlage.NOTFALL -> "Mit Nummern"
                                 else -> "Mit Terminen"
                             }
                         },
                         { mitTerminen = it },
                     )
                     if (!mitTerminen) {
-                        Leise(if (vorlage == Druckvorlage.GEBURTSTAGE) "Zum Selberschreiben." else "Zum Selberschreiben. Nur Feiertage und Ferien stehen schon da.")
+                        Leise(
+                            when (vorlage) {
+                                Druckvorlage.GEBURTSTAGE, Druckvorlage.AUFGABEN, Druckvorlage.ESSEN -> "Zum Selberschreiben."
+                                Druckvorlage.NOTFALL -> "Zum Selberschreiben. Nur die Notrufe stehen schon da."
+                                else -> "Zum Selberschreiben. Nur Feiertage und Ferien stehen schon da."
+                            },
+                        )
+                    }
+                }
+                if (vorlage == Druckvorlage.NOTFALL && mitTerminen) Karte {
+                    Ueberschrift("Was soll drauf?")
+                    if (sortiert.isEmpty()) {
+                        Leise("Eure Nummern kommen aus „Wichtige Infos“. Dort steht noch nichts, darum bleibt auf dem Blatt Platz zum Schreiben.")
+                    } else {
+                        sortiert.forEach { i ->
+                            val an = i.id in auftrag.nummern
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(an, role = Role.Checkbox) {
+                                    haptik.tippen()
+                                    umgestellt = if (i.id in umgestellt) umgestellt - i.id else umgestellt + i.id
+                                },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Checkbox(checked = an, onCheckedChange = null)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(Infos.titelOhneBild(i), style = MaterialTheme.typography.bodyLarge)
+                                    Leise(i.telefon.ifBlank { "Ohne Nummer" })
+                                }
+                            }
+                        }
+                        Schalter("Notizen dazu", "Zum Beispiel Adresse und Sprechzeiten", mitNotizen) { mitNotizen = it }
                     }
                 }
                 Karte {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (vorlage != Druckvorlage.NOTFALL) Row(verticalAlignment = Alignment.CenterVertically) {
                         Pfeil("Früher", zurueck = true) { versatz--; seite = 0 }
                         KnopfText(zeitText(vorlage, ab), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(horizontal = 6.dp))
                         Pfeil("Später", zurueck = false) { versatz++; seite = 0 }
                     }
                     val mengen = mengen(vorlage)
                     if (mengen.isNotEmpty()) {
-                        val (eins, viele) = if (vorlage == Druckvorlage.WOCHE) "Woche" to "Wochen" else "Monat" to "Monate"
+                        val (eins, viele) = if (vorlage.wochenweise) "Woche" to "Wochen" else "Monat" to "Monate"
                         Umschalter(mengen, anzahl, { if (it == 1) "1 $eins" else "$it $viele" }, { anzahl = it; seite = 0 })
                     }
                     Ueberschrift("Papier")
                     Umschalter(Papier.entries, papier, { it.titel }, { papier = it })
                     if (papier == Papier.A3) Leise("Doppelt so groß wie A4. Kann dein Drucker das nicht, speichere das PDF und drucke es im Copyshop.")
                 }
-                if (daten.personen.isNotEmpty() && (vorlage == Druckvorlage.PLANER || mitTerminen && (vorlage == Druckvorlage.MONAT || vorlage == Druckvorlage.WOCHE))) Karte {
+                if (daten.personen.isNotEmpty() && (vorlage == Druckvorlage.PLANER || vorlage == Druckvorlage.AUFGABEN || mitTerminen && (vorlage == Druckvorlage.MONAT || vorlage == Druckvorlage.WOCHE))) Karte {
                     Ueberschrift(if (vorlage == Druckvorlage.PLANER) "Wer bekommt eine Spalte?" else "Wer soll drauf?")
                     PersonenWahl(daten.personen, auftrag.personen) { neu -> ohne = daten.personen.map { it.id } - neu.toSet() }
-                    if (!mitTerminen) Schalter("Namen drucken", if (mitNamen) null else "Die Spalten bleiben ohne Namen", mitNamen) { mitNamen = it }
+                    if (!mitTerminen) Schalter("Namen drucken", if (mitNamen) null else "Auf dem Blatt bleibt Platz für Namen", mitNamen) { mitNamen = it }
                 }
                 if (vorlage == Druckvorlage.JAHR) Karte {
                     Ueberschrift("Bilder")
@@ -341,7 +406,7 @@ fun DruckBildschirm(
                     }
                     if (fotoUris.isNotEmpty()) TextButton(onClick = { fotoUris = emptyList() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { KnopfText("Wieder Zeichnungen") }
                 }
-                if (vorlage == Druckvorlage.WOCHE || mitTerminen) Karte {
+                if (vorlage == Druckvorlage.WOCHE || mitTerminen && vorlage !in OHNE_TERMINE) Karte {
                     if (vorlage == Druckvorlage.WOCHE) {
                         Schalter("Essensplan", if (mitTerminen) null else "Ein Feld zum Eintragen", mitEssen) { mitEssen = it }
                         if (mitTerminen) Schalter("Aufgaben", "Mit Kästchen zum Abhaken", mitAufgaben) { mitAufgaben = it }

@@ -1,5 +1,21 @@
 package de.gamingdoodz.familienzeit.ui.navigation
 
+import de.gamingdoodz.familienzeit.ui.gestalten.AnfangsAuswahl
+import de.gamingdoodz.familienzeit.ui.hilfe.LocalSeitentipps
+import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipps
+import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
+import de.gamingdoodz.familienzeit.ui.gestalten.AlleFunktionenBildschirm
+import de.gamingdoodz.familienzeit.ui.gestalten.AnpassenBildschirm
+import de.gamingdoodz.familienzeit.ui.gestalten.Einzeln
+import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
+import de.gamingdoodz.familienzeit.ui.gestalten.Ordner
+import de.gamingdoodz.familienzeit.ui.gestalten.WidgetWahl
+import de.gamingdoodz.familienzeit.ui.gestalten.widgetMoeglich
+import de.gamingdoodz.familienzeit.ui.hilfe.Lage
+import de.gamingdoodz.familienzeit.ui.familie.FamilienTeil
+import de.gamingdoodz.familienzeit.ui.sprache.SprachBlatt
+import de.gamingdoodz.familienzeit.ui.termin.gleichEintragen
+import de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandWaehlen
 import de.gamingdoodz.familienzeit.ui.theme.DoppelBreite
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -117,6 +133,7 @@ import de.gamingdoodz.familienzeit.ui.scanner.rememberQrScanner
 import android.widget.Toast
 import de.gamingdoodz.familienzeit.ui.suche.Suchfrage
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.heute.HeuteSeite
 import de.gamingdoodz.familienzeit.ui.hilfe.HILFE_TITEL
 import de.gamingdoodz.familienzeit.ui.hilfe.HilfeBildschirm
 import de.gamingdoodz.familienzeit.ui.hilfe.LocalTutorialStellen
@@ -170,7 +187,7 @@ private fun StartOderKalender(einstellungen: Einstellungen, konto: Konto, kalend
                 konto,
                 start = if (konto.offeneEinladung != null) Schritt.BEITRETEN else Schritt.START,
                 onFertig = {},
-                onNeu = einstellungen::fuehrungVormerken,
+                onNeu = { einstellungen.fuehrungVormerken(neu = true) },
             )
         }
     }
@@ -191,7 +208,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Termin anlegen oder bearbeiten: was genau, und die Rückmeldung danach (mit Rückgängig)
     var auftrag by rememberSaveable(stateSaver = Auftrag.Saver) { mutableStateOf<Auftrag?>(null) }
     var meldung by remember { mutableStateOf<Meldung?>(null) }
+    // Was im Formular steht, übersteht einen Abstecher zu den Vorlagen
+    val formular = rememberSaveableStateHolder()
     val oeffneTermin = { a: Auftrag ->
+        formular.removeState(FORMULAR)
         auftrag = a
         navigator.geheZu(Ziel.TERMIN)
     }
@@ -209,23 +229,32 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Suche: bleibt stehen, solange man von dort aus einen Termin bearbeitet
     var suchText by rememberSaveable { mutableStateOf("") }
     var suchPersonen by rememberSaveable { mutableStateOf("") }
-    // Bereich der unteren Leiste: null = Kalender, sonst eine Liste
-    var bereich by rememberSaveable { mutableStateOf<Liste?>(null) }
+    // Was auf diesem Handy und für diese Person geht
+    val kontextFuerWidget = LocalContext.current
+    val widgetGeht = remember { widgetMoeglich(kontextFuerWidget) }
+    val lage = Lage(konto.hatFamilie, konto.istErsteller, konto.darfSchreiben, einstellungen.funktionen, widgetGeht)
+    // Bereich, der gerade zu sehen ist. Beginnt mit dem ersten der Leiste (ohne Anpassen der Kalender).
+    val gestaltung = einstellungen.gestaltung
+    val start = gestaltung.start(lage)
+    var bereich by rememberSaveable { mutableStateOf(if (einstellungen.fuehrungOffen) Kachel.KALENDER else start) }
+    // „Wie nutzt du die App?“ beim ersten Öffnen
+    var anfangGefragt by rememberSaveable { mutableStateOf(false) }
+    // Von „Alle Funktionen“ aus geöffnet: Zurück führt wieder dorthin
+    var ausAllen by rememberSaveable { mutableStateOf(false) }
     val bereiche = rememberSaveableStateHolder()
     // Aus der Suche angetippter Eintrag (id): der Bereich springt hin und zeigt ihn kurz umrandet
     var zeige by remember { mutableStateOf<String?>(null) }
     val gezeigt = { zeige = null }
-    // Einkaufs- oder Aufgaben-Widget: gleich diesen Bereich zeigen
+    // Angetippt in einem Widget: gleich diese Funktion zeigen (geöffnet wird sie weiter unten)
+    var ausWidget by remember { mutableStateOf<Kachel?>(null) }
     LaunchedEffect(kalender.oeffneListe) {
         val name = kalender.oeffneListe ?: return@LaunchedEffect
         if (name == MainActivity.LISTE_FAMILIE) return@LaunchedEffect // siehe unten, die Seite kann eine PIN brauchen
         kalender.oeffneListe = null
         if (navigator.aktuell == Ziel.WILLKOMMEN) return@LaunchedEffect
-        Liste.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
-            ?.takeIf { it in Liste.an(einstellungen.funktionen) }
-            ?.let { bereich = it }
         while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
-        if (name == MainActivity.LISTE_PINNWAND) navigator.geheZu(Ziel.PINNWAND)
+        // Wie ein Tipp auf die Kachel: was gesperrt ist, fragt nach der PIN
+        Kachel.aus(name.uppercase())?.takeIf { it.geht(lage) && it !in gestaltung.versteckt }?.let { ausWidget = it }
     }
     val zeigeWillkommen = { s: Schritt ->
         willkommenStart = s
@@ -260,8 +289,9 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     // Einladungslink geöffnet: ohne Familie gleich zum Beitreten, sonst als weitere Familie anbieten.
     var zusaetzlich by remember { mutableStateOf<String?>(null) }
     // Kinderschutz: Einstellungen und Familie (Mitglieder, Familie löschen) erst nach der PIN
-    var pinFuer by remember { mutableStateOf<Ziel?>(null) }
-    val geschuetzt = { ziel: Ziel -> if (konto.kinderschutz) pinFuer = ziel else navigator.geheZu(ziel) }
+    var pinFuer by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val mitPin = { tun: () -> Unit -> if (konto.kinderschutz) pinFuer = tun else tun() }
+    val geschuetzt = { ziel: Ziel -> mitPin { navigator.geheZu(ziel) } }
     val oeffneEinstellungen = { geschuetzt(Ziel.EINSTELLUNGEN) }
     // „Ben möchte beitreten“ angetippt: zur Seite Familie, dort wird bestätigt
     LaunchedEffect(kalender.oeffneListe) {
@@ -269,12 +299,12 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         kalender.oeffneListe = null
         if (navigator.aktuell != Ziel.FAMILIE && navigator.aktuell != Ziel.WILLKOMMEN) geschuetzt(Ziel.FAMILIE)
     }
-    pinFuer?.let { ziel ->
+    pinFuer?.let { tun ->
         PinAbfrage(
             konto,
             onRichtig = {
                 pinFuer = null
-                navigator.geheZu(ziel)
+                tun()
             },
             onAbbrechen = { pinFuer = null },
             // Oben ist kein Platz für ein fünftes Symbol, darum geht die Kinderansicht von hier aus ohne PIN auf
@@ -410,7 +440,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             zurueckTaste.onBackPressed()
             return@LaunchedEffect
         }
-        bereich = null
+        bereich = Kachel.KALENDER
         while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
     }
     zusaetzlich?.let { code ->
@@ -442,7 +472,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     var tutorial by rememberSaveable { mutableStateOf(false) }
     val tutorialStellen = remember { TutorialStellen() }
     val tutorialAn = (einstellungen.fuehrungOffen || tutorial) && navigator.aktuell == Ziel.KALENDER
-    LaunchedEffect(tutorialAn) { if (tutorialAn) bereich = null }
+    LaunchedEffect(tutorialAn) { if (tutorialAn) bereich = Kachel.KALENDER }
     // Aus der Hilfe angetippte Ansicht (Tag, Woche …), der Kalender übernimmt sie
     var zeigeAnsicht by remember { mutableStateOf<Ansicht?>(null) }
     var einstellungsSeite by rememberSaveable { mutableStateOf<Seite?>(null) }
@@ -471,38 +501,78 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         scope.launch { kartenStand.scrollToItem(0) }
         navigator.geheZu(Ziel.KARTEN)
     }
-    val oeffneInfos = { navigator.geheZu(Ziel.INFOS) }.takeIf { einstellungen.an(Funktion.INFOS) }
     // Termine der anderen Familien auf diesem Handy, wenn sie mit im Kalender stehen sollen
     val fremde = {
         if (einstellungen.familienZusammen) app.andereFamilien() else emptyList()
     }
-    val zumBereich: (Liste?) -> Unit = { l ->
-        bereich = l
+    val zumBereich: (Kachel) -> Unit = { k ->
+        bereich = k
+        ausAllen = false
         while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
     }
     val zurAnsicht: (Ansicht) -> Unit = { a ->
         zeigeAnsicht = a
-        zumBereich(null)
+        zumBereich(Kachel.KALENDER)
     }
     val zurSeite: (Seite) -> Unit = { seite ->
         einstellungsSeite = seite
         navigator.geheZu(Ziel.EINSTELLUNGEN)
     }
-    // Anklickbare Wörter der Hilfe
+    // Termin sprechen, Bundesland und Widget gehen von überall auf
+    var sprechen by rememberSaveable { mutableStateOf(false) }
+    var bundesland by rememberSaveable { mutableStateOf(false) }
+    var widgetWahl by remember { mutableStateOf(false) }
+    var familienTeil by rememberSaveable { mutableStateOf<FamilienTeil?>(null) }
+    val zurFamilie: (FamilienTeil?) -> Unit = { t ->
+        familienTeil = t
+        navigator.geheZu(Ziel.FAMILIE)
+    }
+    if (sprechen) {
+        SprachBlatt(
+            daten = kalender.daten,
+            onWeg = { sprechen = false },
+            onEintragen = { t ->
+                sprechen = false
+                scope.launch {
+                    meldung = try {
+                        gleichEintragen(kalender, t)
+                    } catch (e: Exception) {
+                        Meldung(e.message ?: "Eintragen hat nicht geklappt.")
+                    }
+                    // Die Rückmeldung zeigen Hilfe und Kalender
+                    if (navigator.aktuell != Ziel.HILFE) zumBereich(Kachel.KALENDER)
+                }
+            },
+            onAnpassen = { satz ->
+                sprechen = false
+                oeffneTermin(Auftrag(null, LocalDate.now(), satz = satz))
+            },
+        )
+    }
+    if (bundesland) {
+        BundeslandWaehlen(
+            aktuell = if (konto.hatFamilie) konto.bundesland else einstellungen.bundesland,
+            konto = konto,
+            einstellungen = einstellungen,
+            onSchliessen = { bundesland = false },
+        )
+    }
+    if (widgetWahl) WidgetWahl { widgetWahl = false }
+    // Anklickbare Wörter der Hilfe und Kacheln, die kein eigener Bereich sind
     val hilfeZu: (Weg) -> Unit = { w ->
         when (w) {
             Weg.TUTORIAL -> {
                 tutorial = true
-                zumBereich(null)
+                zumBereich(Kachel.KALENDER)
             }
             Weg.TAG -> zurAnsicht(Ansicht.TAG)
             Weg.WOCHE -> zurAnsicht(Ansicht.WOCHE)
             Weg.MONAT -> zurAnsicht(Ansicht.MONAT)
             Weg.PLANER -> zurAnsicht(Ansicht.PLANER)
             Weg.AGENDA -> zurAnsicht(Ansicht.LISTE)
-            Weg.EINKAUF -> zumBereich(Liste.EINKAUF)
-            Weg.AUFGABEN -> zumBereich(Liste.AUFGABEN)
-            Weg.ESSEN -> zumBereich(Liste.ESSEN)
+            Weg.EINKAUF -> zumBereich(Kachel.EINKAUF)
+            Weg.AUFGABEN -> zumBereich(Kachel.AUFGABEN)
+            Weg.ESSEN -> zumBereich(Kachel.ESSEN)
             Weg.NEUER_TERMIN -> oeffneTermin(Auftrag(null, LocalDate.now()))
             Weg.SUCHE -> {
                 suchText = ""
@@ -510,8 +580,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 navigator.geheZu(Ziel.SUCHE)
             }
             Weg.INFOS -> navigator.geheZu(Ziel.INFOS)
+            Weg.FAMILIE -> zurFamilie(null)
+            Weg.MEHRERE_FAMILIEN -> zurFamilie(FamilienTeil.FAMILIEN)
+            Weg.COMPUTER -> zurFamilie(FamilienTeil.BILDSCHIRME)
             Weg.PINNWAND -> navigator.geheZu(Ziel.PINNWAND)
-            Weg.FAMILIE -> navigator.geheZu(Ziel.FAMILIE)
             Weg.EINLADEN -> navigator.geheZu(Ziel.EINLADEN)
             Weg.MUELL -> navigator.geheZu(Ziel.MUELL)
             Weg.IMPORTIEREN -> {
@@ -534,21 +606,88 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Weg.ERINNERUNGEN -> zurSeite(Seite.BENACHRICHTIGUNGEN)
             Weg.AUSSEHEN -> zurSeite(Seite.AUSSEHEN)
             Weg.KALENDER_EINSTELLUNGEN -> zurSeite(Seite.KALENDER)
-            Weg.FUNKTIONEN -> zurSeite(Seite.FUNKTIONEN)
+            Weg.ALLE_FUNKTIONEN -> zumBereich(Kachel.ALLE_FUNKTIONEN)
+            Weg.ANPASSEN -> navigator.geheZu(Ziel.ANPASSEN)
+            Weg.HEUTE -> zumBereich(Kachel.HEUTE)
+            Weg.HILFE -> {
+                scope.launch { hilfeStand.vonVorn() }
+                navigator.geheZu(Ziel.HILFE)
+            }
+            Weg.EINSTELLUNGEN -> navigator.geheZu(Ziel.EINSTELLUNGEN)
             Weg.KONTO -> zurSeite(Seite.KONTO)
             Weg.SICHERHEIT -> navigator.geheZu(Ziel.SICHERHEIT)
             Weg.ANDERE_KALENDER -> navigator.geheZu(Ziel.GOOGLE)
-            // Erledigt die Hilfe selbst
-            Weg.FERIEN, Weg.SPRACHE, Weg.WIDGET -> Unit
+            Weg.FERIEN -> bundesland = true
+            Weg.SPRACHE -> sprechen = true
+            Weg.WIDGET -> widgetWahl = true
         }
     }
+    // Kachel, Platz der Leiste oder Treffer der Lupe: Bereiche bleiben im Hauptrahmen, alles andere öffnet seine Seite
+    val oeffneKachel: (Kachel) -> Unit = { k ->
+        val gehe: () -> Unit = {
+            einstellungen.merkeBenutzt(k)
+            if (k.bereich) {
+                val vonAllen = navigator.aktuell == Ziel.KALENDER && bereich == Kachel.ALLE_FUNKTIONEN && k !in gestaltung.inDerLeiste
+                // Neu geöffnet: von vorn
+                if (k != bereich) scope.launch {
+                    if (k == Kachel.GEBURTSTAGE) geburtstagsStand.scrollToItem(0)
+                    if (k == Kachel.FREIE_ZEIT) freieZeitStand.scrollToItem(0)
+                }
+                zumBereich(k)
+                ausAllen = vonAllen
+            } else {
+                k.weg?.let(hilfeZu)
+            }
+        }
+        if (k.ohnePin) gehe() else mitPin(gehe)
+    }
+    LaunchedEffect(ausWidget) {
+        ausWidget?.let(oeffneKachel)
+        ausWidget = null
+    }
+    // Beide gibt es als Bereich der Leiste und als Seite über der Hilfe
+    val geburtstage: @Composable ((() -> Unit)?) -> Unit = { zurueck ->
+        val eigene = kalender.daten
+        val andere = fremde()
+        GeburtstagsBildschirm(
+            remember(eigene, andere) { de.gamingdoodz.familienzeit.daten.Gemeinsam.zusammen(eigene, andere) },
+            darfSchreiben = konto.darfSchreiben,
+            onZurueck = zurueck,
+            onTermin = oeffneTermin,
+            meldung = meldung,
+            onMeldungWeg = { meldung = null },
+            stand = geburtstagsStand,
+            onStammbaum = { oeffneImport(ImportQuelle.Stammbaum) },
+            onKontakte = { oeffneImport(ImportQuelle.Kontakte) },
+        )
+    }
+    val freieZeit: @Composable ((() -> Unit)?) -> Unit = { zurueck -> FreieZeitBildschirm(
+        kalender.daten,
+        einstellungen,
+        darfSchreiben = konto.darfSchreiben,
+        onZurueck = zurueck,
+        onTermin = oeffneTermin,
+        wochen = freieZeitWochen,
+        onMehrWochen = { freieZeitWochen += FREIE_ZEIT_WOCHEN },
+        meldung = meldung,
+        onMeldungWeg = { meldung = null },
+        stand = freieZeitStand,
+    ) }
     // Sobald es eine Familie gibt, einmal um Erlaubnis für Benachrichtigungen bitten (nicht mitten im Tutorial)
     ErlaubnisEinmalAnfragen(aktiv = konto.hatFamilie && !einstellungen.fuehrungOffen && !tutorialAn)
     BackHandler(enabled = navigator.kannZurueck && navigator.aktuell != Ziel.WILLKOMMEN) { navigator.zurueck() }
-    // In einer Liste führt Zurück erst zum Kalender
-    BackHandler(enabled = navigator.aktuell == Ziel.KALENDER && bereich != null) { bereich = null }
+    // Im Hauptrahmen führt Zurück erst dorthin, wo man herkam oder womit die App beginnt
+    val bereichZurueck = {
+        bereich = if (ausAllen) Kachel.ALLE_FUNKTIONEN else start
+        ausAllen = false
+    }
+    BackHandler(enabled = navigator.aktuell == Ziel.KALENDER && !tutorialAn && (ausAllen || bereich != start)) { bereichZurueck() }
 
-    CompositionLocalProvider(LocalTutorialStellen provides tutorialStellen) { Box(Modifier.fillMaxSize()) {
+    val seitentipps = Seitentipps(
+        zeigt = { it.name !in einstellungen.tippsGesehen && (it.fuerAlle || einstellungen.neuerNutzer) },
+        onVerstanden = einstellungen::tippVerstanden,
+    )
+    CompositionLocalProvider(LocalTutorialStellen provides tutorialStellen, LocalSeitentipps provides seitentipps) { Box(Modifier.fillMaxSize()) {
     AnimatedContent(
         targetState = navigator.aktuell,
         modifier = Modifier
@@ -582,28 +721,26 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             // (Ansicht, Blätterstand), auch wenn man zwischendurch einen Termin öffnet.
             Ziel.KALENDER -> {
                 val ids = kalender.daten.personen.map { it.id }.toSet()
-                val listen = Liste.an(einstellungen.funktionen)
-                val aktiv = bereich?.takeIf { it in listen }
-                // Oben rechts in jedem Hauptbereich gleich: Suche und Menü (Geburtstage, Freie Zeit, Grußkarten, Infos, Einstellungen)
+                // Inzwischen ausgeblendet oder nicht mehr erlaubt: zurück zum Anfang
+                val aktiv = bereich.takeIf { it !in gestaltung.versteckt && it.geht(lage) } ?: Kachel.KALENDER
+                // Oben rechts in jedem Hauptbereich gleich: Suche und drei Striche
                 val werkzeuge = Werkzeuge(
                     onSuche = {
                         suchText = ""
                         suchPersonen = ""
                         navigator.geheZu(Ziel.SUCHE)
                     },
+                    onAlle = { zumBereich(Kachel.ALLE_FUNKTIONEN) },
                     onEinstellungen = oeffneEinstellungen,
-                    onGeburtstage = oeffneGeburtstage,
-                    onFreieZeit = oeffneFreieZeit,
-                    onDrucken = { navigator.geheZu(Ziel.DRUCKEN) },
-                    onKarten = oeffneKarten,
-                    onInfos = oeffneInfos,
-                    onHilfe = oeffneHilfe,
                 )
+                val zurueckPfeil: (() -> Unit)? = if (ausAllen) bereichZurueck else null
                 Hauptrahmen(
                     bereich = aktiv,
                     werkzeuge = werkzeuge,
-                    listen = listen,
-                    onBereich = { bereich = it },
+                    plaetze = gestaltung.sichtbareLeiste(lage),
+                    onKachel = oeffneKachel,
+                    onNeu = if (konto.darfSchreiben) ({ oeffneTermin(Auftrag(null, LocalDate.now())) }) else null,
+                    onSprechen = if (konto.darfSchreiben) ({ sprechen = true }) else null,
                     onVersteck = {
                         val heute = LocalDate.now()
                         Versteck.zeigen(Versteck.zumTag(heute, kalender.daten.personen.any { it.geburtstagIm(heute.year) == heute }))
@@ -615,75 +752,90 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     },
                     zahl = { l ->
                         when (l) {
-                            Liste.EINKAUF -> kalender.einkauf.count { !it.erledigt }
-                            Liste.AUFGABEN -> Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = ids).offenHeute
-                            Liste.ESSEN, Liste.INFOS -> 0
+                            Kachel.EINKAUF -> kalender.einkauf.count { !it.erledigt }
+                            Kachel.AUFGABEN -> Aufgaben.liste(kalender.aufgaben, kalender.haken, LocalDate.now(), personen = ids).offenHeute
+                            else -> 0
                         }
                     },
                 ) { b ->
-                    bereiche.SaveableStateProvider(b?.name ?: "kalender") {
+                    bereiche.SaveableStateProvider(b.name) {
                         when (b) {
-                            null -> KalenderBildschirm(
-                                kalender = kalender,
-                                darfSchreiben = konto.darfSchreiben,
-                                meldung = meldung,
-                                onMeldungWeg = { meldung = null },
-                                onNeuerTermin = { tag -> oeffneTermin(Auftrag(null, tag)) },
-                                onBearbeiten = oeffneTermin,
-                                onMeldung = { meldung = it },
-                                onFamilie = { geschuetzt(Ziel.FAMILIE) },
-                                onEinstellungen = werkzeuge.onEinstellungen,
-                                startAnsicht = Ansicht.entries.firstOrNull { it.name == einstellungen.startAnsicht } ?: Ansicht.WOCHE,
-                                onSuche = werkzeuge.onSuche,
-                                onGeburtstage = werkzeuge.onGeburtstage,
-                                onFreieZeit = werkzeuge.onFreieZeit,
-                                onDrucken = werkzeuge.onDrucken,
-                                onKarten = werkzeuge.onKarten,
-                                onInfos = werkzeuge.onInfos,
-                                countdown = einstellungen.countdownZeigen,
-                                geburtstagCountdown = einstellungen.geburtstagCountdown,
-                                familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
-                                onFamilienwahl = { familienBlatt = true },
-                                onHilfe = oeffneHilfe,
-                                zeige = zeigeAnsicht,
-                                onGezeigt = { zeigeAnsicht = null },
-                                hinweis = {
-                                    androidx.compose.foundation.layout.Column {
-                                        de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen) { oeffneHilfe() }
-                                        de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto)
-                                        de.gamingdoodz.familienzeit.ui.einstellungen.SperreHinweis(einstellungen, konto.hatFamilie)
-                                    }
-                                },
-                                fremde = fremde(),
+                            Kachel.KALENDER -> CompositionLocalProvider(
+                                de.gamingdoodz.familienzeit.ui.listen.LocalTerminBearbeiten provides oeffneTermin.takeIf { konto.darfSchreiben && !kalender.daten.beispiel },
+                            ) {
+                                KalenderBildschirm(
+                                    kalender = kalender,
+                                    darfSchreiben = konto.darfSchreiben,
+                                    meldung = meldung,
+                                    onMeldungWeg = { meldung = null },
+                                    onNeuerTermin = { tag -> oeffneTermin(Auftrag(null, tag)) },
+                                    onBearbeiten = oeffneTermin,
+                                    onMeldung = { meldung = it },
+                                    onFamilie = { geschuetzt(Ziel.FAMILIE) },
+                                    werkzeuge = werkzeuge,
+                                    startAnsicht = gestaltung.ansichten.firstOrNull { it.name == einstellungen.startAnsicht } ?: gestaltung.ansichten.first(),
+                                    ansichten = gestaltung.ansichten,
+                                    countdown = einstellungen.countdownZeigen,
+                                    geburtstagCountdown = einstellungen.geburtstagCountdown,
+                                    familie = konto.familienName.ifBlank { "Familie" }.takeIf { familien.mehrere },
+                                    onFamilienwahl = { familienBlatt = true },
+                                    zeige = zeigeAnsicht,
+                                    onGezeigt = { zeigeAnsicht = null },
+                                    hinweis = {
+                                        androidx.compose.foundation.layout.Column {
+                                            de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen) { oeffneHilfe() }
+                                            de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto)
+                                            de.gamingdoodz.familienzeit.ui.einstellungen.SperreHinweis(einstellungen, konto.hatFamilie)
+                                        }
+                                    },
+                                    fremde = fremde(),
+                                )
+                            }
+                            Kachel.HEUTE -> HeuteSeite(
+                                einstellungen, kalender, konto, lage,
+                                onZurueck = zurueckPfeil,
+                                mitPin = mitPin,
+                                onKachel = oeffneKachel,
+                                onMonat = { zurAnsicht(Ansicht.MONAT) },
                             )
-                            Liste.EINKAUF -> EinkaufBildschirm(
-                                kalender, konto.darfSchreiben, onZurueck = null, darfAbhaken = konto.darfAbhaken,
+                            Kachel.EINKAUF -> EinkaufBildschirm(
+                                kalender, konto.darfSchreiben, onZurueck = zurueckPfeil, darfAbhaken = konto.darfAbhaken,
                                 essen = einstellungen.an(Funktion.ESSEN),
-                                zeige = zeige.takeIf { aktiv == Liste.EINKAUF }, onGezeigt = gezeigt,
+                                zeige = zeige.takeIf { aktiv == Kachel.EINKAUF }, onGezeigt = gezeigt,
                             )
-                            Liste.AUFGABEN -> AufgabenBildschirm(
-                                kalender, konto.darfSchreiben, onZurueck = null,
-                                zeige = zeige.takeIf { aktiv == Liste.AUFGABEN }, onGezeigt = gezeigt,
+                            Kachel.AUFGABEN -> AufgabenBildschirm(
+                                kalender, konto.darfSchreiben, onZurueck = zurueckPfeil,
+                                zeige = zeige.takeIf { aktiv == Kachel.AUFGABEN }, onGezeigt = gezeigt,
                             )
-                            Liste.ESSEN -> EssenBildschirm(
-                                kalender, konto.darfSchreiben, onZurueck = null,
-                                einkauf = einstellungen.an(Funktion.EINKAUF), onZurEinkaufsliste = { bereich = Liste.EINKAUF },
-                                zeige = zeige.takeIf { aktiv == Liste.ESSEN }, onGezeigt = gezeigt,
+                            Kachel.ESSEN -> EssenBildschirm(
+                                kalender, konto.darfSchreiben, onZurueck = zurueckPfeil,
+                                einkauf = einstellungen.an(Funktion.EINKAUF), onZurEinkaufsliste = { zumBereich(Kachel.EINKAUF) },
+                                zeige = zeige.takeIf { aktiv == Kachel.ESSEN }, onGezeigt = gezeigt,
                             )
-                            Liste.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = null)
+                            Kachel.PINNWAND -> PinnwandBildschirm(kalender, konto.darfSchreiben, onZurueck = zurueckPfeil)
+                            Kachel.INFOS -> InfosBildschirm(kalender, konto.darfSchreiben, onZurueck = zurueckPfeil)
+                            Kachel.GEBURTSTAGE -> geburtstage(zurueckPfeil)
+                            Kachel.FREIE_ZEIT -> freieZeit(zurueckPfeil)
+                            else -> AlleFunktionenBildschirm(
+                                gestaltung, lage, einstellungen.benutzt,
+                                onKachel = oeffneKachel,
+                                onAnpassen = { oeffneKachel(Kachel.ANPASSEN) },
+                                onHilfe = oeffneHilfe,
+                            )
                         }
                     }
                 }
             }
             Ziel.SUCHE -> SucheBildschirm(
                 kalender,
-                arten = Liste.an(einstellungen.funktionen).mapNotNull { fundArt(it) }.toSet(),
-                zuerst = bereich?.let { fundArt(it) },
+                arten = Liste.an(einstellungen.funktionen).mapNotNull { fundArt(it.kachel) }.toSet(),
+                zuerst = fundArt(bereich),
                 onListe = { t ->
-                    bereich = Liste.entries.first { fundArt(it) == t.art }
+                    zumBereich(Kachel.entries.first { fundArt(it) == t.art })
                     zeige = t.id
-                    while (navigator.aktuell != Ziel.KALENDER && navigator.kannZurueck) navigator.zurueck()
                 },
+                funktionen = { f -> Kachel.suchen(f, lage).filter { it.funktion == null || it !in gestaltung.versteckt } },
+                onFunktion = oeffneKachel,
                 darfSchreiben = konto.darfSchreiben,
                 frage = Suchfrage(suchText, suchPersonen.split(',').filter { it.isNotBlank() }.toSet()),
                 onFrage = { f ->
@@ -700,7 +852,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 if (a == null) {
                     LaunchedEffect(Unit) { navigator.zurueck() }
                 } else {
-                    TerminBearbeitenBildschirm(
+                    formular.SaveableStateProvider(FORMULAR) { TerminBearbeitenBildschirm(
                         kalender,
                         a,
                         onFertig = { m ->
@@ -712,7 +864,12 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                             oeffneFoto()
                         },
                         onQr = scanneTermin,
-                    )
+                        onSprechen = {
+                            navigator.zurueck()
+                            sprechen = true
+                        },
+                        onVorlagen = { navigator.geheZu(Ziel.VORLAGEN) },
+                    ) }
                 }
             }
             Ziel.FAMILIE -> FamilieBildschirm(
@@ -726,6 +883,16 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     navigator.geheZu(Ziel.PERSON)
                 },
                 onWeitere = { starteWeitere(Schritt.START, null) },
+                zeige = familienTeil,
+                onGezeigt = { familienTeil = null },
+            )
+            Ziel.ANPASSEN -> AnpassenBildschirm(
+                gestaltung, lage,
+                onAendern = einstellungen::setzeGestaltung,
+                onZurueck = navigator::zurueck,
+                onSeiteDazu = einstellungen::nimmSeite,
+                grossRuhig = einstellungen.grossRuhig,
+                onGrossRuhig = einstellungen::setzeGrossRuhig,
             )
             Ziel.SICHERHEIT -> de.gamingdoodz.familienzeit.ui.einstellungen.SicherheitBildschirm(
                 konto,
@@ -777,42 +944,12 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     navigator.zurueck()
                 },
                 onWillkommen = zeigeWillkommen,
-                papierkorb = kalender.daten.papierkorb.size,
-                onPapierkorb = { navigator.geheZu(Ziel.PAPIERKORB) },
-                vorlagen = kalender.daten.vorlagen.size,
-                onVorlagen = { navigator.geheZu(Ziel.VORLAGEN) },
-                onKinder = { navigator.geheZu(Ziel.KINDER) },
-                onWand = { navigator.geheZu(Ziel.WAND) },
-                onDaten = { navigator.geheZu(Ziel.DATEN) },
-                onGoogle = { navigator.geheZu(Ziel.GOOGLE) },
-                onMuell = { navigator.geheZu(Ziel.MUELL) },
-                onFamilie = { navigator.geheZu(Ziel.FAMILIE) },
-                onSicherheit = { navigator.geheZu(Ziel.SICHERHEIT) },
-                onHilfe = oeffneHilfe,
-                onGeburtstage = oeffneGeburtstage,
-                onFreieZeit = oeffneFreieZeit,
-                onDrucken = { navigator.geheZu(Ziel.DRUCKEN) },
-                onKarten = oeffneKarten,
-                onInfos = oeffneInfos,
+                onKachel = { k -> k.weg?.let(hilfeZu) },
                 startSeite = einstellungsSeite,
                 kalender = kalender,
             ) }
-            Ziel.GEBURTSTAGE -> {
-                val eigene = kalender.daten
-                val andere = fremde()
-                GeburtstagsBildschirm(
-                    remember(eigene, andere) { de.gamingdoodz.familienzeit.daten.Gemeinsam.zusammen(eigene, andere) },
-                    darfSchreiben = konto.darfSchreiben,
-                    onZurueck = navigator::zurueck,
-                    onTermin = oeffneTermin,
-                    meldung = meldung,
-                    onMeldungWeg = { meldung = null },
-                    stand = geburtstagsStand,
-                    onStammbaum = { oeffneImport(ImportQuelle.Stammbaum) },
-                    onKontakte = { oeffneImport(ImportQuelle.Kontakte) },
-                )
-            }
-            Ziel.DRUCKEN -> DruckBildschirm(kalender.daten, kalender.aufgaben, kalender.essen, onZurueck = navigator::zurueck)
+            Ziel.GEBURTSTAGE -> geburtstage(navigator::zurueck)
+            Ziel.DRUCKEN -> DruckBildschirm(kalender.daten, kalender.aufgaben, kalender.essen, onZurueck = navigator::zurueck, haken = kalender.haken, infos = kalender.infos)
             Ziel.AUSWAHL -> {
                 val eigene = kalender.daten
                 val andere = fremde()
@@ -843,25 +980,11 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                     )
                 }
             }
-            Ziel.FREIE_ZEIT -> FreieZeitBildschirm(
-                kalender.daten,
-                einstellungen,
-                darfSchreiben = konto.darfSchreiben,
-                onZurueck = navigator::zurueck,
-                onTermin = oeffneTermin,
-                wochen = freieZeitWochen,
-                onMehrWochen = { freieZeitWochen += FREIE_ZEIT_WOCHEN },
-                meldung = meldung,
-                onMeldungWeg = { meldung = null },
-                stand = freieZeitStand,
-            )
+            Ziel.FREIE_ZEIT -> freieZeit(navigator::zurueck)
             Ziel.HILFE -> HilfeBildschirm(
-                einstellungen,
-                konto,
-                kalender,
+                lage,
                 stand = hilfeStand,
                 onWeg = hilfeZu,
-                onTermin = oeffneTermin,
                 onZurueck = navigator::zurueck,
                 meldung = meldung,
                 onMeldung = { meldung = it },
@@ -928,7 +1051,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                         onFertig = {
                             navigator.zurueck()
                             // Gerade gegründet oder beigetreten: zum Kalender, dort beginnt das Tutorial
-                            if (einstellungen.fuehrungOffen) zumBereich(null)
+                            if (einstellungen.fuehrungOffen) zumBereich(Kachel.KALENDER)
                         },
                         onAbbrechen = navigator::zurueck,
                         onNeu = einstellungen::fuehrungVormerken,
@@ -956,18 +1079,28 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         }
         }
     }
-    if (tutorialAn) {
+    // Beim ersten Öffnen einmal fragen, was gebraucht wird, danach kommt das Tutorial
+    val frageAnfang = tutorialAn && einstellungen.fuehrungOffen && !anfangGefragt && konto.darfSchreiben && einstellungen.neuerNutzer
+    if (frageAnfang) {
+        AnfangsAuswahl(lage, einstellungen.grossRuhig, einstellungen::setzeGrossRuhig) { ansicht ->
+            anfangGefragt = true
+            ansicht?.let { einstellungen.setzeGestaltung(it.auf(gestaltung)); einstellungen.nimmSeite(it) }
+        }
+    } else if (tutorialAn) {
         val fertig: () -> Unit = {
             tutorial = false
-            if (einstellungen.fuehrungOffen) einstellungen.fuehrungFertig()
+            if (einstellungen.fuehrungOffen) {
+                einstellungen.fuehrungFertig()
+                // Jetzt dorthin, womit die App ab heute beginnt
+                bereich = start
+            }
         }
         Tutorial(
-            schritte = tutorialSchritte(konto.darfSchreiben, Liste.an(einstellungen.funktionen).map { it.titel }),
+            schritte = tutorialSchritte(konto.darfSchreiben, gestaltung.sichtbareLeiste(lage).mapNotNull { if (it is Einzeln) it.kachel.kurz.takeIf { _ -> it.kachel != Kachel.KALENDER } else (it as Ordner).titel }),
             stellen = tutorialStellen,
             vorschlaege = buildList {
                 if (konto.hatFamilie && konto.istErsteller) add(Vorschlag(Symbole.PersonPlus, "Jemanden einladen") { fertig(); navigator.geheZu(Ziel.EINLADEN) })
                 if (konto.darfSchreiben) add(Vorschlag(Symbole.Muell, "Müllkalender einrichten") { fertig(); navigator.geheZu(Ziel.MUELL) })
-                add(Vorschlag(Symbole.Frage, HILFE_TITEL) { fertig(); oeffneHilfe() })
             },
             onFertig = fertig,
         )
@@ -985,12 +1118,14 @@ private fun Rahmen(ziel: Ziel, inhalt: @Composable () -> Unit) {
     else MittigBegrenzt(if (doppelt() && ziel in ZWEISPALTIG) DoppelBreite else LeseBreite, inhalt)
 }
 
+private const val FORMULAR = "termin"
+
 /** Formulare, die beim Zurückgehen nachfragen, wenn etwas eingegeben ist. */
 private val FORMULARE = setOf(Ziel.TERMIN, Ziel.PERSON, Ziel.VORLAGE)
 
 /** Seiten, die auf Foldable und Tablet quer zwei Spalten haben. */
 private val ZWEISPALTIG = setOf(
-    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.PINNWAND, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.EINLADUNGSKARTE, Ziel.SICHERHEIT, Ziel.WER_KOMMT, Ziel.HILFE,
+    Ziel.TERMIN, Ziel.VORLAGE, Ziel.PERSON, Ziel.FAMILIE, Ziel.INFOS, Ziel.PINNWAND, Ziel.EINSTELLUNGEN, Ziel.VORLAGEN, Ziel.PAPIERKORB, Ziel.SUCHE, Ziel.GEBURTSTAGE, Ziel.FREIE_ZEIT, Ziel.DRUCKEN, Ziel.KARTEN, Ziel.GRUSS, Ziel.EINLADUNGSKARTE, Ziel.SICHERHEIT, Ziel.WER_KOMMT, Ziel.HILFE, Ziel.ANPASSEN,
 )
 
 @Composable
@@ -1018,10 +1153,10 @@ private fun ZusaetzlichBeitreten(familie: String, moeglich: Boolean, onJa: () ->
 /** Unter diesem Namen merkt sich die App die Einstellungen; von der Hilfe aus geöffnete Unterseiten für sich. */
 private fun einstellungsPlatz(start: Seite?) = "einstellungen-${start?.name.orEmpty()}"
 
-/** Was die Suche in dieser Liste findet (Infos noch nicht). */
-private fun fundArt(liste: Liste): FundArt? = when (liste) {
-    Liste.EINKAUF -> FundArt.EINKAUF
-    Liste.AUFGABEN -> FundArt.AUFGABE
-    Liste.ESSEN -> FundArt.GERICHT
-    Liste.INFOS -> null
+/** Was die Suche in diesem Bereich findet (Infos noch nicht). */
+private fun fundArt(k: Kachel): FundArt? = when (k) {
+    Kachel.EINKAUF -> FundArt.EINKAUF
+    Kachel.AUFGABEN -> FundArt.AUFGABE
+    Kachel.ESSEN -> FundArt.GERICHT
+    else -> null
 }

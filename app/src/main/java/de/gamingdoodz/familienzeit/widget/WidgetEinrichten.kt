@@ -63,6 +63,8 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import de.gamingdoodz.familienzeit.FamilienZeit
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.einstellungen.Darstellung
+import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
+import de.gamingdoodz.familienzeit.ui.hilfe.Lage
 import de.gamingdoodz.familienzeit.ui.theme.FamilienZeitTheme
 import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
@@ -94,6 +96,7 @@ class WidgetEinrichten : ComponentActivity() {
         val art = when (widget) {
             is AufgabenWidget -> EinrichtArt.AUFGABEN
             is CountdownWidget -> EinrichtArt.COUNTDOWN
+            is KnoepfeWidget -> EinrichtArt.KNOEPFE
             else -> EinrichtArt.KALENDER
         }
         enableEdgeToEdge()
@@ -123,6 +126,10 @@ class WidgetEinrichten : ComponentActivity() {
                     } else {
                         emptyList()
                     },
+                    kacheln = remember {
+                        val lage = Lage(app.konto.hatFamilie, app.konto.istErsteller, app.konto.darfSchreiben, app.einstellungen.funktionen, false)
+                        KnoepfeWidget.WAEHLBAR.filter { it.geht(lage) && it !in app.einstellungen.gestaltung.versteckt }
+                    },
                     onFertig = { wahl ->
                         WidgetWahl.setzen(this, nr, wahl.copy(versatz = 0))
                         scope.launch {
@@ -149,7 +156,7 @@ class WidgetEinrichten : ComponentActivity() {
 }
 
 /** Was sich am Widget einstellen lässt. */
-enum class EinrichtArt { KALENDER, AUFGABEN, COUNTDOWN }
+enum class EinrichtArt { KALENDER, AUFGABEN, COUNTDOWN, KNOEPFE }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -158,6 +165,7 @@ fun Einrichten(
     start: Wahl,
     personen: List<Person>,
     countdowns: List<WidgetCountdown> = emptyList(),
+    kacheln: List<Kachel> = emptyList(),
     onFertig: (Wahl) -> Unit,
 ) {
     var wahl by remember { mutableStateOf(start) }
@@ -166,7 +174,7 @@ fun Einrichten(
     val mitPerson = when (art) {
         EinrichtArt.KALENDER -> ansicht.mitPerson
         EinrichtArt.AUFGABEN -> true
-        EinrichtArt.COUNTDOWN -> false
+        EinrichtArt.COUNTDOWN, EinrichtArt.KNOEPFE -> false
     }
     Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -180,6 +188,7 @@ fun Einrichten(
                         EinrichtArt.KALENDER -> "Was soll es zeigen?"
                         EinrichtArt.AUFGABEN -> "Wessen Aufgaben?"
                         EinrichtArt.COUNTDOWN -> "Was soll es zählen?"
+                        EinrichtArt.KNOEPFE -> "Welche Knöpfe?"
                     },
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
@@ -192,6 +201,23 @@ fun Einrichten(
                             wahl = wahl.copy(ansicht = a)
                         }
                         Spacer(Modifier.height(10.dp))
+                    }
+                }
+                if (art == EinrichtArt.KNOEPFE) {
+                    val dabei = (wahl.kacheln ?: KnoepfeWidget.STANDARD).filter { it in kacheln }
+                    Text(
+                        "Sie stehen in der Reihenfolge da, in der du sie antippst.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    kacheln.forEach { k ->
+                        val an = k in dabei
+                        WahlKarte("", k.titel, "", gewaehlt = an, symbol = k.symbol, mehrere = true, platz = if (an) dabei.indexOf(k) + 1 else null) {
+                            haptik.tippen()
+                            wahl = wahl.copy(kacheln = if (an) dabei - k else (dabei + k).take(KnoepfeWidget.HOECHSTENS))
+                        }
+                        Spacer(Modifier.height(8.dp))
                     }
                 }
                 if (art == EinrichtArt.COUNTDOWN) {
@@ -272,7 +298,16 @@ fun Einrichten(
 }
 
 @Composable
-private fun WahlKarte(bild: String, titel: String, text: String, gewaehlt: Boolean, onClick: () -> Unit) {
+private fun WahlKarte(
+    bild: String,
+    titel: String,
+    text: String,
+    gewaehlt: Boolean,
+    symbol: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    mehrere: Boolean = false,
+    platz: Int? = null,
+    onClick: () -> Unit,
+) {
     val form = MaterialTheme.shapes.large
     val rand by animateColorAsState(if (gewaehlt) MaterialTheme.colorScheme.primary else Color.Transparent, label = "rand")
     Row(
@@ -283,19 +318,20 @@ private fun WahlKarte(bild: String, titel: String, text: String, gewaehlt: Boole
             .clip(form)
             .background(if (gewaehlt) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else kartenFarbe())
             .border(BorderStroke(2.dp, rand), form)
-            .selectable(selected = gewaehlt, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .selectable(selected = gewaehlt, role = if (mehrere) Role.Checkbox else Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = if (mehrere) 8.dp else 12.dp),
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(46.dp).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f), MaterialTheme.shapes.medium),
         ) {
-            Bildsymbol(bild, groesse = 26.dp, farbe = MaterialTheme.colorScheme.primary)
+            if (symbol != null) Icon(symbol, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+            else Bildsymbol(bild, groesse = 26.dp, farbe = MaterialTheme.colorScheme.primary)
         }
         Spacer(Modifier.size(14.dp))
         Column(Modifier.weight(1f)) {
             Text(titel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (text.isNotBlank()) Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (gewaehlt) {
             Spacer(Modifier.size(8.dp))
@@ -303,7 +339,8 @@ private fun WahlKarte(bild: String, titel: String, text: String, gewaehlt: Boole
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.size(26.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
             ) {
-                Icon(Symbole.Haken, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                if (platz != null) Text("$platz", fontSize = 13.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
+                else Icon(Symbole.Haken, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
             }
         }
     }

@@ -22,6 +22,11 @@ import de.gamingdoodz.familienzeit.ui.druck.Druckausgabe
 import de.gamingdoodz.familienzeit.ui.druck.Druckdesign
 import de.gamingdoodz.familienzeit.ui.druck.Druckvorlage
 import de.gamingdoodz.familienzeit.ui.druck.Papier
+import de.gamingdoodz.familienzeit.ui.gruss.Anlass
+import de.gamingdoodz.familienzeit.ui.gruss.Design
+import de.gamingdoodz.familienzeit.ui.gruss.Karte
+import de.gamingdoodz.familienzeit.ui.gruss.Kartenblatt
+import de.gamingdoodz.familienzeit.ui.gruss.kartePdf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -83,6 +88,30 @@ class DruckenAlsPdf {
                         if (nr <= 1) File(app.getExternalFilesDir(null), "druck_${v.name.lowercase()}_${auftrag.design.name.lowercase()}_${p.titel}_$nr.png").outputStream().use { bild.compress(Bitmap.CompressFormat.PNG, 100, it) }
                         bild.recycle()
                     }
+                }
+            }
+        }
+    }
+
+    /** Karten auf Papier: falten, vier auf einem Blatt oder groß. */
+    @Test fun karten() {
+        val messer = TextMeasurer(createFontFamilyResolver(app), Density(1f), LayoutDirection.Ltr, cacheSize = 0)
+        val karte = Karte(Design.BALLONS, "Mia", "Alles Liebe zum Geburtstag!", "Anna und Ben", 8, Anlass.GEBURTSTAG)
+        Kartenblatt.entries.forEach { k ->
+            val datei = File(app.cacheDir, "karte.pdf")
+            datei.outputStream().use { kartePdf(karte, messer, k, it) }
+            Log.i("DRUCK", "Karte ${k.titel}: ${datei.length() / 1024} KB")
+            assertTrue(datei.length() < 20_000_000)
+            PdfRenderer(ParcelFileDescriptor.open(datei, ParcelFileDescriptor.MODE_READ_ONLY)).use { pdf ->
+                assertEquals(1, pdf.pageCount)
+                pdf.openPage(0).use { seite ->
+                    assertEquals(k.quer, seite.width > seite.height)
+                    val bild = Bitmap.createBitmap(seite.width, seite.height, Bitmap.Config.ARGB_8888)
+                    bild.eraseColor(Color.WHITE)
+                    seite.render(bild, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                    val farben = (0 until bild.height step 7).flatMap { y -> (0 until bild.width step 7).map { x -> bild.getPixel(x, y) } }.toSet()
+                    assertTrue("${k.titel} ist leer", farben.size > 10)
+                    File(app.getExternalFilesDir(null), "druck_karte_${k.name.lowercase()}.png").outputStream().use { bild.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
             }
         }

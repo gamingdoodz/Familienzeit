@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -118,7 +119,7 @@ internal fun AboTeil(
     fun titel(link: Abo.Link) = link.name.ifBlank { "Abo-Link für ${fuerWen(link.person)}" }
 
     Text(
-        "Für iPhone, Outlook, Jolla und andere. Der andere Kalender holt sich Änderungen selbst, meist alle paar Stunden.",
+        "Für iPhone, Outlook, Jolla und andere. Neues ist dort meist nach ein paar Stunden zu sehen.",
         style = MaterialTheme.typography.bodyMedium,
         color = schema.onSurfaceVariant,
         modifier = Modifier.padding(horizontal = 4.dp),
@@ -154,7 +155,7 @@ internal fun AboTeil(
                     modifier = Modifier.padding(start = 4.dp, top = 6.dp).semantics { heading() },
                 )
                 Text(
-                    "Am besten jedem einen eigenen geben. Dann kannst du einen abschalten, ohne dass die anderen etwas merken.",
+                    "Gib am besten jedem einen eigenen Link. Dann kannst du jeden einzeln abschalten.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = schema.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp),
@@ -200,11 +201,11 @@ internal fun AboTeil(
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        "Wer diesen Link hat, kann die Termine für ${fuerWen(wer)} lesen, ohne App und ohne Anmeldung. Alles andere bleibt für ihn zu.",
+                        "Wer diesen Link hat, kann die Termine für ${fuerWen(wer)} lesen, auch ohne App. Sonst sieht er nichts.",
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     Text(
-                        "Auf dem Server liegen die Termine auch dafür nur verschlüsselt. Der Schlüssel steckt im Link selbst.",
+                        "Auf dem Server sind die Termine auch dafür verschlüsselt. Der Schlüssel steckt im Link.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -236,7 +237,7 @@ internal fun AboTeil(
             title = { Text("Wie lange soll der Link gelten?") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Ab heute gerechnet. Der Link selbst bleibt gleich, danach zeigt er keine Termine mehr.", style = MaterialTheme.typography.bodyLarge)
+                    Text("Ab heute gerechnet. Danach zeigt der Link keine Termine mehr.", style = MaterialTheme.typography.bodyLarge)
                     DauerWahl(dauer) { dauer = it }
                 }
             },
@@ -255,14 +256,14 @@ internal fun AboTeil(
     neuFragen?.let { link ->
         Frage(
             KontoSymbole.Neu, "Neuen Link machen?",
-            "Der alte Link hört sofort auf zu gehen. Kalender, die ihn abonniert haben, brauchen dann den neuen.",
+            "Der alte Link geht dann sofort nicht mehr. Jeder Kalender, der ihn nutzt, braucht den neuen.",
             "Neuer Link", onZu = { neuFragen = null }, onJa = { aktionen.erneuern(link) },
         )
     }
     sperrenFragen?.let { link ->
         Frage(
             KontoSymbole.Link, "Link abschalten?",
-            "„${titel(link)}“ zeigt dann sofort nichts mehr und lässt sich nicht wieder einschalten. Deine anderen Links laufen weiter.",
+            "„${titel(link)}“ zeigt dann sofort nichts mehr, für immer. Deine anderen Links gehen weiter.",
             "Abschalten", onZu = { sperrenFragen = null }, onJa = { aktionen.sperren(link) },
         )
     }
@@ -331,7 +332,7 @@ private fun AboKarte(
             val url = link.url
             if (url == null) {
                 Text(
-                    "Dieses Handy kann die Adresse des Links nicht mehr anzeigen. Kalender, die ihn schon haben, laufen weiter. " +
+                    "Dieses Handy kann den Link nicht mehr anzeigen. Wo er schon eingetragen ist, geht er weiter. " +
                         "Zum Weitergeben mach einen neuen Link.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -351,7 +352,7 @@ private fun AboKarte(
                         Spacer(Modifier.width(6.dp))
                         KnopfText("Kopieren", maxLines = 1)
                     }
-                    Button(onClick = { onTeilen(url) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                    FilledTonalButton(onClick = { onTeilen(url) }, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
                         Icon(KontoSymbole.Teilen, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         KnopfText("Teilen", maxLines = 1)
@@ -382,10 +383,10 @@ internal val ABO_ANLEITUNGEN = listOf(
     "Jolla / Sailfish" to listOf(
         "Oben „Kopieren“ antippen. Der Link muss mit https:// anfangen und mit .ics enden.",
         "In Sailfish: Einstellungen → Konten → Konto hinzufügen → Webkalender.",
-        "Link einfügen und speichern. Fehlt etwas vom Link, meldet Sailfish, dass es keinen Kalender findet.",
+        "Link einfügen und speichern. Findet Sailfish keinen Kalender, fehlt ein Stück vom Link.",
         "Noch keine Termine da? In den Sailfish-Einstellungen das Webkalender-Konto öffnen und von Hand synchronisieren. Im Sailfish-Kalender muss FamilienZeit unter „Kalender verwalten“ eingeschaltet sein.",
         "Hier in der App steht unter dem Link, ob ihn schon ein Kalender geholt hat.",
-        "Der Sailfish-Kalender sieht keine Android-Kalender, darum hier der Link und nicht die Spiegelung oben. Braucht Sailfish OS 3.3 oder neuer.",
+        "Auf Sailfish geht nur der Link, nicht „Termine spiegeln“ oben. Nötig ist Sailfish OS 3.3 oder neuer.",
     ),
     "iPhone und iPad" to listOf(
         "Link kopieren und aufs iPhone schicken.",
@@ -452,8 +453,8 @@ private fun Anleitungen() {
 
 /** Warnhinweis zum Abo-Link (Kevs Wunsch): Weitergeben gibt Termine frei. */
 private const val ABO_WARNUNG =
-    "Jeder, der diesen Link hat, kann diese Termine lesen, ohne App und ohne Anmeldung. Gib ihn nur an Menschen, denen du vertraust. " +
-        "Zu weit weitergegeben? „Abschalten“ oder „Neuer Link“ macht ihn sofort ungültig."
+    "Wer diesen Link hat, kann diese Termine lesen, auch ohne App. Gib ihn nur Menschen, denen du vertraust. " +
+        "Hat ihn der Falsche? Mit „Abschalten“ oder „Neuer Link“ geht er sofort nicht mehr."
 
 @Composable
 private fun FamilieChip(an: Boolean, onClick: () -> Unit) {

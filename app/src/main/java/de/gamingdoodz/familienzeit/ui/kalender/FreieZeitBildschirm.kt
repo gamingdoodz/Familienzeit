@@ -46,6 +46,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.statusBarsPadding
+import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
+import de.gamingdoodz.familienzeit.ui.listen.LocalWerkzeuge
 import de.gamingdoodz.familienzeit.daten.FreieZeit
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
@@ -70,7 +73,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-/** Titel der Seite, des Punkts im Menü oben rechts und des Punkts in der Hilfe. */
+/** Titel der Seite, der Kachel unter „Alle Funktionen“ und des Punkts in der Hilfe. */
 const val FREIE_ZEIT_TITEL = "Freie Zeit"
 
 /** So viele Wochen zeigt die Seite zuerst, und so viele kommen mit „Weitere Wochen“ dazu. */
@@ -88,7 +91,8 @@ fun FreieZeitBildschirm(
     daten: Kalenderdaten,
     einstellungen: Einstellungen,
     darfSchreiben: Boolean,
-    onZurueck: () -> Unit,
+    /** null = Bereich der Leiste, dann ohne Pfeil. */
+    onZurueck: (() -> Unit)?,
     onTermin: (Auftrag) -> Unit,
     wochen: Int,
     onMehrWochen: () -> Unit,
@@ -122,12 +126,18 @@ fun FreieZeitBildschirm(
     }
 
     Scaffold(
+        containerColor = de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
-            TopAppBar(
-                title = { Text(FREIE_ZEIT_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
-            )
+            // In der Leiste derselbe Kopf wie bei den Listen, als eigene Seite die übliche Zeile
+            if (LocalWerkzeuge.current != null) {
+                Column(Modifier.statusBarsPadding()) { ListenKopf("Wann alle können", FREIE_ZEIT_TITEL, onZurueck) }
+            } else {
+                TopAppBar(
+                    title = { Text(FREIE_ZEIT_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+                    navigationIcon = { if (onZurueck != null) IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
+                )
+            }
         },
     ) { innen ->
         val zwei = doppelt()
@@ -148,7 +158,7 @@ fun FreieZeitBildschirm(
             }
             if (tage.isEmpty()) {
                 item(key = "nichts") {
-                    Hinweis("Nichts gefunden", "Bis ${tagMonat.format(bis)} gibt es keine passende gemeinsame Zeit. Versuche es kürzer oder mit weniger Personen.")
+                    Hinweis("Nichts gefunden", "Bis ${tagMonat.format(bis)} habt ihr keine gemeinsame Zeit. Versuch es kürzer oder mit weniger Personen.")
                 }
             }
             paarweise(tage.entries.toList(), zwei, key = { "w${it.key}" }, abstand = 16.dp) { (montag, liste), m ->

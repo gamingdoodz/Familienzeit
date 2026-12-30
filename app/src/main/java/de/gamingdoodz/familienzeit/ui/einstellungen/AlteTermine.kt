@@ -151,8 +151,8 @@ internal fun folgeText(daten: Kalenderdaten, jahre: Int, heute: LocalDate): Stri
         when {
             jahre == 0 -> add("Vergangene Termine bleiben, bis ihr sie selbst löscht.")
             weg == 0 -> add("Im Moment ist kein Termin so alt. Später kommen sie von selbst in den Papierkorb.")
-            weg == 1 -> add("Ein Termin ist älter. Er kommt in den Papierkorb und wird nach 30 Tagen endgültig gelöscht.")
-            else -> add("$weg Termine sind älter. Sie kommen in den Papierkorb und werden nach 30 Tagen endgültig gelöscht.")
+            weg == 1 -> add("Ein Termin ist älter. Er kommt in den Papierkorb und ist nach 30 Tagen ganz weg.")
+            else -> add("$weg Termine sind älter. Sie kommen in den Papierkorb und sind nach 30 Tagen ganz weg.")
         }
         if (zurueck == 1) add("Ein aufgeräumter Termin kommt aus dem Papierkorb zurück.")
         if (zurueck > 1) add("$zurueck aufgeräumte Termine kommen aus dem Papierkorb zurück.")

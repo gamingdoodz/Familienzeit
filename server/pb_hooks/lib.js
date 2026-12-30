@@ -110,7 +110,7 @@ const GEHEIM_TEXT = {
   shopping: ["title", "amount", "category", "note"],
   tasks: ["title"],
   meals: ["title", "ingredients"],
-  infos: ["title", "phone", "note", "symbol"],
+  infos: ["title", "phone", "note", "symbol", "frist"],
   notes: ["title"],
 }
 const GEHEIM_BUENDEL = {

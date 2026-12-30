@@ -1,6 +1,10 @@
 <resources>
     <string name="app_name">FamilienZeit</string>
-    <string name="widget_heute_name">Heute</string>
+    <string name="widget_heute_seite_name">Heute</string>
+    <string name="widget_heute_seite_beschreibung">Termine, Einkauf, Essen und Aufgaben, so wie auf deiner Seite „Heute“</string>
+    <string name="widget_knoepfe_name">Knöpfe</string>
+    <string name="widget_knoepfe_beschreibung">Mit einem Tipp zu den Funktionen, die du brauchst</string>
+    <string name="widget_heute_name">Termine heute</string>
     <string name="widget_heute_beschreibung">Was heute noch ansteht, danach morgen</string>
     <string name="widget_woche_name">Woche</string>
     <string name="widget_woche_beschreibung">Die nächsten 7 Tage mit allen Terminen der Familie</string>

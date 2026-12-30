@@ -142,7 +142,7 @@ fun BenachrichtigungsEinstellungen(einstellungen: Einstellungen, ueberschrift: @
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                     )
                     Text(
-                        "Damit Erinnerungen ankommen, erlaube FamilienZeit Benachrichtigungen.",
+                        "Damit dich die App erinnern kann, erlaube Benachrichtigungen.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                     )

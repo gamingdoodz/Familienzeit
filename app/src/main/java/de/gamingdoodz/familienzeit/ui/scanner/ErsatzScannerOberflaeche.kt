@@ -175,7 +175,7 @@ private fun Anleitung(zurueck: String, onSchliessen: () -> Unit, modifier: Modif
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            "Er wird von selbst erkannt. Das Bild bleibt auf deinem Handy.",
+            "Mehr musst du nicht tun. Das Bild bleibt auf deinem Handy.",
             style = MaterialTheme.typography.bodyLarge,
             color = Color.White.copy(alpha = 0.85f),
             textAlign = TextAlign.Center,

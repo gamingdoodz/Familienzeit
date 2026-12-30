@@ -1,8 +1,5 @@
 package de.gamingdoodz.familienzeit.ui.hilfe
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
-import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
@@ -45,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
@@ -63,25 +59,16 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
-import de.gamingdoodz.familienzeit.daten.Kalender
-import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
-import de.gamingdoodz.familienzeit.konto.Konto
-import de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandWaehlen
 import de.gamingdoodz.familienzeit.ui.einstellungen.Gruppe
 import de.gamingdoodz.familienzeit.ui.einstellungen.Kachel
-import de.gamingdoodz.familienzeit.ui.sprache.SprachBlatt
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
-import de.gamingdoodz.familienzeit.ui.termin.Auftrag
 import de.gamingdoodz.familienzeit.ui.termin.Meldung
-import de.gamingdoodz.familienzeit.ui.termin.gleichEintragen
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.KartenSpalten
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
-import de.gamingdoodz.familienzeit.widget.WocheEmpfaenger
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /** Stelle, Suche und aufgeklapptes Thema. Bleibt von außen erhalten, damit man nach einem Abstecher dort weiterliest. */
 @Stable
@@ -114,37 +101,19 @@ fun rememberHilfeStand(): HilfeStand {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HilfeBildschirm(
-    einstellungen: Einstellungen,
-    konto: Konto,
-    kalender: Kalender,
+    lage: Lage,
     stand: HilfeStand,
-    /** Öffnet den Bildschirm dazu. Bundesland, Sprache und Widget erledigt die Seite selbst. */
+    /** Öffnet den Bildschirm dazu. */
     onWeg: (Weg) -> Unit,
-    onTermin: (Auftrag) -> Unit,
     onZurueck: () -> Unit,
     meldung: Meldung? = null,
     onMeldung: (Meldung?) -> Unit = {},
 ) {
-    val context = LocalContext.current
     val haptik = rememberHaptik()
     val scope = rememberCoroutineScope()
-    var bundesland by rememberSaveable { mutableStateOf(false) }
-    var sprechen by rememberSaveable { mutableStateOf(false) }
-    val lage = Lage(
-        mitFamilie = konto.hatFamilie,
-        ersteller = konto.istErsteller,
-        schreiben = konto.darfSchreiben,
-        funktionen = einstellungen.funktionen,
-        widget = remember { widgetMoeglich(context) },
-    )
     val gehe: (Weg) -> Unit = { w ->
         haptik.tippen()
-        when (w) {
-            Weg.FERIEN -> bundesland = true
-            Weg.SPRACHE -> sprechen = true
-            Weg.WIDGET -> widgetAnbieten(context)
-            else -> onWeg(w)
-        }
+        onWeg(w)
     }
 
     val leiste = remember { SnackbarHostState() }
@@ -194,7 +163,7 @@ fun HilfeBildschirm(
                     ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         headlineContent = { Text("Tutorial starten", fontWeight = FontWeight.SemiBold) },
-                        supportingContent = { Text("Zeigt dir in einer Minute, wo was ist") },
+                        supportingContent = { Text("Zeigt dir in drei Schritten, wo was ist") },
                         leadingContent = { Kachel(Symbole.Stern) },
                         trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
                         modifier = Modifier.clickable(role = Role.Button) { gehe(Weg.TUTORIAL) }.padding(top = 6.dp),
@@ -218,37 +187,6 @@ fun HilfeBildschirm(
             }
             Spacer(Modifier.height(16.dp))
         }
-    }
-
-    if (bundesland) {
-        BundeslandWaehlen(
-            aktuell = if (konto.hatFamilie) konto.bundesland else einstellungen.bundesland,
-            konto = konto,
-            einstellungen = einstellungen,
-            onSchliessen = { bundesland = false },
-        )
-    }
-    if (sprechen) {
-        SprachBlatt(
-            daten = kalender.daten,
-            onWeg = { sprechen = false },
-            onEintragen = { t ->
-                sprechen = false
-                scope.launch {
-                    onMeldung(
-                        try {
-                            gleichEintragen(kalender, t)
-                        } catch (e: Exception) {
-                            Meldung(e.message ?: "Eintragen hat nicht geklappt.")
-                        },
-                    )
-                }
-            },
-            onAnpassen = { satz ->
-                sprechen = false
-                onTermin(Auftrag(null, LocalDate.now(), satz = satz))
-            },
-        )
     }
 }
 
@@ -319,12 +257,4 @@ private fun erklaerung(text: String, lage: Lage, onWeg: (Weg) -> Unit): Annotate
             }
         }
     }
-}
-
-private fun widgetMoeglich(context: Context): Boolean =
-    runCatching { AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported }.getOrDefault(false)
-
-/** Android fragt selbst nach („Zum Startbildschirm hinzufügen“). */
-private fun widgetAnbieten(context: Context) {
-    runCatching { AppWidgetManager.getInstance(context).requestPinAppWidget(ComponentName(context, WocheEmpfaenger::class.java), null, null) }
 }

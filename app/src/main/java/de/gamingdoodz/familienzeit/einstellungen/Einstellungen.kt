@@ -9,6 +9,12 @@ import de.gamingdoodz.familienzeit.daten.Entwurf
 import de.gamingdoodz.familienzeit.daten.Person
 import de.gamingdoodz.familienzeit.daten.FreieZeit
 import de.gamingdoodz.familienzeit.daten.Woche
+import de.gamingdoodz.familienzeit.ui.gestalten.FertigeAnsicht
+import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
+import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
+import de.gamingdoodz.familienzeit.ui.heute.Startseite
+import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipp
+import de.gamingdoodz.familienzeit.ui.kalender.Ansicht
 import de.gamingdoodz.familienzeit.ui.theme.Design
 import de.gamingdoodz.familienzeit.ui.theme.Jahreszeit
 import java.time.DayOfWeek
@@ -210,6 +216,65 @@ class Einstellungen(context: Context) {
         speicher.edit().putStringSet(FUNKTIONEN_AUS, aus.map { it.schluessel }.toSet()).apply()
     }
 
+    // ---------------- Leiste, Ordner und Kacheln ----------------
+
+    private var eigeneGestaltung by mutableStateOf(Gestaltung.aus(speicher.getString(GESTALTUNG, null)))
+
+    /** Wer nichts anpasst, behält die übliche Leiste. Ausgeschaltete Funktionen sind immer auch ausgeblendet. */
+    val gestaltung: Gestaltung
+        get() {
+            val g = eigeneGestaltung ?: return Gestaltung.standard(aus, if (neuerNutzer) Gestaltung.WENIGE_ANSICHTEN else Ansicht.entries)
+            val weg = aus.map { Kachel.fuer(it) }
+            val rest = g.versteckt.filter { it.funktion == null }.toSet()
+            return weg.fold(g) { x, k -> x.heraus(k) }.copy(versteckt = rest + weg)
+        }
+
+    /** Speichert die Einrichtung. Ausgeblendete Listen (Einkauf …) sind damit überall aus, auch in Suche und Hinweisen. */
+    fun setzeGestaltung(wert: Gestaltung?) {
+        eigeneGestaltung = wert
+        speicher.edit().putString(GESTALTUNG, wert?.json()).apply()
+        Funktion.entries.forEach { f ->
+            val an = wert == null || Kachel.fuer(f) !in wert.versteckt
+            if (an != an(f)) setzeFunktion(f, an)
+        }
+    }
+
+    /** Startseite „Heute“ dieses Handys. */
+    var startseite by mutableStateOf(Startseite.aus(speicher.getString(STARTSEITE, null)) ?: Startseite.STANDARD)
+        private set
+
+    fun setzeStartseite(wert: Startseite) {
+        startseite = wert
+        speicher.edit().putString(STARTSEITE, wert.json()).apply()
+    }
+
+    /** Fertige Ansicht: die Seite „Heute“ kommt mit, außer jemand hat sie schon selbst eingerichtet. */
+    fun nimmSeite(a: FertigeAnsicht) {
+        if (startseite == Startseite.STANDARD || FertigeAnsicht.entries.any { it.seite == startseite }) setzeStartseite(a.seite)
+    }
+
+    /** Große Schrift und ruhige Farben zusammen, zum Beispiel für ältere Menschen. */
+    val grossRuhig: Boolean get() = schrift >= Schriftgroesse.GROSS && design == Design.RUHIG
+
+    fun setzeGrossRuhig(an: Boolean) {
+        setzeSchrift(if (an) maxOf(schrift, Schriftgroesse.GROSS) else Schriftgroesse.NORMAL)
+        setzeDesign(if (an) Design.RUHIG else Design.SONNIG)
+    }
+
+    /** Wann welche Funktion zuletzt geöffnet wurde (Epochensekunden). Bleibt nur auf diesem Handy. */
+    var benutzt by mutableStateOf(
+        speicher.getString(BENUTZT, null).orEmpty().split(',').mapNotNull { e ->
+            val (name, zeit) = e.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+            Kachel.aus(name)?.let { k -> zeit.toLongOrNull()?.let { k to it } }
+        }.toMap(),
+    )
+        private set
+
+    fun merkeBenutzt(k: Kachel, jetzt: Long = System.currentTimeMillis() / 1000) {
+        benutzt = benutzt + (k to jetzt)
+        speicher.edit().putString(BENUTZT, benutzt.entries.joinToString(",") { "${it.key.name}:${it.value}" }).apply()
+    }
+
     // ---------------- Benachrichtigungen ----------------
 
     /** Erinnerungen an Termine (Zeitpunkte stehen am Termin). */
@@ -363,8 +428,25 @@ class Einstellungen(context: Context) {
     var fuehrungOffen by mutableStateOf(speicher.getString(FUEHRUNG, null) == "offen")
         private set
 
-    /** Beim ersten Öffnen des Kalenders: Tutorial zeigen, aber nur einmal pro Handy. */
-    fun fuehrungVormerken() {
+    /** Hat mit dieser oder einer späteren Fassung begonnen: weniger Ansichten, Fragen am Anfang, mehr kurze Tipps. */
+    var neuerNutzer by mutableStateOf(speicher.getBoolean(NEUER_NUTZER, false))
+        private set
+
+    /** Welche [Seitentipp]s schon mit „Verstanden“ weg sind. */
+    var tippsGesehen by mutableStateOf(speicher.getStringSet(TIPPS, null).orEmpty().toSet())
+        private set
+
+    fun tippVerstanden(t: Seitentipp) {
+        tippsGesehen = tippsGesehen + t.name
+        speicher.edit().putStringSet(TIPPS, tippsGesehen).apply()
+    }
+
+    /** Beim ersten Öffnen des Kalenders: Tutorial zeigen, aber nur einmal pro Handy. [neu] = die App ist gerade erst da. */
+    fun fuehrungVormerken(neu: Boolean = false) {
+        if (neu) {
+            neuerNutzer = true
+            speicher.edit().putBoolean(NEUER_NUTZER, true).apply()
+        }
         if (speicher.contains(FUEHRUNG)) return
         fuehrungOffen = true
         speicher.edit().putString(FUEHRUNG, "offen").apply()
@@ -445,6 +527,8 @@ class Einstellungen(context: Context) {
     private companion object {
         const val DARSTELLUNG = "darstellung"
         const val FUEHRUNG = "fuehrung"
+        const val NEUER_NUTZER = "neuer_nutzer"
+        const val TIPPS = "tipps_gesehen"
         const val SCHRIFT = "schrift"
         const val WOCHENSTART = "wochenstart"
         const val START_ANSICHT = "start_ansicht"
@@ -472,6 +556,9 @@ class Einstellungen(context: Context) {
         const val WOCHENVORSCHAU = "wochenvorschau"
         const val WOCHENVORSCHAU_ZEIT = "wochenvorschau_zeit"
         const val FUNKTIONEN_AUS = "funktionen_aus"
+        const val GESTALTUNG = "gestaltung"
+        const val STARTSEITE = "startseite"
+        const val BENUTZT = "benutzt"
         const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
         const val BUNDESLAND_HINWEIS_WEG = "bundesland_hinweis_weg"

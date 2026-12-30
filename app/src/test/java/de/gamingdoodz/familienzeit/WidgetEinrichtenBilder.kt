@@ -50,6 +50,22 @@ class WidgetEinrichtenBilder {
         captureScreenRoboImage("build/bilder/h_w_einrichten_countdown.png")
     }
 
+    @Test fun knoepfe() {
+        compose.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                Einrichten(art = de.gamingdoodz.familienzeit.widget.EinrichtArt.KNOEPFE, start = Wahl(), personen = emptyList(), kacheln = de.gamingdoodz.familienzeit.widget.KnoepfeWidget.WAEHLBAR) {}
+            }
+        }
+        compose.waitForIdle()
+        captureScreenRoboImage("build/bilder/h_w_einrichten_knoepfe.png")
+    }
+
+    @Test fun auswahl() {
+        compose.setContent { FamilienZeitTheme(dunkel = false) { androidx.compose.material3.Surface { de.gamingdoodz.familienzeit.ui.gestalten.WidgetListe {} } } }
+        compose.waitForIdle()
+        captureScreenRoboImage("build/bilder/h_w_auswahl.png")
+    }
+
     private fun einrichten(dunkel: Boolean, name: String) {
         val personen = Beispieldaten.erzeugen(LocalDate.now()).personen
         compose.setContent {

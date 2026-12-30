@@ -55,9 +55,9 @@ suspend fun grusskarteTeilen(context: Context, karte: Karte, schriften: FontFami
     )
 }
 
-/** Die Karte in voller Größe als Bild. */
-fun grusskarteBild(karte: Karte, messer: TextMeasurer): ImageBitmap =
-    ImageBitmap(Grusskarte.BREITE, Grusskarte.HOEHE).also { zeichnen(it, karte, messer, 0f) }
+/** Die Karte in voller Größe als Bild, zum Drucken [mal] so groß. */
+fun grusskarteBild(karte: Karte, messer: TextMeasurer, mal: Int = 1): ImageBitmap =
+    ImageBitmap(Grusskarte.BREITE * mal, Grusskarte.HOEHE * mal).also { zeichnen(it, karte, messer, 0f) }
 
 /** Die Karte als bewegtes GIF, halb so groß wie das Bild (WhatsApp macht daraus ohnehin ein kleines Video). */
 suspend fun grusskarteGif(karte: Karte, messer: TextMeasurer, aus: OutputStream, fortschritt: (Float) -> Unit = {}) {

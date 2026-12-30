@@ -115,6 +115,8 @@ class DrehenUndAufklappen {
         hochkant()
         val anfang = compose.activity
         tippe(hasText("Erst mal umsehen") and hasClickAction())
+        tippe(hasText("Überspringen") and hasClickAction()) // Fragen am Anfang
+        compose.waitUntilAtLeastOneExists(hasText("Termin eintragen"), 20_000)
         tippe(hasText("Überspringen") and hasClickAction()) // Tutorial
 
         // Einkaufsliste: Text im Feld, noch nicht eingetragen

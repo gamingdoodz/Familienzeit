@@ -17,7 +17,8 @@ lebt() { curl -sf -m 5 http://127.0.0.1:8300/api/health; }
 # von familienzeit-update hier tun nichts
 zeitplan_aus() {
   systemctl stop familienzeit-update.timer
-  for _ in $(seq 60); do systemctl is-active familienzeit-update.service | grep -qx 'active\|activating' || break; sleep 1; done
+  # is-active endet bei „activating“ mit einem Fehler: nur den Text prüfen, sonst wartet die Schleife wegen pipefail nie
+  for _ in $(seq 60); do case "$(systemctl is-active familienzeit-update.service)" in active | activating) sleep 1 ;; *) break ;; esac; done
 }
 
 echo "== Einrichten mit Test-Schlüsseln"
