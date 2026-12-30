@@ -174,6 +174,7 @@ fun EinkaufBildschirm(
         onZurueck = onZurueck,
         zeige = zeige,
         onGezeigt = onGezeigt,
+        offline = de.gamingdoodz.familienzeit.ui.kalender.offlineText(kalender),
         onEintragen = { text ->
             versuchen {
                 val e = kalender.einkaufEintragen(text)
@@ -263,6 +264,8 @@ fun EinkaufInhalt(
     /** Aus der Suche: diesen Eintrag zeigen (id), danach [onGezeigt]. */
     zeige: String? = null,
     onGezeigt: () -> Unit = {},
+    /** Hinweis, solange die Verbindung fehlt. */
+    offline: String? = null,
 ) {
     val gruppen = remember(liste) { Einkauf.nachAbteilung(liste) }
     val erledigt = remember(liste) { Einkauf.erledigte(liste) }
@@ -289,6 +292,7 @@ fun EinkaufInhalt(
                     },
                     "Einkaufsliste",
                     onZurueck,
+                    offline,
                 )
                 if (darfSchreiben) Eingabe(onEintragen, ergaenzen, fokus)
             }

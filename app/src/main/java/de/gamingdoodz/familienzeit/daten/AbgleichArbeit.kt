@@ -26,12 +26,13 @@ class AbgleichArbeit(context: Context, params: WorkerParameters) : CoroutineWork
     companion object {
         private const val NAME = "abgleich"
 
-        fun planen(context: Context) {
+        /** [vonVorn]: ein schon wartender Auftrag beginnt neu, ohne die Pause aus früheren vergeblichen Versuchen. */
+        fun planen(context: Context, vonVorn: Boolean = false) {
             val arbeit = OneTimeWorkRequestBuilder<AbgleichArbeit>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(NAME, ExistingWorkPolicy.KEEP, arbeit)
+            WorkManager.getInstance(context).enqueueUniqueWork(NAME, if (vonVorn) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP, arbeit)
         }
     }
 }

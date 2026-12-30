@@ -126,6 +126,7 @@ fun AufgabenBildschirm(
         onZurueck = onZurueck,
         zeige = zeige.takeIf { nur == null },
         onGezeigt = onGezeigt,
+        offline = de.gamingdoodz.familienzeit.ui.kalender.offlineText(kalender),
         onAbhaken = { p, an ->
             if (an) haptik.fertig() else haptik.schalter(false)
             // Die letzte für heute: kurz feiern
@@ -183,6 +184,8 @@ fun AufgabenInhalt(
     /** Aus der Suche: diesen Eintrag zeigen (id), danach [onGezeigt]. */
     zeige: String? = null,
     onGezeigt: () -> Unit = {},
+    /** Hinweis, solange die Verbindung fehlt. */
+    offline: String? = null,
 ) {
     var bearbeiten by remember { mutableStateOf<Aufgabe?>(null) }
     val haptik = rememberHaptik()
@@ -202,6 +205,7 @@ fun AufgabenInhalt(
                     },
                     "Aufgaben",
                     onZurueck,
+                    offline,
                 )
                 if (personen.size > 1 || sterne.isNotEmpty()) {
                     PersonenFilter(personen, sterne, nur, onNur)

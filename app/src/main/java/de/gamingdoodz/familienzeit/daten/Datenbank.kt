@@ -40,6 +40,25 @@ class Datenbank(context: Context, platz: Int = 0) :
 
     override fun onUpgrade(db: SQLiteDatabase, alt: Int, neu: Int) = Unit
 
+    // ---------------- Was hat sich geändert? ----------------
+
+    /** Seit dem letzten [geaendert] angefasste Einträge je Sammlung. Fehlt eine Sammlung, wurde sie noch nie gelesen. */
+    private val angefasst = HashMap<String, MutableSet<String>>()
+
+    private fun merken(coll: String, id: String) {
+        angefasst[coll]?.add(id)
+    }
+
+    /** ids der Einträge, die sich seit dem letzten Aufruf geändert haben, null = alles neu lesen. */
+    @Synchronized
+    fun geaendert(coll: String): Set<String>? = angefasst.put(coll, HashSet())
+
+    /** Beim nächsten [geaendert] wieder alles lesen. */
+    @Synchronized
+    fun allesNeuLesen(coll: String) {
+        angefasst.remove(coll)
+    }
+
     // ---------------- Lesen ----------------
 
     /**
@@ -48,15 +67,31 @@ class Datenbank(context: Context, platz: Int = 0) :
      */
     @Synchronized
     fun alle(coll: String): List<JSONObject> {
-        val liste = readableDatabase.rawQuery("SELECT json FROM eintrag WHERE coll = ?", arrayOf(coll)).use { c ->
+        val liste = readableDatabase.rawQuery("SELECT json FROM eintrag WHERE coll = ? ORDER BY id", arrayOf(coll)).use { c ->
             buildList { while (c.moveToNext()) runCatching { add(JSONObject(c.getString(0))) } }
         }
-        if (!Geheimfelder.hatPersonen(coll) || liste.isEmpty()) return liste
-        val personen = readableDatabase.rawQuery("SELECT id FROM eintrag WHERE coll = ?", arrayOf(Abgleich.PERSONEN)).use { c ->
+        ohneGeloeschtePersonen(coll, liste)
+        return liste
+    }
+
+    /** Einzelne Einträge, bereinigt wie bei [alle]. Was es nicht gibt, fehlt. */
+    @Synchronized
+    fun einige(coll: String, ids: Collection<String>): Map<String, JSONObject> {
+        val gefunden = buildMap { for (id in ids) eintrag(coll, id)?.let { put(id, it) } }
+        ohneGeloeschtePersonen(coll, gefunden.values)
+        return gefunden
+    }
+
+    @Synchronized
+    fun personenIds(): Set<String> =
+        readableDatabase.rawQuery("SELECT id FROM eintrag WHERE coll = ?", arrayOf(Abgleich.PERSONEN)).use { c ->
             buildSet { while (c.moveToNext()) add(c.getString(0)) }
         }
+
+    private fun ohneGeloeschtePersonen(coll: String, liste: Collection<JSONObject>) {
+        if (!Geheimfelder.hatPersonen(coll) || liste.isEmpty()) return
+        val personen = personenIds()
         liste.forEach { Geheimfelder.ohneGeloeschte(it, personen) }
-        return liste
     }
 
     @Synchronized
@@ -126,6 +161,7 @@ class Datenbank(context: Context, platz: Int = 0) :
 
     @Synchronized
     fun lokalLoeschen(coll: String, id: String) = transaktion { db ->
+        merken(coll, id)
         db.delete("eintrag", "coll = ? AND id = ?", arrayOf(coll, id))
         val wartet = ausgangIn(db, coll, id)
         if (wartet?.aktion == Aktion.ANLEGEN) {
@@ -178,6 +214,7 @@ class Datenbank(context: Context, platz: Int = 0) :
     @Synchronized
     fun entfernt(coll: String, ids: Collection<String>) = transaktion { db ->
         for (id in ids) {
+            merken(coll, id)
             db.delete("eintrag", "coll = ? AND id = ?", arrayOf(coll, id))
             db.delete("ausgang", "coll = ? AND id = ?", arrayOf(coll, id))
         }
@@ -192,6 +229,7 @@ class Datenbank(context: Context, platz: Int = 0) :
     /** Alles vergessen (Familie verlassen, Konto gelöscht). */
     @Synchronized
     fun leeren(auchAusgang: Boolean = true) = transaktion { db ->
+        angefasst.clear()
         db.delete("eintrag", null, null)
         db.delete("stand", null, null)
         if (auchAusgang) db.delete("ausgang", null, null)
@@ -221,6 +259,7 @@ class Datenbank(context: Context, platz: Int = 0) :
         }
 
     private fun speichereEintrag(db: SQLiteDatabase, coll: String, id: String, json: JSONObject) {
+        merken(coll, id)
         val v = ContentValues().apply { put("coll", coll); put("id", id); put("json", json.toString()) }
         db.insertWithOnConflict("eintrag", null, v, SQLiteDatabase.CONFLICT_REPLACE)
     }

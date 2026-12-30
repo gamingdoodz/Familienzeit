@@ -138,6 +138,7 @@ fun EssenBildschirm(
         onZurueck = onZurueck,
         zeige = zeige.takeIf { montag == zielWoche },
         onGezeigt = onGezeigt,
+        offline = de.gamingdoodz.familienzeit.ui.kalender.offlineText(kalender),
         einkaufListe = if (einkauf) kalender.einkauf else emptyList(),
         vorhanden = kalender.zutatenVorhanden,
         vorlieben = kalender.essenVorlieben,
@@ -199,6 +200,8 @@ fun EssenInhalt(
     /** Aus der Suche: diesen Eintrag zeigen (id), danach [onGezeigt]. */
     zeige: String? = null,
     onGezeigt: () -> Unit = {},
+    /** Hinweis, solange die Verbindung fehlt. */
+    offline: String? = null,
 ) {
     // Kochbuch einmal im Hintergrund laden, damit die Ideen beim ersten Öffnen nicht ruckeln
     androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Rezepte.kochbuch } }
@@ -218,7 +221,7 @@ fun EssenInhalt(
     Scaffold(
         containerColor = seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
-        topBar = { Kopf(montag, heute, onWoche, onZurueck) },
+        topBar = { Kopf(montag, heute, onWoche, onZurueck, offline) },
     ) { innen ->
         val rollen = rememberLazyListState()
         val rechts = rememberLazyListState()
@@ -316,7 +319,7 @@ fun EssenInhalt(
 private fun kurz(tag: LocalDate): String = MONATE[tag.monthValue - 1].let { if (it.length > 4) it.take(3) + "." else it }
 
 @Composable
-private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Unit, onZurueck: (() -> Unit)?) {
+private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Unit, onZurueck: (() -> Unit)?, offline: String?) {
     val sonntag = montag.plusDays(6)
     val diese = Aufgaben.wochenbeginn(heute)
     val zeitraum = if (montag.month == sonntag.month) {
@@ -327,7 +330,7 @@ private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Un
     }
     Column(Modifier.statusBarsPadding()) {
         // Ohne „Diese Woche“: neben den Symbolen oben rechts wäre die Zeile sonst zu lang. Weggeblättert zeigt „Heute“.
-        ListenKopf(de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.kwText(montag) + " · " + zeitraum, "Essensplan", onZurueck)
+        ListenKopf(de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.kwText(montag) + " · " + zeitraum, "Essensplan", onZurueck, offline)
         // Blättern wie im Kalender: „Vorige Woche“, „Nächste Woche“, weggeblättert „Heute“ in der Mitte
         de.gamingdoodz.familienzeit.ui.kalender.Blaettern(
             "Vorige Woche", "Nächste Woche", { r -> onWoche(montag.plusWeeks(r.toLong())) },

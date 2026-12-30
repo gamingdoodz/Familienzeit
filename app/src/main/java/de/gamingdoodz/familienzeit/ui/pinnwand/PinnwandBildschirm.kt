@@ -116,6 +116,7 @@ fun PinnwandBildschirm(kalender: Kalender, darfSchreiben: Boolean, onZurueck: ((
         heute = LocalDate.now(),
         darfSchreiben = darfSchreiben,
         leiste = leiste,
+        offline = de.gamingdoodz.familienzeit.ui.kalender.offlineText(kalender),
         onZurueck = onZurueck,
         onSpeichern = { z -> haptik.fertig(); versuchen { kalender.zettelSpeichern(z) } },
         onAbnehmen = { z ->
@@ -139,6 +140,8 @@ fun PinnwandInhalt(
     onSpeichern: (Zettel) -> Unit,
     onAbnehmen: (Zettel) -> Unit,
     leiste: SnackbarHostState = remember { SnackbarHostState() },
+    /** Hinweis, solange die Verbindung fehlt. */
+    offline: String? = null,
 ) {
     // Kennung des offenen Zettels, "" = neuer; so bleibt er beim Drehen offen
     var offen by rememberSaveable { mutableStateOf<String?>(null) }
@@ -150,7 +153,7 @@ fun PinnwandInhalt(
     Scaffold(
         containerColor = seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
-        topBar = { Column(Modifier.statusBarsPadding()) { ListenKopf("Für die ganze Familie", PINNWAND_TITEL, onZurueck) } },
+        topBar = { Column(Modifier.statusBarsPadding()) { ListenKopf("Für die ganze Familie", PINNWAND_TITEL, onZurueck, offline) } },
     ) { innen ->
         BoxWithConstraints(Modifier.padding(innen).fillMaxSize()) {
             // Je größer die Schrift, desto breiter die Zettel: lange Wörter sollen nicht mitten im Wort umbrechen

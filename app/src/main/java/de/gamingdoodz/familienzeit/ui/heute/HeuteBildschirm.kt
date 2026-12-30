@@ -133,6 +133,8 @@ fun HeuteBildschirm(
     onStart: (Boolean) -> Kachel? = { null },
     /** Diese Seite als Widget auf den Startbildschirm, null = geht hier nicht. */
     onWidget: (() -> Unit)? = null,
+    /** Hinweis, solange die Verbindung fehlt. */
+    offline: String? = null,
 ) {
     val haptik = rememberHaptik()
     val scope = rememberCoroutineScope()
@@ -307,7 +309,7 @@ fun HeuteBildschirm(
                         onFertig = { haptik.tippen(); fertig() },
                     )
                 } else {
-                    ListenKopf(DATUM.format(d.heute), HEUTE_TITEL, onZurueck)
+                    ListenKopf(DATUM.format(d.heute), HEUTE_TITEL, onZurueck, offline)
                 }
             }
         },

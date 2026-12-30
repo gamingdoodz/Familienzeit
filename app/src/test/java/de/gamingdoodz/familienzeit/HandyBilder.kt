@@ -476,15 +476,19 @@ open class HandyBilder {
 
     @Test fun einkauf() {
         val (personen, liste) = beispielEinkauf()
+        val offline = androidx.compose.runtime.mutableStateOf<String?>(null)
         compose.setContent {
             FamilienZeitTheme(dunkel = false) {
                 Hauptrahmen(bereich = Kachel.EINKAUF, onKachel = {}, zahl = { if (it == Kachel.AUFGABEN) 3 else 9 }, werkzeuge = werkzeuge) {
-                    EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = null, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(liste))
+                    EinkaufInhalt(liste, personen, darfSchreiben = true, onZurueck = null, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(liste), offline = offline.value)
                 }
             }
         }
         warten(1500)
         foto("h_10_einkauf")
+        offline.value = "Kein Internet. Alles ist gespeichert."; warten(1500)
+        foto("h_10_einkauf_offline")
+        offline.value = null; warten(1500)
         compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasContentDescription("Windeln, ", substring = true)); warten()
         foto("h_10_einkauf_unten")
         compose.onAllNodes(hasContentDescription("Windeln, ", substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)

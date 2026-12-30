@@ -1,5 +1,10 @@
 package de.gamingdoodz.familienzeit.ui.listen
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -9,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -41,6 +47,7 @@ import de.gamingdoodz.familienzeit.ui.hilfe.Stelle
 import de.gamingdoodz.familienzeit.ui.hilfe.tutorialStelle
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
+import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.niedrig
@@ -107,9 +114,10 @@ fun WerkzeugPille(werkzeuge: Werkzeuge, modifier: Modifier = Modifier) {
  * Kopf von Einkauf, Aufgaben und Essen: kleine Zeile, großer Titel, rechts die [WerkzeugPille].
  * Abstände wie in der Kopfzeile des Kalenders, damit die Symbole beim Wechseln an derselben Stelle bleiben.
  * Wird es eng (große Schrift), werden die Texte kleiner statt abgeschnitten.
+ * [offline] steht als ruhige Zeile darunter, solange die Verbindung fehlt.
  */
 @Composable
-fun ListenKopf(oben: String, titel: String, onZurueck: (() -> Unit)?) {
+fun ListenKopf(oben: String, titel: String, onZurueck: (() -> Unit)?, offline: String? = null) {
     val quer = niedrig()
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -151,6 +159,29 @@ fun ListenKopf(oben: String, titel: String, onZurueck: (() -> Unit)?) {
         LocalWerkzeuge.current?.let {
             Spacer(Modifier.width(8.dp))
             WerkzeugPille(it)
+        }
+    }
+    OfflineZeile(offline)
+}
+
+/** „Kein Internet. Alles ist gespeichert.“ Im Laden soll niemand zweifeln, ob ein Haken zählt. */
+@Composable
+private fun OfflineZeile(text: String?) {
+    // Beim Ausblenden bleibt der letzte Text stehen
+    var zuletzt by remember { mutableStateOf(text) }
+    if (text != null && text != zuletzt) zuletzt = text
+    AnimatedVisibility(
+        visible = text != null,
+        enter = expandVertically(Bewegung.weich()) + fadeIn(Bewegung.weich()),
+        exit = shrinkVertically(Bewegung.weich()) + fadeOut(Bewegung.weich()),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+        ) {
+            Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
+            Spacer(Modifier.width(10.dp))
+            Text(zuletzt.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

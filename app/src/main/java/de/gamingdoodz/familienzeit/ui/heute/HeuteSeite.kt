@@ -83,6 +83,7 @@ fun HeuteSeite(
                 null
             }
         },
+        offline = de.gamingdoodz.familienzeit.ui.kalender.offlineText(kalender),
         onWidget = if (lage.widget) ({ widgetAnlegen(context, Widgets.ALLE.first { it.klasse == HeuteSeiteWidget::class.java }) }) else null,
     )
 }
