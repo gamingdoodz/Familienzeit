@@ -325,7 +325,7 @@ fun VorlageBearbeitenBildschirm(kalender: Kalender, id: String, onZurueck: () ->
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (neu) "Neue Vorlage" else "Vorlage bearbeiten", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+                title = { Text(if (neu) "Neue Vorlage" else "Vorlage", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = { IconButton(onClick = abbrechen) { Icon(Symbole.Schliessen, contentDescription = "Schließen") } },
                 actions = {
                     Button(

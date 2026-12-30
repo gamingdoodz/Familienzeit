@@ -337,7 +337,7 @@ fun SprachInhalt(
                         OutlinedButton(onClick = onAnpassen, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
                             Icon(Symbole.Stift, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            KnopfText("Anpassen", style = MaterialTheme.typography.titleMedium)
+                            KnopfText("Ändern", style = MaterialTheme.typography.titleMedium)
                         }
                         Button(
                             onClick = onEintragen,

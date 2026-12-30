@@ -16,7 +16,7 @@ import org.json.JSONObject
 enum class Rolle(val wert: String, val titel: String, val erklaerung: String) {
     ERSTELLER("ersteller", "Ersteller", "Hat die Familie gegründet und verwaltet sie."),
     ERWACHSENER("erwachsener", "Erwachsener", "Darf Termine anlegen, ändern und löschen."),
-    KIND("kind", "Kind", "Darf alles ansehen, aber nichts ändern."),
+    KIND("kind", "Kind", "Darf alles ansehen und Aufgaben abhaken."),
     ;
 
     companion object {
