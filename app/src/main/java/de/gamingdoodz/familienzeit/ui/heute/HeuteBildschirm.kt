@@ -348,7 +348,7 @@ fun HeuteBildschirm(
                                             ) {
                                                 BausteinKarte(
                                                     b, d, ziele.takeIf { !bearbeiten && !gedrueckt }, abgehakt.keys, abhaken,
-                                                    halb = !b.breit && reihe.size > 1,
+                                                    halb = !b.breit && (reihe.size > 1 || bearbeiten && !grosseSchrift),
                                                     modifier = Modifier.fillMaxWidth().fillMaxHeight(),
                                                     bearbeiten = bearbeiten,
                                                 )
