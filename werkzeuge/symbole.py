@@ -46,7 +46,7 @@ BEDIEN = {
     "Importieren": "tray-arrow-down", "Exportieren": "tray-arrow-up", "Sicherung": "clock-counter-clockwise", "Datei": "file-text", "Drucker": "printer",
     "Ordner": "folder", "OrdnerPlus": "folder-plus", "Haus": "house", "Rucksack": "backpack", "Kacheln": "squares-four", "Auge": "eye",
     "Hoch": "arrow-up", "Runter": "arrow-down", "Rechts": "arrow-right", "MinusKreis": "minus-circle", "PlusKreis": "plus-circle",
-    "Widget": "layout", "Computer": "laptop",
+    "Widget": "layout", "Computer": "laptop", "Abstimmen": "chart-bar-horizontal",
 }
 
 # Emoji (ohne Variantenzeichen FE0F) -> Phosphor-Name

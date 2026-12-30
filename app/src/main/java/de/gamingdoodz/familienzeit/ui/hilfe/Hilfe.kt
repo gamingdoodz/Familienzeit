@@ -166,7 +166,7 @@ enum class Thema(
         Abschnitt.TEILEN, ABSTIMMUNGEN_TITEL,
         "Welcher Tag passt, was gibt es zu essen? Alle stimmen ab, Gäste über einen Link, auf Wunsch anonym: " +
             "unter „$ALLE_FUNKTIONEN_TITEL“: [$ABSTIMMUNGEN_TITEL](ABSTIMMUNGEN).",
-        { Symbole.Haken }, "umfrage abstimmen anonym termin finden gäste", { it.mitFamilie },
+        { Symbole.Abstimmen }, "umfrage abstimmen anonym termin finden gäste", { it.mitFamilie },
     ),
     TERMIN_TEILEN(
         Abschnitt.TEILEN, "Einen Termin teilen",

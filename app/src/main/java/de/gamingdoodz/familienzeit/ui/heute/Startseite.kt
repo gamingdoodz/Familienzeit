@@ -46,7 +46,7 @@ enum class Bausteinart(
     PINNWAND("Pinnwand", "Die neuesten Zettel der Familie", { Symbole.Pin }, Kachel.PINNWAND),
     MONAT("Monat", "Der ganze Monat im Kleinen", { Symbole.Monat }, Kachel.KALENDER, groessen = false),
     FREIE_ZEIT("Freie Zeit", "Wann alle zusammen Zeit haben", { Symbole.Uhr }, Kachel.FREIE_ZEIT),
-    ABSTIMMUNGEN("Abstimmungen", "Was gerade offen ist", { Symbole.Haken }, Kachel.ABSTIMMUNGEN),
+    ABSTIMMUNGEN("Abstimmungen", "Was gerade offen ist", { Symbole.Abstimmen }, Kachel.ABSTIMMUNGEN),
     KNOEPFE("Knöpfe", "Direkt zu deinen liebsten Funktionen", { Symbole.Kacheln }, groessen = false),
     UEBERSCHRIFT("Überschrift", "Teilt die Seite in Abschnitte", { Symbole.Bearbeiten }),
     TEXT("Text", "Ein eigener Satz, nur auf diesem Handy", { Symbole.Notiz }),

@@ -62,7 +62,7 @@ enum class Kachel(
     GEBURTSTAGE(KachelGruppe.KALENDER, GEBURTSTAGE_TITEL, { Symbole.Torte }, Weg.GEBURTSTAGE, "Geburtstage", "alter liste jubiläum", bereich = true),
     FREIE_ZEIT(KachelGruppe.KALENDER, FREIE_ZEIT_TITEL, { Symbole.Uhr }, Weg.FREIE_ZEIT, woerter = "gemeinsam frei lücke ausflug", bereich = true),
 
-    ABSTIMMUNGEN(KachelGruppe.TEILEN, ABSTIMMUNGEN_TITEL, { Symbole.Aufgaben }, Weg.ABSTIMMUNGEN, "Abstimmen", "umfrage wer kommt zusage absage gäste doodle", ohnePin = true),
+    ABSTIMMUNGEN(KachelGruppe.TEILEN, ABSTIMMUNGEN_TITEL, { Symbole.Abstimmen }, Weg.ABSTIMMUNGEN, "Abstimmen", "umfrage wer kommt zusage absage gäste doodle", ohnePin = true),
     KARTEN(KachelGruppe.TEILEN, KARTEN_TITEL, { Symbole.Post }, Weg.KARTEN, woerter = "grußkarte grüße einladung einladungskarte geburtstag weihnachten ostern party gif whatsapp", ohnePin = true),
     TERMINE_TEILEN(KachelGruppe.TEILEN, TERMINE_TEILEN_TITEL, { Symbole.Teilen }, Weg.TERMINE_TEILEN, "Teilen", "ics kalenderdatei verschicken senden whatsapp", ohnePin = true),
     DRUCKEN(KachelGruppe.TEILEN, DRUCKEN_TITEL, { Symbole.Drucker }, Weg.DRUCKEN, "Aufhängen", "drucken ausdrucken drucker aufgabenplan putzplan essensplan notfallblatt babysitter papier pdf wandkalender familienplaner a4 a3", ohnePin = true, unter = DRUCKEN_ZEILE),
