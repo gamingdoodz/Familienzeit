@@ -10,6 +10,7 @@ Einkaufsliste übersichtlicher | Eure Liste steht jetzt ganz oben, eine Karte je
 Notiz beim Einkaufen | Schreib dazu, welche Sorte es sein soll, zum Beispiel „die blaue Packung“. In der Einkaufsliste auf den Namen tippen.
 Bildschirm bleibt an | Solange die Einkaufsliste offen ist und noch etwas fehlt, geht das Handy im Laden nicht ständig aus. Nach 10 Minuten ohne Abhaken gilt wieder deine Einstellung.
 Geburtstage vor 1970 stimmen | Manche Kalender geben bei älteren Geburtstagen 1970 als Jahr an. Beim Importieren wird daraus kein falsches Alter mehr. Fehlt das Alter, trägst du das Geburtsjahr beim Geburtstag selbst ein.
+Geburtsjahr aus „Jg. 46“ | Steht beim Geburtstag „Jg. 46“, „geb. 1946“ oder „*1946“, zeigt der Kalender jetzt den richtigen Namen und das Alter. Schon importierte Geburtstage berichtigen sich von selbst.
 Lange Titel beim Importieren | Die Vorschau zeigt jeden Titel ganz. Ist einer zu lang für den Kalender, steht der ganze Text in der Notiz.
 
 == 29.12.2026

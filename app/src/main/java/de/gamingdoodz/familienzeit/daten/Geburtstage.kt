@@ -31,6 +31,15 @@ object Geburtstage {
     private val NOTIZ_JAHR = Regex(
         "(?iu)(?:geboren|geb\\.?|jahrgang|jg\\.?|\\*|geburtstag|geburtsjahr|born|birthday)\\s*:?\\s*(?:am\\s*)?(?:\\d{1,2}\\.\\s*\\d{1,2}\\.\\s*)?(19\\d\\d|20\\d\\d)(?!\\d)",
     )
+    /** Kalender mit eigenem Feld fürs Geburtsjahr (z. B. aCalendar) schreiben nur das Jahr in die erste Zeile der Notiz. */
+    private val NUR_JAHR = Regex("^\\s*(19\\d\\d|20\\d\\d)[ \\t]*(?:\\r?\\n|$)")
+    /** Zweistelliges Jahr, nur mit Hinweis davor: „Jg. 46“, „Jahrgang 46“, „geb. 12.1.46“, „*46“, „'46“. Kein Tag („geb. 12. Januar“). */
+    private val KURZES_JAHR = Regex(
+        "(?iu)(?:(?<!\\p{L})(?:jahrgang|jg|geboren|geb|born)(?!\\p{L})\\.?|\\*|(?<![\\p{L}\\d])(?=['’]))\\s*:?\\s*(?:am\\s*)?(?:\\d{1,2}\\.\\s*\\d{1,2}\\.\\s*)?['’]?" +
+            "(\\d{2})(?!\\d|[.:]\\d|\\s*uhr|\\.?\\s*(?:jan|feb|mär|mar|apr|mai|jun|jul|aug|sep|okt|nov|dez))",
+    )
+    /** Hinweis aufs Jahr, gehört nicht zum Namen („Nora Jg. 1992“). */
+    private val JAHRGANG = Regex("(?iu)(?<!\\p{L})(?:jahrgang|jg|geboren|born)(?!\\p{L})\\.?")
     /** Erste Zeile der Notiz, wie die App sie schreibt. */
     private val JAHR_ZEILE = Regex("^(Geboren|Geburtsjahr) (\\d{4})(?:\\n|$)")
     /** Ab hier gab es Handy-Kalender. Eine Reihe, die später beginnt, sagt nichts über das Geburtsjahr. */
@@ -64,9 +73,11 @@ object Geburtstage {
         if (!stichwort && wird == null) return null
         if (KEIN.containsMatchIn(titel)) return null
         val name = titel
+            .replace(KURZES_JAHR, " ")
             .replace(STICHWORT, " ")
             .replace(WIRD, " ")
             .replace(JAHR, " ")
+            .replace(JAHRGANG, " ")
             .replace(Regex("\\(\\s*\\d{0,3}\\s*\\)"), " ")
             .replace(Regex("(?<!\\p{L})\\d{1,3}\\.(?!\\d)"), " ")
             .replace(FUELL, " ")
@@ -82,9 +93,15 @@ object Geburtstage {
         if (!name.any { it.isLetter() }) return null
         val jahr = JAHR.find(titel)?.value?.toInt()
             ?: wird?.groupValues?.get(1)?.toIntOrNull()?.let { tag.year - it }
-            ?: notiz?.let { NOTIZ_JAHR.find(it)?.groupValues?.get(1)?.toInt() }
+            ?: kurzesJahr(titel, tag)
+            ?: jahrIn(notiz)
+            ?: notiz?.let { kurzesJahr(it, tag) }
         return Treffer(name, jahr?.takeIf { it in 1900..tag.year })
     }
+
+    /** „Jg. 46“ ist 1946, „Jg. 15“ ist 2015: das letzte Jahr mit dieser Endung bis [tag]. */
+    private fun kurzesJahr(text: String, tag: LocalDate): Int? =
+        KURZES_JAHR.find(text)?.groupValues?.get(1)?.toInt()?.let { tag.year - Math.floorMod(tag.year - it, 100) }
 
     /**
      * Jährlicher Geburtstag: Eine Änderung gilt für alle Jahre ab dem Beginn der Serie, nicht erst ab dem angetippten.
@@ -193,13 +210,15 @@ object Geburtstage {
     private fun notizMitJahr(notiz: String?, jahr: Int?): String? {
         if (jahr == null) return notiz
         if (notiz != null && NOTIZ_JAHR.find(notiz)?.groupValues?.get(1)?.toInt() == jahr) return notiz
-        return listOfNotNull("Geboren $jahr", notiz?.takeIf { it.isNotBlank() }).joinToString("\n")
+        // Steht nur die Zahl da, wird daraus „Geboren 1946“
+        val rest = if (notiz != null && NUR_JAHR.find(notiz)?.groupValues?.get(1)?.toInt() == jahr) notiz.replace(NUR_JAHR, "") else notiz
+        return listOfNotNull("Geboren $jahr", rest?.takeIf { it.isNotBlank() }).joinToString("\n")
     }
 
     // ---------------- Geburtsjahr in der Notiz ----------------
 
     /** Geburtsjahr aus der Notiz, oder null. */
-    fun jahrIn(notiz: String?): Int? = notiz?.let { NOTIZ_JAHR.find(it)?.groupValues?.get(1)?.toInt() }
+    fun jahrIn(notiz: String?): Int? = notiz?.let { (NOTIZ_JAHR.find(it) ?: NUR_JAHR.find(it))?.groupValues?.get(1)?.toInt() }
 
     /**
      * Geburtsjahr eines gespeicherten Geburtstags, oder null: aus Notiz oder Titel, sonst der Beginn der Reihe,
@@ -210,7 +229,7 @@ object Geburtstage {
 
     /** Was in der Notiz außer dem Geburtsjahr noch steht, sonst leer. */
     fun eigeneNotiz(notiz: String?): String =
-        notiz.orEmpty().replace(NOTIZ_JAHR, "").trim { it.isWhitespace() || it in ",;.|–-" }
+        notiz.orEmpty().replace(NUR_JAHR, "").replace(NOTIZ_JAHR, "").trim { it.isWhitespace() || it in ",;.|–-" }
 
     /** Notiz von [a], ergänzt um Geburtsjahr und Notiz von [n], soweit [a] sie nicht hat (für [Ergaenzen]). */
     fun notizErgaenzt(a: Termin, n: Termin): String? {
