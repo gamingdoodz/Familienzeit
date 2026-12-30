@@ -88,6 +88,8 @@ class MainActivity : ComponentActivity() {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.foundation.LocalOverscrollFactory provides null,
                 ) {
+                    // Android und der Workflow „Tempo“ erfahren so, ab wann der Kalender wirklich da ist
+                    androidx.activity.compose.ReportDrawnWhen { (application as FamilienZeit).kalender.geladen }
                     FamilienZeitApp(einstellungen, konto, (application as FamilienZeit).kalender)
                     neueVersion?.let { hinweis ->
                         NeueVersionHinweis(

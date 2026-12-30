@@ -15,6 +15,8 @@ val serverAdresse = (findProperty("serverAdresse") as String?)?.ifBlank { null }
 // APK zum direkten Verschicken (-PkleineApk): nur Bibliotheken für Handys, nicht für Intel-Geräte, und zusammengepackt.
 // Das macht sie rund 40 statt 144 MB groß. Google Play liefert ohnehin nur, was das Gerät braucht.
 val kleineApk = hasProperty("kleineApk")
+// Nur zum Aufnehmen des Startprofils (Workflow „Tempo“): Release ohne R8, damit die Namen im Profil lesbar sind
+val ohneVerkleinerung = hasProperty("ohneVerkleinerung")
 // Test-Server für die Unit-Tests (Abgleich gegen ein frisches PocketBase), leer = diese Tests überspringen
 val testServer = System.getenv("FZ_TEST_SERVER").orEmpty()
 
@@ -59,8 +61,8 @@ android {
             manifestPlaceholders["klartext"] = "true"
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = !ohneVerkleinerung
+            isShrinkResources = !ohneVerkleinerung
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (hasSigning) signingConfig = signingConfigs.getByName("upload")
         }
