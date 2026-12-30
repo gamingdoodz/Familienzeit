@@ -13,7 +13,8 @@ Noch mehr anpassen | Fertige Vorlagen für die Leiste, eigene Reihenfolge der An
 Einrichtung weitergeben | Dein Handy zeigt einen QR-Code, und das Handy von Oma oder den Kindern sieht gleich genauso aus. Alle Funktionen → Anpassen.
 Die Lupe findet auch Funktionen | Tippe zum Beispiel „Müll“ oder „Ordner“ ein, und du bist gleich dort.
 Sprechen im neuen Termin | Einen Termin ansagen und eigene Vorlagen findest du jetzt direkt unter dem Titel.
-Pinnwand für die Familie | Kurze Zettel für alle, zum Beispiel „Schlüssel liegt bei Oma“. Jeder Zettel verschwindet nach ein paar Tagen von selbst. Auch auf dem Wandbildschirm.
+Pinnwand für die Familie | Kurze Zettel für alle, zum Beispiel „Schlüssel liegt bei Oma“. Jeder Zettel verschwindet nach ein paar Tagen von selbst. Auch auf dem Wandbildschirm. Alle Funktionen → Pinnwand.
+Fristen | TÜV, Ausweis, Versicherung oder der letzte Tag zum Kündigen: einmal unter „Wichtige Infos“ eintragen, die App erinnert rechtzeitig, zum Beispiel sechs Wochen vorher.
 Einkaufsliste übersichtlicher | Eure Liste steht jetzt ganz oben, eine Karte je Abteilung. Vorschläge kommen erst, wenn du auf „Vorschläge“ tippst. Zum Abhaken auf den Kreis tippen, zum Ändern auf den Namen.
 Notiz beim Einkaufen | Schreib dazu, welche Sorte es sein soll, zum Beispiel „die blaue Packung“. In der Einkaufsliste auf den Namen tippen.
 Bildschirm bleibt an | Solange die Einkaufsliste offen ist und noch etwas fehlt, geht das Handy im Laden nicht ständig aus. Nach 10 Minuten ohne Abhaken gilt wieder deine Einstellung.

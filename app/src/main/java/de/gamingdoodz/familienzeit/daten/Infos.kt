@@ -16,6 +16,8 @@ data class Info(
     /** Oben angeheftet. */
     val oben: Boolean = false,
     val von: String? = null,
+    /** Läuft ab am …, mit Erinnerung vorher ([Fristen]). */
+    val frist: Frist? = null,
 )
 
 /** Feste Nummer, die überall in Deutschland gilt. */
@@ -70,6 +72,7 @@ object Infos {
         "klinik" to "🏥", "krankenhaus" to "🏥", "apotheke" to "💊", "hebamme" to "🤱", "kita" to "🧸", "kindergarten" to "🧸",
         "krippe" to "🧸", "tagesmutter" to "🧸", "hort" to "🏫", "schule" to "🏫", "lehrer" to "🏫", "babysitter" to "👧",
         "oma" to "👵", "opa" to "👴", "wlan" to "📶", "wifi" to "📶", "internet" to "📶", "kasse" to "💳", "versicherung" to "📄",
+        "tuev" to "🚗", "hauptuntersuchung" to "🚗", "fuehrerschein" to "🚗", "ausweis" to "📄", "reisepass" to "📄", "vertrag" to "📄",
         "bank" to "🏦", "vermieter" to "🏠", "hausmeister" to "🔧", "handwerker" to "🔧", "notfall" to "🚨", "gift" to "☠️",
         "verein" to "⚽", "training" to "⚽", "musik" to "🎵", "taxi" to "🚕", "auto" to "🚗", "werkstatt" to "🔧",
         "muell" to "🗑️", "abfall" to "🗑️", "passwort" to "🔑", "schluessel" to "🔑", "nachbar" to "🏡", "geburtstag" to "🎂",
@@ -91,6 +94,7 @@ object Infos {
         symbol = j.optString("symbol"),
         oben = j.optBoolean("pinned"),
         von = j.optString("created_by").ifBlank { null },
+        frist = Fristen.lesen(j.optString("frist")),
     )
 
     fun felder(i: Info): JSONObject = JSONObject()
@@ -99,4 +103,5 @@ object Infos {
         .put("note", i.notiz.trim().take(2000))
         .put("symbol", i.symbol.trim().take(16))
         .put("pinned", i.oben)
+        .put("frist", Fristen.text(i.frist))
 }

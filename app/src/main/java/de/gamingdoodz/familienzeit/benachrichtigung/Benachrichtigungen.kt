@@ -20,6 +20,9 @@ import de.gamingdoodz.familienzeit.MainActivity
 import de.gamingdoodz.familienzeit.R
 import de.gamingdoodz.familienzeit.daten.BesondereTage
 import de.gamingdoodz.familienzeit.daten.Feiertage
+import de.gamingdoodz.familienzeit.daten.Fristen
+import de.gamingdoodz.familienzeit.daten.Info
+import de.gamingdoodz.familienzeit.daten.Infos
 import de.gamingdoodz.familienzeit.daten.Kalender
 import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.daten.Pinnwand
@@ -104,10 +107,12 @@ class Benachrichtigungen(
                     einstellungen.wochenvorschauZeit,
                     andere.map { it.daten to (it.konto.familieId ?: it.konto.gesperrtIn ?: it.konto.wartetAuf) },
                     alle.map { it.zettel },
+                    if (einstellungen.an(Funktion.INFOS)) (listOf(k) + andere).map { it.infos } else emptyList(),
                 )
             }.collect { s ->
                 if (!s.geladen) return@collect
                 runCatching { aenderungenPruefen() }
+                runCatching { fristenMerken() }
                 runCatching { planen() }
                 val irgendeine = s.familie != null || s.weitere.any { it.second != null }
                 // Wer auf die Bestätigung wartet, erfährt sie auch bei geschlossener App
@@ -130,6 +135,7 @@ class Benachrichtigungen(
         val wochenZeit: Int = 19 * 60,
         val weitere: List<Pair<Kalenderdaten, String?>> = emptyList(),
         val zettel: List<List<Zettel>> = emptyList(),
+        val infos: List<List<Info>> = emptyList(),
     )
 
     /** Darf die App überhaupt Benachrichtigungen zeigen? */
@@ -193,6 +199,7 @@ class Benachrichtigungen(
         naechsteWochenvorschau(jetzt)?.let(kandidaten::add)
         naechsterGeburtstag(jetzt)?.let(kandidaten::add)
         naechstesFest(jetzt)?.let(kandidaten::add)
+        naechsteFrist(jetzt)?.let(kandidaten::add)
         schlummern().minOfOrNull { it.zeit }?.let(kandidaten::add)
         // Sicherheitshalber zweimal am Tag nachrechnen (z. B. wenn Erinnerungen weiter als 14 Tage voraus liegen)
         kandidaten += jetzt.plus(Duration.ofHours(12))
@@ -249,6 +256,7 @@ class Benachrichtigungen(
             datenVon(k)?.let { d -> runCatching { abendPruefen(d, jetzt) } }
             runCatching { wochenvorschauPruefen(jetzt) }
         }
+        runCatching { fristenPruefen(jetzt) }
         planen()
     }
 
@@ -513,6 +521,81 @@ class Benachrichtigungen(
             .setContentIntent(pi)
             .addAction(0, "Gruß senden", pi)
         NotificationManagerCompat.from(context).notify(ID_FEST, b.build())
+    }
+
+    // ---------------- Fristen: TÜV, Ausweis, Verträge ----------------
+
+    /** Familien, an deren Fristen dieses Handy erinnert: nur Erwachsene, Kinder können damit nichts anfangen. */
+    private fun mitFristen(): List<Kalender> =
+        if (!einstellungen.erinnerungen || !einstellungen.an(Funktion.INFOS)) emptyList()
+        else alle.filter { it.geladen && it.konto.familieId != null && it.konto.darfSchreiben }
+
+    private fun fristMerker(q: Kalender): Map<String, String> = runCatching {
+        val o = JSONObject(speicher.getString(Familien.name(FRISTEN_GEMELDET, q.konto.platz), null) ?: "{}")
+        o.keys().asSequence().associateWith { o.getString(it) }
+    }.getOrDefault(emptyMap())
+
+    private fun fristMerkerSpeichern(q: Kalender, merker: Map<String, String>) =
+        speicher.edit().putString(Familien.name(FRISTEN_GEMELDET, q.konto.platz), JSONObject(merker).toString()).apply()
+
+    /** Neue und geänderte Fristen vormerken. Ist eine erledigt oder verschoben, verschwindet ihre Benachrichtigung. */
+    private fun fristenMerken() {
+        val heute = LocalDate.now(zone)
+        for (q in mitFristen()) {
+            val alt = fristMerker(q)
+            val neu = Fristen.merken(alt, q.infos, heute)
+            if (neu == alt) continue
+            fristMerkerSpeichern(q, neu)
+            alt.keys.filter { alt[it] != neu[it] }.forEach { NotificationManagerCompat.from(context).cancel(it, ID_FRIST) }
+        }
+    }
+
+    private fun naechsteFrist(jetzt: Instant): Instant? {
+        val heute = jetzt.atZone(zone).toLocalDate()
+        fun um(tag: LocalDate) = tag.atTime(FRIST_STUNDE, 0).atZone(zone).toInstant()
+        return mitFristen().mapNotNull { q ->
+            // Handy war um 9 Uhr aus: am selben Tag nachholen, abends erst am nächsten Morgen
+            if (Fristen.faellig(fristMerker(q), q.infos, heute).isNotEmpty()) {
+                maxOf(um(heute), jetzt.plusSeconds(5)).takeIf { it.atZone(zone).hour < FRIST_BIS } ?: um(heute.plusDays(1))
+            } else {
+                Fristen.naechsterTag(q.infos, heute)?.let(::um)
+            }
+        }.minOrNull()
+    }
+
+    private fun fristenPruefen(jetzt: Instant) {
+        fristenMerken()
+        val z = jetzt.plusSeconds(30).atZone(zone)
+        if (z.hour < FRIST_STUNDE || z.hour >= FRIST_BIS) return
+        val heute = z.toLocalDate()
+        for (q in mitFristen()) {
+            val merker = fristMerker(q)
+            val faellig = Fristen.faellig(merker, q.infos, heute)
+            if (faellig.isEmpty()) continue
+            fristMerkerSpeichern(q, merker + faellig.associate { it.id to Fristen.gemerkt(it.frist!!, heute) })
+            faellig.forEach { fristZeigen(it, heute, q) }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    internal fun fristZeigen(i: Info, heute: LocalDate, q: Kalender) {
+        val f = i.frist ?: return
+        if (!erlaubt()) return
+        val antippen = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(MainActivity.PLATZ, q.konto.platz)
+            .putExtra(MainActivity.LISTE, MainActivity.LISTE_INFOS)
+        val text = listOfNotNull(familieVon(q), "Frist am ${Fristen.datum(f.am)}").joinToString(" · ")
+        val b = NotificationCompat.Builder(context, KANAL_FRISTEN)
+            .setSilent(einstellungen.istRuhezeit())
+            .setSmallIcon(R.drawable.ic_benachrichtigung)
+            .setContentTitle("${Infos.titelOhneBild(i)}: ${Fristen.rest(f.am, heute)}")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOf(text, i.notiz.trim()).filter { it.isNotBlank() }.joinToString("\n")))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(context, i.id.hashCode(), antippen, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        NotificationManagerCompat.from(context).notify(i.id, ID_FRIST, b.build())
     }
 
     // ---------------- Abends: was morgen wichtig ist ----------------
@@ -881,6 +964,8 @@ class Benachrichtigungen(
                     .apply { description = "Sonntagabends kurz, was in der nächsten Woche ansteht" },
                 NotificationChannel(KANAL_GEBURTSTAG, "Geburtstage", NotificationManager.IMPORTANCE_DEFAULT)
                     .apply { description = "Am Geburtstag morgens, mit Knopf „Gruß senden“" },
+                NotificationChannel(KANAL_FRISTEN, "Fristen", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "Rechtzeitig bevor etwas abläuft, zum Beispiel TÜV, Ausweis oder ein Vertrag" },
                 NotificationChannel(KANAL_FESTE, "Grüße zu Festen", NotificationManager.IMPORTANCE_DEFAULT)
                     .apply { description = "An Weihnachten, Ostern, Muttertag und anderen Festen, mit Knopf „Gruß senden“" },
             ),
@@ -895,6 +980,12 @@ class Benachrichtigungen(
         const val KANAL_WOCHE = "woche"
         const val KANAL_GEBURTSTAG = "geburtstage"
         const val KANAL_FESTE = "feste"
+        const val KANAL_FRISTEN = "fristen"
+        private const val ID_FRIST = 12
+        private const val FRIST_STUNDE = 9
+        private const val FRIST_BIS = 20
+        /** Dazu kommt der Platz der Familie. */
+        private const val FRISTEN_GEMELDET = "fristen_gemeldet"
         private const val ID_FEST = 9
         private const val FEST_STUNDE = 10
         private const val FEST_BIS = 18

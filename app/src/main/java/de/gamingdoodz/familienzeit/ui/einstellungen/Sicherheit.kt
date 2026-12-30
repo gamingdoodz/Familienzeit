@@ -364,7 +364,7 @@ internal fun SicherheitInhalt(lage: SicherheitsLage, onZurueck: () -> Unit, onWe
                     "Verschlüsselt. Den Schlüssel haben nur eure Geräte.",
                 ) {
                     Punkt("Termine: Titel, Zeit, Ort und Notiz")
-                    Punkt("Was auf der Einkaufsliste, bei Aufgaben, im Essensplan, in den Infos und an der Pinnwand steht")
+                    Punkt("Was auf der Einkaufsliste, bei Aufgaben, im Essensplan, in den Infos, bei Fristen und an der Pinnwand steht")
                     Punkt("Personen: Name im Kalender, Geburtstag und Foto")
                     Punkt("Abstimmungen: Frage, Antworten, Namen und Nachrichten, auch von Gästen")
                     if (alles) SpaeterVerschluesselt()

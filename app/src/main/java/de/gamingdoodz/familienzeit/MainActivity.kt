@@ -291,6 +291,8 @@ class MainActivity : ComponentActivity() {
         const val LISTE_FAMILIE = "familie"
         /** Wert von [LISTE]: Pinnwand (neuer Zettel). */
         const val LISTE_PINNWAND = "pinnwand"
+        /** Wert für [LISTE]: Wichtige Infos (Erinnerung an eine Frist). */
+        const val LISTE_INFOS = "infos"
         /** Familie (Platz auf diesem Handy), zu der ein Termin aus einer Benachrichtigung gehört. */
         const val PLATZ = "platz"
         /** Nach dem Wechsel der Familie gesetzt. */

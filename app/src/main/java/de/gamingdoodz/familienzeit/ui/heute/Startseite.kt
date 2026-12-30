@@ -42,6 +42,7 @@ enum class Bausteinart(
     MUELL("Nächste Abholung", "Welche Tonne raus muss", { Symbole.Muell }, Kachel.KALENDER, start = Groesse.KLEIN, breit = false),
     COUNTDOWN("Countdown", "Wie lange es noch dauert", { Symbole.Sanduhr }, Kachel.KALENDER, start = Groesse.KLEIN, breit = false),
     INFOS("Wichtige Infos", "Nummern und Notizen, Angeheftetes zuerst", { Symbole.Info }, Kachel.INFOS),
+    FRISTEN("Fristen", "Was bald abläuft: TÜV, Ausweis, Verträge", { Symbole.Kalender }, Kachel.INFOS, start = Groesse.KLEIN),
     PINNWAND("Pinnwand", "Die neuesten Zettel der Familie", { Symbole.Pin }, Kachel.PINNWAND),
     MONAT("Monat", "Der ganze Monat im Kleinen", { Symbole.Monat }, Kachel.KALENDER, groessen = false),
     FREIE_ZEIT("Freie Zeit", "Wann alle zusammen Zeit haben", { Symbole.Uhr }, Kachel.FREIE_ZEIT),

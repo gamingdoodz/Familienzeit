@@ -86,7 +86,7 @@ class HeuteBilder {
         return HeuteDaten(
             Kalenderdaten(roh.personen, termine), beispielEinkauf().second, aufgaben, haken,
             beispielEssen().map { if (it.id == "5") it.copy(tag = heute) else if (it.id == "3") it.copy(tag = heute.plusDays(1)) else it.copy(tag = heute.minusDays(9)) },
-            beispielInfos(), zettel = listOf(de.gamingdoodz.familienzeit.daten.Zettel("z1", "Schlüssel liegt bei Gerda", heute.plusDays(1))), ich = p.first(), jetzt = heute.atTime(14, 0),
+            beispielInfos() + de.gamingdoodz.familienzeit.daten.Info("f1", "TÜV", frist = de.gamingdoodz.familienzeit.daten.Frist(heute.plusDays(20))), zettel = listOf(de.gamingdoodz.familienzeit.daten.Zettel("z1", "Schlüssel liegt bei Gerda", heute.plusDays(1))), ich = p.first(), jetzt = heute.atTime(14, 0),
         )
     }
 
@@ -224,7 +224,7 @@ class HeuteBilder {
                 b(Bausteinart.UEBERSCHRIFT, "Küche"), b(Bausteinart.EINKAUF), b(Bausteinart.ESSEN, morgen = true),
                 b(Bausteinart.UEBERSCHRIFT, "Bald"), b(Bausteinart.MONAT, breit = false), b(Bausteinart.COUNTDOWN),
                 b(Bausteinart.GEBURTSTAGE, breit = false), b(Bausteinart.TEXT, "Schlüssel nicht vergessen!", breit = false, groesse = Groesse.KLEIN),
-                b(Bausteinart.BILD, "see.jpg"), b(Bausteinart.INFOS), b(Bausteinart.FREIE_ZEIT),
+                b(Bausteinart.BILD, "see.jpg"), b(Bausteinart.INFOS), b(Bausteinart.PINNWAND, breit = false), b(Bausteinart.FRISTEN, breit = false), b(Bausteinart.FREIE_ZEIT),
             ),
         )
     }

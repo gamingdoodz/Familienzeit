@@ -7,6 +7,7 @@ import de.gamingdoodz.familienzeit.daten.Countdown
 import de.gamingdoodz.familienzeit.daten.Einkauf
 import de.gamingdoodz.familienzeit.daten.Essen
 import de.gamingdoodz.familienzeit.daten.FreieZeit
+import de.gamingdoodz.familienzeit.daten.Fristen
 import de.gamingdoodz.familienzeit.daten.Geburtstage
 import de.gamingdoodz.familienzeit.daten.Gericht
 import de.gamingdoodz.familienzeit.daten.Haken
@@ -88,7 +89,9 @@ data class HeuteDaten(
             Bausteinart.GEBURTSTAGE -> Geburtstage.alle(daten, heute).map { t -> Zeile(t.geburtstagName?.takeIf { t.alter == null } ?: t.titel, unten = wann(t.beginn), termin = t, tag = t.beginn, personen = listOfNotNull(t.geburtstagVon)) }
             Bausteinart.MUELL -> Muell.kommende(daten, heute).map { t -> Zeile(t.titel, unten = wann(t.beginn), termin = t, tag = t.beginn) }
             Bausteinart.COUNTDOWN -> Countdown.kommende(daten, heute).map { v -> Zeile(v.termin.titel, unten = Countdown.text(v), termin = v.termin, tag = v.tag, personen = v.termin.personen) }
-            Bausteinart.INFOS -> Infos.sortiert(infos).map { i -> Zeile(Infos.titelOhneBild(i), unten = i.telefon.ifBlank { i.notiz.lineSequence().firstOrNull().orEmpty() }) }
+            Bausteinart.FRISTEN -> Fristen.anstehend(infos, heute).map { i -> Zeile(Infos.titelOhneBild(i), unten = Fristen.rest(i.frist!!.am, heute)) }
+            // Was nur eine Frist ist, steht im Baustein „Fristen“
+            Bausteinart.INFOS -> Infos.sortiert(infos).filter { it.frist == null || it.telefon.isNotBlank() || it.notiz.isNotBlank() }.map { i -> Zeile(Infos.titelOhneBild(i), unten = i.telefon.ifBlank { i.notiz.lineSequence().firstOrNull().orEmpty() }) }
             Bausteinart.PINNWAND -> Pinnwand.haengend(zettel, heute).map { z ->
                 Zeile(z.text, unten = listOfNotNull(Pinnwand.name(z, daten.personen), z.bis?.let { Pinnwand.bisText(it, heute) }).joinToString(" · "))
             }
@@ -143,6 +146,6 @@ data class HeuteDaten(
         private val UHR = DateTimeFormatter.ofPattern("HH:mm")
         private val WOCHENTAG = DateTimeFormatter.ofPattern("EEEE", Locale.GERMANY)
         private val DATUM = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMANY)
-        private val ZAEHLEN = setOf(Bausteinart.TERMINE, Bausteinart.EINKAUF, Bausteinart.AUFGABEN, Bausteinart.ABSTIMMUNGEN, Bausteinart.ESSEN, Bausteinart.PINNWAND)
+        private val ZAEHLEN = setOf(Bausteinart.TERMINE, Bausteinart.EINKAUF, Bausteinart.AUFGABEN, Bausteinart.ABSTIMMUNGEN, Bausteinart.ESSEN, Bausteinart.PINNWAND, Bausteinart.FRISTEN)
     }
 }

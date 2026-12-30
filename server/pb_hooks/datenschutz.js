@@ -59,7 +59,7 @@ a{color:var(--prim)}
 <li><b>Einkaufsliste:</b> was eingetragen ist, Menge, ob es abgehakt ist und wer es eingetragen hat. Abgehaktes wird nach 30 Tagen gelöscht.</li>
 <li><b>Aufgaben:</b> Titel, für wen, Tag, Wiederholung, Sterne, wer sie wann erledigt hat und wer sie eingetragen hat. Erledigt-Einträge werden nach gut einem Jahr gelöscht.</li>
 <li><b>Essensplan:</b> Tag, Mahlzeit, Gericht und Zutaten, wer es eingetragen hat. Nach gut einem Jahr gelöscht.</li>
-<li><b>Wichtige Infos:</b> was ihr dort eintragt, zum Beispiel Kinderarzt mit Telefonnummer oder Notizen, und wer es eingetragen hat.</li>
+<li><b>Wichtige Infos:</b> was ihr dort eintragt, zum Beispiel Kinderarzt mit Telefonnummer, Notizen oder Fristen wie der TÜV-Termin, und wer es eingetragen hat.</li>
 <li><b>Pinnwand:</b> der Text eines Zettels, bis wann er hängt und wer ihn geschrieben hat. Ein Zettel hängt höchstens zwei Wochen, danach löscht ihn das nächste Handy der Familie, spätestens der Server nach 30 Tagen.</li>
 <li><b>„Wer kommt?“ und Abstimmungen:</b> Frage, mögliche Antworten, Titel, Zeit und Ort des Termins, dazu die Antworten mit Name und auf Wunsch einer Nachricht. Alles davon verschlüsselt. Bei anonymen Abstimmungen wird die Stimme ohne Namen, Konto und Uhrzeit gespeichert, das Ergebnis gibt es ab 3 Stimmen. Bei wenigen Stimmen lässt es sich trotzdem erraten. Verschickt ihr den Link, können auch Gäste ohne App antworten.</li>
 <li><b>Einladungen:</b> Einladungscodes gelten einmal und höchstens 48 Stunden.</li>
