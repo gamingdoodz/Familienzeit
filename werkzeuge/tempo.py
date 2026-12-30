@@ -242,7 +242,7 @@ def profil(apk):
             sh(f"am force-stop {PAKET}")
         print(sh(f"pm dump-profiles --dump-classes-and-methods {PAKET}").strip()[-300:])
         text = adb("exec-out", "cat", f"/data/misc/profman/{PAKET}-primary.prof.txt")
-        zeilen = sorted({z for z in text.splitlines() if re.match(r"^[HSP]*L", z) and "$$ExternalSynthetic" not in z and "Companion;->invoke" not in z})
+        zeilen = sorted({z for z in text.splitlines() if re.match(r"^[HSP]*Lde/gamingdoodz/", z) and "BuildConfig" not in z and "$$ExternalSynthetic" not in z and "Companion;->invoke" not in z})
         if len(zeilen) < 1000:
             print(text[:500])
             sys.exit(f"Profil zu klein ({len(zeilen)} Zeilen)")
@@ -265,7 +265,7 @@ def profil(apk):
             sh("input keyevent KEYCODE_BACK")
 
     os.makedirs(f"{AUSGABE}/profil", exist_ok=True)
-    aufnehmen(lambda: None, f"{AUSGABE}/profil/startup-prof.txt")
+    # Nur eigener Code: Compose und die anderen Bibliotheken bringen ihre Profile selbst mit
     aufnehmen(rundgang, f"{AUSGABE}/profil/baseline-prof.txt")
 
 
