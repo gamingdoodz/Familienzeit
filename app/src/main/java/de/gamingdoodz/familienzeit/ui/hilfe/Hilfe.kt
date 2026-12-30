@@ -60,7 +60,7 @@ enum class Thema(
     val wenn: (Lage) -> Boolean = { true },
 ) {
     BEDIENEN(
-        Abschnitt.KALENDER, "Überall gleich",
+        Abschnitt.KALENDER, "Tippen und drücken",
         "Antippen öffnet. Der Kreis hakt ab. Lange drücken führt gleich zum Bearbeiten. " +
             "Etwas aus Versehen gelöscht? Tippe unten auf „Rückgängig“.",
         { Symbole.Haken }, "bedienung antippen lange drücken bearbeiten ändern abhaken rückgängig löschen kreis",
@@ -295,7 +295,7 @@ enum class Thema(
         Abschnitt.EINSTELLEN, "App selbst gestalten",
         "Unter [Anpassen](ANPASSEN) legst du fest, was unten in der Leiste steht, machst Ordner und blendest aus, was du nicht brauchst. " +
             "Eingetragenes bleibt erhalten. Es gilt nur für dieses Handy, und „Zurücksetzen“ holt die übliche Leiste zurück. " +
-            "Unter „Fertige Ansichten“ richtet ein Tipp alles ein. Dort schaltest du auch Ansichten im Kalender dazu, zum Beispiel Planer und Agenda, und zeigst alles als QR-Code einem anderen Handy.",
+            "Unter „Schnell einrichten“ wählst du einen von vier Vorschlägen. Unter „Ansichten im Kalender“ schaltest du Ansichten im Kalender dazu, zum Beispiel Planer und Agenda. „Auf ein anderes Handy“ gibt alles per QR-Code weiter.",
         { Symbole.Stift }, "leiste ordner verschieben sortieren funktionen ausblenden ausschalten abschalten weniger einschalten",
     ),
     ;

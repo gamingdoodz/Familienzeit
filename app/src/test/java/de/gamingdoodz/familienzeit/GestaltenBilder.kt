@@ -180,13 +180,13 @@ class GestaltenBilder {
     @Test fun fertigeAnsichten() {
         starten()
         compose.ausMenue("Anpassen"); warten()
-        knopf("Fertige Ansichten").performScrollTo().tippen(); warten()
+        knopf("Schnell einrichten").performScrollTo().tippen(); warten()
         foto("ge_30_ansichten")
         knopf("Übernehmen").tippen(); warten()
         foto("ge_31_mit_kindern")
         knopf("Rückgängig").tippen(); warten()
         assertEquals(Gestaltung.standard(), einstellungen.gestaltung)
-        knopf("Fertige Ansichten").performScrollTo().tippen(); warten()
+        knopf("Schnell einrichten").performScrollTo().tippen(); warten()
         FertigeAnsicht.entries.forEach { a -> knopf(a.titel).tippen(); warten(); foto("ge_32_${a.name.lowercase()}") }
         knopf("Groß und ruhig").performScrollTo().tippen(); warten()
         assertTrue(einstellungen.grossRuhig)

@@ -60,7 +60,7 @@ import de.gamingdoodz.familienzeit.ui.einstellungen.Kachel as SymbolKreis
 
 /** Was man außer Leiste und Kacheln noch anpassen kann, je eine eigene kleine Seite. */
 enum class AnpassSeite(val titel: String, symbol: () -> ImageVector) {
-    FERTIG("Fertige Ansichten", { Symbole.Vorlage }),
+    FERTIG("Schnell einrichten", { Symbole.Vorlage }),
     ANSICHTEN("Ansichten im Kalender", { Symbole.Woche }),
     WEITERGEBEN("Auf ein anderes Handy", { Symbole.Handy }),
     ;
@@ -68,7 +68,7 @@ enum class AnpassSeite(val titel: String, symbol: () -> ImageVector) {
     val symbol: ImageVector by lazy(symbol)
 
     fun stand(g: Gestaltung): String = when (this) {
-        FERTIG -> FertigeAnsicht.wie(g)?.titel ?: "Mit einem Tipp alles einrichten"
+        FERTIG -> FertigeAnsicht.wie(g)?.titel ?: "Vier Vorschläge mit Bild"
         ANSICHTEN -> g.ansichten.joinToString(", ") { it.titel }
         WEITERGEBEN -> "Diese Einrichtung als QR-Code"
     }
