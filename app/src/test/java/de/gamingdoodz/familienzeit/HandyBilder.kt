@@ -484,6 +484,26 @@ open class HandyBilder {
         }
         warten(1500)
         foto("h_10_einkauf")
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasContentDescription("Windeln, ", substring = true)); warten()
+        foto("h_10_einkauf_unten")
+        compose.onAllNodes(hasContentDescription("Windeln, ", substring = true) and hasClickAction()).onFirst().tippen(); warten(1500)
+        foto("h_10_einkauf_aendern")
+    }
+
+    /** Silvester dunkel: leer, dann die Vorschläge im Blatt. */
+    @Test fun einkaufLeer() {
+        val (personen, _) = beispielEinkauf()
+        compose.setContent {
+            FamilienZeitTheme(dunkel = true, design = de.gamingdoodz.familienzeit.ui.theme.Design.SILVESTER) {
+                Hauptrahmen(bereich = Liste.EINKAUF, onBereich = {}, zahl = { 0 }, werkzeuge = werkzeuge) {
+                    EinkaufInhalt(emptyList(), personen, darfSchreiben = true, onZurueck = null, onEintragen = {}, onAbhaken = { _, _ -> }, onAendern = {}, onLoeschen = {}, onAufraeumen = {}, vorschlaege = beispielVorschlaege(emptyList()))
+                }
+            }
+        }
+        warten(1500)
+        foto("h_10_einkauf_leer")
+        compose.onNodeWithText("Vorschläge ansehen").tippen(); warten(1500)
+        foto("h_10_einkauf_vorschlaege")
     }
 
     @Test fun aufgaben() {

@@ -16,6 +16,8 @@ data class Artikel(
     /** Konto, das die Sache eingetragen hat (setzt der Server). */
     val von: String? = null,
     val geaendert: Instant? = null,
+    /** Freie Notiz, z. B. "die blaue Packung". */
+    val notiz: String = "",
 )
 
 /** Abteilung im Laden, in der Reihenfolge eines typischen Einkaufs. */
@@ -42,6 +44,8 @@ object Einkauf {
     val ABTEILUNGEN = listOf(OBST, BROT, KUEHL, FLEISCH, VORRAT, TIEFKUEHL, SUESS, GETRAENKE, BABY, DROGERIE, HAUSHALT, SONSTIGES)
 
     fun abteilung(schluessel: String?): Abteilung = ABTEILUNGEN.firstOrNull { it.schluessel == schluessel } ?: SONSTIGES
+
+    const val MAX_NOTIZ = 120
 
     /** Häufige Sachen für eine leere Liste. */
     val GRUNDVORRAT = listOf("Milch", "Brot", "Eier", "Butter", "Bananen", "Äpfel", "Käse", "Nudeln", "Joghurt", "Klopapier")
@@ -180,6 +184,7 @@ object Einkauf {
         erledigt = j.optBoolean("done"),
         von = j.optString("created_by").ifBlank { null },
         geaendert = Umwandlung.zeit(j.optString("updated")),
+        notiz = j.optString("note"),
     )
 
     fun felder(a: Artikel): JSONObject = JSONObject()
@@ -187,6 +192,7 @@ object Einkauf {
         .put("amount", a.menge.trim().take(40))
         .put("category", a.abteilung.take(40))
         .put("done", a.erledigt)
+        .put("note", a.notiz.trim().take(MAX_NOTIZ))
 
     // ---------------- intern ----------------
 
