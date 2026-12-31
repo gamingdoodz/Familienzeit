@@ -136,7 +136,7 @@ internal fun AnpassUnterseite(
         Column(Modifier.padding(innen).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             when (seite) {
                 AnpassSeite.FERTIG -> {
-                    Erklaerung("So sieht es danach aus. Weiter ändern oder rückgängig machen geht jederzeit.")
+                    Erklaerung("So sieht es danach aus. Weiter ändern kannst du es jederzeit.")
                     AnsichtWahl(gewaehlt, lage, onWahl = { haptik.tippen(); gewaehlt = it }, grossRuhig, { haptik.tippen(); onGrossRuhig(it) }, Modifier.padding(horizontal = 16.dp))
                 }
                 AnpassSeite.ANSICHTEN -> AnsichtenTeil(g, setze)
@@ -194,7 +194,7 @@ private fun ColumnScope.WeitergebenTeil(g: Gestaltung, setze: (Gestaltung) -> Un
                 else {
                     setze(neu)
                     onFertig()
-                    sage("Übernommen. Alles sieht jetzt aus wie auf dem anderen Handy.")
+                    sage("Übernommen. Zum Behalten oben „Speichern“ tippen.")
                 }
             }
             QrErgebnis.NichtVerfuegbar -> sage("Scannen geht auf diesem Gerät nicht.")

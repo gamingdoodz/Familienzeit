@@ -76,7 +76,7 @@ enum class Thema(
         Abschnitt.UEBERBLICK, "Heute",
         "Auf [Heute](HEUTE) siehst du auf einen Blick Termine, Einkauf, Essen, Aufgaben und mehr. Was leer ist, verschwindet von selbst. " +
             "Zum Ändern lange auf einen Baustein drücken: dann verschieben oder an den Punkten größer ziehen. " +
-            "Mit „Baustein dazu“ kommen eigene Überschriften, Texte und Bilder auf die Seite.",
+            "Mit „Baustein dazu“ kommen eigene Überschriften, Texte und Bilder auf die Seite. „Speichern“ übernimmt alles.",
         { Symbole.Sonne }, "übersicht startseite bausteine widget foto überschrift anfang",
     ),
     SUCHE(
@@ -295,7 +295,7 @@ enum class Thema(
     ANPASSEN(
         Abschnitt.EINSTELLEN, "App selbst gestalten",
         "Unter [Anpassen](ANPASSEN) legst du fest, was unten in der Leiste steht, machst Ordner und blendest aus, was du nicht brauchst. " +
-            "Eingetragenes bleibt erhalten. Es gilt nur für dieses Handy, und „Zurücksetzen“ holt die übliche Leiste zurück. " +
+            "Was du änderst, gilt erst mit „Speichern“ und nur auf diesem Handy. Eingetragenes bleibt erhalten, und „Zurücksetzen“ holt die übliche Leiste zurück. " +
             "Unter „Schnell einrichten“ wählst du einen von vier Vorschlägen. Unter „Ansichten im Kalender“ schaltest du zum Beispiel Planer und Agenda dazu. „Auf ein anderes Handy“ gibt alles per QR-Code weiter.",
         { Symbole.Stift }, "leiste ordner verschieben sortieren funktionen ausblenden ausschalten abschalten weniger einschalten",
     ),

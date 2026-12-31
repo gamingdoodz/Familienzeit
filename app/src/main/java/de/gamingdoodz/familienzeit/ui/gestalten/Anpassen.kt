@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -92,6 +93,23 @@ import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import org.json.JSONObject
+import androidx.compose.ui.text.style.TextAlign
+
+/** Was gerade angepasst, aber noch nicht gespeichert ist. */
+private data class Entwurf(val gestaltung: Gestaltung, val grossRuhig: Boolean, val ansicht: FertigeAnsicht? = null) {
+    fun json(): String = JSONObject().put("g", gestaltung.json()).put("gross", grossRuhig).put("ansicht", ansicht?.name ?: "").toString()
+
+    companion object {
+        fun aus(text: String): Entwurf? = runCatching {
+            val o = JSONObject(text)
+            Entwurf(Gestaltung.aus(o.getString("g"))!!, o.getBoolean("gross"), FertigeAnsicht.entries.firstOrNull { it.name == o.getString("ansicht") })
+        }.getOrNull()
+    }
+}
+
+/** Übersteht auch, dass Android die App im Hintergrund beendet. */
+private val ENTWUERFE = listSaver<List<Entwurf>, String>(save = { l -> l.map { it.json() } }, restore = { l -> l.mapNotNull { Entwurf.aus(it) } })
 
 /** Was gerade ausgewählt ist oder gezogen wird: ein Platz der Leiste (auch ein leerer) oder eine Kachel. */
 private sealed interface Teil {
@@ -112,16 +130,18 @@ private class Ziehen {
 
 /**
  * Leiste, Ordner und Kacheln selbst einrichten. Alles geht mit sichtbaren Knöpfen (antippen, dann wählen) und
- * zusätzlich durch Ziehen. Jede Änderung gilt sofort und nur auf diesem Handy.
+ * zusätzlich durch Ziehen. Es gilt erst mit „Speichern“ und nur auf diesem Handy.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnpassenBildschirm(
-    gestaltung: Gestaltung,
+    gespeichert: Gestaltung,
     lage: Lage,
     /** null = zurücksetzen. */
     onAendern: (Gestaltung?) -> Unit,
     onZurueck: () -> Unit,
+    /** Dorthin führt „Zurücksetzen“. */
+    uebliche: Gestaltung = Gestaltung.standard(),
     /** Zu einer fertigen Ansicht gehört auch die Seite „Heute“. */
     onSeiteDazu: (FertigeAnsicht) -> Unit = {},
     /** Große Schrift und ruhige Farben, gleich hier umschaltbar. */
@@ -132,6 +152,31 @@ fun AnpassenBildschirm(
     startOrdner: Int? = null,
     startSeite: AnpassSeite? = null,
 ) {
+    // Angepasst wird ein Entwurf: hinten der jetzige Stand, davor die Schritte für „Rückgängig“. Leer = nichts geändert
+    var entwuerfe by rememberSaveable(stateSaver = ENTWUERFE) { mutableStateOf(emptyList<Entwurf>()) }
+    var ordnerNr by rememberSaveable { mutableStateOf(startOrdner) }
+    var seite by rememberSaveable { mutableStateOf(startSeite) }
+    val anfang = Entwurf(gespeichert, grossRuhig)
+    val stand = entwuerfe.lastOrNull() ?: anfang
+    val gestaltung = stand.gestaltung
+    val beenden = {
+        entwuerfe = emptyList()
+        ordnerNr = null
+        seite = null
+    }
+    val speichern = {
+        if (gestaltung != gespeichert) onAendern(gestaltung.takeIf { it != uebliche })
+        stand.ansicht?.let(onSeiteDazu)
+        if (stand.grossRuhig != grossRuhig) onGrossRuhig(stand.grossRuhig)
+        beenden()
+    }
+    val verlassen = speicherfrage(
+        aktiv = true,
+        geaendert = stand != anfang,
+        onSpeichern = speichern,
+        onVerwerfen = beenden,
+    )
+    BackHandler { verlassen(onZurueck) }
     // Was auf diesem Handy nicht geht (zum Beispiel für Kinder), würde hier unsichtbar Plätze belegen
     val g = remember(gestaltung, lage) {
         gestaltung.copy(leiste = gestaltung.leiste.mapNotNull { p ->
@@ -145,16 +190,11 @@ fun AnpassenBildschirm(
     val scope = rememberCoroutineScope()
     val meldung = remember { SnackbarHostState() }
     var wahl by remember { mutableStateOf<Teil?>(startKachel?.let { Teil.Funktion(it) }) }
-    var ordnerNr by rememberSaveable { mutableStateOf(startOrdner) }
     var liste by remember { mutableStateOf<Auswahl?>(null) }
     // Jede Änderung lässt sich zurücknehmen, solange die Seite offen ist
-    var verlauf by remember { mutableStateOf(listOf<Gestaltung>()) }
-    val aendern: (Gestaltung?) -> Unit = { neu ->
-        if (neu != gestaltung) verlauf = (verlauf + gestaltung).takeLast(30)
-        onAendern(neu)
-    }
+    val merke: (Entwurf) -> Unit = { neu -> if (neu != stand) entwuerfe = (entwuerfe.ifEmpty { listOf(anfang) } + neu).takeLast(30) }
+    val aendern: (Gestaltung) -> Unit = { merke(stand.copy(gestaltung = it)) }
     val setze: (Gestaltung) -> Unit = { haptik.tippen(); aendern(it) }
-    var seite by rememberSaveable { mutableStateOf(startSeite) }
     val sage: (String) -> Unit = { t -> scope.launch { meldung.currentSnackbarData?.dismiss(); meldung.showSnackbar(t) } }
 
     val ordner = ordnerNr?.let { g.ordner(it) }
@@ -179,8 +219,8 @@ fun AnpassenBildschirm(
         AnpassUnterseite(
             seite!!, g, lage,
             onAendern = { wahl = null; aendern(it) },
-            onFertigeAnsicht = { wahl = null; aendern(it.auf(g)); onSeiteDazu(it); sage("Fertig. Mit dem Pfeil oben machst du es rückgängig.") },
-            grossRuhig, onGrossRuhig,
+            onFertigeAnsicht = { wahl = null; merke(stand.copy(gestaltung = it.auf(g), ansicht = it)); sage("Zum Behalten oben „Speichern“ tippen.") },
+            stand.grossRuhig, { merke(stand.copy(grossRuhig = it)) },
             onZurueck = { seite = null },
         )
     } else {
@@ -274,19 +314,20 @@ fun AnpassenBildschirm(
             snackbarHost = { SnackbarHost(meldung) },
             topBar = {
                 TopAppBar(
-                    title = { Text(ANPASSEN_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
-                    navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
+                    title = { KnopfText(ANPASSEN_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start, modifier = Modifier.semantics { heading() }) },
+                    navigationIcon = { IconButton(onClick = { verlassen(onZurueck) }) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
                     actions = {
                         IconButton(
                             onClick = {
                                 haptik.tippen()
                                 wahl = null
-                                onAendern(verlauf.last())
-                                verlauf = verlauf.dropLast(1)
+                                entwuerfe = entwuerfe.dropLast(1)
                             },
-                            enabled = verlauf.isNotEmpty(),
+                            enabled = entwuerfe.size > 1,
                         ) { Icon(Symbole.Zurueckholen, contentDescription = "Rückgängig") }
-                        Button(onClick = onZurueck, modifier = Modifier.padding(end = 12.dp)) { KnopfText("Fertig") }
+                        BegrenzteSchrift(1.4f) {
+                            Button(onClick = { haptik.fertig(); speichern(); onZurueck() }, modifier = Modifier.padding(end = 12.dp)) { KnopfText("Speichern") }
+                        }
                     },
                 )
             },
@@ -351,8 +392,8 @@ fun AnpassenBildschirm(
                             Aktion(Symbole.Wiederholen, "Zurücksetzen") {
                                 haptik.tippen()
                                 wahl = null
-                                aendern(null)
-                                sage("Alles steht wieder wie am Anfang. Mit dem Pfeil oben machst du es rückgängig.")
+                                merke(stand.copy(gestaltung = uebliche, ansicht = null))
+                                sage("Zurückgesetzt. Zum Behalten oben „Speichern“ tippen.")
                             },
                         ),
                     )

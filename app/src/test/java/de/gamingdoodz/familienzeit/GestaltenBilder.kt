@@ -114,26 +114,105 @@ class GestaltenBilder {
         foto("ge_10_auswahl")
         knopf("Karten").tippen(); warten()
         foto("ge_11_ordner")
+        knopf("Fertig").tippen(); warten()
+        // Noch ist nichts gespeichert
+        assertEquals(Gestaltung.standard(), einstellungen.gestaltung)
+        speichern()
         assertEquals(listOf(Kachel.ESSEN, Kachel.KARTEN), einstellungen.gestaltung.ordner(1)!!.inhalt)
         assertEquals("Zu Hause", einstellungen.gestaltung.ordner(1)!!.name)
-        knopf("Fertig").tippen(); warten()
         // Kachel antippen: volle Leiste, also tauschen
         knopf("Freie Zeit").performScrollTo().tippen(); warten()
         foto("ge_12_kachel")
         knopf("In die Leiste").tippen(); warten()
         knopf("Einkauf").tippen(); warten()
-        assertEquals(Einzeln(Kachel.FREIE_ZEIT), einstellungen.gestaltung.leiste[1])
         // Ausgeblendetes ist überall weg und kommt zurück
         knopf("Einkauf").performScrollTo().tippen(); warten()
         knopf("Ausblenden").tippen(); warten()
+        assertTrue(einstellungen.an(Funktion.EINKAUF))
+        speichern()
+        assertEquals(Einzeln(Kachel.FREIE_ZEIT), einstellungen.gestaltung.leiste[1])
         assertTrue(!einstellungen.an(Funktion.EINKAUF))
         // Gespeichert für den nächsten Start
         assertEquals(einstellungen.gestaltung, Einstellungen(compose.activity).gestaltung)
         knopf("Zurücksetzen").performScrollTo().tippen(); warten()
         foto("ge_13_zurueckgesetzt")
-        assertEquals(Gestaltung.standard(), einstellungen.gestaltung)
+        assertTrue(da("Platz 2: Einkauf"))
         knopf("Rückgängig").tippen(); warten()
-        assertTrue(!einstellungen.an(Funktion.EINKAUF) && einstellungen.gestaltung.ordner(1) != null)
+        assertTrue(da("Platz 2: Freie Zeit"))
+        knopf("Zurücksetzen").performScrollTo().tippen(); warten()
+        speichern()
+        assertEquals(Gestaltung.standard(), einstellungen.gestaltung)
+    }
+
+    /** Zurück fragt nur, wenn sich etwas geändert hat; „Verwerfen“ lässt alles beim Alten. */
+    @Test fun nichtGespeichert() {
+        starten()
+        compose.ausMenue("Anpassen"); warten()
+        zurueck()
+        assertTrue("ohne Änderung keine Frage", !da("Änderungen speichern?") && !da("Platz 1: Kalender"))
+        compose.ausMenue("Anpassen"); warten()
+        ziehe("Platz 1: Kalender", "Platz 3: Aufgaben")
+        knopf("Zurück").tippen(); warten()
+        foto("ge_18_frage")
+        // Frage weggetippt: weiter anpassen
+        frageWeg()
+        assertTrue("Frage ist zu", !da("Änderungen speichern?"))
+        assertTrue("Entwurf ist noch da", da("Platz 1: Aufgaben"))
+        zurueck()
+        knopf("Verwerfen").tippen(); warten()
+        assertEquals(Gestaltung.standard(), einstellungen.gestaltung)
+        compose.ausMenue("Anpassen"); warten()
+        assertTrue(da("Platz 1: Kalender"))
+        ziehe("Platz 1: Kalender", "Platz 3: Aufgaben")
+        zurueck()
+        dialogknopf("Speichern").tippen(); warten()
+        assertEquals(Kachel.AUFGABEN, einstellungen.gestaltung.inDerLeiste.first())
+    }
+
+    /** Beendet Android die App im Hintergrund, ist der Entwurf danach samt „Rückgängig“ noch da. */
+    @Test fun entwurfUeberlebtNeustart() {
+        val tester = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        var gespeichert: Gestaltung? = null
+        tester.setContent {
+            FamilienZeitTheme(dunkel = false) {
+                de.gamingdoodz.familienzeit.ui.gestalten.AnpassenBildschirm(
+                    Gestaltung.standard(), de.gamingdoodz.familienzeit.ui.hilfe.Lage(mitFamilie = true, ersteller = true, schreiben = true),
+                    onAendern = { gespeichert = it }, onZurueck = {},
+                )
+            }
+        }
+        warten()
+        ziehe("Platz 1: Kalender", "Platz 3: Aufgaben")
+        tester.emulateSavedInstanceStateRestore(); warten()
+        assertEquals(listOf(Kachel.AUFGABEN, Kachel.EINKAUF, Kachel.KALENDER, Kachel.ESSEN), leisteJetzt())
+        assertEquals(null, gespeichert)
+        knopf("Rückgängig").tippen(); warten()
+        assertEquals(Kachel.KALENDER, leisteJetzt().first())
+        ziehe("Platz 1: Kalender", "Platz 3: Aufgaben")
+        knopf("Speichern").tippen(); warten()
+        assertEquals(Kachel.AUFGABEN, gespeichert!!.inDerLeiste.first())
+    }
+
+    /** „Heute“ anpassen und dann in der Leiste woandershin: erst die Frage, dann geht es dorthin. */
+    @Test fun heuteNichtGespeichert() {
+        starten()
+        val vorher = einstellungen.startseite
+        fun entfernen() {
+            compose.ausMenue("Heute"); warten(1500)
+            knopf("Anpassen").performScrollTo().tippen(); warten()
+            knopf("Geburtstage").performScrollTo().tippen(); warten()
+            knopf("Entfernen").tippen(); warten()
+            compose.onNode(hasContentDescription("Aufgaben") and androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Tab)).tippen(); warten()
+        }
+        entfernen()
+        foto("ge_19_heute_frage")
+        assertEquals(vorher, einstellungen.startseite)
+        knopf("Verwerfen").tippen(); warten()
+        assertTrue(reiterAn("Aufgaben"))
+        entfernen()
+        dialogknopf("Speichern").tippen(); warten()
+        assertTrue(reiterAn("Aufgaben"))
+        assertEquals(vorher.bausteine.size - 1, einstellungen.startseite.bausteine.size)
     }
 
     /** Lange drücken und ziehen: Platz auf Platz tauscht, Kachel auf Platz legt hinein. */
@@ -141,12 +220,14 @@ class GestaltenBilder {
         starten()
         compose.ausMenue("Anpassen"); warten()
         ziehe("Platz 1: Kalender", "Platz 3: Aufgaben", foto = "ge_14_ziehen")
-        assertEquals(listOf(Kachel.AUFGABEN, Kachel.EINKAUF, Kachel.KALENDER, Kachel.ESSEN), einstellungen.gestaltung.inDerLeiste)
+        assertEquals(listOf(Kachel.AUFGABEN, Kachel.EINKAUF, Kachel.KALENDER, Kachel.ESSEN), leisteJetzt())
         ziehe("Freie Zeit", "Platz 2: Einkauf")
-        assertEquals(listOf(Kachel.AUFGABEN, Kachel.FREIE_ZEIT, Kachel.KALENDER, Kachel.ESSEN), einstellungen.gestaltung.inDerLeiste)
+        assertEquals(listOf(Kachel.AUFGABEN, Kachel.FREIE_ZEIT, Kachel.KALENDER, Kachel.ESSEN), leisteJetzt())
         ziehe("Platz 4: Essen", "Abstimmungen")
-        assertEquals(listOf(Kachel.AUFGABEN, Kachel.FREIE_ZEIT, Kachel.KALENDER), einstellungen.gestaltung.inDerLeiste)
+        assertEquals(listOf(Kachel.AUFGABEN, Kachel.FREIE_ZEIT, Kachel.KALENDER), leisteJetzt())
         foto("ge_15_frei")
+        speichern(nochmal = false)
+        assertEquals(listOf(Kachel.AUFGABEN, Kachel.FREIE_ZEIT, Kachel.KALENDER), einstellungen.gestaltung.inDerLeiste)
     }
 
     @Test fun lupe() {
@@ -173,8 +254,8 @@ class GestaltenBilder {
         knopf("Auf ein anderes Handy").performScrollTo().tippen(); warten()
         foto("ge_24_qr")
         zurueck()
+        speichern(nochmal = false)
         assertEquals(listOf("WOCHE", "LISTE", "MONAT"), einstellungen.gestaltung.ansichten.map { it.name })
-        knopf("Fertig").tippen(); warten()
         zurueck()
         foto("ge_25_kalender")
         assertEquals(0, compose.onAllNodes(hasText("Planer") and isSelectable()).fetchSemanticsNodes().size)
@@ -192,11 +273,11 @@ class GestaltenBilder {
         knopf("Schnell einrichten").performScrollTo().tippen(); warten()
         FertigeAnsicht.entries.forEach { a -> knopf(a.titel).tippen(); warten(); foto("ge_32_${a.name.lowercase()}") }
         knopf("Groß und ruhig").performScrollTo().tippen(); warten()
-        assertTrue(einstellungen.grossRuhig)
-        foto("ge_33_gross")
-        knopf("Groß und ruhig").performScrollTo().tippen(); warten()
         assertTrue(!einstellungen.grossRuhig)
+        foto("ge_33_gross")
         knopf("Übernehmen").tippen(); warten()
+        speichern(nochmal = false)
+        assertTrue(einstellungen.grossRuhig)
         assertEquals(FertigeAnsicht.UEBERBLICK, FertigeAnsicht.wie(einstellungen.gestaltung))
         assertEquals(FertigeAnsicht.UEBERBLICK.seite, einstellungen.startseite)
         // Eine selbst gebaute Seite „Heute“ bleibt
@@ -270,6 +351,23 @@ class GestaltenBilder {
         compose.setContent { FamilienZeitTheme(dunkel = dunkel) { FamilienZeitApp(einstellungen, konto, kalender) } }
         warten(1500)
     }
+
+    /** Speichern schließt „Anpassen“. [nochmal] öffnet es gleich wieder. */
+    private fun speichern(nochmal: Boolean = true) {
+        knopf("Speichern").tippen(); warten()
+        if (nochmal) { compose.ausMenue("Anpassen"); warten() }
+    }
+
+    private fun frageWeg() {
+        (org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed()
+        warten()
+    }
+
+    /** Der Knopf in der Frage, nicht der gleichnamige auf der Seite dahinter. */
+    private fun dialogknopf(name: String) = compose.onNode(genau(name) and hasClickAction() and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.isDialog()))
+
+    /** Was die Seite „Anpassen“ gerade in der Leiste zeigt. */
+    private fun leisteJetzt() = (1..4).mapNotNull { nr -> Kachel.waehlbar.firstOrNull { da("Platz $nr: ${it.titel}") } }
 
     private fun ziehe(von: String, nach: String, foto: String? = null) {
         val a = compose.onNode(hasContentDescription(von))

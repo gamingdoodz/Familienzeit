@@ -449,13 +449,18 @@ class BarrierefreiheitTest {
             compose.ausMenue("Anpassen"); warten(); pruefeMitScrollen()
             compose.onAllNodes(hasContentDescription("Platz 2: Einkauf")).onFirst().tippen(); warten(); pruefe()
             text("Ordner daraus machen").tippen(); warten(); pruefeMitScrollen()
-            text("Fertig").tippen(); warten(); text("Fertig").tippen(); warten()
+            text("Fertig").tippen(); warten()
+            zurueck(); pruefe(); text("Verwerfen").tippen(); warten()
+            compose.ausMenue("Anpassen"); warten()
+            compose.onAllNodes(hasContentDescription("Platz 2: Einkauf")).onFirst().tippen(); warten()
+            text("Ordner daraus machen").tippen(); warten(); text("Fertig").tippen(); warten()
+            text("Speichern").tippen(); warten()
         }
         schritt("Heute") {
             compose.ausMenue("Heute"); warten(1500); pruefeMitScrollen()
             text("Anpassen").performScrollTo().tippen(); warten(); pruefeMitScrollen()
             text("Baustein dazu").tippen(); warten(); pruefeMitScrollen(); zurueck()
-            text("Fertig").tippen(); warten(); zurueck(); zurueck()
+            text("Speichern").tippen(); warten(); zurueck(); zurueck()
         }
         schritt("Weitere Seiten beim Anpassen") {
             compose.ausMenue("Anpassen"); warten()
@@ -467,7 +472,7 @@ class BarrierefreiheitTest {
         schritt("Ordner") {
             compose.onAllNodes(hasContentDescription("Ordner", substring = true) and hasClickAction()).onFirst().tippen(); warten(); pruefe(); zurueck()
             compose.ausMenue("Anpassen"); warten()
-            text("Zurücksetzen").performScrollTo().tippen(); warten(); zurueck()
+            text("Zurücksetzen").performScrollTo().tippen(); warten(); text("Speichern").tippen(); warten()
         }
         schritt("Karten") {
             compose.ausMenue("Karten"); warten(); pruefeMitScrollen()

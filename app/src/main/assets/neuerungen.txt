@@ -4,6 +4,9 @@
 # Der Workflow „Play“ macht daraus die Versionshinweise (neueste Punkte, höchstens 500 Zeichen).
 # Kurz und für alle verständlich schreiben, keine Emojis.
 
+== 31.12.2026
+Anpassen mit „Speichern“ | Was du umstellst, gilt erst, wenn du „Speichern“ tippst. Gehst du vorher zurück, fragt die App kurz nach.
+
 == 30.12.2026
 Alle Funktionen | Eine Seite mit allem, was du immer wieder brauchst, als große Kacheln. Zu finden hinter den drei Strichen oben rechts. Was du nur einmal einrichtest, steht in den Einstellungen.
 Leiste selbst belegen | Du bestimmst, was unten steht, und legst mehreres in einen Ordner mit eigenem Namen. Kacheln, die du nicht brauchst, blendest du aus. Alle Funktionen → Anpassen.

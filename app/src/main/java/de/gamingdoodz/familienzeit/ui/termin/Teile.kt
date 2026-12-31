@@ -327,7 +327,8 @@ private enum class Wahl { BEGINN_TAG, BEGINN_ZEIT, ENDE_TAG, ENDE_ZEIT }
 @Composable
 private fun ZeitZeile(name: String, tag: String, zeit: String?, onDatum: () -> Unit, onZeit: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        // Bei langem Datum und großer Schrift wird es eng: lieber etwas kleiner als mitten im Wort getrennt
+        KnopfText(name, style = MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Start, modifier = Modifier.weight(1f))
         Pille(tag, onDatum)
         AnimatedVisibility(
             visible = zeit != null,

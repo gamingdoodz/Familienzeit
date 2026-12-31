@@ -5,7 +5,10 @@ import de.gamingdoodz.familienzeit.ui.hilfe.LocalSeitentipps
 import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipps
 import de.gamingdoodz.familienzeit.ui.gestalten.Gestaltung
 import de.gamingdoodz.familienzeit.ui.gestalten.AlleFunktionenBildschirm
+import de.gamingdoodz.familienzeit.ui.gestalten.ANPASSEN_TITEL
 import de.gamingdoodz.familienzeit.ui.gestalten.AnpassenBildschirm
+import de.gamingdoodz.familienzeit.ui.gestalten.LocalUngespeichert
+import de.gamingdoodz.familienzeit.ui.gestalten.Ungespeichert
 import de.gamingdoodz.familienzeit.ui.gestalten.Einzeln
 import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
 import de.gamingdoodz.familienzeit.ui.gestalten.Ordner
@@ -623,6 +626,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         }
     }
     // Kachel, Platz der Leiste oder Treffer der Lupe: Bereiche bleiben im Hauptrahmen, alles andere öffnet seine Seite
+    val ungespeichert = remember { Ungespeichert() }
     val oeffneKachel: (Kachel) -> Unit = { k ->
         val gehe: () -> Unit = {
             einstellungen.merkeBenutzt(k)
@@ -639,7 +643,8 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 k.weg?.let(hilfeZu)
             }
         }
-        if (k.ohnePin) gehe() else mitPin(gehe)
+        // Wird gerade etwas angepasst, erst fragen: speichern oder verwerfen?
+        ungespeichert.vor { if (k.ohnePin) gehe() else mitPin(gehe) }
     }
     LaunchedEffect(ausWidget) {
         ausWidget?.let(oeffneKachel)
@@ -687,7 +692,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
         zeigt = { it.name !in einstellungen.tippsGesehen && (it.fuerAlle || einstellungen.neuerNutzer) },
         onVerstanden = einstellungen::tippVerstanden,
     )
-    CompositionLocalProvider(LocalTutorialStellen provides tutorialStellen, LocalSeitentipps provides seitentipps) { Box(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalTutorialStellen provides tutorialStellen, LocalSeitentipps provides seitentipps, LocalUngespeichert provides ungespeichert) { Box(Modifier.fillMaxSize()) {
     AnimatedContent(
         targetState = navigator.aktuell,
         modifier = Modifier
@@ -886,14 +891,16 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 zeige = familienTeil,
                 onGezeigt = { familienTeil = null },
             )
-            Ziel.ANPASSEN -> AnpassenBildschirm(
+            // Ungespeichertes bleibt, auch wenn etwas anderes darüber aufgeht (zum Beispiel aus einer Benachrichtigung)
+            Ziel.ANPASSEN -> bereiche.SaveableStateProvider(ANPASSEN_TITEL) { AnpassenBildschirm(
                 gestaltung, lage,
                 onAendern = einstellungen::setzeGestaltung,
-                onZurueck = navigator::zurueck,
+                onZurueck = { bereiche.removeState(ANPASSEN_TITEL); navigator.zurueck() },
+                uebliche = einstellungen.uebliche(),
                 onSeiteDazu = einstellungen::nimmSeite,
                 grossRuhig = einstellungen.grossRuhig,
                 onGrossRuhig = einstellungen::setzeGrossRuhig,
-            )
+            ) }
             Ziel.SICHERHEIT -> de.gamingdoodz.familienzeit.ui.einstellungen.SicherheitBildschirm(
                 konto,
                 kalender,

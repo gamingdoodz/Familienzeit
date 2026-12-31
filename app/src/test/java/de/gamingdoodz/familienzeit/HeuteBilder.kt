@@ -123,19 +123,38 @@ class HeuteBilder {
         foto("he_3_ziehen")
         wurzel.performTouchInput { up() }
         warten()
-        assertEquals(listOf(4, 1, 2, 3, 5), seite.bausteine.map { it.nr })
+        assertEquals("erst mit Speichern", Startseite.STANDARD, seite)
         foto("he_4_gewaehlt")
         // Griff rechts nach innen: halbe Breite. Griff unten nach unten: größer
         val r = compose.onNode(hasContentDescription("Aufgaben") and hasClickAction() and androidx.compose.ui.test.isSelected()).fetchSemanticsNode().boundsInRoot
         wurzel.performTouchInput { down(r.centerRight); moveBy(androidx.compose.ui.geometry.Offset(-40f, 0f)); moveBy(androidx.compose.ui.geometry.Offset(-150f, 0f)); up() }
         warten()
-        assertTrue("schmaler", !seite.finde(4)!!.breit)
         val r2 = compose.onNode(hasContentDescription("Aufgaben") and hasClickAction() and androidx.compose.ui.test.isSelected()).fetchSemanticsNode().boundsInRoot
         wurzel.performTouchInput { down(r2.bottomCenter); moveBy(androidx.compose.ui.geometry.Offset(0f, 40f)); moveBy(androidx.compose.ui.geometry.Offset(0f, 150f)); up() }
         warten()
-        assertEquals(Groesse.GROSS, seite.finde(4)!!.groesse)
         foto("he_5_groesse")
-        repeat(3) { knopf("Rückgängig").tippen(); warten() }
+        knopf("Speichern").tippen(); warten()
+        assertEquals(listOf(4, 1, 2, 3, 5), seite.bausteine.map { it.nr })
+        assertTrue("schmaler", !seite.finde(4)!!.breit)
+        assertEquals(Groesse.GROSS, seite.finde(4)!!.groesse)
+    }
+
+    @Test fun rueckgaengigUndVerwerfen() {
+        starten()
+        knopf("Anpassen").performScrollTo().tippen(); warten()
+        knopf("Einkauf").tippen(); warten()
+        knopf("Nach unten").tippen(); warten()
+        knopf("Rückgängig").tippen(); warten()
+        // Alles zurückgenommen: keine Frage
+        knopf("Zurück").tippen(); warten()
+        assertTrue(!da("Änderungen speichern?") && !da("Baustein dazu"))
+        knopf("Anpassen").performScrollTo().tippen(); warten()
+        knopf("Einkauf").tippen(); warten()
+        knopf("Entfernen").tippen(); warten()
+        knopf("Zurück").tippen(); warten()
+        foto("he_15_frage")
+        knopf("Verwerfen").tippen(); warten()
+        assertTrue(!da("Baustein dazu"))
         assertEquals(Startseite.STANDARD, seite)
     }
 
@@ -145,14 +164,16 @@ class HeuteBilder {
         foto("he_6_anpassen")
         knopf("Einkauf").tippen(); warten()
         knopf("Nach unten").tippen(); warten()
-        assertEquals(listOf(1, 3, 2, 4, 5), seite.bausteine.map { it.nr })
         knopf("Ändern").tippen(); warten()
         foto("he_7_aendern")
         knopf("Groß").tippen(); knopf("Ganz").tippen(); warten()
-        assertTrue(seite.finde(2)!!.let { it.breit && it.groesse == Groesse.GROSS })
         zurueck()
+        knopf("Speichern").tippen(); warten()
+        assertEquals(listOf(1, 3, 2, 4, 5), seite.bausteine.map { it.nr })
+        assertTrue(seite.finde(2)!!.let { it.breit && it.groesse == Groesse.GROSS })
+        knopf("Anpassen").performScrollTo().tippen(); warten()
+        knopf("Einkauf").tippen(); warten()
         knopf("Entfernen").tippen(); warten()
-        assertEquals(null, seite.finde(2))
         // Neue Überschrift
         knopf("Baustein dazu").tippen(); warten()
         foto("he_8_dazu")
@@ -167,7 +188,8 @@ class HeuteBilder {
         compose.onNode(hasSetTextAction()).performTextInput("Für später"); warten()
         foto("he_10_ueberschrift")
         zurueck()
-        knopf("Fertig").tippen(); warten()
+        knopf("Speichern").tippen(); warten()
+        assertEquals(null, seite.finde(2))
         assertEquals("Für später", seite.bausteine.last().text)
         assertTrue(!da("Baustein dazu"))
     }
