@@ -93,7 +93,7 @@ class Rundgang {
             runCatching { compose.onAllNodes(knopf("Weiter")).onFirst().performClick() }
         }
         tippe(fragen)
-        tippe(knopf("Termine, Einkauf und Haushalt"))
+        tippe(knopf("Termine und Haushalt"))
         tippe(knopf("Weiter"))
         tippe(knopf("Übernehmen"))
         repeat(20) {

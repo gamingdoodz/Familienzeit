@@ -296,7 +296,7 @@ enum class Thema(
         Abschnitt.EINSTELLEN, "App selbst gestalten",
         "Unter [Anpassen](ANPASSEN) legst du fest, was unten in der Leiste steht, machst Ordner und blendest aus, was du nicht brauchst. " +
             "Was du änderst, gilt erst mit „Speichern“ und nur auf diesem Handy. Eingetragenes bleibt erhalten, und „Zurücksetzen“ holt die übliche Leiste zurück. " +
-            "Unter „Schnell einrichten“ wählst du einen von vier Vorschlägen. Unter „Ansichten im Kalender“ schaltest du zum Beispiel Planer und Agenda dazu. „Auf ein anderes Handy“ gibt alles per QR-Code weiter.",
+            "„Schnell einrichten“ stellt zwei Fragen und macht dir einen passenden Vorschlag. Unter „Ansichten im Kalender“ schaltest du zum Beispiel Planer und Agenda dazu. „Auf ein anderes Handy“ gibt alles per QR-Code weiter.",
         { Symbole.Stift }, "leiste ordner verschieben sortieren funktionen ausblenden ausschalten abschalten weniger einschalten",
     ),
     ;

@@ -117,6 +117,11 @@ class NeuerungenBilder {
         foto("nz_4_ueber_hell")
         compose.onAllNodesWithText("Neuerungen").onFirst().performSemanticsAction(SemanticsActions.OnClick); warten()
         foto("nz_5_seite_hell")
+        compose.onNode(hasText("30. Dezember 2026")).performScrollTo().performSemanticsAction(SemanticsActions.OnClick); warten()
+        foto("nz_5_seite_ausgabe")
+        compose.onNode(hasText("Und 18 Kleinigkeiten")).performScrollTo().performSemanticsAction(SemanticsActions.OnClick); warten()
+        compose.onNode(hasText("Fristen")).assertExists()
+        foto("nz_5_seite_kleinigkeiten")
     }
 
     private fun kalender(dunkel: Boolean, gesehen: String?): Einstellungen {

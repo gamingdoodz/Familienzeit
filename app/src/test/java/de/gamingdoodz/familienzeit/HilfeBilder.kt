@@ -103,7 +103,7 @@ class HilfeBilder {
         assertFalse(menueDa())
         knopf("Weiter").assertIsNotEnabled()
         knopf("Familie mit Kindern").tippen(); warten()
-        knopf("Termine, Einkauf und Haushalt").tippen(); warten()
+        knopf("Termine und Haushalt").tippen(); warten()
         foto("hi_fragen")
         knopf("Weiter").tippen(); warten()
         foto("hi_vorschlag")

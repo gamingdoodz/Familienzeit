@@ -420,10 +420,14 @@ private fun Eingabe(
             placeholder = { Text("Was fehlt? z. B. 2 l Milch", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             textStyle = MaterialTheme.typography.titleMedium,
             trailingIcon = {
-                // Sitzt im Feld und ist immer deckend, damit kein Hintergrundbild durchscheint
+                // Kräftig erst beim Schreiben, sonst stünden zwei rote Plus auf der Seite (Kev 31.12.). Immer deckend
+                val schreibt = text.isNotBlank()
                 FilledIconButton(
                     onClick = { if (text.isBlank()) runCatching { fokus.requestFocus() } else los() },
-                    colors = IconButtonDefaults.filledIconButtonColors(containerColor = schema.primary, contentColor = schema.onPrimary),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = if (schreibt) schema.primary else schema.secondaryContainer,
+                        contentColor = if (schreibt) schema.onPrimary else schema.onSecondaryContainer,
+                    ),
                     modifier = Modifier.padding(end = 4.dp).size(48.dp),
                 ) {
                     Icon(Symbole.PlusRund, contentDescription = "Eintragen", modifier = Modifier.size(26.dp))

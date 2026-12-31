@@ -9,12 +9,16 @@ import java.time.format.DateTimeFormatter
  * einem Update und die Play-Versionshinweise in werkzeuge/play.py).
  */
 object Neuerungen {
-    data class Punkt(val titel: String, val text: String)
-    data class Ausgabe(val datum: LocalDate, val punkte: List<Punkt>)
+    /** [klein] = Kleinigkeit, steht zusammengefasst in einer Zeile und klappt erst beim Antippen auf. */
+    data class Punkt(val titel: String, val text: String, val klein: Boolean = false)
+    data class Ausgabe(val datum: LocalDate, val punkte: List<Punkt>) {
+        val wichtig: List<Punkt> get() = punkte.filter { !it.klein }
+        val kleinigkeiten: List<Punkt> get() = punkte.filter { it.klein }
+    }
 
     private val DATUM = DateTimeFormatter.ofPattern("d.M.uuuu")
 
-    /** Liest die Datei. Zeilen mit # sind Kommentare, "== TT.MM.JJJJ" beginnt eine Ausgabe, "Titel | Text" ist ein Punkt. */
+    /** Liest die Datei. Zeilen mit # sind Kommentare, "== TT.MM.JJJJ" beginnt eine Ausgabe, "Titel | Text" ist ein Punkt, mit "- " davor eine Kleinigkeit. */
     fun lesen(text: String): List<Ausgabe> {
         val ausgaben = mutableListOf<Ausgabe>()
         text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.forEach { zeile ->
@@ -22,9 +26,9 @@ object Neuerungen {
                 val datum = runCatching { LocalDate.parse(zeile.removePrefix("==").trim(), DATUM) }.getOrNull() ?: return@forEach
                 ausgaben += Ausgabe(datum, emptyList())
             } else if (ausgaben.isNotEmpty()) {
-                val teile = zeile.split("|", limit = 2).map { it.trim() }
+                val teile = zeile.removePrefix("- ").split("|", limit = 2).map { it.trim() }
                 val letzte = ausgaben.removeAt(ausgaben.lastIndex)
-                ausgaben += letzte.copy(punkte = letzte.punkte + Punkt(teile[0], teile.getOrElse(1) { "" }))
+                ausgaben += letzte.copy(punkte = letzte.punkte + Punkt(teile[0], teile.getOrElse(1) { "" }, klein = zeile.startsWith("- ")))
             }
         }
         return ausgaben.filter { it.punkte.isNotEmpty() }.sortedByDescending { it.datum }

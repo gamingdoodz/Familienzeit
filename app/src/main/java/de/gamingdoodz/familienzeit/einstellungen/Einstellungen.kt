@@ -264,20 +264,6 @@ class Einstellungen(context: Context) {
         setzeDesign(if (an) Design.RUHIG else Design.SONNIG)
     }
 
-    /** Wann welche Funktion zuletzt geöffnet wurde (Epochensekunden). Bleibt nur auf diesem Handy. */
-    var benutzt by mutableStateOf(
-        speicher.getString(BENUTZT, null).orEmpty().split(',').mapNotNull { e ->
-            val (name, zeit) = e.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
-            Kachel.aus(name)?.let { k -> zeit.toLongOrNull()?.let { k to it } }
-        }.toMap(),
-    )
-        private set
-
-    fun merkeBenutzt(k: Kachel, jetzt: Long = System.currentTimeMillis() / 1000) {
-        benutzt = benutzt + (k to jetzt)
-        speicher.edit().putString(BENUTZT, benutzt.entries.joinToString(",") { "${it.key.name}:${it.value}" }).apply()
-    }
-
     // ---------------- Benachrichtigungen ----------------
 
     /** Erinnerungen an Termine (Zeitpunkte stehen am Termin). */
@@ -561,7 +547,6 @@ class Einstellungen(context: Context) {
         const val FUNKTIONEN_AUS = "funktionen_aus"
         const val GESTALTUNG = "gestaltung"
         const val STARTSEITE = "startseite"
-        const val BENUTZT = "benutzt"
         const val WAND_START = "wand_start"
         const val BUNDESLAND = "bundesland"
         const val BUNDESLAND_HINWEIS_WEG = "bundesland_hinweis_weg"

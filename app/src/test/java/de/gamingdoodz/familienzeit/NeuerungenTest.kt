@@ -31,6 +31,15 @@ class NeuerungenTest {
         assertEquals(2, a[1].punkte.size)
     }
 
+    @Test fun kleinigkeiten() {
+        val a = Neuerungen.lesen("== 30.12.2026\nGroß | Wichtig\n- Klein | Nebenbei").single()
+        assertEquals(listOf("Groß"), a.wichtig.map { it.titel })
+        assertEquals(listOf("Klein"), a.kleinigkeiten.map { it.titel })
+        // Wird aus einem gelesenen Punkt eine Kleinigkeit, gilt er weiter als gelesen
+        val vorher = Neuerungen.lesen("== 30.12.2026\nGroß | Langer Text\nKlein | Nebenbei")
+        assertTrue(Neuerungen.ungelesen(listOf(a), Neuerungen.alleSchluessel(vorher)).isEmpty())
+    }
+
     @Test fun ungelesen() {
         val a = Neuerungen.lesen(beispiel)
         // Noch nie gesehen: nur die neueste Ausgabe
@@ -60,6 +69,14 @@ class NeuerungenTest {
             assertTrue("Erklärung fehlt: ${p.titel}", p.text.isNotBlank())
             assertTrue("Emoji in ${p.titel}", (p.titel + p.text).codePoints().noneMatch { it >= 0x1F000 })
         }
+        // Kurz halten (Kev 31.12.): höchstens fünf wichtige Punkte je Ausgabe, je ein kurzer Satz
+        a.forEach { x ->
+            assertTrue("${x.datum}: mehr als fünf wichtige Punkte, der Rest braucht „- “ davor", x.wichtig.size in 1..5)
+            x.wichtig.filter { x.kleinigkeiten.isNotEmpty() }.forEach { assertTrue("zu lang: ${it.titel}", it.text.length <= 90) }
+        }
+        // Gelesenes wird über Datum und Titel gemerkt: ein umbenannter Titel käme auf allen Handys noch einmal als neu
+        val titel = Neuerungen.alleSchluessel(a)
+        listOf("2026-12-30|Fristen", "2026-12-30|Alle Funktionen", "2026-12-28|Wer kommt?", "2026-12-23|Feinschliff").forEach { assertTrue(it, it in titel) }
         assertEquals("19. Dezember 2026", Neuerungen.datumText(LocalDate.of(2026, 12, 19)))
     }
 }

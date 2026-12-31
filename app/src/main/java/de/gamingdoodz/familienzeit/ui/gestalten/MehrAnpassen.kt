@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.gestalten
 
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.Arrangement
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -111,7 +113,12 @@ internal fun AnpassUnterseite(
     onGrossRuhig: (Boolean) -> Unit,
     onZurueck: () -> Unit,
 ) {
-    BackHandler(onBack = onZurueck)
+    // „Schnell einrichten“ beginnt mit den zwei Fragen vom ersten Öffnen, danach kommt der passende Vorschlag
+    var wer by rememberSaveable { mutableStateOf<Wer?>(null) }
+    var was by rememberSaveable { mutableStateOf<Was?>(null) }
+    var fragen by rememberSaveable { mutableStateOf(seite == AnpassSeite.FERTIG) }
+    val zurueck = { if (seite == AnpassSeite.FERTIG && !fragen) fragen = true else onZurueck() }
+    BackHandler(onBack = zurueck)
     val haptik = rememberHaptik()
     val setze: (Gestaltung) -> Unit = { haptik.tippen(); onAendern(it) }
     var gewaehlt by rememberSaveable { mutableStateOf(FertigeAnsicht.wie(g) ?: FertigeAnsicht.KINDER) }
@@ -119,23 +126,39 @@ internal fun AnpassUnterseite(
         bottomBar = {
             if (seite == AnpassSeite.FERTIG) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).navigationsRand(), contentAlignment = Alignment.Center) {
-                    Button(
-                        onClick = { haptik.fertig(); onFertigeAnsicht(gewaehlt); onZurueck() },
-                        modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 52.dp),
-                    ) { KnopfText("Übernehmen") }
+                    if (fragen) {
+                        Row(Modifier.widthIn(max = 560.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val knopf = Modifier.weight(1f).heightIn(min = 52.dp)
+                            FilledTonalButton(onClick = { haptik.tippen(); fragen = false }, modifier = knopf) { KnopfText("Überspringen") }
+                            Button(
+                                onClick = { haptik.tippen(); gewaehlt = FertigeAnsicht.passend(wer!!, was!!); fragen = false },
+                                enabled = wer != null && was != null,
+                                modifier = knopf,
+                            ) { KnopfText("Weiter") }
+                        }
+                    } else {
+                        Button(
+                            onClick = { haptik.fertig(); onFertigeAnsicht(gewaehlt); onZurueck() },
+                            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 52.dp),
+                        ) { KnopfText("Übernehmen") }
+                    }
                 }
             }
         },
         topBar = {
             TopAppBar(
                 title = { KnopfText(seite.titel, maxLines = 1, textAlign = TextAlign.Start, modifier = Modifier.semantics { heading() }) },
-                navigationIcon = { IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
+                navigationIcon = { IconButton(onClick = zurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
             )
         },
     ) { innen ->
-        Column(Modifier.padding(innen).fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Column(Modifier.padding(innen).fillMaxSize().verticalScroll(key(fragen) { rememberScrollState() }).padding(bottom = 24.dp)) {
             when (seite) {
-                AnpassSeite.FERTIG -> {
+                AnpassSeite.FERTIG -> if (fragen) {
+                    Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 560.dp).padding(horizontal = 16.dp)) {
+                        ZweiFragen(wer, was, { haptik.tippen(); wer = it }, { haptik.tippen(); was = it })
+                    }
+                } else {
                     Erklaerung("So sieht es danach aus. Weiter ändern kannst du es jederzeit.")
                     AnsichtWahl(gewaehlt, lage, onWahl = { haptik.tippen(); gewaehlt = it }, grossRuhig, { haptik.tippen(); onGrossRuhig(it) }, Modifier.padding(horizontal = 16.dp))
                 }
