@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import de.gamingdoodz.familienzeit.ui.heute.HEUTE_ZEILE
 import de.gamingdoodz.familienzeit.ui.hilfe.HILFE_TITEL
 import de.gamingdoodz.familienzeit.ui.hilfe.Lage
 import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
@@ -63,7 +64,7 @@ private const val ZULETZT = 4
 
 /**
  * „Alle Funktionen“ (drei Striche oben rechts): alles, was nicht unten in der Leiste steht, als Kacheln in Gruppen.
- * Oben, was man zuletzt benutzt hat, unten Anpassen und Hilfe.
+ * Oben „Heute“ und was man zuletzt benutzt hat, unten Anpassen und Hilfe.
  */
 @Composable
 fun AlleFunktionenBildschirm(
@@ -94,7 +95,10 @@ fun AlleFunktionenBildschirm(
             Modifier.padding(innen).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
         ) {
             val gruppen = KachelGruppe.entries.map { it to gestaltung.kacheln(it, lage) }.filter { it.second.isNotEmpty() }
-            val da = gruppen.flatMap { it.second }.toSet()
+            val oben = gruppen.filter { it.first.titel == null }
+            oben.forEach { (_, kacheln) -> BreiteKacheln(kacheln) { k, m -> FunktionsKachel(k, m, breit = true) { tippe(k) } } }
+            // Was schon breit ganz oben steht, kommt hier nicht noch einmal
+            val da = (gruppen - oben.toSet()).flatMap { it.second }.toSet()
             val zuletzt = benutzt.entries.filter { it.key in da }.sortedByDescending { it.value }.take(ZULETZT).map { it.key }
             if (zuletzt.isNotEmpty()) {
                 GruppenTitel("Zuletzt benutzt")
@@ -112,7 +116,7 @@ fun AlleFunktionenBildschirm(
                 )
             }
             gruppen.forEach { (gruppe, kacheln) ->
-                GruppenTitel(gruppe.titel)
+                GruppenTitel(gruppe.titel ?: return@forEach)
                 Kachelgitter(kacheln) { k, m -> FunktionsKachel(k, m) { tippe(k) } }
             }
             if (quer) {
@@ -143,6 +147,14 @@ internal fun GruppenTitel(titel: String) {
     )
 }
 
+/** Kacheln ohne Gruppe: untereinander, jede so breit wie die Seite. */
+@Composable
+internal fun BreiteKacheln(kacheln: List<Kachel>, kachel: @Composable (Kachel, Modifier) -> Unit) {
+    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        kacheln.forEach { kachel(it, Modifier.fillMaxWidth()) }
+    }
+}
+
 /** Kacheln nebeneinander, so viele wie gut hineinpassen (bei großer Schrift weniger), alle einer Reihe gleich hoch. */
 @Composable
 internal fun Kachelgitter(kacheln: List<Kachel>, kachel: @Composable (Kachel, Modifier) -> Unit) {
@@ -159,7 +171,7 @@ internal fun Kachelgitter(kacheln: List<Kachel>, kachel: @Composable (Kachel, Mo
     }
 }
 
-/** Kachel mit Symbol im Kreis und Namen darunter. [mehr] für Rand und Zustand beim Anpassen. */
+/** Kachel mit Symbol im Kreis und Namen darunter, [breit] mit dem Namen daneben. [mehr] für Rand und Zustand beim Anpassen. */
 @Composable
 internal fun FunktionsKachel(
     k: Kachel,
@@ -167,26 +179,45 @@ internal fun FunktionsKachel(
     mehr: Modifier = Modifier,
     /** false, solange die Kachel gezogen wird. */
     antippbar: Boolean = true,
+    breit: Boolean = false,
     onClick: () -> Unit,
 ) {
     val form = MaterialTheme.shapes.large
     val schema = MaterialTheme.colorScheme
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .weicherSchatten(form, 3.dp)
-            .clip(form)
-            .background(kartenFarbe())
-            .then(mehr)
-            .clickable(enabled = antippbar, role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = k.titel }
-            .heightIn(min = 96.dp)
-            .padding(horizontal = 6.dp, vertical = 12.dp),
-    ) {
+    val karte = modifier
+        .weicherSchatten(form, 3.dp)
+        .clip(form)
+        .background(kartenFarbe())
+        .then(mehr)
+        .clickable(enabled = antippbar, role = Role.Button, onClick = onClick)
+        .semantics(mergeDescendants = true) { contentDescription = k.titel }
+    val symbol = @Composable {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(42.dp).background(schema.primaryContainer.copy(alpha = 0.8f), CircleShape),
         ) { Icon(k.symbol, contentDescription = null, tint = schema.primary, modifier = Modifier.size(24.dp)) }
+    }
+    if (breit) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = karte.heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            symbol()
+            BegrenzteSchrift(1.5f) {
+                Column(Modifier.weight(1f).clearAndSetSemantics {}) {
+                    Text(k.titel, style = MaterialTheme.typography.titleMedium, color = schema.onSurface)
+                    if (k == Kachel.HEUTE) Text(HEUTE_ZEILE, style = MaterialTheme.typography.bodySmall, color = schema.onSurfaceVariant)
+                }
+            }
+        }
+        return
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = karte.heightIn(min = 96.dp).padding(horizontal = 6.dp, vertical = 12.dp),
+    ) {
+        symbol()
         Spacer(Modifier.height(8.dp))
         BegrenzteSchrift(1.5f) {
             // Mehrere Wörter dürfen umbrechen, ein einzelnes langes Wort wird stattdessen etwas kleiner
@@ -194,7 +225,7 @@ internal fun FunktionsKachel(
             if (' ' in k.titel) {
                 Text(k.titel, style = stil, color = schema.onSurface, textAlign = TextAlign.Center, modifier = Modifier.clearAndSetSemantics {})
             } else {
-                KnopfText(k.titel, style = stil, color = schema.onSurface, modifier = Modifier.clearAndSetSemantics {})
+                KnopfText(k.titel, style = stil, color = schema.onSurface, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics {})
             }
         }
         k.unter?.let {
