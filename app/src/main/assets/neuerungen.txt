@@ -10,6 +10,7 @@
 == 31.12.2026
 Anpassen mit „Speichern“ | Was du umstellst, gilt erst, wenn du „Speichern“ tippst.
 Schnell einrichten | Zwei kurze Fragen, dann schlägt dir die App die passende Einteilung vor.
+Vorlagen ganz vorne | Im neuen Termin siehst du deine Vorlagen gleich unter dem Titel.
 - Neuerungen kürzer | Nur noch das Wichtigste, der Rest klappt beim Antippen auf.
 
 == 30.12.2026

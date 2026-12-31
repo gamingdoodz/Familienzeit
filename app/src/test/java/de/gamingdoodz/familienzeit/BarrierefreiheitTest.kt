@@ -527,7 +527,7 @@ class BarrierefreiheitTest {
             cd("Neuer Termin").tippen(); warten(); pruefeMitScrollen(); zurueck()
         }
         schritt("Vorlagen") {
-            cd("Neuer Termin").tippen(); warten(); text("Vorlagen").performScrollTo().tippen(); warten(1500); pruefeMitScrollen(); zurueck(); zurueck()
+            cd("Neuer Termin").tippen(); warten(); cd("Vorlagen bearbeiten").performScrollTo().tippen(); warten(1500); pruefeMitScrollen(); zurueck(); zurueck()
         }
         schritt("Suche") { cd("Suchen").tippen(); warten(); pruefe(); zurueck() }
         // Familie (Karte in den Einstellungen) und was darunter liegt
