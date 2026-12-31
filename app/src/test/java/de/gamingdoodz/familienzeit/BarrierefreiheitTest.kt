@@ -13,7 +13,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasSetTextAction
@@ -465,7 +465,9 @@ class BarrierefreiheitTest {
         schritt("Weitere Seiten beim Anpassen") {
             compose.ausMenue("Anpassen"); warten()
             listOf("Schnell einrichten", "Ansichten im Kalender", "Auf ein anderes Handy").forEach { s ->
-                text(s).performScrollTo().tippen(); warten(); pruefeMitScrollen(); zurueck()
+                text(s).performScrollTo().tippen(); warten(); pruefeMitScrollen()
+                if (s == "Schnell einrichten") { text("Überspringen").tippen(); warten(); pruefeMitScrollen(); zurueck() }
+                zurueck()
             }
             zurueck()
         }

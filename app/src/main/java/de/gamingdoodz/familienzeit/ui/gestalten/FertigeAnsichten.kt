@@ -116,7 +116,7 @@ enum class FertigeAnsicht(val titel: String, val text: String) {
     }
 }
 
-/** Die zwei Fragen beim ersten Öffnen. */
+/** Die Antworten auf die zwei Fragen. */
 enum class Wer(val titel: String, symbol: () -> ImageVector) {
     KINDER("Familie mit Kindern", { Symbole.Kinder }),
     OHNE("Zu zweit oder allein", { Symbole.Herz }),
@@ -127,7 +127,7 @@ enum class Wer(val titel: String, symbol: () -> ImageVector) {
 
 enum class Was(val titel: String, symbol: () -> ImageVector) {
     TERMINE("Nur Termine", { Symbole.Heute }),
-    ALLTAG("Termine, Einkauf und Haushalt", { Symbole.Einkauf }),
+    ALLTAG("Termine und Haushalt", { Symbole.Einkauf }),
     ALLES("Alles auf einer Seite", { Symbole.Kacheln }),
     ;
 
@@ -170,8 +170,7 @@ fun AnfangsAuswahl(lage: Lage, grossRuhig: Boolean, onGrossRuhig: (Boolean) -> U
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp)) {
                 if (gezeigt == null) {
                     Kopf("Wie nutzt du die App?", "Zwei kurze Fragen, dann richten wir sie passend ein.")
-                    Frage("Für wen ist der Kalender?", Wer.entries, wer, { it.titel }, { it.symbol }) { haptik.tippen(); wer = it }
-                    Frage("Was möchtest du sehen?", Was.entries, was, { it.titel }, { it.symbol }) { haptik.tippen(); was = it }
+                    ZweiFragen(wer, was, { haptik.tippen(); wer = it }, { haptik.tippen(); was = it })
                 } else {
                     Kopf("Das passt zu dir", "Tippe eine andere an, wenn dir die besser gefällt. Wechseln geht später unter „$ANPASSEN_TITEL“.")
                     AnsichtWahl(gezeigt, lage, { haptik.tippen(); ansicht = it }, grossRuhig, { haptik.tippen(); onGrossRuhig(it) })
@@ -179,6 +178,13 @@ fun AnfangsAuswahl(lage: Lage, grossRuhig: Boolean, onGrossRuhig: (Boolean) -> U
             }
         }
     }
+}
+
+/** Die zwei Fragen, beim ersten Öffnen und später unter „Schnell einrichten“. */
+@Composable
+internal fun ZweiFragen(wer: Wer?, was: Was?, onWer: (Wer) -> Unit, onWas: (Was) -> Unit) {
+    Frage("Für wen ist der Kalender?", Wer.entries, wer, { it.titel }, { it.symbol }, onWer)
+    Frage("Was möchtest du sehen?", Was.entries, was, { it.titel }, { it.symbol }, onWas)
 }
 
 @Composable

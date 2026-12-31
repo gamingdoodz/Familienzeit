@@ -96,7 +96,8 @@ NEUERUNGEN = ORDNER.parent / "app" / "src" / "main" / "assets" / "neuerungen.txt
 
 
 def versionshinweise(text, grenze=500):
-    """Play-Versionshinweise aus app/src/main/assets/neuerungen.txt: neueste Punkte, solange sie in die Grenze passen.
+    """Play-Versionshinweise aus app/src/main/assets/neuerungen.txt: neueste wichtige Punkte, solange sie in die Grenze passen
+    (Kleinigkeiten mit „- “ davor bleiben weg).
     Erst „Titel: Text“, passt das nicht mehr, nur noch Titel. Gleiche Regeln wie aktualisierung/Neuerungen.kt."""
     punkte, ausgaben = [], 0
     for zeile in (z.strip() for z in text.splitlines()):
@@ -105,7 +106,7 @@ def versionshinweise(text, grenze=500):
         if zeile.startswith("=="):
             ausgaben += 1
             continue
-        if ausgaben:
+        if ausgaben and not zeile.startswith("- "):
             titel, _, erkl = (t.strip() for t in zeile.partition("|"))
             punkte.append((titel, erkl))
     zeilen = []

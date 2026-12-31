@@ -629,7 +629,6 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
     val ungespeichert = remember { Ungespeichert() }
     val oeffneKachel: (Kachel) -> Unit = { k ->
         val gehe: () -> Unit = {
-            einstellungen.merkeBenutzt(k)
             if (k.bereich) {
                 val vonAllen = navigator.aktuell == Ziel.KALENDER && bereich == Kachel.ALLE_FUNKTIONEN && k !in gestaltung.inDerLeiste
                 // Neu geöffnet: von vorn
@@ -822,7 +821,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                             Kachel.GEBURTSTAGE -> geburtstage(zurueckPfeil)
                             Kachel.FREIE_ZEIT -> freieZeit(zurueckPfeil)
                             else -> AlleFunktionenBildschirm(
-                                gestaltung, lage, einstellungen.benutzt,
+                                gestaltung, lage,
                                 onKachel = oeffneKachel,
                                 onAnpassen = { oeffneKachel(Kachel.ANPASSEN) },
                                 onHilfe = oeffneHilfe,

@@ -12,7 +12,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.printToString
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -93,7 +93,7 @@ class Rundgang {
             runCatching { compose.onAllNodes(knopf("Weiter")).onFirst().performClick() }
         }
         tippe(fragen)
-        tippe(knopf("Termine, Einkauf und Haushalt"))
+        tippe(knopf("Termine und Haushalt"))
         tippe(knopf("Weiter"))
         tippe(knopf("Übernehmen"))
         repeat(20) {

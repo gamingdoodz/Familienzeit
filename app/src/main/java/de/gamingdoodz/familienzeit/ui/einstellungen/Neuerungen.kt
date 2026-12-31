@@ -9,6 +9,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -22,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +44,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.aktualisierung.Neuerungen
 import de.gamingdoodz.familienzeit.einstellungen.Einstellungen
@@ -67,17 +73,53 @@ private fun NeuerungenListe(
     gruppe: @Composable (@Composable ColumnScope.() -> Unit) -> Unit,
     ueberschrift: @Composable (String) -> Unit,
 ) {
-    ausgaben.forEach { a ->
+    // Kurz halten (Kev 31.12.): die neueste Ausgabe ist offen, ältere und Kleinigkeiten klappen erst beim Antippen auf
+    ausgaben.forEachIndexed { i, a ->
         gruppe {
-            ueberschrift(Neuerungen.datumText(a.datum))
-            a.punkte.forEach { p ->
-                ListItem(
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    headlineContent = { Text(p.titel) },
-                    supportingContent = { Text(p.text) },
-                )
+            if (i == 0) {
+                ueberschrift(Neuerungen.datumText(a.datum))
+                Ausgabe(a)
+            } else {
+                Aufklappen("ausgabe ${a.datum}", Neuerungen.datumText(a.datum), a.wichtig.ifEmpty { a.punkte }.joinToString(", ") { it.titel }) { Ausgabe(a) }
             }
         }
+    }
+}
+
+@Composable
+private fun Ausgabe(a: Neuerungen.Ausgabe) {
+    a.wichtig.forEach { PunktZeile(it) }
+    val klein = a.kleinigkeiten
+    when {
+        klein.isEmpty() -> Unit
+        klein.size == 1 -> PunktZeile(klein[0])
+        else -> Aufklappen("klein ${a.datum}", if (a.wichtig.isEmpty()) "${klein.size} Kleinigkeiten" else "Und ${klein.size} Kleinigkeiten", null) { klein.forEach { PunktZeile(it) } }
+    }
+}
+
+@Composable
+private fun PunktZeile(p: Neuerungen.Punkt) = ListItem(
+    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+    headlineContent = { Text(p.titel) },
+    supportingContent = { Text(p.text) },
+)
+
+/** Eine Zeile, die beim Antippen ihren Inhalt zeigt. */
+@Composable
+private fun Aufklappen(name: String, titel: String, text: String?, inhalt: @Composable ColumnScope.() -> Unit) {
+    var offen by rememberSaveable(name) { mutableStateOf(false) }
+    val haptik = rememberHaptik()
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        headlineContent = { Text(titel, color = MaterialTheme.colorScheme.primary) },
+        supportingContent = if (text == null || offen) null else ({ Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis) }),
+        trailingContent = { Icon(if (offen) Symbole.Hoch else Symbole.Runter, contentDescription = null, modifier = Modifier.size(20.dp)) },
+        modifier = Modifier
+            .clickable(role = Role.Button, onClickLabel = if (offen) "zuklappen" else "aufklappen") { haptik.tippen(); offen = !offen }
+            .semantics { stateDescription = if (offen) "aufgeklappt" else "zugeklappt" },
+    )
+    AnimatedVisibility(offen, enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()), exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich())) {
+        Column(content = inhalt)
     }
 }
 
@@ -125,10 +167,10 @@ fun NeuerungenHinweis(einstellungen: Einstellungen, onHilfe: (() -> Unit)? = nul
                 Kachel(Symbole.Stern)
                 Column(Modifier.weight(1f)) {
                     Text("Neu in FamilienZeit", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                    val zeigen = punkte.take(3).joinToString("\n") { it.titel }
-                    val mehr = punkte.size - 3
+                    // Nur das Wichtigste; wie viel sonst noch dabei ist, muss hier niemand lesen
+                    val zeigen = punkte.sortedBy { it.klein }.take(3)
                     Text(
-                        if (mehr > 0) "$zeigen\nund $mehr weitere" else zeigen,
+                        zeigen.joinToString("\n") { it.titel } + if (punkte.size > zeigen.size) "\nund mehr" else "",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

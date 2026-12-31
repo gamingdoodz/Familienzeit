@@ -42,8 +42,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,17 +58,14 @@ import de.gamingdoodz.familienzeit.ui.theme.niedrig
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
-private const val ZULETZT = 4
-
 /**
  * „Alle Funktionen“ (drei Striche oben rechts): alles, was nicht unten in der Leiste steht, als Kacheln in Gruppen.
- * Oben „Heute“ und was man zuletzt benutzt hat, unten Anpassen und Hilfe.
+ * Oben „Heute“, unten Anpassen und Hilfe.
  */
 @Composable
 fun AlleFunktionenBildschirm(
     gestaltung: Gestaltung,
     lage: Lage,
-    benutzt: Map<Kachel, Long>,
     onKachel: (Kachel) -> Unit,
     onAnpassen: () -> Unit,
     onHilfe: () -> Unit,
@@ -95,18 +90,7 @@ fun AlleFunktionenBildschirm(
             Modifier.padding(innen).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
         ) {
             val gruppen = KachelGruppe.entries.map { it to gestaltung.kacheln(it, lage) }.filter { it.second.isNotEmpty() }
-            val oben = gruppen.filter { it.first.titel == null }
-            oben.forEach { (_, kacheln) -> BreiteKacheln(kacheln) { k, m -> FunktionsKachel(k, m, breit = true) { tippe(k) } } }
-            // Was schon breit ganz oben steht, kommt hier nicht noch einmal
-            val da = (gruppen - oben.toSet()).flatMap { it.second }.toSet()
-            val zuletzt = benutzt.entries.filter { it.key in da }.sortedByDescending { it.value }.take(ZULETZT).map { it.key }
-            if (zuletzt.isNotEmpty()) {
-                GruppenTitel("Zuletzt benutzt")
-                Row(Modifier.fillMaxWidth()) {
-                    zuletzt.forEach { k -> ZuletztKnopf(k, Modifier.weight(1f)) { tippe(k) } }
-                    repeat(ZULETZT - zuletzt.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
+            gruppen.filter { it.first.titel == null }.forEach { (_, kacheln) -> BreiteKacheln(kacheln) { k, m -> FunktionsKachel(k, m, breit = true) { tippe(k) } } }
             if (gruppen.isEmpty()) {
                 Text(
                     "Alles, was du brauchst, steht unten in der Leiste. Was ausgeblendet ist, holst du mit „$ANPASSEN_TITEL“ zurück.",
@@ -232,32 +216,6 @@ internal fun FunktionsKachel(
             BegrenzteSchrift(1.2f) {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = schema.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
             }
-        }
-    }
-}
-
-@Composable
-private fun ZuletztKnopf(k: Kachel, modifier: Modifier, onClick: () -> Unit) {
-    val schema = MaterialTheme.colorScheme
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 6.dp, horizontal = 2.dp)
-            .clearAndSetSemantics {
-                role = Role.Button
-                contentDescription = "${k.titel}, zuletzt benutzt"
-                onClick { onClick(); true }
-            },
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(48.dp).background(schema.secondaryContainer, CircleShape),
-        ) { Icon(k.symbol, contentDescription = null, tint = schema.onSecondaryContainer, modifier = Modifier.size(24.dp)) }
-        Spacer(Modifier.height(6.dp))
-        BegrenzteSchrift(1.2f) {
-            KnopfText(k.kurz, style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
     }
 }

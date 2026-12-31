@@ -1,124 +1,129 @@
 # Neuerungen in FamilienZeit. Neueste oben.
 # Jede Ausgabe beginnt mit "== TT.MM.JJJJ", darunter ein Punkt pro Zeile: "Titel | kurze Erklärung".
+# Kurz halten (Kev 31.12.): je Ausgabe höchstens fünf wichtige Punkte mit einem kurzen Satz (höchstens 90 Zeichen).
+# Alles andere beginnt mit "- ": Diese Kleinigkeiten stehen in der App in einer Zeile und klappen erst beim Antippen auf.
+# Titel nie nachträglich ändern: Die App merkt sich Gelesenes über Datum und Titel, sonst gilt es wieder als neu.
 # Die App zeigt das unter Einstellungen → Über die App → Neuerungen und nach einem Update einmal oben im Kalender.
-# Der Workflow „Play“ macht daraus die Versionshinweise (neueste Punkte, höchstens 500 Zeichen).
-# Kurz und für alle verständlich schreiben, keine Emojis.
+# Der Workflow „Play“ macht daraus die Versionshinweise (wichtige Punkte zuerst, höchstens 500 Zeichen).
+# Für alle verständlich schreiben, keine Emojis.
 
 == 31.12.2026
-Anpassen mit „Speichern“ | Was du umstellst, gilt erst, wenn du „Speichern“ tippst. Gehst du vorher zurück, fragt die App kurz nach.
+Anpassen mit „Speichern“ | Was du umstellst, gilt erst, wenn du „Speichern“ tippst.
+Schnell einrichten | Zwei kurze Fragen, dann schlägt dir die App die passende Einteilung vor.
+- Neuerungen kürzer | Nur noch das Wichtigste, der Rest klappt beim Antippen auf.
 
 == 30.12.2026
-Alle Funktionen | Eine Seite mit allem, was du immer wieder brauchst, als große Kacheln. Zu finden hinter den drei Strichen oben rechts. Was du nur einmal einrichtest, steht in den Einstellungen.
-Leiste selbst belegen | Du bestimmst, was unten steht, und legst mehreres in einen Ordner mit eigenem Namen. Kacheln, die du nicht brauchst, blendest du aus. Alle Funktionen → Anpassen.
-Eigene Seite „Heute“ | Termine, Einkauf, Essen und mehr auf einer Seite, so wie du sie dir baust. Lange drücken, dann verschieben, größer ziehen oder wegnehmen. Eigene Texte und Bilder gehen auch. Alle Funktionen → Heute.
-Neue Widgets | „Heute“ zeigt alles auf einmal auf dem Startbildschirm deines Handys, „Knöpfe“ öffnet deine liebsten Funktionen mit einem Tipp. Das Einkaufs-Widget ist ruhiger und zeigt Notizen. Einstellungen → Widget.
-Schnell einrichten | Nur Kalender, Familie mit Kindern, Haushalt zu zweit oder alles im Blick: Ein Tipp richtet die App passend ein, mit Bild vorher. Dazu ein Schalter für große Schrift und ruhige Farben. Alle Funktionen → Anpassen.
-Einrichtung weitergeben | Dein Handy zeigt einen QR-Code, und das Handy von Oma oder den Kindern sieht gleich genauso aus. Alle Funktionen → Anpassen.
-Die Lupe findet auch Funktionen | Tippe zum Beispiel „Müll“ oder „Ordner“ ein, und du bist gleich dort.
-Sprechen im neuen Termin | Einen Termin ansagen und eigene Vorlagen findest du jetzt direkt unter dem Titel.
-Pinnwand für die Familie | Kurze Zettel für alle, zum Beispiel „Schlüssel liegt bei Oma“. Jeder Zettel verschwindet nach ein paar Tagen von selbst. Auch auf dem Wandbildschirm. Alle Funktionen → Pinnwand.
-Fristen | TÜV, Ausweis, Versicherung oder der letzte Tag zum Kündigen: einmal unter „Wichtige Infos“ eintragen, die App erinnert rechtzeitig, zum Beispiel sechs Wochen vorher.
-Zum Aufhängen | So heißt jetzt die Seite „Drucken“. Neu sind ein Aufgabenplan mit Kästchen zum Abhaken, der Essensplan der Woche und ein Notfallblatt für Babysitter oder Großeltern, bei dem du auswählst, was draufsteht. Alles auch leer zum Selberschreiben. Alle Funktionen → Zum Aufhängen.
-Überall gleich bedienen | Antippen öffnet, der Kreis hakt ab, lange drücken führt gleich zum Bearbeiten. Das gilt für Termine, Einkauf, Aufgaben, Essen, Infos und Pinnwand.
-Rückgängig statt Nachfragen | Beim Löschen von Terminen und Vorlagen fragt die App nicht mehr nach. Aus Versehen? Tippe unten auf „Rückgängig“.
-Einfachere Texte | Kürzere Sätze und weniger Fachwörter in der ganzen App. Ist eine Liste noch leer, steht dort ein Knopf zum Anfangen.
-Karten drucken | Grußkarten und Einladungen lassen sich direkt drucken: als Klappkarte zum Falten, vier auf einem Blatt oder groß.
-Ohne Internet einkaufen | Abhaken und Eintragen geht auch im Funkloch. Oben steht dann „Kein Internet. Alles ist gespeichert.“ Sobald das Handy wieder Netz hat, sieht es die ganze Familie.
-Schneller | Kalender und Listen reagieren zügiger, auch mit vielen Terminen und auf älteren Handys.
-Einkaufsliste übersichtlicher | Eure Liste steht jetzt ganz oben, eine Karte je Abteilung. Vorschläge kommen erst, wenn du auf „Vorschläge“ tippst. Zum Abhaken auf den Kreis tippen, zum Ändern auf den Namen.
-Notiz beim Einkaufen | Schreib dazu, welche Sorte es sein soll, zum Beispiel „die blaue Packung“. In der Einkaufsliste auf den Namen tippen.
-Bildschirm bleibt an | Solange die Einkaufsliste offen ist und noch etwas fehlt, geht das Handy im Laden nicht ständig aus. Nach 10 Minuten ohne Abhaken gilt wieder deine Einstellung.
-Geburtstage vor 1970 stimmen | Manche Kalender geben bei älteren Geburtstagen 1970 als Jahr an. Beim Importieren wird daraus kein falsches Alter mehr. Fehlt das Alter, trägst du das Geburtsjahr beim Geburtstag selbst ein.
-Geburtsjahr aus „Jg. 46“ | Steht beim Geburtstag „Jg. 46“, „geb. 1946“ oder „*1946“, zeigt der Kalender jetzt den richtigen Namen und das Alter. Schon importierte Geburtstage berichtigen sich von selbst.
-Lange Titel beim Importieren | Die Vorschau zeigt jeden Titel ganz. Ist einer zu lang für den Kalender, steht der ganze Text in der Notiz.
+Alle Funktionen | Alles auf einer Seite, hinter den drei Strichen oben rechts.
+Leiste selbst belegen | Du bestimmst, was unten steht: Alle Funktionen → Anpassen.
+Eigene Seite „Heute“ | Termine, Einkauf, Essen und mehr auf einen Blick, so wie du es magst.
+Pinnwand für die Familie | Kurze Zettel für alle, die nach ein paar Tagen von selbst verschwinden.
+Ohne Internet einkaufen | Abhaken und Eintragen geht auch im Funkloch.
+- Neue Widgets | „Heute“ zeigt alles auf einmal auf dem Startbildschirm deines Handys, „Knöpfe“ öffnet deine liebsten Funktionen mit einem Tipp. Das Einkaufs-Widget ist ruhiger und zeigt Notizen. Einstellungen → Widget.
+- Schnell einrichten | Nur Kalender, Familie mit Kindern, Haushalt zu zweit oder alles im Blick: Ein Tipp richtet die App passend ein, mit Bild vorher. Dazu ein Schalter für große Schrift und ruhige Farben. Alle Funktionen → Anpassen.
+- Einrichtung weitergeben | Dein Handy zeigt einen QR-Code, und das Handy von Oma oder den Kindern sieht gleich genauso aus. Alle Funktionen → Anpassen.
+- Die Lupe findet auch Funktionen | Tippe zum Beispiel „Müll“ oder „Ordner“ ein, und du bist gleich dort.
+- Sprechen im neuen Termin | Einen Termin ansagen und eigene Vorlagen findest du jetzt direkt unter dem Titel.
+- Fristen | TÜV, Ausweis, Versicherung oder der letzte Tag zum Kündigen: einmal unter „Wichtige Infos“ eintragen, die App erinnert rechtzeitig, zum Beispiel sechs Wochen vorher.
+- Zum Aufhängen | So heißt jetzt die Seite „Drucken“. Neu sind ein Aufgabenplan mit Kästchen zum Abhaken, der Essensplan der Woche und ein Notfallblatt für Babysitter oder Großeltern, bei dem du auswählst, was draufsteht. Alles auch leer zum Selberschreiben. Alle Funktionen → Zum Aufhängen.
+- Überall gleich bedienen | Antippen öffnet, der Kreis hakt ab, lange drücken führt gleich zum Bearbeiten. Das gilt für Termine, Einkauf, Aufgaben, Essen, Infos und Pinnwand.
+- Rückgängig statt Nachfragen | Beim Löschen von Terminen und Vorlagen fragt die App nicht mehr nach. Aus Versehen? Tippe unten auf „Rückgängig“.
+- Einfachere Texte | Kürzere Sätze und weniger Fachwörter in der ganzen App. Ist eine Liste noch leer, steht dort ein Knopf zum Anfangen.
+- Karten drucken | Grußkarten und Einladungen lassen sich direkt drucken: als Klappkarte zum Falten, vier auf einem Blatt oder groß.
+- Schneller | Kalender und Listen reagieren zügiger, auch mit vielen Terminen und auf älteren Handys.
+- Einkaufsliste übersichtlicher | Eure Liste steht jetzt ganz oben, eine Karte je Abteilung. Vorschläge kommen erst, wenn du auf „Vorschläge“ tippst. Zum Abhaken auf den Kreis tippen, zum Ändern auf den Namen.
+- Notiz beim Einkaufen | Schreib dazu, welche Sorte es sein soll, zum Beispiel „die blaue Packung“. In der Einkaufsliste auf den Namen tippen.
+- Bildschirm bleibt an | Solange die Einkaufsliste offen ist und noch etwas fehlt, geht das Handy im Laden nicht ständig aus. Nach 10 Minuten ohne Abhaken gilt wieder deine Einstellung.
+- Geburtstage vor 1970 stimmen | Manche Kalender geben bei älteren Geburtstagen 1970 als Jahr an. Beim Importieren wird daraus kein falsches Alter mehr. Fehlt das Alter, trägst du das Geburtsjahr beim Geburtstag selbst ein.
+- Geburtsjahr aus „Jg. 46“ | Steht beim Geburtstag „Jg. 46“, „geb. 1946“ oder „*1946“, zeigt der Kalender jetzt den richtigen Namen und das Alter. Schon importierte Geburtstage berichtigen sich von selbst.
+- Lange Titel beim Importieren | Die Vorschau zeigt jeden Titel ganz. Ist einer zu lang für den Kalender, steht der ganze Text in der Notiz.
 
 == 29.12.2026
-Geburtstage aus den Kontakten | Nur wenn du möchtest: Du wählst aus, wessen Geburtstag in den Kalender kommt. Mehr bekommt FamilienZeit nicht zu sehen, einen Zugriff auf dein Adressbuch gibt es nicht. Alle Funktionen → Geburtstagskalender → Aus den Kontakten.
-Geburtstage aus dem Stammbaum | Hast du einen Stammbaum bei MyHeritage, Ancestry oder woanders, holst du die Geburtstage samt Alter in den Kalender und hakst an, wen du möchtest. Alle Funktionen → Geburtstagskalender → Aus dem Stammbaum.
-Import ergänzt Fehlendes | Steht ein Eintrag schon im Kalender und beim Importieren ist mehr dabei, zum Beispiel Geburtsjahr, Ort oder Notiz, kommt das dazu. Was schon dasteht, bleibt. Du siehst vorher, was ergänzt wird.
-Hilfe | Alle Funktionen kurz erklärt. Tippe auf ein farbiges Wort, und du bist gleich an der richtigen Stelle. Alle Funktionen → Hilfe.
-Tutorial | Zeigt neuen Nutzern in einer Minute, wo was ist. Ansehen kannst du es jederzeit: Alle Funktionen → Hilfe.
-Anonym abstimmen | Bei einer neuen Abstimmung unter „Mehr“ auf „Anonym“ stellen. Dann sieht niemand, wer was gewählt hat, auch du nicht. Das Ergebnis erscheint ab 3 Stimmen.
-Abstimmungen übersichtlicher | Jede Abstimmung ist jetzt eine kurze Karte. Du siehst gleich, was vorn liegt und wo deine Stimme noch fehlt. Antippen klappt sie auf.
-Leichter zu finden | „Wer kommt?“ steht jetzt direkt im Termin. „Mehrere Termine teilen“ steht unter „Alle Funktionen“ und im Termin unter Teilen.
+Geburtstage aus den Kontakten | Du wählst aus, wer in den Geburtstagskalender kommt.
+Geburtstage aus dem Stammbaum | Zum Beispiel aus MyHeritage oder Ancestry, samt Alter.
+Hilfe | Alle Funktionen kurz erklärt: Alle Funktionen → Hilfe.
+- Import ergänzt Fehlendes | Steht ein Eintrag schon im Kalender und beim Importieren ist mehr dabei, zum Beispiel Geburtsjahr, Ort oder Notiz, kommt das dazu. Was schon dasteht, bleibt. Du siehst vorher, was ergänzt wird.
+- Tutorial | Zeigt neuen Nutzern in einer Minute, wo was ist. Ansehen kannst du es jederzeit: Alle Funktionen → Hilfe.
+- Anonym abstimmen | Bei einer neuen Abstimmung unter „Mehr“ auf „Anonym“ stellen. Dann sieht niemand, wer was gewählt hat, auch du nicht. Das Ergebnis erscheint ab 3 Stimmen.
+- Abstimmungen übersichtlicher | Jede Abstimmung ist jetzt eine kurze Karte. Du siehst gleich, was vorn liegt und wo deine Stimme noch fehlt. Antippen klappt sie auf.
+- Leichter zu finden | „Wer kommt?“ steht jetzt direkt im Termin. „Mehrere Termine teilen“ steht unter „Alle Funktionen“ und im Termin unter Teilen.
 
 == 28.12.2026
-Wer kommt? | Fragt bei einem Termin, wer dabei ist. Auch Oma oder Freunde ohne App antworten über einen Link, den du zum Beispiel per WhatsApp schickst. Termin öffnen → Wer kommt?
-Abstimmungen | Welcher Tag passt, was gibt es zu essen, wo treffen wir uns? Die Familie und Gäste stimmen ab, und der beste Tag ist mit einem Tipp eingetragen. Alle Funktionen → Abstimmungen.
-Beitritte bestätigen | Löst jemand eine Einladung ein, fragt dich die App erst. Bis du zustimmst, ist von eurem Kalender nichts zu sehen. Gilt für die Person, die die Familie gegründet hat. Abschalten: Familie.
-Personen sperren | Wer die Familie gegründet hat, kann jemanden sperren und später wieder entsperren, ganz ohne neue Einladung. Unter Familie die Person antippen, dann ihr Handy.
-Termin in mehreren Gruppen | Bist du in mehreren Familien, zeigst du einen einzelnen Termin mit einem Tipp auch in den anderen. Alles Übrige bleibt privat. Änderst oder löschst du ihn, ändert er sich überall mit. Termin öffnen → Teilen → Auch zeigen in.
-Gibt es den schon? | Trägst du einen Termin ein, den es am selben Tag schon gibt, sagt dir die App Bescheid. Speichern kannst du trotzdem.
-Teilen aufgeräumt | Im Termin gibt es nur noch einen Knopf „Teilen“. Dahinter liegt alles übersichtlich als Kacheln.
-Einladungskarten | Aus einem Termin wird eine schöne Einladung, zum Beispiel mit Einhorn, Schatzkarte, Lichterkette oder eigenem Foto. Tag, Uhrzeit und Ort stehen schon drauf. Termin öffnen → Teilen → Einladungskarte.
-Grüße und Einladungen zusammen | Alle Karten findest du jetzt an einer Stelle: Alle Funktionen → Karten.
-Termin als QR-Code | Zeig den Termin auf deinem Handy, andere scannen ihn und haben ihn im Kalender, auch ohne FamilienZeit. Selbst scannen: neuer Termin → QR-Code.
-Mehrere Termine senden | Zum Beispiel alle Fußballspiele ankreuzen und zusammen schicken. Alle Funktionen → Mehrere Termine teilen.
-Familienplaner abfotografieren | Hängt bei euch ein Planer mit einer Spalte pro Person? Abfotografieren, und jeder Termin landet beim richtigen Tag und bei der richtigen Person. Vorher siehst du alles und kannst es ändern.
-Kalender zum Ausdrucken | Familienplaner mit einer Spalte pro Person, Monat, Woche, Jahreskalender mit eigenen Fotos und Geburtstagsliste, in neun Designs von Tierfreunde bis Weltall. Eure Termine stehen schon drin, oder das Blatt bleibt leer zum Selberschreiben. In A4 oder A3, direkt drucken oder als PDF. Alle Funktionen → Zum Aufhängen.
-Benachrichtigung öffnet den Termin | Tippst du auf eine Benachrichtigung oder ein Widget, geht der Termin jetzt immer auf, auch wenn in der App gerade etwas anderes offen war.
-Fünf Fest-Designs | Geburtstag mit Ballons, Karneval, Valentinstag, Ostern und Halloween. Sie kommen an ihren Tagen von selbst, wenn „Mit der Jahreszeit wechseln“ an ist, das Geburtstags-Design bei jedem Geburtstag in der Familie. Einstellungen → Aussehen.
-Monat übersichtlicher | Urlaub und andere Termine über mehrere Tage sind jetzt ein durchgehender Balken. An vollen Tagen passen mehr Termine ins Kästchen, lange Titel sind besser zu lesen.
-Freie Zeit finden | Die App zeigt, wann alle aus der Familie Zeit haben. Antippen, und der Termin ist fast fertig. Alle Funktionen → Freie Zeit.
-Wochenvorschau am Sonntag | Sonntags um 19 Uhr zeigt dir das Handy kurz, was in der nächsten Woche ansteht. Antippen öffnet die Woche. Uhrzeit und Schalter: Einstellungen → Erinnerungen.
-Wo liegen unsere Daten? | Einfach erklärt, wo eure Daten liegen, wie lange sie bleiben und was beim Löschen passiert: Einstellungen → Sicherheit und Datenschutz.
-Importieren leichter zu finden | ICS-Datei, Kalender-Link, Handy-Kalender und Foto stehen jetzt gleich obenan. Sicherungen haben eine eigene Seite. Einstellungen → Sichern und Umziehen.
-Einstellungen aufgeräumt | Unter Aussehen kommen Hell oder dunkel und die Schriftgröße zuerst, unter Erinnerungen stehen Geburtstage und Feste für sich.
-Sicherheit und Datenschutz | Eigener Punkt in den Einstellungen: Du siehst sofort, ob eure Daten verschlüsselt sind und was deine Einstellungen daran ändern, zum Beispiel ein Abo-Link oder Google Kalender.
-Silvester-Design | Nachtblau und Gold mit Feuerwerk hinter dem Kalender. Kommt vom 30. Dezember bis 1. Januar von selbst, wenn „Mit der Jahreszeit wechseln“ an ist. Einstellungen → Aussehen.
-Alte Termine aufräumen | Auf Wunsch kommen vergangene Termine nach 1, 2 oder 5 Jahren von selbst in den Papierkorb. Geburtstage und laufende Serien bleiben. Einstellungen → Kalender → Alte Termine.
-Hinweis auf neue Versionen | Hat dein Handy FamilienZeit nicht von selbst aktualisiert, sagt dir die App Bescheid und bringt dich mit einem Tipp zum Update.
-Drehen und Aufklappen | Drehst du das Handy oder klappst es auf, bleibt alles stehen, was du gerade getippt hast.
+Wer kommt? | Frag bei einem Termin, wer dabei ist, auch Gäste ohne App.
+Abstimmungen | Welcher Tag passt, was gibt es zu essen? Alle stimmen ab.
+Einladungskarten | Aus einem Termin wird eine schöne Karte zum Verschicken.
+Kalender zum Ausdrucken | Als Familienplaner, Monat, Woche oder Jahr, in A4 oder A3.
+Freie Zeit finden | Die App zeigt, wann alle aus der Familie Zeit haben.
+- Beitritte bestätigen | Löst jemand eine Einladung ein, fragt dich die App erst. Bis du zustimmst, ist von eurem Kalender nichts zu sehen. Gilt für die Person, die die Familie gegründet hat. Abschalten: Familie.
+- Personen sperren | Wer die Familie gegründet hat, kann jemanden sperren und später wieder entsperren, ganz ohne neue Einladung. Unter Familie die Person antippen, dann ihr Handy.
+- Termin in mehreren Gruppen | Bist du in mehreren Familien, zeigst du einen einzelnen Termin mit einem Tipp auch in den anderen. Alles Übrige bleibt privat. Änderst oder löschst du ihn, ändert er sich überall mit. Termin öffnen → Teilen → Auch zeigen in.
+- Gibt es den schon? | Trägst du einen Termin ein, den es am selben Tag schon gibt, sagt dir die App Bescheid. Speichern kannst du trotzdem.
+- Teilen aufgeräumt | Im Termin gibt es nur noch einen Knopf „Teilen“. Dahinter liegt alles übersichtlich als Kacheln.
+- Grüße und Einladungen zusammen | Alle Karten findest du jetzt an einer Stelle: Alle Funktionen → Karten.
+- Termin als QR-Code | Zeig den Termin auf deinem Handy, andere scannen ihn und haben ihn im Kalender, auch ohne FamilienZeit. Selbst scannen: neuer Termin → QR-Code.
+- Mehrere Termine senden | Zum Beispiel alle Fußballspiele ankreuzen und zusammen schicken. Alle Funktionen → Mehrere Termine teilen.
+- Familienplaner abfotografieren | Hängt bei euch ein Planer mit einer Spalte pro Person? Abfotografieren, und jeder Termin landet beim richtigen Tag und bei der richtigen Person. Vorher siehst du alles und kannst es ändern.
+- Benachrichtigung öffnet den Termin | Tippst du auf eine Benachrichtigung oder ein Widget, geht der Termin jetzt immer auf, auch wenn in der App gerade etwas anderes offen war.
+- Fünf Fest-Designs | Geburtstag mit Ballons, Karneval, Valentinstag, Ostern und Halloween. Sie kommen an ihren Tagen von selbst, wenn „Mit der Jahreszeit wechseln“ an ist, das Geburtstags-Design bei jedem Geburtstag in der Familie. Einstellungen → Aussehen.
+- Monat übersichtlicher | Urlaub und andere Termine über mehrere Tage sind jetzt ein durchgehender Balken. An vollen Tagen passen mehr Termine ins Kästchen, lange Titel sind besser zu lesen.
+- Wochenvorschau am Sonntag | Sonntags um 19 Uhr zeigt dir das Handy kurz, was in der nächsten Woche ansteht. Antippen öffnet die Woche. Uhrzeit und Schalter: Einstellungen → Erinnerungen.
+- Wo liegen unsere Daten? | Einfach erklärt, wo eure Daten liegen, wie lange sie bleiben und was beim Löschen passiert: Einstellungen → Sicherheit und Datenschutz.
+- Importieren leichter zu finden | ICS-Datei, Kalender-Link, Handy-Kalender und Foto stehen jetzt gleich obenan. Sicherungen haben eine eigene Seite. Einstellungen → Sichern und Umziehen.
+- Einstellungen aufgeräumt | Unter Aussehen kommen Hell oder dunkel und die Schriftgröße zuerst, unter Erinnerungen stehen Geburtstage und Feste für sich.
+- Sicherheit und Datenschutz | Eigener Punkt in den Einstellungen: Du siehst sofort, ob eure Daten verschlüsselt sind und was deine Einstellungen daran ändern, zum Beispiel ein Abo-Link oder Google Kalender.
+- Silvester-Design | Nachtblau und Gold mit Feuerwerk hinter dem Kalender. Kommt vom 30. Dezember bis 1. Januar von selbst, wenn „Mit der Jahreszeit wechseln“ an ist. Einstellungen → Aussehen.
+- Alte Termine aufräumen | Auf Wunsch kommen vergangene Termine nach 1, 2 oder 5 Jahren von selbst in den Papierkorb. Geburtstage und laufende Serien bleiben. Einstellungen → Kalender → Alte Termine.
+- Hinweis auf neue Versionen | Hat dein Handy FamilienZeit nicht von selbst aktualisiert, sagt dir die App Bescheid und bringt dich mit einem Tipp zum Update.
+- Drehen und Aufklappen | Drehst du das Handy oder klappst es auf, bleibt alles stehen, was du gerade getippt hast.
 
 == 27.12.2026
-Viel mehr Grußkarten | Rentier mit roter Nase, Dino, Partykater, Faultier und viele mehr: Zu jedem Anlass gibt es jetzt lustige, elegante und schlichte Karten.
-Eigenes Foto auf der Karte | Bild aus der Galerie aussuchen, als Abzug mit Rahmen oder über die ganze Karte. Das Foto bleibt auf deinem Handy, bis du die Karte verschickst.
-Grüße zu Festen | An Weihnachten, Silvester, Valentinstag, Ostern, Muttertag und Vatertag erinnert dich das Handy, die Karte öffnet mit einem Tipp. Abschalten: Einstellungen → Benachrichtigungen.
-Abo-Links sicherer | Auch für Outlook, iPhone und Co. liegen eure Termine jetzt nur noch verschlüsselt auf dem Server. Der Schlüssel steckt im Link. Bisherige Links laufen einfach weiter.
-Mehrere Abo-Links | Gib Oma und Opa je einen eigenen Link, mit Namen und Ablaufdatum. Jeder lässt sich einzeln abschalten: Einstellungen → Andere Kalender.
-Kalender besser lesbar | Lange Titel brechen in Woche und Monat um, statt abgeschnitten zu werden. Der angetippte Tag im Monat hat einen Rand, und die Woche öffnet immer so, dass heute ganz zu sehen ist.
-Mehr auf einen Blick | In der Woche stehen Schulferien einmal oben statt an jedem Tag, Ferientage sind am Datum eingefärbt. Die Tagesansicht zeigt das Datum nicht mehr doppelt. So passen mehr Termine ins Bild.
-Neu dabei | Kommt jemand in eure Familie, sagt euch das Handy Bescheid. So fällt auf, wenn jemand dabei ist, den ihr nicht kennt.
-Bildschirmsperre | Hat dein Handy keine, erinnert dich FamilienZeit einmal daran. So bleibt euer Kalender auch geschützt, wenn das Handy weg ist.
-Was sieht der Server? | Die Seite erklärt jetzt einfacher, wo eure Daten liegen und wer sie lesen kann: Einstellungen → Sicherheit und Datenschutz.
-Schneller einladen | „Einladung senden“ steht jetzt ganz oben, der QR-Code gleich darunter. Wer den Link antippt, gibt nur noch seinen Namen ein.
-Neuer Termin kürzer | Titel, Personen und Zeit stehen oben. Wiederholen, Erinnern, Ort, Notiz und der Rest sind je eine Zeile, die beim Antippen aufgeht.
+Viel mehr Grußkarten | Lustig, elegant oder schlicht, zu jedem Anlass.
+Eigenes Foto auf der Karte | Bild aus der Galerie aussuchen und mitschicken.
+Kalender besser lesbar | Lange Titel brechen um, statt abgeschnitten zu werden.
+Neuer Termin kürzer | Das Wichtigste steht oben, der Rest klappt beim Antippen auf.
+- Grüße zu Festen | An Weihnachten, Silvester, Valentinstag, Ostern, Muttertag und Vatertag erinnert dich das Handy, die Karte öffnet mit einem Tipp. Abschalten: Einstellungen → Benachrichtigungen.
+- Abo-Links sicherer | Auch für Outlook, iPhone und Co. liegen eure Termine jetzt nur noch verschlüsselt auf dem Server. Der Schlüssel steckt im Link. Bisherige Links laufen einfach weiter.
+- Mehrere Abo-Links | Gib Oma und Opa je einen eigenen Link, mit Namen und Ablaufdatum. Jeder lässt sich einzeln abschalten: Einstellungen → Andere Kalender.
+- Mehr auf einen Blick | In der Woche stehen Schulferien einmal oben statt an jedem Tag, Ferientage sind am Datum eingefärbt. Die Tagesansicht zeigt das Datum nicht mehr doppelt. So passen mehr Termine ins Bild.
+- Neu dabei | Kommt jemand in eure Familie, sagt euch das Handy Bescheid. So fällt auf, wenn jemand dabei ist, den ihr nicht kennt.
+- Bildschirmsperre | Hat dein Handy keine, erinnert dich FamilienZeit einmal daran. So bleibt euer Kalender auch geschützt, wenn das Handy weg ist.
+- Was sieht der Server? | Die Seite erklärt jetzt einfacher, wo eure Daten liegen und wer sie lesen kann: Einstellungen → Sicherheit und Datenschutz.
+- Schneller einladen | „Einladung senden“ steht jetzt ganz oben, der QR-Code gleich darunter. Wer den Link antippt, gibt nur noch seinen Namen ein.
 
 == 25.12.2026
 Menü oben rechts | Geburtstagskalender, Grußkarten, Wichtige Infos und Einstellungen stehen jetzt mit Namen in einem Menü. Die Suche bleibt direkt daneben.
 Grußkarten ohne Herz | Vor dem Absender steht auf den Karten kein Herz mehr.
 
 == 24.12.2026
-Grußkarten für jedes Fest | Weihnachten, Silvester, Ostern, Muttertag, Danke, Gute Besserung und mehr: Alle Funktionen → Karten. Karte aussuchen, Text anpassen, über WhatsApp und Co. verschicken.
-Karten, die sich bewegen | Schnee fällt, Feuerwerk steigt, Kerzen flackern: Grußkarten gehen jetzt als GIF raus, auch zum Geburtstag. Auf Wunsch weiter als Bild.
-Abo-Link für andere Kalender | Ein neuer Link enthält die Termine jetzt sofort. Darunter steht, wann ihn zuletzt ein Kalender geholt hat. Die Anleitung für Jolla ist genauer.
-Alter bei Geburtstagen | Ist das Geburtsjahr nicht sicher bekannt, steht kein falsches Alter mehr da. Unter Bearbeiten gibt es jetzt ein Feld für das Geburtsjahr.
-Geburtstage und Infos schneller finden | Beides steht jetzt oben rechts im Menü: der Geburtstagskalender und Wichtige Infos wie Kinderarzt und WLAN.
-Geburtstagskalender | Alle Geburtstage nach Monaten auf einen Blick, mit Alter und Tagen bis dahin: oben rechts im Menü. Dort lassen sich auch neue eintragen.
-Geburtstage am 29. Februar | Eingetragene Geburtstage stehen in Jahren ohne Schalttag jetzt am 28. Februar im Kalender.
+Grußkarten für jedes Fest | Karte aussuchen, Text anpassen, über WhatsApp und Co. verschicken.
+Karten, die sich bewegen | Schnee fällt, Feuerwerk steigt, Kerzen flackern.
+Geburtstagskalender | Alle Geburtstage nach Monaten, mit Alter und Tagen bis dahin.
+- Abo-Link für andere Kalender | Ein neuer Link enthält die Termine jetzt sofort. Darunter steht, wann ihn zuletzt ein Kalender geholt hat. Die Anleitung für Jolla ist genauer.
+- Alter bei Geburtstagen | Ist das Geburtsjahr nicht sicher bekannt, steht kein falsches Alter mehr da. Unter Bearbeiten gibt es jetzt ein Feld für das Geburtsjahr.
+- Geburtstage und Infos schneller finden | Beides steht jetzt oben rechts im Menü: der Geburtstagskalender und Wichtige Infos wie Kinderarzt und WLAN.
+- Geburtstage am 29. Februar | Eingetragene Geburtstage stehen in Jahren ohne Schalttag jetzt am 28. Februar im Kalender.
 
 == 23.12.2026
-Designs zur Jahreszeit | Frühling, Sommer, Herbst, Winter und Weihnachten, auf Wunsch von selbst wechselnd: Einstellungen → Aussehen.
-Mehr Bewegung | Abhaken, Wechseln und Eintragen sind jetzt lebendiger, im Hintergrund schneit es auf Wunsch. Alles lässt sich unter Aussehen abschalten.
-Aufgeklappte Handys und Tablets | Auf Foldables steht die Woche jetzt als Doppelseite da. Einkauf, Aufgaben, Essen, Familie, Einstellungen und neue Termine haben zwei Spalten.
-Kleine Überraschungen | In der App ist jetzt ein bisschen was versteckt. Wer findet alles?
-Geburtstage ändern | Eine Änderung gilt jetzt für alle Jahre ab dem Geburtsjahr, nicht erst ab dem nächsten Mal.
-Neuerungen nach jedem Update | Kommen mehrere Updates an einem Tag, zeigt die Karte jetzt trotzdem jedes Mal, was dazukam.
-Alles vom eigenen Server | Sprachpaket, Texterkennung und die App ohne Google Play kommen jetzt direkt von unserem Server statt von GitHub.
-Eigene Web-Adresse | Links zu FamilienZeit haben jetzt eine eigene Adresse. Für PC und Wand steht sie unter Familie. Alte Links gehen weiter.
-Konto und Geräte | Deine Handys stehen jetzt gleich auf der Seite, mit Abmelden daneben. Alles andere ist kürzer erklärt.
-Einstellungen aufgeräumt | Neu geordnet in Familie, Dieses Handy, Termine und Mehr. Weniger Text, Zusammengehöriges steht zusammen.
-Suche findet alles | Neben Terminen jetzt auch Aufgaben, Gerichte mit Zutaten und Einkäufe. Antippen springt direkt hin.
-Ordentliche Knöpfe | Knöpfe bleiben auch mit großer Schrift einzeilig, nichts verschiebt sich mehr.
-Suche und Einstellungen | Stehen jetzt auch bei Einkauf, Aufgaben und Essen oben rechts, immer an derselben Stelle.
-Feinschliff | Die Einstellungen merken sich, wo du warst. Namen im Countdown sind ganz zu lesen, und quer passen lange Termine besser.
+Designs zur Jahreszeit | Von Frühling bis Weihnachten: Einstellungen → Aussehen.
+Aufgeklappte Handys und Tablets | Listen und Einstellungen haben dort zwei Spalten.
+Suche findet alles | Neben Terminen auch Aufgaben, Gerichte und Einkäufe.
+Kleine Überraschungen | In der App ist ein bisschen was versteckt. Wer findet alles?
+- Mehr Bewegung | Abhaken, Wechseln und Eintragen sind jetzt lebendiger, im Hintergrund schneit es auf Wunsch. Alles lässt sich unter Aussehen abschalten.
+- Geburtstage ändern | Eine Änderung gilt jetzt für alle Jahre ab dem Geburtsjahr, nicht erst ab dem nächsten Mal.
+- Neuerungen nach jedem Update | Kommen mehrere Updates an einem Tag, zeigt die Karte jetzt trotzdem jedes Mal, was dazukam.
+- Alles vom eigenen Server | Sprachpaket, Texterkennung und die App ohne Google Play kommen jetzt direkt von unserem Server statt von GitHub.
+- Eigene Web-Adresse | Links zu FamilienZeit haben jetzt eine eigene Adresse. Für PC und Wand steht sie unter Familie. Alte Links gehen weiter.
+- Konto und Geräte | Deine Handys stehen jetzt gleich auf der Seite, mit Abmelden daneben. Alles andere ist kürzer erklärt.
+- Einstellungen aufgeräumt | Neu geordnet in Familie, Dieses Handy, Termine und Mehr. Weniger Text, Zusammengehöriges steht zusammen.
+- Ordentliche Knöpfe | Knöpfe bleiben auch mit großer Schrift einzeilig, nichts verschiebt sich mehr.
+- Suche und Einstellungen | Stehen jetzt auch bei Einkauf, Aufgaben und Essen oben rechts, immer an derselben Stelle.
+- Feinschliff | Die Einstellungen merken sich, wo du warst. Namen im Countdown sind ganz zu lesen, und quer passen lange Termine besser.
 
 == 22.12.2026
-Mehrere Handys | Wer FamilienZeit auf zwei oder mehr Handys nutzt, steht trotzdem nur einmal im Kalender.
-Meine Geräte | Unter Einstellungen → Konto und Geräte: deine Handys ansehen und ein verlorenes Handy abmelden. Danach gibt es gleich einen neuen Wiederherstellungscode.
-Was sieht der Server? | Einfach erklärt, was verschlüsselt ist und was nicht: Einstellungen → Sicherheit und Datenschutz.
-Noch privater | Der Server sieht jetzt auch nicht mehr, wer zu Terminen und Aufgaben gehört und wann etwas fällig ist. Startet von selbst, etwa zwei Tage nachdem alle die neue App haben.
-Stabiler | Die App konnte in seltenen Fällen einfrieren. Das ist behoben.
+Mehrere Handys | Wer zwei Handys nutzt, steht trotzdem nur einmal im Kalender.
+Noch privater | Der Server sieht auch nicht mehr, wer zu einem Termin gehört.
+- Meine Geräte | Unter Einstellungen → Konto und Geräte: deine Handys ansehen und ein verlorenes Handy abmelden. Danach gibt es gleich einen neuen Wiederherstellungscode.
+- Was sieht der Server? | Einfach erklärt, was verschlüsselt ist und was nicht: Einstellungen → Sicherheit und Datenschutz.
+- Stabiler | Die App konnte in seltenen Fällen einfrieren. Das ist behoben.
 
 == 21.12.2026
 Das kann die App | Alle Funktionen auf einer Seite, zum direkten Antippen: Müllkalender, Termine vom Foto, Widget und mehr. Steht oben in den Einstellungen.
@@ -130,22 +135,22 @@ Version | Unter Über die App steht jetzt, welche Version auf dem Handy ist.
 Impressum und Lizenzen | Unter Über die App: wer die App anbietet und welche freien Bausteine sie nutzt.
 
 == 18.12.2026
-Ganz ohne Google-Dienste | Termine vom Foto liest jetzt eine freie Texterkennung auf dem Handy, auch Handschrift.
-Essensideen | Beim Eintragen eines Gerichts sechs Vorschläge passend zu euren Vorlieben, aus über 680 Rezepten.
-Was fehlt noch? | Zum Gericht stehen die Zutaten gleich da. Nur was fehlt, kommt auf die Einkaufsliste.
-Kalenderwoche | Überall steht jetzt die Kalenderwoche, zum Beispiel KW 51.
-Mehrere Geräte | Handy und Tablet mit einem Konto: Einstellungen → Konto und Geräte → Weiteres Gerät verbinden.
+Essensideen | Sechs Vorschläge passend zu euren Vorlieben, aus über 680 Rezepten.
+Was fehlt noch? | Nur fehlende Zutaten kommen auf die Einkaufsliste.
 Querformat | Die ganze App passt jetzt auch quer auf das Handy.
-Müllkalender | Findet jetzt auch Ortsteile und zeigt keine doppelten Tonnen-Termine mehr.
+- Ganz ohne Google-Dienste | Termine vom Foto liest jetzt eine freie Texterkennung auf dem Handy, auch Handschrift.
+- Kalenderwoche | Überall steht jetzt die Kalenderwoche, zum Beispiel KW 51.
+- Mehrere Geräte | Handy und Tablet mit einem Konto: Einstellungen → Konto und Geräte → Weiteres Gerät verbinden.
+- Müllkalender | Findet jetzt auch Ortsteile und zeigt keine doppelten Tonnen-Termine mehr.
 
 == 17.12.2026
-Müllkalender | Ort und Straße wählen, die Abholtermine kommen von selbst in den Kalender.
-Aufgaben teilen | Aufgaben für mehrere: jeder für sich, abwechselnd oder gemeinsam.
-Designs | Sonnig, Ruhig, Bunt oder Klar unter Einstellungen → Aussehen.
-Grußkarte | Am Geburtstag eine selbst gestaltete Grußkarte verschicken.
-Wer sieht das? | Termine nur für dich oder nicht für alle eintragen.
-Web und Wandbildschirm | Den Kalender am PC oder auf einem großen Bildschirm zeigen, verbunden per QR-Code.
+Müllkalender | Ort und Straße wählen, die Abholtermine kommen von selbst.
+Aufgaben teilen | Jeder für sich, abwechselnd oder gemeinsam.
+Termin per Sprache | Geht jetzt auch ohne Google.
 Verschlüsselt | Alles Private liegt auf dem Server nur verschlüsselt.
-Termin per Sprache | Geht jetzt auch ohne Google, mit einem Sprachpaket auf dem Handy.
-Handy-Kalender | Termine auf Wunsch auch im normalen Kalender des Handys.
-Einstellungen | Neu sortiert, mit großen Karten und Suche.
+- Designs | Sonnig, Ruhig, Bunt oder Klar unter Einstellungen → Aussehen.
+- Grußkarte | Am Geburtstag eine selbst gestaltete Grußkarte verschicken.
+- Wer sieht das? | Termine nur für dich oder nicht für alle eintragen.
+- Web und Wandbildschirm | Den Kalender am PC oder auf einem großen Bildschirm zeigen, verbunden per QR-Code.
+- Handy-Kalender | Termine auf Wunsch auch im normalen Kalender des Handys.
+- Einstellungen | Neu sortiert, mit großen Karten und Suche.
