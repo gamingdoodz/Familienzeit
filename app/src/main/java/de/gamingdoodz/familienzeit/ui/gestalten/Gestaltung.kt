@@ -29,7 +29,9 @@ const val IM_ORDNER = 8
 const val ORDNER_NAME_LAENGE = 14
 
 /** Überschriften auf „Alle Funktionen“. Dort steht nur, was man immer wieder benutzt; was man einmal einrichtet, bleibt in den Einstellungen (Kev 30.12.). */
-enum class KachelGruppe(val titel: String) {
+enum class KachelGruppe(val titel: String?) {
+    /** „Heute“ zeigt etwas aus allen Bereichen, gehört also zu keinem: ganz oben, breit und ohne Überschrift (Kev 31.12.). */
+    UEBERBLICK(null),
     KALENDER("Kalender"),
     TEILEN("Teilen"),
     ZUHAUSE("Für zu Hause"),
@@ -58,11 +60,11 @@ enum class Kachel(
     val unter: String? = null,
 ) {
     KALENDER(KachelGruppe.KALENDER, "Kalender", { Symbole.Heute }, null, bereich = true, woerter = "termine woche monat tag planer agenda"),
-    HEUTE(KachelGruppe.KALENDER, HEUTE_TITEL, { Symbole.Sonne }, Weg.HEUTE, bereich = true, woerter = "startseite übersicht bausteine widgets tag anfang"),
+    HEUTE(KachelGruppe.UEBERBLICK, HEUTE_TITEL, { Symbole.Sonne }, Weg.HEUTE, bereich = true, woerter = "startseite übersicht bausteine widgets tag anfang"),
     GEBURTSTAGE(KachelGruppe.KALENDER, GEBURTSTAGE_TITEL, { Symbole.Torte }, Weg.GEBURTSTAGE, "Geburtstage", "alter liste jubiläum", bereich = true),
     FREIE_ZEIT(KachelGruppe.KALENDER, FREIE_ZEIT_TITEL, { Symbole.Uhr }, Weg.FREIE_ZEIT, woerter = "gemeinsam frei lücke ausflug", bereich = true),
 
-    ABSTIMMUNGEN(KachelGruppe.TEILEN, ABSTIMMUNGEN_TITEL, { Symbole.Abstimmen }, Weg.ABSTIMMUNGEN, "Abstimmen", "umfrage wer kommt zusage absage gäste doodle", ohnePin = true),
+    ABSTIMMUNGEN(KachelGruppe.TEILEN, ABSTIMMUNGEN_TITEL, { Symbole.Abstimmen }, Weg.ABSTIMMUNGEN, woerter = "abstimmen umfrage wer kommt zusage absage gäste doodle", ohnePin = true),
     KARTEN(KachelGruppe.TEILEN, KARTEN_TITEL, { Symbole.Post }, Weg.KARTEN, woerter = "grußkarte grüße einladung einladungskarte geburtstag weihnachten ostern party gif whatsapp", ohnePin = true),
     TERMINE_TEILEN(KachelGruppe.TEILEN, TERMINE_TEILEN_TITEL, { Symbole.Teilen }, Weg.TERMINE_TEILEN, "Teilen", "ics kalenderdatei verschicken senden whatsapp", ohnePin = true),
     DRUCKEN(KachelGruppe.TEILEN, DRUCKEN_TITEL, { Symbole.Drucker }, Weg.DRUCKEN, "Aufhängen", "drucken ausdrucken drucker aufgabenplan putzplan essensplan notfallblatt babysitter papier pdf wandkalender familienplaner a4 a3", ohnePin = true, unter = DRUCKEN_ZEILE),

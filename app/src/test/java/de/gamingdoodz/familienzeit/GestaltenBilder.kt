@@ -74,6 +74,9 @@ class GestaltenBilder {
         knopf("Zurück").tippen(); warten()
         assertTrue(da("Wichtige Infos, zuletzt benutzt") && da("Zum Aufhängen, zuletzt benutzt"))
         foto("ge_3_zuletzt")
+        // „Heute“ steht fest ganz oben und darum nie unter „Zuletzt benutzt“
+        knopf("Heute").tippen(); warten(1500); knopf("Zurück").tippen(); warten()
+        assertTrue(da("Heute") && !da("Heute, zuletzt benutzt"))
         knopf("Kinderansicht").performScrollTo(); warten()
         foto("ge_4_alle_unten")
         zurueck()

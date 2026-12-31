@@ -26,6 +26,7 @@ enum class Weg {
 
 /** Abschnitte der Hilfe. */
 enum class Abschnitt(val titel: String) {
+    UEBERBLICK("Überblick"),
     KALENDER("Kalender"),
     EINTRAGEN("Eintragen"),
     TEILEN("Teilen und fragen"),
@@ -60,10 +61,28 @@ enum class Thema(
     val wenn: (Lage) -> Boolean = { true },
 ) {
     BEDIENEN(
-        Abschnitt.KALENDER, "Tippen und drücken",
+        Abschnitt.UEBERBLICK, "Tippen und drücken",
         "Antippen öffnet. Der Kreis hakt ab. Lange drücken führt gleich zum Bearbeiten. " +
             "Etwas aus Versehen gelöscht? Tippe unten auf „Rückgängig“.",
         { Symbole.Haken }, "bedienung antippen lange drücken bearbeiten ändern abhaken rückgängig löschen kreis",
+    ),
+    ALLE_FUNKTIONEN(
+        Abschnitt.UEBERBLICK, ALLE_FUNKTIONEN_TITEL,
+        "Hinter den drei Strichen oben rechts stehen [$ALLE_FUNKTIONEN_TITEL](ALLE_FUNKTIONEN) und die [Einstellungen](EINSTELLUNGEN). Unter $ALLE_FUNKTIONEN_TITEL ist alles, was du immer wieder brauchst und was nicht unten in der Leiste steht. " +
+            "Was du nur einmal einrichtest, steht in den Einstellungen. Unten auf der Seite sind [Anpassen](ANPASSEN) und diese [Hilfe](HILFE).",
+        { Symbole.Kacheln }, "menü übersicht finden drei striche",
+    ),
+    HEUTE(
+        Abschnitt.UEBERBLICK, "Heute",
+        "Auf [Heute](HEUTE) siehst du auf einen Blick Termine, Einkauf, Essen, Aufgaben und mehr. Was leer ist, verschwindet von selbst. " +
+            "Zum Ändern lange auf einen Baustein drücken: dann verschieben oder an den Punkten größer ziehen. " +
+            "Mit „Baustein dazu“ kommen eigene Überschriften, Texte und Bilder auf die Seite.",
+        { Symbole.Sonne }, "übersicht startseite bausteine widget foto überschrift anfang",
+    ),
+    SUCHE(
+        Abschnitt.UEBERBLICK, "Suchen",
+        "Die [Lupe](SUCHE) oben rechts findet Termine, Aufgaben, Gerichte und Einkäufe, dazu jede Funktion der App. Wortteile reichen.",
+        { Symbole.Lupe }, "finden lupe",
     ),
     ANSICHTEN(
         Abschnitt.KALENDER, "Ansichten",
@@ -71,24 +90,6 @@ enum class Thema(
             "Im Planer hat jede Person eine eigene Spalte, die Agenda zeigt alles, was kommt. " +
             "Welche zuerst kommt, legst du in den [Einstellungen für den Kalender](KALENDER_EINSTELLUNGEN) fest.",
         { Symbole.Woche }, "wechseln startansicht übersicht spalten",
-    ),
-    ALLE_FUNKTIONEN(
-        Abschnitt.KALENDER, ALLE_FUNKTIONEN_TITEL,
-        "Hinter den drei Strichen oben rechts stehen [$ALLE_FUNKTIONEN_TITEL](ALLE_FUNKTIONEN) und die [Einstellungen](EINSTELLUNGEN). Unter $ALLE_FUNKTIONEN_TITEL ist alles, was du immer wieder brauchst und was nicht unten in der Leiste steht. " +
-            "Was du nur einmal einrichtest, steht in den Einstellungen. Unten auf der Seite sind [Anpassen](ANPASSEN) und diese [Hilfe](HILFE).",
-        { Symbole.Kacheln }, "menü übersicht finden drei striche",
-    ),
-    HEUTE(
-        Abschnitt.KALENDER, "Heute",
-        "Auf [Heute](HEUTE) siehst du auf einen Blick Termine, Einkauf, Essen, Aufgaben und mehr. Was leer ist, verschwindet von selbst. " +
-            "Zum Ändern lange auf einen Baustein drücken: dann verschieben oder an den Punkten größer ziehen. " +
-            "Mit „Baustein dazu“ kommen eigene Überschriften, Texte und Bilder auf die Seite.",
-        { Symbole.Sonne }, "übersicht startseite bausteine widget foto überschrift anfang",
-    ),
-    SUCHE(
-        Abschnitt.KALENDER, "Suchen",
-        "Die [Lupe](SUCHE) oben rechts findet Termine, Aufgaben, Gerichte und Einkäufe, dazu jede Funktion der App. Wortteile reichen.",
-        { Symbole.Lupe }, "finden lupe",
     ),
     GEBURTSTAGE(
         Abschnitt.KALENDER, GEBURTSTAGE_TITEL,

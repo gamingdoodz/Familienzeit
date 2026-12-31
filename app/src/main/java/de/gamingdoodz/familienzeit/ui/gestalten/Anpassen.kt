@@ -315,7 +315,7 @@ fun AnpassenBildschirm(
             val kacheln: @Composable (Modifier) -> Unit = { m ->
                 Column(m.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                     @Composable
-                    fun Teilkachel(k: Kachel, mm: Modifier, blass: Boolean) {
+                    fun Teilkachel(k: Kachel, mm: Modifier, blass: Boolean, breit: Boolean = false) {
                         val t = Teil.Funktion(k)
                         val an = wahl == t || ziehen.ueber == t
                         FunktionsKachel(
@@ -325,13 +325,18 @@ fun AnpassenBildschirm(
                             mehr = (if (an) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large) else Modifier)
                                 .semantics { selected = wahl == t },
                             antippbar = ziehen.gezogen != t,
+                            breit = breit,
                         ) { haptik.tippen(); wahl = t.takeIf { it != wahl } }
                     }
                     KachelGruppe.entries.forEach { gruppe ->
                         val da = g.kacheln(gruppe, lage)
                         if (da.isNotEmpty()) {
-                            GruppenTitel(gruppe.titel)
-                            Kachelgitter(da) { k, mm -> Teilkachel(k, mm, blass = false) }
+                            if (gruppe.titel == null) {
+                                BreiteKacheln(da) { k, mm -> Teilkachel(k, mm, blass = false, breit = true) }
+                            } else {
+                                GruppenTitel(gruppe.titel)
+                                Kachelgitter(da) { k, mm -> Teilkachel(k, mm, blass = false) }
+                            }
                         }
                     }
                     val weg = g.ausgeblendet(lage)
