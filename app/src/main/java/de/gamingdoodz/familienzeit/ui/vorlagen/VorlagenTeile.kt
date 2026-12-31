@@ -110,9 +110,10 @@ fun VorlagenSymbol(v: Vorlage, personen: List<Person>, groesse: Dp = 40.dp) {
 }
 
 /**
- * Leiste oben im neuen Termin: Vorlagen und Vorschläge zum Antippen, am Ende „Als Vorlage“.
- * Antippen füllt alles aus, nur der Tag bleibt.
+ * Oben im neuen Termin: zuerst die Vorlagen und Vorschläge zum Antippen, darunter immer sichtbar „Sprechen“, „Vom Foto“ und „QR-Code“.
+ * Ohne Vorlagen reicht eine Reihe. Antippen einer Vorlage füllt alles aus, nur der Tag bleibt.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VorlagenLeiste(
     vorlagen: List<Vorlage>,
@@ -123,17 +124,24 @@ fun VorlagenLeiste(
     onAlsVorlage: () -> Unit,
     /** Ganz hinten: Vorlagen anlegen und ändern. */
     onVorlagen: (() -> Unit)? = null,
-    /** Zusätzlich vorn: den Termin einfach sagen. */
+    /** Den Termin einfach sagen. */
     onSprechen: (() -> Unit)? = null,
-    /** Zusätzlich vorn: Termine vom Foto übernehmen. */
+    /** Termine vom Foto übernehmen. */
     onFoto: (() -> Unit)? = null,
-    /** Zusätzlich vorn: einen Termin als QR-Code scannen. */
+    /** Einen Termin als QR-Code scannen. */
     onQr: (() -> Unit)? = null,
 ) {
-    if (vorlagen.isEmpty() && !alsVorlageMoeglich && onFoto == null) return
+    val wege = listOfNotNull(
+        onSprechen?.let { Triple(Symbole.Mikrofon, "Sprechen", it) },
+        onFoto?.let { Triple(Symbole.Kamera, "Vom Foto", it) },
+        onQr?.let { Triple(Symbole.Scannen, "QR-Code", it) },
+    )
+    if (vorlagen.isEmpty() && !alsVorlageMoeglich && wege.isEmpty()) return
+    // Mit Vorlagen bekommen die Wege eine eigene Reihe, damit beides ohne Wischen zu sehen ist
+    val zweiReihen = vorlagen.isNotEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            if (vorlagen.isEmpty() && onFoto == null) "Vorlagen" else "Schnell ausfüllen",
+            if (zweiReihen || wege.isEmpty()) "Vorlagen" else "Schnell ausfüllen",
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp),
@@ -143,53 +151,65 @@ fun VorlagenLeiste(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (onSprechen != null) WegChip(Symbole.Mikrofon, "Sprechen", onSprechen)
-            if (onFoto != null) WegChip(Symbole.Kamera, "Vom Foto", onFoto)
-            if (onQr != null) WegChip(Symbole.Scannen, "QR-Code", onQr)
+            if (!zweiReihen) wege.forEach { (symbol, text, onClick) -> WegChip(symbol, text, onClick) }
             vorlagen.forEach { v -> VorlagenChip(v, personen, an = v.id == gewaehlt) { onWahl(v) } }
             AnimatedVisibility(
                 visible = alsVorlageMoeglich,
                 enter = fadeIn(Bewegung.weich()) + scaleIn(Bewegung.weich()),
                 exit = fadeOut(Bewegung.weich()) + scaleOut(Bewegung.weich()),
             ) {
-                Surface(
-                    onClick = onAlsVorlage,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    color = Color.Transparent,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp),
-                    ) {
-                        Icon(Symbole.Plus, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Als Vorlage", style = MaterialTheme.typography.titleSmall)
-                    }
+                WegChip(Symbole.Plus, "Als Vorlage", onAlsVorlage, umrandet = true)
+            }
+            if (onVorlagen != null) {
+                WegChip(Symbole.Stift, if (zweiReihen) "Bearbeiten" else "Vorlagen", onVorlagen, ansage = "Vorlagen bearbeiten", umrandet = zweiReihen)
+            }
+        }
+        if (zweiReihen && wege.isNotEmpty()) {
+            if (LocalDensity.current.fontScale <= 1.35f) {
+                Row(Modifier.widthIn(max = 520.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    wege.forEach { (symbol, text, onClick) -> WegChip(symbol, text, onClick, Modifier.weight(1f), rand = 6.dp, abstand = 4.dp) }
+                }
+            } else {
+                // Sehr große Schrift: lieber umbrechen als den Text abschneiden
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    wege.forEach { (symbol, text, onClick) -> WegChip(symbol, text, onClick) }
                 }
             }
-            if (onVorlagen != null) WegChip(Symbole.Stift, "Vorlagen", onVorlagen)
         }
     }
 }
 
-/** „Vom Foto“ (Terminkarte, Brief oder Kalender abfotografieren) und „QR-Code“ (Termin von einem anderen Handy). */
+/** Ein Weg zum Eintragen („Sprechen“, „Vom Foto“, „QR-Code“) oder ein Knopf rund um Vorlagen (umrandet). */
 @Composable
-private fun WegChip(symbol: ImageVector, text: String, onClick: () -> Unit) {
+private fun WegChip(
+    symbol: ImageVector,
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    rand: Dp = 14.dp,
+    abstand: Dp = 6.dp,
+    ansage: String? = null,
+    umrandet: Boolean = false,
+) {
+    val schema = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.heightIn(min = 48.dp),
+        color = if (umrandet) Color.Transparent else schema.secondaryContainer,
+        contentColor = if (umrandet) schema.onSurface else schema.onSecondaryContainer,
+        border = if (umrandet) BorderStroke(1.dp, schema.outline) else null,
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .then(if (ansage != null) Modifier.semantics { contentDescription = ansage } else Modifier),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = rand),
         ) {
             Icon(symbol, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(text, style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.width(abstand))
+            KnopfText(text, style = MaterialTheme.typography.titleSmall, maxLines = 1)
         }
     }
 }
