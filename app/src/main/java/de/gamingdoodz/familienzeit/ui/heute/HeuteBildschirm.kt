@@ -50,6 +50,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,7 +80,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Pflicht
 import de.gamingdoodz.familienzeit.daten.Termin
+import de.gamingdoodz.familienzeit.ui.gestalten.ANPASSEN_TITEL
 import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
+import de.gamingdoodz.familienzeit.ui.gestalten.speicherfrage
 import de.gamingdoodz.familienzeit.ui.hilfe.Lage
 import de.gamingdoodz.familienzeit.ui.hilfe.Seitentipp
 import de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund
@@ -112,14 +115,23 @@ class HeuteZiele(
 
 private val DATUM = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMANY)
 
+/** Was gerade angepasst, aber noch nicht gespeichert ist: die Bausteine und ob die App hier beginnt. */
+private data class Seitenentwurf(val seite: Startseite, val beginnt: Boolean)
+
+/** Übersteht auch, dass Android die App im Hintergrund beendet. */
+private val ENTWUERFE = listSaver<List<Seitenentwurf>, String>(
+    save = { l -> l.map { (if (it.beginnt) "1" else "0") + it.seite.json() } },
+    restore = { l -> l.mapNotNull { t -> Startseite.aus(t.drop(1))?.let { Seitenentwurf(it, t[0] == '1') } } },
+)
+
 /**
  * Startseite „Heute“ aus Bausteinen. Bearbeitet wird direkt auf der Seite, wie Widgets auf dem Startbildschirm: lange
- * drücken, dann verschieben oder an den Griffen größer ziehen. Alles geht auch mit Knöpfen.
+ * drücken, dann verschieben oder an den Griffen größer ziehen. Alles geht auch mit Knöpfen. Es gilt erst mit „Speichern“.
  */
 @Composable
 fun HeuteBildschirm(
     d: HeuteDaten,
-    seite: Startseite,
+    gespeichert: Startseite,
     lage: Lage,
     versteckt: Set<Kachel>,
     ziele: HeuteZiele,
@@ -144,21 +156,29 @@ fun HeuteBildschirm(
     var wahl by rememberSaveable { mutableStateOf<Int?>(null) }
     var einstellen by rememberSaveable { mutableStateOf<Int?>(null) }
     var dazu by rememberSaveable { mutableStateOf(false) }
-    var verlauf by remember { mutableStateOf(listOf<Startseite>()) }
-    val setze: (Startseite) -> Unit = { neu ->
-        if (neu != seite) {
-            verlauf = (verlauf + seite).takeLast(30)
-            onAendern(neu)
-        }
-    }
-    val fertig = {
+    // Hinten der jetzige Stand, davor die Schritte für „Rückgängig“. Leer = nichts geändert
+    var entwuerfe by rememberSaveable(stateSaver = ENTWUERFE) { mutableStateOf(emptyList<Seitenentwurf>()) }
+    val anfang = Seitenentwurf(gespeichert, istStart)
+    val stand = entwuerfe.lastOrNull() ?: anfang
+    val seite = stand.seite
+    val merke: (Seitenentwurf) -> Unit = { neu -> if (neu != stand) entwuerfe = (entwuerfe.ifEmpty { listOf(anfang) } + neu).takeLast(30) }
+    val setze: (Startseite) -> Unit = { merke(stand.copy(seite = it)) }
+    val sage: (String) -> Unit = { t -> scope.launch { meldung.currentSnackbarData?.dismiss(); meldung.showSnackbar(t) } }
+    val beenden: (Startseite) -> Unit = { bleibt ->
         bearbeiten = false
         wahl = null
-        verlauf = emptyList()
+        einstellen = null
+        dazu = false
+        entwuerfe = emptyList()
         // Erst jetzt: bis hierher konnte „Rückgängig“ ein Bild noch brauchen
-        Startbilder.aufraeumen(context, seite)
+        Startbilder.aufraeumen(context, bleibt)
     }
-    val sage: (String) -> Unit = { t -> scope.launch { meldung.currentSnackbarData?.dismiss(); meldung.showSnackbar(t) } }
+    val speichern = {
+        if (seite != gespeichert) onAendern(seite)
+        if (stand.beginnt != istStart) onStart(stand.beginnt)?.let { sage("„${it.titel}“ steht jetzt unter „Alle Funktionen“.") }
+        beenden(seite)
+    }
+    val verlassen = speicherfrage(aktiv = bearbeiten, geaendert = bearbeiten && stand != anfang, onSpeichern = speichern, onVerwerfen = { beenden(gespeichert) })
     val geht = seite.bausteine.filter { it.art.geht(lage, versteckt) }
         .map { b -> if (b.kacheln.isEmpty()) b else b.copy(kacheln = b.kacheln.filter { it.geht(lage) && it !in versteckt }) }
     val scroll = rememberScrollState()
@@ -180,7 +200,7 @@ fun HeuteBildschirm(
         }
         return
     }
-    if (bearbeiten) BackHandler { if (wahl != null) wahl = null else fertig() }
+    if (bearbeiten) BackHandler { if (wahl != null) wahl = null else verlassen {} }
     seite.finde(einstellen)?.let { b ->
         BausteinBlatt(b, d, lage, versteckt, onAendern = { neu -> setze(seite.aendern(b.nr) { neu }) }, onWeg = { einstellen = null })
     }
@@ -299,14 +319,14 @@ fun HeuteBildschirm(
             Column(Modifier.statusBarsPadding()) {
                 if (bearbeiten) {
                     BearbeitenKopf(
-                        zurueckMoeglich = verlauf.isNotEmpty(),
+                        zurueckMoeglich = entwuerfe.size > 1,
                         onRueckgaengig = {
                             haptik.tippen()
-                            onAendern(verlauf.last())
-                            verlauf = verlauf.dropLast(1)
+                            entwuerfe = entwuerfe.dropLast(1)
                             wahl = null
                         },
-                        onFertig = { haptik.tippen(); fertig() },
+                        onSpeichern = { haptik.fertig(); speichern() },
+                        onZurueck = { haptik.tippen(); verlassen {} },
                     )
                 } else {
                     ListenKopf(DATUM.format(d.heute), HEUTE_TITEL, onZurueck, offline, Seitentipp.HEUTE.takeIf { Startseite.sichtbar(geht, d::leer).isNotEmpty() })
@@ -374,11 +394,7 @@ fun HeuteBildschirm(
                             }
                         }
                         if (bearbeiten) {
-                            StartSchalter(istStart) { an ->
-                                haptik.tippen()
-                                val weg = onStart(an)
-                                if (weg != null) sage("„${weg.titel}“ steht jetzt unter „Alle Funktionen“.")
-                            }
+                            StartSchalter(stand.beginnt) { an -> haptik.tippen(); merke(stand.copy(beginnt = an)) }
                             if (onWidget != null) {
                                 Fussknopf(Symbole.Widget, "Als Widget ablegen", Modifier.fillMaxWidth().padding(top = 4.dp)) { haptik.tippen(); onWidget() }
                             }
@@ -421,20 +437,21 @@ fun HeuteBildschirm(
 }
 
 @Composable
-private fun BearbeitenKopf(zurueckMoeglich: Boolean, onRueckgaengig: () -> Unit, onFertig: () -> Unit) {
+private fun BearbeitenKopf(zurueckMoeglich: Boolean, onRueckgaengig: () -> Unit, onSpeichern: () -> Unit, onZurueck: () -> Unit) {
     val quer = niedrig()
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = if (quer) 4.dp else 12.dp, bottom = if (quer) 4.dp else 8.dp).heightIn(min = 56.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = if (quer) 4.dp else 12.dp, bottom = if (quer) 4.dp else 8.dp).heightIn(min = 56.dp),
     ) {
-        BegrenzteSchrift(1.5f) {
+        IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
+        BegrenzteSchrift(1.4f) {
             KnopfText(
-                "Heute anpassen", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Start, maxLines = 1,
+                ANPASSEN_TITEL, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Start, maxLines = 1,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
         }
         IconButton(onClick = onRueckgaengig, enabled = zurueckMoeglich) { Icon(Symbole.Zurueckholen, contentDescription = "Rückgängig") }
-        BegrenzteSchrift(1.5f) { Button(onClick = onFertig, contentPadding = PaddingValues(horizontal = 18.dp)) { KnopfText("Fertig") } }
+        BegrenzteSchrift(1.4f) { Button(onClick = onSpeichern, contentPadding = PaddingValues(horizontal = 16.dp)) { KnopfText("Speichern") } }
     }
 }
 

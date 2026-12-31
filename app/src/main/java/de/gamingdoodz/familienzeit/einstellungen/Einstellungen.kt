@@ -223,11 +223,14 @@ class Einstellungen(context: Context) {
     /** Wer nichts anpasst, behält die übliche Leiste. Ausgeschaltete Funktionen sind immer auch ausgeblendet. */
     val gestaltung: Gestaltung
         get() {
-            val g = eigeneGestaltung ?: return Gestaltung.standard(aus, if (neuerNutzer) Gestaltung.WENIGE_ANSICHTEN else Ansicht.entries)
+            val g = eigeneGestaltung ?: return uebliche(aus)
             val weg = aus.map { Kachel.fuer(it) }
             val rest = g.versteckt.filter { it.funktion == null }.toSet()
             return weg.fold(g) { x, k -> x.heraus(k) }.copy(versteckt = rest + weg)
         }
+
+    /** Die Einrichtung, wenn man nichts anpasst. */
+    fun uebliche(aus: Set<Funktion> = emptySet()): Gestaltung = Gestaltung.standard(aus, if (neuerNutzer) Gestaltung.WENIGE_ANSICHTEN else Ansicht.entries)
 
     /** Speichert die Einrichtung. Ausgeblendete Listen (Einkauf …) sind damit überall aus, auch in Suche und Hinweisen. */
     fun setzeGestaltung(wert: Gestaltung?) {

@@ -59,7 +59,7 @@ fun HeuteSeite(
             kalender.daten, kalender.einkauf, kalender.aufgaben, kalender.haken, kalender.essen, kalender.infos, kalender.umfragen.liste, kalender.zettel,
             ich = kalender.eigenePerson(), jetzt = jetzt,
         ),
-        seite = einstellungen.startseite,
+        gespeichert = einstellungen.startseite,
         lage = lage,
         versteckt = gestaltung.versteckt,
         ziele = HeuteZiele(
