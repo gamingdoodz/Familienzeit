@@ -196,7 +196,7 @@ muss "Alle Konten noch da ($vorher)" [ "$(konten)" = "$vorher" ]
 echo "== Fremde Internetseiten und Auffälliges"
 herkunft() { curl -s -o /dev/null -D - -H "Origin: $1" http://127.0.0.1:8300/api/health | grep -qi '^access-control-allow-origin:'; }
 darfnicht "Fremde Seite liest mit" herkunft https://boese.example
-muss "Eigene Adresse darf" herkunft https://familienzeit-app.duckdns.org
+muss "Eigene Adresse darf" herkunft https://$FZ_HOSTS
 als sh -c "printf '{\"%s\":{\"codes\":9999}}' $(date +%F) >$D/pb_data/auffaellig.json"
 rm -f $D/bericht/sicherheit.json; familienzeit-update; muss "Viele Versuche werden gemeldet" grep -q '"angriff"' $D/bericht/sicherheit.json
 als rm -f $D/pb_data/auffaellig.json; als ln -s /root/geheim $D/pb_data/auffaellig.json
