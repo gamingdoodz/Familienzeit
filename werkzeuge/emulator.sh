@@ -8,7 +8,8 @@ adb reverse tcp:8399 tcp:8399 # der Test-Server ist für das Handy unter 127.0.0
 
 absturz() { # $1 = Name, prüft das Protokoll auf Abstürze der App
   adb logcat -d > "ausgabe-emulator/$1-logcat.txt"
-  if grep -E "FATAL EXCEPTION|ANR in $PAKET" -A 30 "ausgabe-emulator/$1-logcat.txt" | grep -q "$PAKET"; then
+  # Nur unsere App zählt: Stürzt ein anderer Teil des Emulators ab (etwa die Google-Dienste), ist das kein Fehler
+  if grep -qE "AndroidRuntime: Process: $PAKET|ANR in $PAKET" "ausgabe-emulator/$1-logcat.txt"; then
     echo "::error::$1: App abgestürzt oder hängt"
     grep -E "FATAL EXCEPTION|ANR in" -A 30 "ausgabe-emulator/$1-logcat.txt" | head -60
     # Bei einem Hänger: wo steht der Hauptthread, und wer hält die Sperre?
