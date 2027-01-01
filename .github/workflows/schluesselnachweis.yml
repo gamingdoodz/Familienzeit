@@ -1,0 +1,80 @@
+name: Schlüsselnachweis
+
+# Google will für Apps außerhalb des Play Store wissen, wem der Signierschlüssel gehört (Entwicklerbestätigung, ab 2027).
+# Dieser Workflow baut dafür eine leere APK mit dem Text, den die Play Console unter „Bestätigen“ zeigt, unterschrieben
+# mit dem Upload-Schlüssel (derselbe wie bei FamilienZeit.apk). Sie wird nur in der Play Console hochgeladen, nie installiert.
+# https://support.google.com/googleplay/android-developer/answer/16762301
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: "Text aus der Play Console (Schlüssel → Bestätigen)"
+        required: true
+  pull_request:
+    paths: [".github/workflows/schluesselnachweis.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  bauen:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      PAKET: de.gamingdoodz.familienzeit
+      PROBE: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Schlüssel holen (bei einer Probe ein Wegwerf-Schlüssel)
+        env:
+          KS: ${{ github.event_name != 'pull_request' && secrets.UPLOAD_KEYSTORE_B64 || '' }}
+          PW: ${{ github.event_name != 'pull_request' && secrets.UPLOAD_KEYSTORE_PASSWORD || '' }}
+        run: |
+          set -euo pipefail
+          if [ "$PROBE" = true ]; then
+            PW=nur-zur-probe
+            keytool -genkeypair -keystore "$RUNNER_TEMP/k.jks" -storetype PKCS12 -alias upload -keyalg RSA -keysize 2048 \
+              -validity 1 -storepass "$PW" -dname "CN=Probe"
+          else
+            [ -n "$KS" ] || { echo "::error::Secret UPLOAD_KEYSTORE_B64 fehlt"; exit 1; }
+            printf '%s' "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/k.jks"
+            PW=$(printf '%s' "$PW" | tr -d ' \r\n')
+            echo "::add-mask::$PW"
+          fi
+          (umask 077; printf '%s' "$PW" > "$RUNNER_TEMP/pw")
+
+      - name: APK bauen, unterschreiben und prüfen
+        env:
+          TEXT: ${{ inputs.text || 'Probe' }}
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          JAR=$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)
+          mkdir -p assets ausgabe
+          printf '%s' "$TEXT" > assets/adi-registration.properties
+          cat > AndroidManifest.xml <<XML
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="$PAKET">
+              <application android:label="FamilienZeit Nachweis" android:hasCode="false" />
+          </manifest>
+          XML
+          "$BT/aapt2" link -o roh.apk -I "$JAR" --manifest AndroidManifest.xml -A assets \
+            --min-sdk-version 23 --target-sdk-version 36 --version-code 1 --version-name 1
+          "$BT/zipalign" -f 4 roh.apk gerade.apk
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/k.jks" --ks-key-alias upload --ks-pass "file:$RUNNER_TEMP/pw" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out ausgabe/Nachweis.apk gerade.apk
+          "$BT/apksigner" verify --print-certs -v ausgabe/Nachweis.apk | tee pruefung.txt
+          "$BT/aapt2" dump packagename ausgabe/Nachweis.apk | grep -qx "$PAKET"
+          [ "$(unzip -p ausgabe/Nachweis.apk assets/adi-registration.properties)" = "$TEXT" ]
+          if [ "$PROBE" != true ]; then
+            grep -qi "SHA-256 digest: 51cd5132d150fd1b14cb5bed989c829ce5ce07201568f0927ba316668d43405d" pruefung.txt \
+              || { echo "::error::Falscher Schlüssel"; exit 1; }
+          fi
+
+      - name: Schlüssel wegräumen
+        if: always()
+        run: rm -f "$RUNNER_TEMP/k.jks" "$RUNNER_TEMP/pw"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Nachweis
+          path: ausgabe/Nachweis.apk
+          retention-days: 3
