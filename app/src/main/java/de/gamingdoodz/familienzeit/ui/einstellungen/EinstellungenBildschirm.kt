@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -493,12 +494,13 @@ private fun GrosseKachel(k: KachelEintrag, zusatz: String?, modifier: Modifier, 
                 )
             }
         }
-        Text(
+        KnopfText(
             k.titel,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Start,
         )
     }
 }

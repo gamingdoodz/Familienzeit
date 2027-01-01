@@ -107,6 +107,9 @@ enum class Kachel(
     ;
 
     val kurz: String = kurz ?: titel
+
+    /** Für die Kachel: Lange Wörter bekommen eine weiche Trennstelle, damit sie auch schmal ganz zu lesen sind. */
+    val titelTrennbar: String get() = titel.replace("Geburtstagskalender", "Geburtstags\u00ADkalender")
     val symbol: ImageVector by lazy(symbol)
 
     /** Geht das auf diesem Handy und für diese Person? (Ausgeblendet zählt hier nicht.) */

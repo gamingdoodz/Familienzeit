@@ -140,7 +140,7 @@ private fun ArtikelZeile(a: WidgetArtikel, linie: Boolean, f: WidgetFarben, komp
                     maxLines = if (eng) 3 else 2,
                     style = TextStyle(
                         color = if (a.erledigt) f.textLeise else f.text,
-                        fontSize = if (eng) 13.sp else if (kompakt) 14.sp else 16.sp,
+                        fontSize = if (eng) ganzeWoerter(a.titel, 13, 60.dp) else if (kompakt) 14.sp else 16.sp,
                         fontWeight = if (a.erledigt) FontWeight.Normal else FontWeight.Medium,
                         textDecoration = if (a.erledigt) TextDecoration.LineThrough else TextDecoration.None,
                     ),
@@ -293,7 +293,7 @@ private fun AufgabenZeile(z: WidgetAufgabe, linie: Boolean, f: WidgetFarben, kom
                     maxLines = 3,
                     style = TextStyle(
                         color = if (z.erledigt) f.textLeise else f.text,
-                        fontSize = if (eng) 13.sp else if (kompakt) 14.sp else 16.sp,
+                        fontSize = if (eng) ganzeWoerter(z.titel, 13, if (g.width >= 180.dp) 90.dp else 60.dp) else if (kompakt) 14.sp else 16.sp,
                         fontWeight = FontWeight.Medium,
                         textDecoration = if (z.erledigt) TextDecoration.LineThrough else TextDecoration.None,
                     ),

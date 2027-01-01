@@ -74,6 +74,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Frist
@@ -393,7 +394,7 @@ private fun NotrufZeile(n: Notruf, onAnrufen: (String) -> Unit) {
     ) {
         Bildsymbol(n.bild, groesse = 26.dp, farbe = schema.error)
         Spacer(Modifier.width(12.dp))
-        Text(n.titel, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        KnopfText(n.titel, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
         TextButton(
             onClick = { onAnrufen(n.nummer) },
             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "${n.titel}, ${n.nummer.toList().joinToString(" ")} anrufen" },

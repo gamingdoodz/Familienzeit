@@ -9,6 +9,8 @@
 
 == 01.01.2027
 Mehr auf einen Blick | Bei kleiner Schrift wird jetzt auch alles andere kleiner.
+Widgets besser lesbar | „Woche“, „Heute“ und „Nächste Termine“ zeigen Termine jetzt auch in klein.
+- Nichts mehr abgeschnitten | Bei großer und kleiner Schrift bleiben Wörter auf Kacheln und Knöpfen ganz.
 
 == 31.12.2026
 Anpassen mit „Speichern“ | Was du umstellst, gilt erst, wenn du „Speichern“ tippst.

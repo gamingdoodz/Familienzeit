@@ -106,10 +106,13 @@ fun <T> Umschalter(
     val messer = rememberTextMeasurer()
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val rand = with(LocalDensity.current) { 10.dp.toPx() } * 2
-        val woerter = werte.map { messer.measure(titel(it), stil, softWrap = false, maxLines = 1).size.width + 2f }
+        fun breiten(faktor: Float) = werte.map { messer.measure(titel(it), stil.copy(fontSize = stil.fontSize * faktor), softWrap = false, maxLines = 1).size.width + 2f }
         val platz = constraints.maxWidth.toFloat()
-        val passtGleich = woerter.max() + rand <= platz / werte.size
-        val faktor = ((platz - rand * werte.size) / woerter.sum()).coerceIn(0.5f, 1f)
+        val passtGleich = breiten(1f).max() + rand <= platz / werte.size
+        // Nachmessen statt rechnen: große Schrift wächst auf neueren Handys nicht gleichmäßig
+        var faktor = 1f
+        while (!passtGleich && faktor > 0.5f && breiten(faktor).sum() + rand * werte.size > platz) faktor -= 0.05f
+        val woerter = breiten(faktor)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             werte.forEachIndexed { i, wert ->
                 SegmentedButton(
@@ -117,7 +120,7 @@ fun <T> Umschalter(
                     onClick = { onWahl(wert) },
                     enabled = enabled,
                     shape = SegmentedButtonDefaults.itemShape(index = i, count = werte.size),
-                    modifier = Modifier.weight(if (passtGleich) 1f else woerter[i] * faktor + rand).heightIn(min = 48.dp),
+                    modifier = Modifier.weight(if (passtGleich) 1f else woerter[i] + rand).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     icon = {},
                 ) {

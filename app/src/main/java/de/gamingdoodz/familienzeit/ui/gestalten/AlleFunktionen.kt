@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.ui.heute.HEUTE_ZEILE
@@ -204,12 +205,12 @@ internal fun FunktionsKachel(
         symbol()
         Spacer(Modifier.height(8.dp))
         BegrenzteSchrift(1.5f) {
-            // Mehrere Wörter dürfen umbrechen, ein einzelnes langes Wort wird stattdessen etwas kleiner
+            // Mehrere Wörter dürfen umbrechen. Ein langes Wort wird etwas kleiner oder an der Fuge getrennt, nie abgeschnitten
             val stil = MaterialTheme.typography.labelLarge
             if (' ' in k.titel) {
                 Text(k.titel, style = stil, color = schema.onSurface, textAlign = TextAlign.Center, modifier = Modifier.clearAndSetSemantics {})
             } else {
-                KnopfText(k.titel, style = stil, color = schema.onSurface, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics {})
+                KnopfText(k.titelTrennbar, style = stil.copy(hyphens = Hyphens.Auto), color = schema.onSurface, modifier = Modifier.clearAndSetSemantics {})
             }
         }
         k.unter?.let {
@@ -236,7 +237,7 @@ internal fun WahlKachel(k: Kachel, an: Boolean, modifier: Modifier, onClick: () 
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Icon(k.symbol, contentDescription = null, tint = schema.primary, modifier = Modifier.size(34.dp))
             Spacer(Modifier.height(8.dp))
-            BegrenzteSchrift(1.5f) { KnopfText(k.titel, style = MaterialTheme.typography.labelLarge) }
+            BegrenzteSchrift(1.5f) { KnopfText(k.titelTrennbar, style = MaterialTheme.typography.labelLarge.copy(hyphens = Hyphens.Auto)) }
         }
         if (an) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.align(Alignment.TopEnd).size(24.dp).background(schema.primary, CircleShape)) {

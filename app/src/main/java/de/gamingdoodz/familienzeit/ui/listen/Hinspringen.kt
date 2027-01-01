@@ -12,7 +12,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import kotlinx.coroutines.delay
@@ -48,8 +54,17 @@ fun hinspringen(zeige: String?, onGezeigt: () -> Unit, stelle: (String) -> Pair<
     return hell
 }
 
-/** Kurzer Rahmen um den gesuchten Eintrag, blendet weich aus. */
-fun Modifier.gesucht(an: Boolean, form: Shape): Modifier = composed {
+/** Kurzer Rahmen um den gesuchten Eintrag, blendet weich aus. [seitlich]: so weit steht er links und rechts über. */
+fun Modifier.gesucht(an: Boolean, form: Shape, seitlich: Dp = 0.dp): Modifier = composed {
     val farbe by animateColorAsState(MaterialTheme.colorScheme.primary.copy(alpha = if (an) 1f else 0f), Bewegung.weich(), label = "Gesucht")
-    if (farbe.alpha > 0f) border(3.dp, farbe, form) else this
+    when {
+        farbe.alpha <= 0f -> this
+        seitlich == 0.dp -> border(3.dp, farbe, form)
+        else -> drawWithContent {
+            drawContent()
+            val mehr = seitlich.toPx()
+            val umriss = form.createOutline(Size(size.width + 2 * mehr, size.height), layoutDirection, this)
+            translate(left = -mehr) { drawOutline(umriss, farbe, style = Stroke(3.dp.toPx())) }
+        }
+    }
 }
