@@ -1,0 +1,9 @@
+/* Ergänzt umfrage.css für die Seite „Notfall-Kopie“ */
+a { color: var(--prim); font-weight: 700 }
+.meldung { margin: 14px 0 !important; font-weight: 700 }
+.meldung:empty { display: none }
+.meldung.gut { color: var(--prim) }
+.meldung.schlecht { color: var(--fehler) }
+input[type=file] { font-size: 15px }
+textarea { font: 12px/1.4 monospace; overflow-wrap: anywhere; margin-bottom: 14px }
+.knopf ~ p { margin-top: 14px }

@@ -1,0 +1,50 @@
+name: Schlüssel abholen
+
+# Gibt dem Betreiber eine Kopie des Sicherungsschlüssels, damit Sicherungen auch ohne GitHub zu öffnen sind.
+# Der Schlüssel wird dabei für den Code verschlossen, den die Seite /web/notfall.html im eigenen Browser erzeugt hat.
+# Nur dieser Browser kann ihn wieder öffnen. Protokoll und Artefakte sind öffentlich: hier steht nichts Lesbares.
+# Ändert nichts am Schlüssel. Bei einem Pull Request läuft alles mit einem Wegwerf-Schlüssel (werkzeuge/notfall_probe.sh).
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: "Code von der Seite „Notfall-Kopie“"
+        required: true
+  pull_request:
+    paths: [".github/workflows/schluessel-abholen.yml", ".github/workflows/sicherung.yml", "werkzeuge/schluessel_verschliessen.sh", "werkzeuge/notfall*", "server/pb_hooks/web/notfall*", "server/aussensicherung/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  abholen:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Schlüssel verschließen
+        env:
+          CODE: ${{ inputs.code }}
+          SCHLUESSEL: ${{ secrets.SICHERUNG_SCHLUESSEL }}
+        run: bash werkzeuge/schluessel_verschliessen.sh server/aussensicherung/empfaenger.pem schluessel.p7m
+      - uses: actions/upload-artifact@v7
+        with:
+          name: schluessel-verschlossen
+          path: schluessel.p7m
+          retention-days: 1
+
+  probe:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Ganzer Weg im Browser, mit Wegwerf-Schlüssel
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null && npm install --silent playwright
+          npx playwright install --with-deps chromium >/dev/null
+          cd - >/dev/null
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" bash werkzeuge/notfall_probe.sh

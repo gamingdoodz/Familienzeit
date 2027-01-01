@@ -153,6 +153,11 @@ handle {
 Schlüssel: Workflow „Sicherungsschlüssel erzeugen“ (einmalig). Privater Schlüssel nur im Secret `SICHERUNG_SCHLUESSEL`,
 Abruf-Schlüssel im Secret `SICHERUNG_ABRUF` (im Repo steht nur sein SHA-256).
 
+Kopie für den Betreiber: Die Seite `/web/notfall.html` erzeugt im Browser ein Schlüsselpaar, der Workflow „Schlüssel abholen“ verschließt
+`SICHERUNG_SCHLUESSEL` für dessen öffentlichen Teil (`werkzeuge/schluessel_verschliessen.sh`), nur dieser Browser kann ihn öffnen. Die Seite prüft
+auch, ob Schlüssel und Sicherung zusammenpassen. Den ganzen Weg probt `werkzeuge/notfall_probe.sh` mit einem Wegwerf-Schlüssel. Wird `empfaenger.pem`
+je ersetzt, die Prüfsumme in `web/notfall.js` mitändern. Das Artefakt „sicherung-…“ enthält auch Code und Anleitung (`werkzeuge/notfall_liesmich.txt`).
+
 Zurückspielen (mit root auf dem Server, z. B. über den Valdrakor-Runner):
 `sudo bash server/zurueckspielen.sh /opt/familienzeit/pb_data/backups/<datei>.zip` oder
 `sudo bash server/zurueckspielen.sh sicherung.p7m schluessel.pem` (Artefakt vom zweiten Ort).
@@ -164,6 +169,6 @@ Noch nie im Ganzen geübt. Geübt sind die einzelnen Teile: Einrichten auf einer
 2. Bei DuckDNS die neue IP eintragen. Die frühere Adresse unter valdrakor gehört zum Projekt Valdrakor.
 3. Repository dorthin kopieren, `sudo bash server/einrichten.sh` starten, danach den Workflow „Lieferung“.
 4. Neueste Sicherung aus dem Workflow „Sicherung“ nehmen (Artefakt, 30 Tage) und mit `zurueckspielen.sh` einspielen.
-   Der private Schlüssel dazu liegt nur im Secret `SICHERUNG_SCHLUESSEL` und lässt sich dort nicht ansehen, nur in einem Workflow benutzen.
-   Ein Workflow muss die Sicherung also entschlüsseln und für den neuen Server neu verschlüsseln. Nie unverschlüsselt ablegen: Artefakte sind hier öffentlich.
+   Den Schlüssel dazu hat der Betreiber (`familienzeit-schluessel.txt`), sonst mit dem Workflow „Schlüssel abholen“ holen (siehe „Sicherung“).
+   Nie unverschlüsselt ablegen: Artefakte sind hier öffentlich.
 5. Workflows „Server“ und „Sicherheit“ von Hand starten und prüfen, ob beide grün sind.
