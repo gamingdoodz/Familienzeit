@@ -6,9 +6,9 @@ name: Server
 on:
   push:
     branches: [main]
-    paths: ["server/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "werkzeuge/pause.sh", ".github/workflows/server.yml"]
   pull_request:
-    paths: ["server/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "werkzeuge/pause.sh", ".github/workflows/server.yml"]
   schedule:
     - cron: "23 9 * * *"
   workflow_dispatch:
@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Skripte prüfen
-        run: bash -n server/einrichten.sh server/aktualisieren.sh server/zurueckspielen.sh server/sicherheit.sh server/neustart.sh server/test/einrichtung_test.sh && python3 -m py_compile server/absprache.py
+        run: bash -n server/einrichten.sh server/aktualisieren.sh server/zurueckspielen.sh server/sicherheit.sh server/neustart.sh server/test/einrichtung_test.sh server/test/sicherung_probe.sh werkzeuge/pause.sh && python3 -m py_compile server/absprache.py server/darf_laufen.py
       - name: PocketBase starten
         run: |
           PB_VER=$(sed -n 's/^PB_VER=//p' server/einrichten.sh)  # Version steht nur dort
@@ -62,7 +62,12 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 3
     steps:
+      - uses: actions/checkout@v5
+      - name: Pause?
+        id: pause
+        run: bash werkzeuge/pause.sh https://familienzeit-app.duckdns.org
       - name: Server von außen
+        if: steps.pause.outputs.pause != 'ja'
         run: |
           gut=1
           for h in $FZ_HOSTS; do

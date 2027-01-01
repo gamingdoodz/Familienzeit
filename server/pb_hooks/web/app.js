@@ -151,7 +151,7 @@
         <span class="nur-breit">${navKnopf("wand", "Wandansicht", "Wand")}</span>
         <div class="unten">
           ${navKnopf("einstellungen", "Einstellungen", "Einstellungen")}
-          <div class="stand ${ok ? "" : "weg"}" role="status"><span class="punkt"></span>${ok ? "Verbunden · " + e(S.zugang ? S.zugang.name : "") : "Keine Verbindung"}</div>
+          <div class="stand ${ok ? "" : "weg"}" role="status"><span class="punkt"></span>${ok ? "Verbunden · " + e(S.zugang ? S.zugang.name : "") : S.pause ? "FamilienZeit macht Pause" : "Keine Verbindung"}</div>
         </div>
       </nav>
       <main id="haupt">${hauptInhalt()}</main>
@@ -689,7 +689,7 @@
       if (okText) meldung(okText)
     } catch (err) {
       console.error(err)
-      meldung(err.status === 0 ? "Keine Verbindung. Bitte gleich noch mal." : err.status === 423 ? "Der Schlüssel fehlt noch. Bitte FamilienZeit auf einem Handy öffnen." : err.status === 403 ? "Dieser Bildschirm darf nur ansehen." : "Hat nicht geklappt. Bitte noch mal.")
+      meldung(S.pause ? "FamilienZeit macht gerade Pause. Bitte später noch mal." : S.offline ? "Keine Verbindung. Bitte gleich noch mal." : err.status === 423 ? "Der Schlüssel fehlt noch. Bitte FamilienZeit auf einem Handy öffnen." : err.status === 403 ? "Dieser Bildschirm darf nur ansehen." : "Hat nicht geklappt. Bitte noch mal.")
     }
   }
 

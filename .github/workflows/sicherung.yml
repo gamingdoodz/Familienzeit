@@ -2,6 +2,7 @@ name: Sicherung
 
 # Holt jeden Morgen die verschlüsselte Server-Sicherung vom Vortag und hebt sie 30 Tage hier auf (zweiter Ort).
 # Prüft dabei, ob sie sich entschlüsseln lässt und vollständig ist. Schlägt der Lauf fehl, kommt eine E-Mail von GitHub.
+# Danach startet FamilienZeit mit ihr in einer Wegwerf-Kopie ohne Netz (server/test/sicherung_probe.sh).
 # Die Datei ist verschlüsselt: ohne das Secret SICHERUNG_SCHLUESSEL kann niemand sie lesen.
 # Zurückspielen: siehe server/README.md.
 on:
@@ -20,8 +21,14 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v5
+      - name: Pause?
+        id: pause
+        run: bash werkzeuge/pause.sh "https://$FZ_HOST"
+
       - name: Holen
         id: holen
+        if: steps.pause.outputs.pause != 'ja'
         env:
           ABRUF: ${{ secrets.SICHERUNG_ABRUF }}
         run: |
@@ -37,6 +44,7 @@ jobs:
           if [ "$alter" -gt 30 ]; then echo "::error::Die Sicherung ist $alter Stunden alt. Läuft die nächtliche Sicherung auf dem Server?"; exit 1; fi
 
       - name: Prüfen
+        if: steps.pause.outputs.pause != 'ja'
         env:
           SCHLUESSEL: ${{ secrets.SICHERUNG_SCHLUESSEL }}
         run: |
@@ -55,10 +63,11 @@ jobs:
           for t in ["users", "families", "persons", "events"]:
               db.execute(f"select count(*) from {t}").fetchone()  # Tabelle da? (keine Zahlen ins öffentliche Protokoll)
           PY
-          rm -f "$RUNNER_TEMP/s.zip" "$RUNNER_TEMP/d.db"
+          rm -f "$RUNNER_TEMP/d.db"
           echo "Sicherung ist lesbar und vollständig."
 
       - name: Aufheben (30 Tage)
+        if: steps.pause.outputs.pause != 'ja'
         uses: actions/upload-artifact@v7
         with:
           name: sicherung-${{ steps.holen.outputs.tag }}
@@ -66,3 +75,14 @@ jobs:
           retention-days: 30
           compression-level: 0
           overwrite: true
+
+      # Erst nach dem Aufheben: scheitert die Probe, ist die Sicherung trotzdem da
+      - name: Zurückspielen in einer Wegwerf-Kopie
+        if: steps.pause.outputs.pause != 'ja'
+        run: |
+          set -euo pipefail
+          trap 'sudo rm -f "$RUNNER_TEMP/s.zip"' EXIT
+          PB_VER=$(sed -n 's/^PB_VER=//p' server/einrichten.sh)  # Version steht nur dort
+          curl -fsSL -o pb.zip "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VER}/pocketbase_${PB_VER}_linux_amd64.zip" --retry 6 --retry-all-errors --retry-delay 10
+          unzip -oq pb.zip pocketbase
+          sudo bash server/test/sicherung_probe.sh "$RUNNER_TEMP/s.zip" pocketbase

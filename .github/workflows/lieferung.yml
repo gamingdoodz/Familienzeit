@@ -36,7 +36,13 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'main' }}
 
+      - name: Pause?
+        id: pause
+        run: bash werkzeuge/pause.sh https://familienzeit-app.duckdns.org
+
+      # Nach der Pause holt der tägliche Lauf alles nach
       - name: Liefern
+        if: steps.pause.outputs.pause != 'ja'
         env:
           ABRUF: ${{ secrets.SICHERUNG_ABRUF }}
           SCHLUESSEL: ${{ secrets.SICHERUNG_SCHLUESSEL }}

@@ -20,8 +20,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - run: pip install --quiet google-auth requests
+      - name: Pause?
+        id: pause
+        run: bash werkzeuge/pause.sh https://familienzeit-app.duckdns.org
+      - if: steps.pause.outputs.pause != 'ja'
+        run: pip install --quiet google-auth requests
       - name: Freigabe melden
+        if: steps.pause.outputs.pause != 'ja'
         env:
           PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           ABRUF: ${{ secrets.SICHERUNG_ABRUF }}
