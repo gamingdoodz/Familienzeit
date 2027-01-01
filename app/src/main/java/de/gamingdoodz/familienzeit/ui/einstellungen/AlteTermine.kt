@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -40,6 +39,7 @@ import de.gamingdoodz.familienzeit.daten.Kalenderdaten
 import de.gamingdoodz.familienzeit.konto.Konto
 import de.gamingdoodz.familienzeit.ui.konto.rememberAktion
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
+import de.gamingdoodz.familienzeit.ui.theme.AlertDialog
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import java.time.LocalDate

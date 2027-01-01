@@ -25,7 +25,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -60,6 +59,7 @@ import de.gamingdoodz.familienzeit.ui.daten.wann
 import de.gamingdoodz.familienzeit.ui.konto.KontoSymbole
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.termin.PersonChip
+import de.gamingdoodz.familienzeit.ui.theme.AlertDialog
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import java.time.Instant
 import java.time.LocalDate

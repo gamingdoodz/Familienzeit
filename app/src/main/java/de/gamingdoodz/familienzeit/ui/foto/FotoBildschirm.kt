@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.foto
 
+import de.gamingdoodz.familienzeit.ui.theme.AlertDialog
+import de.gamingdoodz.familienzeit.ui.theme.DropdownMenu
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
@@ -50,18 +52,15 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -126,6 +125,7 @@ import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.termin.PersonenWahl
 import de.gamingdoodz.familienzeit.ui.termin.WannTeil
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.theme.ModalBottomSheet
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten

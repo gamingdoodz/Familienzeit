@@ -24,7 +24,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -61,6 +60,7 @@ import de.gamingdoodz.familienzeit.ui.termin.gruppenStand
 import de.gamingdoodz.familienzeit.ui.termin.gruppenwahl
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
+import de.gamingdoodz.familienzeit.ui.theme.ModalBottomSheet
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.gruss.Einladungskarte
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik

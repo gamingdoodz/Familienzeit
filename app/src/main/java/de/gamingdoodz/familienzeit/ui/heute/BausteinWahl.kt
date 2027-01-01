@@ -27,7 +27,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -55,6 +54,7 @@ import de.gamingdoodz.familienzeit.ui.gestalten.WahlKachel
 import de.gamingdoodz.familienzeit.ui.hilfe.Lage
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
+import de.gamingdoodz.familienzeit.ui.theme.ModalBottomSheet
 import de.gamingdoodz.familienzeit.ui.theme.Umschalter
 import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import kotlinx.coroutines.Dispatchers

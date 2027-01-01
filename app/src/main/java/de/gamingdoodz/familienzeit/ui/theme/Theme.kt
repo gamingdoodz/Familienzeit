@@ -42,12 +42,12 @@ fun FamilienZeitTheme(
     ) {
         // Text ohne eigene Farbe soll auch außerhalb von Flächen (z. B. Willkommen) lesbar sein, gerade im Dunkeln.
         val dichte = LocalDensity.current
-        CompositionLocalProvider(
-            LocalContentColor provides farben.onSurface,
-            LocalDesign provides werte,
-            LocalDensity provides if (schrift == 1f) dichte else Density(dichte.density, appSchrift(dichte.fontScale, schrift)),
-            content = content,
-        )
+        val groesse = appSchrift(dichte.fontScale, schrift)
+        CompositionLocalProvider(LocalContentColor provides farben.onSurface, LocalDesign provides werte) {
+            // Bei kleiner Schrift schrumpft das ganze Design mit
+            val design = designFaktor(dichte.fontScale, schrift)
+            Designgroesse(design, groesse / design, content)
+        }
     }
 }
 

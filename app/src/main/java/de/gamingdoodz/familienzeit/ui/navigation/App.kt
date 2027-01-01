@@ -19,6 +19,7 @@ import de.gamingdoodz.familienzeit.ui.familie.FamilienTeil
 import de.gamingdoodz.familienzeit.ui.sprache.SprachBlatt
 import de.gamingdoodz.familienzeit.ui.termin.gleichEintragen
 import de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandWaehlen
+import de.gamingdoodz.familienzeit.ui.theme.AlertDialog
 import de.gamingdoodz.familienzeit.ui.theme.DoppelBreite
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -48,7 +49,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.key

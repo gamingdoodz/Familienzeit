@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import de.gamingdoodz.familienzeit.ui.theme.Dialog
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.ui.semantics.heading
 import android.content.ActivityNotFoundException
@@ -8,7 +9,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.Dialog
 import android.content.ContextWrapper
 import android.app.Activity
 import android.content.Context

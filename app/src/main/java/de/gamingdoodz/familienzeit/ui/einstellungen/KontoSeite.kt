@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -19,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import de.gamingdoodz.familienzeit.FamilienZeit
 import de.gamingdoodz.familienzeit.ui.konto.Bild
 import de.gamingdoodz.familienzeit.ui.konto.KONTO_HOLEN
+import de.gamingdoodz.familienzeit.ui.theme.AlertDialog
 import kotlinx.coroutines.CancellationException
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
