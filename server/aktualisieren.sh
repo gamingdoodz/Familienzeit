@@ -112,6 +112,7 @@ if $AB warte 1500; then
   EINRICHTEN=; [ ! -f "$D/.einrichten-offen" ] || EINRICHTEN=1
   if [ -n "$EINRICHTEN" ]; then
     rm -f "$D/.einrichten-offen"
+    install -m 640 /dev/null "$D/einrichten.log"   # nur root darf hineinschreiben
     bash "$R/server/einrichten.sh" >"$D/einrichten.log" 2>&1 || echo "Einrichtung fehlgeschlagen, siehe $D/einrichten.log"
   else
     systemctl restart familienzeit.service
