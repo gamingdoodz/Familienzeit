@@ -133,7 +133,7 @@ M=/var/lib/hofmeister/marken/familienzeit.json; mkdir -p "$(dirname $M)"
 marke() { printf '%s' "$1" >$M; }
 ms() { echo $(($(date +%s%3N) + $1)); }
 steht() { [ "$(systemctl is-active familienzeit)" = inactive ]; }
-schalter() { local r=0; python3 -I $D/repo/server/darf_laufen.py || r=$?; echo $r; }
+schalter() { local r=0; python3 -I $D/repo/server/darf_laufen.py >/dev/null || r=$?; echo $r; }
 rm -f $M; muss "Ohne Schalter: läuft" [ "$(schalter)" = 0 ]
 for s in '' '{' '[]' 'null' '{"v":2,"zustand":"pause","seit":1,"bis":0}' '{"v":1,"zustand":"an","seit":1,"bis":0}' '{"v":1,"zustand":"pause"}' "{\"v\":1,\"zustand\":\"pause\",\"seit\":1,\"bis\":$(ms -1000)}"; do
   marke "$s"; muss "Ungültig oder abgelaufen gilt als an: $s" [ "$(schalter)" = 0 ]
