@@ -119,7 +119,7 @@
       "Dein Browser verschlüsselt sie, der Server kann sie nicht lesen. ",
       isNaN(bis) ? "" : "Spätestens am " + bis.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" }) + " wird alles gelöscht. ",
     )
-    p.append(el("a", "", "Datenschutz", { href: "/datenschutz" }))
+    p.append(el("a", "", "Datenschutz", { href: "/datenschutz" }), " · ", el("a", "", "Impressum", { href: "/impressum" }))
     return p
   }
 

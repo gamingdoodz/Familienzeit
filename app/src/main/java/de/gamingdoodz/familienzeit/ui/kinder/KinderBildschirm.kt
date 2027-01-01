@@ -385,6 +385,7 @@ private fun Wahl(name: String, an: Boolean, onClick: () -> Unit, bild: @Composab
 
 // ---------------- Kopf: welcher Tag ist heute ----------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeuteKopf(heute: LocalDate, jetzt: LocalTime, daten: Kalenderdaten, person: Person?) {
     val nacht = jetzt.hour >= 19 || jetzt.hour < 6
@@ -420,7 +421,8 @@ private fun HeuteKopf(heute: LocalDate, jetzt: LocalTime, daten: Kalenderdaten, 
                 )
                 if (schilder.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Feiertag und Ferien am selben Tag („Neujahr“, „Ferien!“): passt es nicht nebeneinander, dann untereinander
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         schilder.forEach { (bild, s) ->
                             Surface(shape = CircleShape, color = schema.tertiaryContainer) {
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp)) {

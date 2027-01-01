@@ -10,6 +10,9 @@
     {"name": "Google Play: Technische Anforderungen an Apps", "url": "https://support.google.com/googleplay/android-developer/answer/17492799?hl=de", "art": "html", "muss": "16",
      "bedeutung": "Hier steht, was Apps technisch können müssen, zum Beispiel wenig Speicher brauchen, selten abstürzen und auf aufklappbaren Handys gut aussehen.",
      "tun": "Lies, was neu ist. Muss die App geändert werden, brauchst du jemanden, der programmieren kann."},
+    {"name": "Android: Bestätigung von Entwicklern (Apps ohne Play Store)", "url": "https://developer.android.com/developer-verification", "art": "html", "muss": "2027",
+     "bedeutung": "Ab 2027 lassen sich auf Handys mit Google-Diensten nach und nach nur noch Apps installieren, die bei Google angemeldet sind, auch ohne Play Store. Das betrifft FamilienZeit als Datei (APK), nicht die App aus dem Play Store.",
+     "tun": "Sieh nach, ob ein Datum für Deutschland oder Europa dazugekommen ist. In der Play Console steht auf der Seite zur Entwicklerbestätigung, ob FamilienZeit angemeldet ist, auch mit dem Schlüssel der Datei."},
     {"name": "Gesetz: Impressum (§ 5 DDG)", "url": "https://lxgesetze.de/ddg/5", "art": "html", "muss": "Anschrift",
      "bedeutung": "Das Gesetz sagt, welche Angaben im Impressum stehen müssen.",
      "tun": "Vergleiche die neue Fassung mit deinem Impressum in der App. Im Zweifel bei der Verbraucherzentrale oder einem Anwalt fragen."},
@@ -28,6 +31,6 @@
   ],
   "berechtigungen": {
     "RECORD_AUDIO": "Mikrofon", "CAMERA": "Kamera", "READ_CALENDAR": "Kalender", "WRITE_CALENDAR": "Kalender",
-    "POST_NOTIFICATIONS": "Benachrichtigung", "INTERNET": "", "RECEIVE_BOOT_COMPLETED": "", "USE_EXACT_ALARM": "", "SCHEDULE_EXACT_ALARM": ""
+    "POST_NOTIFICATIONS": "Benachrichtigung", "INTERNET": "", "ACCESS_NETWORK_STATE": "Internet", "RECEIVE_BOOT_COMPLETED": "", "USE_EXACT_ALARM": "", "SCHEDULE_EXACT_ALARM": ""
   }
 }
