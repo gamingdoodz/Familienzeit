@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.familie
 
+import de.gamingdoodz.familienzeit.ui.theme.AlertDialog
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -17,7 +18,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon

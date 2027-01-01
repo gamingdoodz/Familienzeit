@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +49,7 @@ import de.gamingdoodz.familienzeit.ui.hilfe.TippKarte
 import de.gamingdoodz.familienzeit.ui.symbole.Symbole
 import de.gamingdoodz.familienzeit.ui.theme.BegrenzteSchrift
 import de.gamingdoodz.familienzeit.ui.theme.Bewegung
+import de.gamingdoodz.familienzeit.ui.theme.DropdownMenu
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.niedrig

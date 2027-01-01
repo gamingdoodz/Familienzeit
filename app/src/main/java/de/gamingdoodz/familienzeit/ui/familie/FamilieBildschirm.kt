@@ -3,6 +3,7 @@ package de.gamingdoodz.familienzeit.ui.familie
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.snapshotFlow
+import de.gamingdoodz.familienzeit.ui.theme.ModalBottomSheet
 import kotlinx.coroutines.flow.first
 import de.gamingdoodz.familienzeit.ui.theme.ZweiListen
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
@@ -44,7 +45,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold

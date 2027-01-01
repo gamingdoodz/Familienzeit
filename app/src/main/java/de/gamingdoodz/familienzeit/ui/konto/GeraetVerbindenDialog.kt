@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.konto
 
+import de.gamingdoodz.familienzeit.ui.theme.Dialog
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.app.Activity
 import android.content.Context
@@ -39,7 +40,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import de.gamingdoodz.familienzeit.konto.GeraetVerbinden

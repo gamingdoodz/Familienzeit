@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.muell
 
+import de.gamingdoodz.familienzeit.ui.theme.AlertDialog
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.content.ClipboardManager
 import android.content.Context
@@ -30,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator

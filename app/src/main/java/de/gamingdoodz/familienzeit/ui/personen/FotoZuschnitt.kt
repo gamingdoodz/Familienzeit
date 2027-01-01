@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.personen
 
+import de.gamingdoodz.familienzeit.ui.theme.Dialog
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
 import android.content.Context
 import android.graphics.Bitmap
@@ -57,7 +58,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

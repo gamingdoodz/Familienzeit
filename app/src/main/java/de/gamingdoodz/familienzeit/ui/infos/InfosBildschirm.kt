@@ -4,6 +4,8 @@ import androidx.compose.ui.draw.clip
 import de.gamingdoodz.familienzeit.ui.listen.oeffnen
 import de.gamingdoodz.familienzeit.ui.listen.LeereSeite
 import androidx.compose.foundation.layout.Box
+import de.gamingdoodz.familienzeit.ui.theme.AlertDialog
+import de.gamingdoodz.familienzeit.ui.theme.DatePickerDialog
 import de.gamingdoodz.familienzeit.ui.theme.paarweise
 import de.gamingdoodz.familienzeit.ui.theme.doppelt
 import de.gamingdoodz.familienzeit.ui.theme.KnopfText
@@ -33,10 +35,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
