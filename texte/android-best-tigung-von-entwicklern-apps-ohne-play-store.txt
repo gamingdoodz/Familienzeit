@@ -1,0 +1,63 @@
+Android Developers
+Essentials
+Android developer verification
+Stay organized with collections
+Save and categorize content based on your preferences.
+Android developer verification
+By making Android safer, we're protecting an environment for developers and users to confidently create and connect. This extra layer of security helps deter bad actors and makes it harder for them to repeatedly spread harm.
+Effective September 30, 2026
+Protections begin for users installing apps from participating stores in select regions on certified Android devices . We'll continue rolling out user protections globally in 2027.
+Choose your verification path
+Wherever you choose to distribute your apps, Google supports you in your developer journey. Review the guides to
+understand your account options and potential fees.
+Android Developer Console
+Distribute exclusively outside Google Play
+For developers distributing apps exclusively outside of Google Play.
+Guide
+Console
+Google Play Console
+Distribute on and outside Google Play
+Google Play automatically registers 99% of apps. Use Play Console to manually register remaining apps or those distributed outside Google Play.
+Guide
+Console
+Timeline
+We're announcing these changes early and incorporating developer feedback to help keep the Android ecosystem safe and sustainable.
+Milestone
+Details
+August 2026
+Developer APIs, limited distribution accounts, and power user advanced flow launch.
+September 30, 2026
+Protections begin for all users who install apps from participating stores in Brazil, Indonesia, Singapore, and Thailand on certified devices running Android 8 (API level 26) or higher.
+2027 and beyond
+Verification capability will be expanded globally for all apps on certified
+Android devices in 2027.
+Get support
+Guides
+Explore technical documentation and video guides.
+FAQ
+Find quick answers about registration fees, requirements, and signing keys.
+Help Center
+Visit the Android Developer Console Help Center or Play Console Help Center for account troubleshooting and support.
+Advanced Flow: Explore how we'll serve power users who want the ability to download unverified apps.
+Latest News
+Guide
+Register an app on open-source registry
+Learn how to register both existing and new open source apps for distribution.
+Guide
+Limited distribution accounts are now available
+Learn how students, teachers, and hobbyists can share apps with up to 50 devices without a government-issued ID or registration fee.
+Blog
+Android developer verification: Building a safer ecosystem together
+An update on developer verification, including regional enforcement details starting September 30, 2026, for select stores, and new APIs to automate workflows.
+Blog
+Rolling out to all developers on Play and Android consoles
+Over the next few weeks, we're opening the verification process to everyone through Android Developer Console and the Play Console.
+Blog
+Balancing openness and choice with safety
+Preview our advanced flow to ensure power users can sideload apps from unverified developers.
+YouTube
+Preview how users can sideload your apps
+Watch a quick explainer on how the new advanced flow works.
+YouTube
+Android developer verification
+To protect users from malware and scams, Android has launched Android developer verification, a program that verifies developers identities.

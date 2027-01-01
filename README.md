@@ -6,13 +6,14 @@ Zuletzt geprüft am **01.01.2027**. Läuft jeden Monat von allein.
 |---|---|
 | Google Play: Fristen für neue Regeln | unverändert |
 | Google Play: Welche Android-Version Apps unterstützen müssen | unverändert |
-| Google Play: Technische Anforderungen an Apps | zum ersten Mal gemerkt |
+| Google Play: Technische Anforderungen an Apps | unverändert |
+| Android: Bestätigung von Entwicklern (Apps ohne Play Store) | zum ersten Mal gemerkt |
 | Gesetz: Impressum (§ 5 DDG) | unverändert |
 | Gesetz: Informationspflichten für Webseiten und Apps (§ 18 MStV) | unverändert |
 | Gesetz: Speichern und Lesen auf dem Gerät (§ 25 TDDDG) | unverändert |
 | Gesetz: Inhalt der Datenschutzerklärung (Art. 13 DSGVO) | unverändert |
 | Oracle: Bedingungen für den kostenlosen Server | unverändert |
-| Deine Seiten (Impressum, Datenschutz, Konto löschen, Lizenzen) | bitte ansehen |
+| Deine Seiten (Impressum, Datenschutz, Konto löschen, Lizenzen) | in Ordnung |
 
 ## Kommende Fristen bei Google Play
 
