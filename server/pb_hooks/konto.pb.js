@@ -7,9 +7,10 @@ routerAdd("GET", "/konto-loeschen", (e) => {
   const seite = require(`${__hooks}/loeschseite.js`)
   const h = e.response.header()
   h.set("Cache-Control", "max-age=300")
-  h.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+  const nonce = $security.randomString(24) // nur unser eigenes Skript läuft
+  h.set("Content-Security-Policy", `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`)
   h.set("Referrer-Policy", "no-referrer")
-  return e.html(200, seite(lib))
+  return e.html(200, seite(lib, nonce))
 })
 
 // ---------- Seite: https://…/datenschutz (Datenschutzerklärung, Link für Google Play) ----------

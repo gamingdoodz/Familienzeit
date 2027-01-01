@@ -119,7 +119,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.work.runtime) // Abgleich im Hintergrund, wenn Änderungen warten
     implementation(libs.androidx.glance.appwidget) // Widgets für den Startbildschirm
@@ -133,7 +132,6 @@ dependencies {
     // Termin per Sprache ohne Google-Dienste: Erkennung auf dem Handy (Vosk, Apache 2.0), Sprachpaket nur auf Wunsch laden
     implementation(libs.vosk.android) { artifact { type = "aar" } }
     implementation(libs.jna) { artifact { type = "aar" } }
-    debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)

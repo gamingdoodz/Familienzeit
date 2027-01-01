@@ -69,6 +69,7 @@ jobs:
               neustart) t="Der Server braucht einen Neustart, damit Updates wirken" ;;
               zugaenge) t="Die Anmeldung am Server ist nicht streng genug" ;;
               firewall) t="Die Firewall schützt nicht richtig" ;;
+              angriff) t="Jemand hat sehr oft versucht, Zugänge oder Codes zu erraten. Der Server hat das abgewehrt. Meldet es sich mehrere Wochen nacheinander, sollte jemand mit Technikwissen nachsehen" ;;
               platz) t="Die Platte ist fast voll" ;;
               *) t="Beim Dienst FamilienZeit stimmt etwas nicht" ;;
             esac

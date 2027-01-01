@@ -59,6 +59,11 @@ function familienMenge(app, fam) {
   return neu
 }
 
+// Auffälliges zählen (nur wie oft, ohne Adresse und ohne Inhalt). Wird jede Minute nach pb_data/auffaellig.json
+// geschrieben, server/sicherheit.sh wertet es täglich aus.
+const ANMELDUNG = /^\/api\/(collections\/users\/auth-with-password|familienzeit\/(geraet\/anmelden|konto-loeschen|code-neu))\/?$/
+const melde = (app, art) => app.store().setFunc("fz_auf_" + art, (n) => (n || 0) + 1)
+
 const codeZaehler = (e) => "fz_code_" + new Date().toISOString().slice(0, 13) + "_" + e.realIP()
 
 // ok, knapp (keine neuen Konten und Fotos) oder voll (nichts Neues mehr), eine Minute zwischengespeichert.
@@ -87,6 +92,30 @@ module.exports = {
   FAMILIENDATEN,
   pfadErlaubt,
   platz,
+  melde,
+
+  // Hinter der eigentlichen Anfrage: eine Anmeldung oder ein Code wurde abgelehnt
+  abgelehnt(e) {
+    if (ANMELDUNG.test(e.request.url.path)) melde(e.app, "anmeldungen")
+  },
+
+  // Zähler der letzten 8 Tage sichern
+  auffaelligSpeichern(app) {
+    const datei = `${app.dataDir()}/auffaellig.json`
+    const dazu = {}
+    for (const art of ["anmeldungen", "codes", "abruf", "wege"]) {
+      app.store().setFunc("fz_auf_" + art, (n) => { if (n) dazu[art] = n; return 0 })
+    }
+    if (!Object.keys(dazu).length) return
+    let tage = {}
+    try { tage = JSON.parse(toString($os.readFile(datei))) } catch (_) {}
+    const heute = new Date().toISOString().slice(0, 10)
+    if (!tage[heute]) tage[heute] = {}
+    for (const art of Object.keys(dazu)) tage[heute][art] = (tage[heute][art] || 0) + dazu[art]
+    const neu = {}
+    for (const t of Object.keys(tage).sort().slice(-8)) neu[t] = tage[t]
+    $os.writeFile(datei, JSON.stringify(neu), 0o600)
+  },
 
   // true = große Anfrage, danach grossFertig aufrufen.
   // Jede Anfrage: nur offene Wege, Größe begrenzen, hochgeladene Menge je Anschluss und Tag zählen
@@ -98,8 +127,12 @@ module.exports = {
     h.set("X-Content-Type-Options", "nosniff")
     h.set("X-Frame-Options", "DENY")
     h.set("Referrer-Policy", "no-referrer")
+    h.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()") // braucht keine unserer Seiten
     // Ohne X-Forwarded-For kommt die Anfrage vom Server selbst (Caddy setzt den Eintrag immer)
-    if (r.header.get("X-Forwarded-For") && !pfadErlaubt(r.url.path)) throw new NotFoundError("Nicht gefunden.")
+    if (r.header.get("X-Forwarded-For") && !pfadErlaubt(r.url.path)) {
+      melde(e.app, "wege")
+      throw new NotFoundError("Nicht gefunden.")
+    }
     const laenge = r.contentLength
     if (laenge === 0) return false
     if (laenge < 0) throw new ApiError(411, "Größe der Anfrage fehlt.")
@@ -131,6 +164,7 @@ module.exports = {
   codeFalsch(e, code) {
     if (e.app.countRecords("invites", $dbx.hashExp({ code })) > 0) return
     e.app.store().setFunc(codeZaehler(e), (n) => (n || 0) + 1)
+    melde(e.app, "codes")
   },
 
   // Zähler von gestern weg
