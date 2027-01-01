@@ -465,12 +465,13 @@ class BarrierefreiheitTest {
         schritt("Weitere Seiten beim Anpassen") {
             compose.ausMenue("Anpassen"); warten()
             text("Design").performScrollTo().tippen(); warten(); pruefeMitScrollen(); zurueck()
-            text("Freie Zeit").performScrollTo().tippen(); warten(); pruefe(); zurueck()
             listOf("Fertige Ansicht", "Ansichten im Kalender", "Auf ein anderes Handy").forEach { s ->
                 text(s).performScrollTo().tippen(); warten(); pruefeMitScrollen()
                 if (s == "Fertige Ansicht") { text("Überspringen").tippen(); warten(); pruefeMitScrollen(); zurueck() }
                 zurueck()
             }
+            // Zuletzt: das Blatt liegt in einem eigenen Fenster, „Zurück“ der Seite verlässt hier gleich „Anpassen“
+            compose.onAllNodes(hasContentDescription("Freie Zeit") and hasClickAction()).onFirst().performScrollTo().tippen(); warten(); pruefe()
             zurueck()
         }
         schritt("Ordner") {

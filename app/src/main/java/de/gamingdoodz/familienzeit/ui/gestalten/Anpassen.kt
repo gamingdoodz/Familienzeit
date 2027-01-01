@@ -349,7 +349,7 @@ fun AnpassenBildschirm(
             },
             topBar = {
                 TopAppBar(
-                    title = { KnopfText(ANPASSEN_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start, modifier = Modifier.semantics { heading() }) },
+                    title = { BegrenzteSchrift(1.1f) { KnopfText(ANPASSEN_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start, modifier = Modifier.semantics { heading() }) } },
                     navigationIcon = { IconButton(onClick = { verlassen(onZurueck) }) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
                     actions = {
                         IconButton(
@@ -611,7 +611,7 @@ private fun Kopfknopf(symbol: ImageVector, titel: String, modifier: Modifier, on
     FilledTonalButton(onClick = onClick, modifier = modifier.heightIn(min = 52.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
         Icon(symbol, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        BegrenzteSchrift(1.4f) { KnopfText(titel, style = MaterialTheme.typography.titleMedium) }
+        BegrenzteSchrift(1.1f) { KnopfText(titel, style = MaterialTheme.typography.titleMedium) }
     }
 }
 
