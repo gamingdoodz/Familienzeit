@@ -93,6 +93,10 @@ Die gemeinsame Server-Verwaltung (Projekt Valdrakor) kann FamilienZeit anhalten.
   wieder, wenn der Dienst läuft, die Seite nennt dann die Kontakt-Adresse.
 - Bei „aus“ über 30 Tage laufen die Sicherungen bei GitHub ab. Die auf dem Server (`pb_data/backups`) bleiben.
 
+**Update-Stand für die Verwaltung:** `aktualisieren.sh` schreibt alle 10 Minuten, auch in der Pause, nach `/var/lib/hofmeister/extern/familienzeit.json`
+(`status.py`): Fassung, letztes Update (ok, fehler, laeuft), ob eines wartet, und wann das HTTPS-Zertifikat abläuft. Die Datei legt die Verwaltung an,
+sie gehört dem Benutzer `familienzeit`. Ohne sie passiert nichts. Unter `fristen` nur Gemessenes eintragen, keine Schlüssel oder Familiendaten.
+
 Caddy während Pause oder aus, für beide Adressen (geprüft mit Caddy 2.10):
 ```
 @rechtlich path /datenschutz /impressum /konto-loeschen

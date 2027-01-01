@@ -17,11 +17,21 @@ als() { sudo -u "$U" "$@"; }
 exec 9>/run/familienzeit-update.lock
 flock -n 9 || exit 0
 
+# Stand des letzten Updates (ok, fehler, laeuft) und Meldung an die gemeinsame Server-Verwaltung, bei jedem Lauf, auch in der Pause.
+# Die Datei dort legt die Verwaltung an, geschrieben wird sie mit den Rechten des Dienstes. Fehler hier stören das Update nie
+STAND=$D/.update-stand
+ergebnis() { echo "$1 $(date +%s%3N)" >"$STAND"; }
+status() {
+  [ -f "${FZ_STATUS:=/var/lib/hofmeister/extern/familienzeit.json}" ] || return 0
+  python3 -I "$R/server/status.py" | als python3 -I "$R/server/status.py" --schreiben "$FZ_STATUS" || echo "Status nicht geschrieben"
+}
+trap status EXIT
+
 # Anmeldung einmal am Tag erneuern (Regel der Absprache)
 [ -n "$(find /var/lib/serverabsprache/dienste/familienzeit.json -mmin -1440 2>/dev/null)" ] || $AB melde leicht
 
 vormerken() {   # $1 = Ordner mit dem bisherigen Server-Code: Neustart nur, wenn sich dort etwas geändert hat
-  diff -rq -x __pycache__ "$1" "$R/server" >/dev/null 2>&1 && return
+  diff -rq -x __pycache__ "$1" "$R/server" >/dev/null 2>&1 && { ergebnis ok; return; }
   touch "$OFFEN"
   install -m 755 "$R/server/aktualisieren.sh" /usr/local/bin/familienzeit-update
   # Hat sich die Einrichtung geändert (Dienst, Caddy, PocketBase-Version), sie neu anwenden: nur bei ruhigem Server
@@ -46,11 +56,11 @@ if als test -s "$PAKET" && als test -s "$PAKET.unterschrift"; then
         echo "Neue Fassung $NEU"
         vormerken "$D/repo.alt/server"
       else
-        [ -d "$R" ] || mv "$D/repo.alt" "$R"; echo "Neue Fassung konnte nicht abgelegt werden"
+        [ -d "$R" ] || mv "$D/repo.alt" "$R"; echo "Neue Fassung konnte nicht abgelegt werden"; ergebnis fehler
       fi
     fi
   else
-    echo "Lieferung abgelehnt: Unterschrift oder Inhalt stimmt nicht"
+    echo "Lieferung abgelehnt: Unterschrift oder Inhalt stimmt nicht"; ergebnis fehler
   fi
   rm -rf "$T"
 fi
@@ -105,26 +115,32 @@ fi
 [ -f "$OFFEN" ] || exit 0
 darf || exit 0   # Pause: das Update bleibt vorgemerkt
 
+status   # kann bis zu 25 Minuten warten: schon jetzt zeigen, dass ein Update ansteht
 $AB melde update 1800
 if $AB warte 1500; then
   if ! darf; then $AB melde leicht; exit 0; fi   # Pause kam während des Wartens
   $AB melde update 600
   EINRICHTEN=; [ ! -f "$D/.einrichten-offen" ] || EINRICHTEN=1
+  VORHER=$(cat "$STAND" 2>/dev/null); GUT=1
+  ergebnis laeuft; status
   if [ -n "$EINRICHTEN" ]; then
     rm -f "$D/.einrichten-offen"
     install -m 640 /dev/null "$D/einrichten.log"   # nur root darf hineinschreiben
-    bash "$R/server/einrichten.sh" >"$D/einrichten.log" 2>&1 || echo "Einrichtung fehlgeschlagen, siehe $D/einrichten.log"
+    bash "$R/server/einrichten.sh" >"$D/einrichten.log" 2>&1 || { GUT=; echo "Einrichtung fehlgeschlagen, siehe $D/einrichten.log"; }
   else
-    systemctl restart familienzeit.service
+    systemctl restart familienzeit.service || GUT=
   fi
   if ! darf; then   # Pause kam mitten im Update: danach noch einmal
     [ -z "$EINRICHTEN" ] || touch "$D/.einrichten-offen"
+    if [ -n "$VORHER" ]; then echo "$VORHER" >"$STAND"; else rm -f "$STAND"; fi
     $AB melde leicht; exit 0
   fi
   rm -f "$OFFEN"
-  sleep 3
+  G=
+  for _ in $(seq 30); do sleep 1; G=$(curl -sf -m 5 http://127.0.0.1:8300/api/health) && break; done
   $AB melde leicht
-  echo "FamilienZeit neu gestartet: $(curl -s -m 5 http://127.0.0.1:8300/api/health)"
+  if [ -n "$GUT" ] && [ -n "$G" ]; then ergebnis ok; else ergebnis fehler; fi
+  echo "FamilienZeit neu gestartet: $G"
 else
   $AB melde leicht
   echo "Update nicht erlaubt, Neustart bleibt vorgemerkt"

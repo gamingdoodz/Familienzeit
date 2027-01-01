@@ -153,10 +153,21 @@ done
 marke "{\"v\":1,\"zustand\":\"pause\",\"seit\":$(ms 0),\"bis\":$(ms 3600000)}"; muss "Pause mit Ende gilt" [ "$(schalter)" = 3 ]
 marke $'{\n  "v": 1,\n  "zustand": "aus",\n  "seit": 1,\n  "bis": 0\n}\n'; muss "Mehrzeilig geschrieben gilt auch" [ "$(schalter)" = 3 ]
 for s in datenschutz impressum konto-loeschen; do muss "Seite liegt bereit: $s" sudo -u nobody grep -q '</html>' /var/lib/familienzeit-seiten/$s.html; done
+echo "== Update-Stand für die Verwaltung"
+S=/var/lib/hofmeister/extern/familienzeit.json; mkdir -p "$(dirname $S)"
+feld() { python3 -I -c "import json,sys,time; d=json.load(open('$S')); assert d['v']==1 and time.time()*1000-d['t']<60000 and len(open('$S').read())<4096, d; u=d['update']; print(u['letzter'],u['wartet'],u['angehalten'])"; }
+familienzeit-update; muss "Ohne Datei wird keine angelegt" test ! -e $S
+install -o $U -g $U -m 644 /dev/null $S; familienzeit-update
+muss "In der Pause erneuert: wartet, angehalten" [ "$(feld)" = "ok 1 True" ]
+ln -sfn /root/geheim "$S.v"; muss "Folgt keiner Verknüpfung" sh -c "! echo '{}' | python3 -I $D/repo/server/status.py --schreiben $S.v"; rm "$S.v"
+muss "Datei gehört weiter dem Dienst" [ "$(stat -c '%U %a' $S)" = "$U 644" ]
 rm $M; systemctl start familienzeit
 for _ in $(seq 30); do lebt >/dev/null && break; sleep 1; done; muss "Nach der Pause läuft es wieder" lebt
 muss "und zeigt denselben Stand" inhalt app
 familienzeit-update; muss "Vorgemerktes Update ist eingespielt" test ! -e $D/.neustart-offen; zeitplan_aus; muss "und läuft danach" lebt
+muss "Update gemeldet als ok" [ "$(feld)" = "ok 0 False" ]
+paket 3000 /tmp/fremd.pem; familienzeit-update; muss "Abgelehnte Lieferung gemeldet als Fehler" [ "$(feld)" = "fehler 0 False" ]
+touch $D/.neustart-offen; familienzeit-update; muss "Nächstes Update wieder ok" [ "$(feld)" = "ok 0 False" ]
 
 echo "== Neustart des ganzen Servers (nur gespielt)"
 cat >/tmp/tor.sh <<'TOR'
