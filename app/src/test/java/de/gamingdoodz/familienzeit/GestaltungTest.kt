@@ -85,10 +85,11 @@ class GestaltungTest {
         assertEquals(emptyList<Kachel>(), g.inLeiste(Kachel.ESSEN).zeigen(Kachel.DRUCKEN).ausgeblendet(alles))
     }
 
-    /** „Heute“ zeigt etwas aus allen Bereichen und steht darum in keiner Gruppe mit Überschrift. */
-    @Test fun heuteOhneGruppe() {
-        assertEquals(listOf(Kachel.HEUTE), KachelGruppe.entries.filter { it.titel == null }.flatMap { neu.kacheln(it, alles) })
+    /** „Heute“ steht ganz oben, sonst aber wie jede andere Kachel in einer Gruppe mit Überschrift. */
+    @Test fun heuteIstEineKachelWieAlle() {
         assertEquals(KachelGruppe.UEBERBLICK, KachelGruppe.entries.first())
+        assertEquals(listOf(Kachel.HEUTE), neu.kacheln(KachelGruppe.UEBERBLICK, alles))
+        assertTrue(KachelGruppe.entries.all { it.titel.isNotBlank() })
     }
 
     @Test fun kachelnSortieren() {

@@ -2,10 +2,14 @@ package de.gamingdoodz.familienzeit.widget
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
+import android.util.TypedValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -199,7 +203,7 @@ internal fun Abschnitt(tag: WidgetTag, f: WidgetFarben, klick: Action) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val schmal = LocalSize.current.width < 200.dp
-        val titel = if (schmal && tag.titel.contains(",")) "${tag.kurz}, ${tag.tag.dayOfMonth}.${tag.tag.monthValue}." else tag.titel
+        val titel = if (schmal) tag.kurzTitel else tag.titel
         Text(
             text = titel.uppercase(),
             maxLines = 1,
@@ -215,11 +219,29 @@ internal fun Abschnitt(tag: WidgetTag, f: WidgetFarben, klick: Action) {
     }
 }
 
+/**
+ * Schriftgröße für schmale Widgets: so weit unter [groesse], dass auch das längste Wort ganz in die Zeile passt
+ * („Kinderarzt“ statt „Kinderar-zt“), höchstens bis 9 (reicht auch das nicht, bricht es eben um). [daneben]: was links und rechts vom Text schon belegt ist.
+ */
+@Composable
+internal fun ganzeWoerter(text: String, groesse: Int, daneben: Dp): TextUnit {
+    val masse = LocalContext.current.resources.displayMetrics
+    val platz = (LocalSize.current.width - daneben).value * masse.density
+    val stift = Paint().apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+    return (groesse downTo 9).firstOrNull { sp ->
+        stift.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp.toFloat(), masse)
+        text.split(' ', '-').all { stift.measureText(it) <= platz }
+    }?.sp ?: (groesse - 2).sp
+}
+
 /** Ein Termin als Karte: Farbstreifen der Personen, Titel, Zeit und wer dabei ist. */
 @Composable
 internal fun TerminZeile(t: WidgetTermin, f: WidgetFarben, kompakt: Boolean, klick: Action) {
     val textFarbe = if (t.laeuft) f.aufKarteJetzt else f.text
-    val hoehe = if (kompakt) 32.dp else 36.dp
+    // Niedrig steht nur der Titel da, dann reicht eine flache Karte
+    val niedrig = LocalSize.current.height < 150.dp
+    val hoehe = if (niedrig) 20.dp else if (kompakt) 32.dp else 36.dp
+    val rand = if (niedrig) 6.dp else 8.dp
     val breit = LocalSize.current.width >= 240.dp
     // Sehr schmal: ohne Farbstreifen (die Karte hat die Farbe schon), damit Wörter ganz bleiben
     val eng = LocalSize.current.width < 170.dp
@@ -228,7 +250,7 @@ internal fun TerminZeile(t: WidgetTermin, f: WidgetFarben, kompakt: Boolean, kli
             modifier = GlanceModifier
                 .fillMaxWidth()
                 .flaeche(if (t.laeuft) f.karteJetzt else f.personFlaeche(t.farben.firstOrNull() ?: -1), Form.KARTE)
-                .padding(start = if (eng) 8.dp else 8.dp, end = if (eng) 6.dp else 10.dp, top = 8.dp, bottom = 8.dp)
+                .padding(start = if (eng) 8.dp else 8.dp, end = if (eng) 6.dp else 10.dp, top = rand, bottom = rand)
                 .clickable(klick)
                 .semantics { contentDescription = t.beschreibung },
             verticalAlignment = Alignment.CenterVertically,
@@ -242,7 +264,7 @@ internal fun TerminZeile(t: WidgetTermin, f: WidgetFarben, kompakt: Boolean, kli
                 Text(
                     text = t.titel,
                     maxLines = 2,
-                    style = TextStyle(color = textFarbe, fontSize = if (eng) 13.sp else if (kompakt) 14.sp else 15.sp, fontWeight = FontWeight.Medium),
+                    style = TextStyle(color = textFarbe, fontSize = if (eng) ganzeWoerter(t.titel, 13, 42.dp) else if (kompakt) 14.sp else 15.sp, fontWeight = FontWeight.Medium),
                 )
                 // Niedrige Widgets: nur der Titel, sonst ist die Karte halb abgeschnitten
                 if (LocalSize.current.height >= 150.dp) Text(

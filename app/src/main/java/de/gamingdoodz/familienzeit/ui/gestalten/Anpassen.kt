@@ -52,6 +52,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import de.gamingdoodz.familienzeit.ui.einstellungen.DESIGN_TITEL
+import androidx.compose.material3.rememberModalBottomSheetState
+import de.gamingdoodz.familienzeit.ui.theme.ModalBottomSheet
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -147,6 +151,8 @@ fun AnpassenBildschirm(
     /** Große Schrift und ruhige Farben, gleich hier umschaltbar. */
     grossRuhig: Boolean = false,
     onGrossRuhig: (Boolean) -> Unit = {},
+    /** Die Seite „Design“, mit eigenem „Speichern“. Bekommt, wie es zurückgeht. */
+    design: (@Composable (() -> Unit) -> Unit)? = null,
     /** Für die Bilder: diese Kachel ist schon ausgewählt oder dieser Ordner offen. */
     startKachel: Kachel? = null,
     startOrdner: Int? = null,
@@ -156,6 +162,13 @@ fun AnpassenBildschirm(
     var entwuerfe by rememberSaveable(stateSaver = ENTWUERFE) { mutableStateOf(emptyList<Entwurf>()) }
     var ordnerNr by rememberSaveable { mutableStateOf(startOrdner) }
     var seite by rememberSaveable { mutableStateOf(startSeite) }
+    var imDesign by rememberSaveable { mutableStateOf(false) }
+    // „Design“ gilt sofort nach dem Speichern. Der Entwurf hier darf „Groß und ruhig“ dann nicht wieder umstellen
+    var bekannt by rememberSaveable { mutableStateOf(grossRuhig) }
+    if (bekannt != grossRuhig) {
+        entwuerfe = entwuerfe.map { it.copy(grossRuhig = grossRuhig) }
+        bekannt = grossRuhig
+    }
     val anfang = Entwurf(gespeichert, grossRuhig)
     val stand = entwuerfe.lastOrNull() ?: anfang
     val gestaltung = stand.gestaltung
@@ -191,6 +204,7 @@ fun AnpassenBildschirm(
     val meldung = remember { SnackbarHostState() }
     var wahl by remember { mutableStateOf<Teil?>(startKachel?.let { Teil.Funktion(it) }) }
     var liste by remember { mutableStateOf<Auswahl?>(null) }
+    var blatt: Pair<String, List<Aktion>>? = null
     // Jede Änderung lässt sich zurücknehmen, solange die Seite offen ist
     val merke: (Entwurf) -> Unit = { neu -> if (neu != stand) entwuerfe = (entwuerfe.ifEmpty { listOf(anfang) } + neu).takeLast(30) }
     val aendern: (Gestaltung) -> Unit = { merke(stand.copy(gestaltung = it)) }
@@ -198,7 +212,9 @@ fun AnpassenBildschirm(
     val sage: (String) -> Unit = { t -> scope.launch { meldung.currentSnackbarData?.dismiss(); meldung.showSnackbar(t) } }
 
     val ordner = ordnerNr?.let { g.ordner(it) }
-    if (ordner != null) {
+    if (imDesign && design != null) {
+        design { imDesign = false }
+    } else if (ordner != null) {
         BackHandler { ordnerNr = null }
         OrdnerSeite(
             ordner,
@@ -239,17 +255,17 @@ fun AnpassenBildschirm(
                 val p = g.leiste.getOrNull(w.an)
                 buildList {
                     if (p != null && g.leiste.size > 1) {
-                        if (w.an > 0) add(Aktion(Symbole.Zurueck, "Nach links") { setze(g.tauschen(w.an, w.an - 1)); wahl = Teil.Leistenplatz(w.an - 1) })
-                        if (w.an < g.leiste.lastIndex) add(Aktion(Symbole.Rechts, "Nach rechts") { setze(g.tauschen(w.an, w.an + 1)); wahl = Teil.Leistenplatz(w.an + 1) })
+                        if (w.an > 0) add(Aktion(Symbole.Zurueck, "Weiter nach links") { setze(g.tauschen(w.an, w.an - 1)); wahl = Teil.Leistenplatz(w.an - 1) })
+                        if (w.an < g.leiste.lastIndex) add(Aktion(Symbole.Rechts, "Weiter nach rechts") { setze(g.tauschen(w.an, w.an + 1)); wahl = Teil.Leistenplatz(w.an + 1) })
                     }
                     when (p) {
                         is Einzeln -> {
-                            add(Aktion(Symbole.OrdnerPlus, "Ordner daraus machen") {
+                            add(Aktion(Symbole.OrdnerPlus, "Ordner daraus machen", "Für mehrere Funktionen auf einem Platz") {
                                 g.zuOrdner(w.an)?.let { (neu, nr) -> setze(neu); wahl = null; ordnerNr = nr }
                             })
-                            add(Aktion(Symbole.MinusKreis, "Herausnehmen") { setze(g.heraus(p.kachel)); wahl = null })
+                            add(Aktion(Symbole.MinusKreis, "Aus der Leiste nehmen", "Steht dann wieder bei den Kacheln") { setze(g.heraus(p.kachel)); wahl = null })
                         }
-                        is Ordner -> add(Aktion(Symbole.Stift, "Ordner bearbeiten") { ordnerNr = p.nr })
+                        is Ordner -> add(Aktion(Symbole.Stift, "Ordner bearbeiten", "Name, Symbol und Inhalt") { wahl = null; ordnerNr = p.nr })
                         null -> Unit
                     }
                 }
@@ -257,27 +273,31 @@ fun AnpassenBildschirm(
             is Teil.Funktion -> buildList {
                 val k = w.kachel
                 if (k in g.versteckt) {
-                    add(Aktion(Symbole.Auge, "Einblenden") { setze(g.zeigen(k)) })
+                    add(Aktion(Symbole.Auge, "Einblenden", "Steht wieder in „$ALLE_FUNKTIONEN_TITEL“") { setze(g.zeigen(k)); wahl = null })
                     return@buildList
                 }
-                add(Aktion(Symbole.PlusKreis, "In die Leiste") {
+                add(Aktion(Symbole.PlusKreis, "Unten in die Leiste legen", "Immer mit einem Tipp da") {
                     if (!g.voll) {
                         setze(g.inLeiste(k))
                         wahl = null
                     } else {
-                        liste = platzWahl("Die Leiste ist voll. Mit welchem Platz tauschen?", g.leiste) { an ->
-                            setze(g.aufPlatz(k, an))
-                            wahl = null
-                        }
+                        wahl = null
+                        liste = platzWahl("Die Leiste ist voll. Mit welchem Platz tauschen?", g.leiste) { an -> setze(g.aufPlatz(k, an)) }
                     }
                 })
                 val reihe = k.gruppe?.let { g.kacheln(it, lage) }.orEmpty()
                 val i = reihe.indexOf(k)
-                if (i > 0) add(Aktion(Symbole.Zurueck, "Nach vorn") { setze(g.kachelNeben(k, reihe[i - 1], false, lage)) })
-                if (i in 0 until reihe.lastIndex) add(Aktion(Symbole.Rechts, "Nach hinten") { setze(g.kachelNeben(k, reihe[i + 1], true, lage)) })
-                if (k != Kachel.KALENDER) add(Aktion(Symbole.AugeZu, "Ausblenden") { setze(g.verstecken(k)); wahl = null })
+                if (i > 0) add(Aktion(Symbole.Zurueck, "Weiter nach vorn", "Vor „${reihe[i - 1].titel}“") { setze(g.kachelNeben(k, reihe[i - 1], false, lage)) })
+                if (i in 0 until reihe.lastIndex) add(Aktion(Symbole.Rechts, "Weiter nach hinten", "Hinter „${reihe[i + 1].titel}“") { setze(g.kachelNeben(k, reihe[i + 1], true, lage)) })
+                if (k != Kachel.KALENDER) add(Aktion(Symbole.AugeZu, "Ausblenden", "Kommt jederzeit zurück") { setze(g.verstecken(k)); wahl = null })
             }
         }
+        val titel = when (val w = wahl) {
+            is Teil.Leistenplatz -> g.leiste.getOrNull(w.an)?.let { if (it is Ordner) "Ordner „${it.titel}“" else it.inhalt.first().titel }
+            is Teil.Funktion -> w.kachel.titel
+            null -> null
+        }
+        if (titel != null && aktionen.isNotEmpty()) blatt = titel to aktionen
         val ziehen = remember { Ziehen() }
         val fallen: (Teil, Teil?) -> Unit = { was, ziel ->
             val quelle = (was as? Teil.Leistenplatz)?.let { g.leiste.getOrNull(it.an) }
@@ -310,11 +330,26 @@ fun AnpassenBildschirm(
         var ecke by remember { mutableStateOf(Offset.Zero) }
 
         Box(Modifier.fillMaxSize().onGloballyPositioned { ecke = it.positionInWindow() }) {
+        val leiste: @Composable (Modifier) -> Unit = { m ->
+            LeisteBearbeiten(g, (wahl as? Teil.Leistenplatz)?.an, ziehen, { a, b -> jetztFallen(a, b) }, m) { an ->
+                haptik.tippen()
+                if (an < g.leiste.size) {
+                    wahl = Teil.Leistenplatz(an)
+                } else {
+                    wahl = null
+                    liste = kachelWahl("Was soll in die Leiste?", Kachel.waehlbar.filter { it.geht(lage) && it !in g.inDerLeiste }, onOrdner = neuerOrdner) { k -> setze(g.inLeiste(k)) }
+                }
+            }
+        }
         Scaffold(
             snackbarHost = { SnackbarHost(meldung) },
+            // Wie im Kalender unten; quer und auf Tablets steht sie links neben den Kacheln
+            bottomBar = {
+                if (!niedrig() && !doppelt()) leiste(Modifier.weicherSchatten(RectangleShape, 12.dp).background(kartenFarbe()).navigationsRand())
+            },
             topBar = {
                 TopAppBar(
-                    title = { KnopfText(ANPASSEN_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start, modifier = Modifier.semantics { heading() }) },
+                    title = { BegrenzteSchrift(1.1f) { KnopfText(ANPASSEN_TITEL, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Start, modifier = Modifier.semantics { heading() }) } },
                     navigationIcon = { IconButton(onClick = { verlassen(onZurueck) }) { Icon(Symbole.Zurueck, contentDescription = "Zurück") } },
                     actions = {
                         IconButton(
@@ -332,31 +367,27 @@ fun AnpassenBildschirm(
                 )
             },
         ) { innen ->
-            val oben: @Composable (Modifier) -> Unit = { m ->
-                Column(m.padding(horizontal = 16.dp)) {
-                    LeisteBearbeiten(g, (wahl as? Teil.Leistenplatz)?.an, ziehen, { a, b -> jetztFallen(a, b) }) { an ->
-                        haptik.tippen()
-                        if (an < g.leiste.size) {
-                            wahl = Teil.Leistenplatz(an).takeIf { it != wahl }
-                        } else {
-                            wahl = null
-                            liste = kachelWahl("Was soll in die Leiste?", Kachel.waehlbar.filter { it.geht(lage) && it !in g.inDerLeiste }, onOrdner = neuerOrdner) { k -> setze(g.inLeiste(k)) }
-                        }
+            val quer = niedrig() || doppelt()
+            // Design und fertige Ansichten zuerst: das wollen die meisten ändern
+            val kopf: @Composable (Modifier) -> Unit = { m ->
+                Column(m) {
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (design != null) Kopfknopf(Symbole.Sonne, DESIGN_TITEL, Modifier.weight(1f)) { haptik.tippen(); wahl = null; imDesign = true }
+                        Kopfknopf(Symbole.Vorlage, AnpassSeite.FERTIG.titel, Modifier.weight(1f)) { haptik.tippen(); wahl = null; seite = AnpassSeite.FERTIG }
                     }
-                    Aktionen(
-                        when (val w = wahl) {
-                            is Teil.Leistenplatz -> g.leiste.getOrNull(w.an)?.let { if (it is Ordner) "Ordner „${it.titel}“" else it.inhalt.first().titel }
-                            is Teil.Funktion -> w.kachel.titel
-                            null -> null
-                        },
-                        aktionen,
+                    Text(
+                        "Tippe an, was du ändern möchtest. Oder drücke lange und zieh es an seinen Platz.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp),
                     )
                 }
             }
             val kacheln: @Composable (Modifier) -> Unit = { m ->
                 Column(m.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+                    if (!quer) kopf(Modifier)
                     @Composable
-                    fun Teilkachel(k: Kachel, mm: Modifier, blass: Boolean, breit: Boolean = false) {
+                    fun Teilkachel(k: Kachel, mm: Modifier, blass: Boolean) {
                         val t = Teil.Funktion(k)
                         val an = wahl == t || ziehen.ueber == t
                         FunktionsKachel(
@@ -366,18 +397,13 @@ fun AnpassenBildschirm(
                             mehr = (if (an) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.large) else Modifier)
                                 .semantics { selected = wahl == t },
                             antippbar = ziehen.gezogen != t,
-                            breit = breit,
-                        ) { haptik.tippen(); wahl = t.takeIf { it != wahl } }
+                        ) { haptik.tippen(); wahl = t }
                     }
                     KachelGruppe.entries.forEach { gruppe ->
                         val da = g.kacheln(gruppe, lage)
                         if (da.isNotEmpty()) {
-                            if (gruppe.titel == null) {
-                                BreiteKacheln(da) { k, mm -> Teilkachel(k, mm, blass = false, breit = true) }
-                            } else {
-                                GruppenTitel(gruppe.titel)
-                                Kachelgitter(da) { k, mm -> Teilkachel(k, mm, blass = false) }
-                            }
+                            GruppenTitel(gruppe.titel)
+                            Kachelgitter(da) { k, mm -> Teilkachel(k, mm, blass = false) }
                         }
                     }
                     val weg = g.ausgeblendet(lage)
@@ -401,18 +427,17 @@ fun AnpassenBildschirm(
                     MehrAnpassen(g) { haptik.tippen(); seite = it }
                 }
             }
-            Box(Modifier.padding(innen).fillMaxSize()) {
-                if (niedrig() || doppelt()) {
-                    Row(Modifier.fillMaxSize()) {
-                        oben(Modifier.weight(1f).verticalScroll(rememberScrollState()))
-                        kacheln(Modifier.weight(1f))
+            if (quer) {
+                Row(Modifier.padding(innen).fillMaxSize()) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                        leiste(Modifier.weicherSchatten(MaterialTheme.shapes.large, 6.dp).background(kartenFarbe(), MaterialTheme.shapes.large))
+                        Spacer(Modifier.height(12.dp))
+                        kopf(Modifier)
                     }
-                } else {
-                    Column(Modifier.fillMaxSize()) {
-                        oben(Modifier)
-                        kacheln(Modifier.weight(1f))
-                    }
+                    kacheln(Modifier.weight(1f))
                 }
+            } else {
+                kacheln(Modifier.padding(innen).fillMaxSize())
             }
         }
         ziehen.gezogen?.let { t ->
@@ -441,6 +466,7 @@ fun AnpassenBildschirm(
         }
     }
 
+    blatt?.let { (titel, aktionen) -> AktionenBlatt(titel, aktionen) { wahl = null } }
     liste?.let { a ->
         AuswahlDialog(a) { liste = null }
     }
@@ -475,12 +501,11 @@ private fun Modifier.ziehbar(teil: Teil, stand: Ziehen, an: Boolean = true, onFa
 
 /** Die Leiste zum Einrichten: vier gleich breite Plätze, leere gestrichelt, in der Mitte der feste Plus. */
 @Composable
-private fun LeisteBearbeiten(g: Gestaltung, gewaehlt: Int?, ziehen: Ziehen, onFallen: (Teil, Teil?) -> Unit, onPlatz: (Int) -> Unit) {
+private fun LeisteBearbeiten(g: Gestaltung, gewaehlt: Int?, ziehen: Ziehen, onFallen: (Teil, Teil?) -> Unit, modifier: Modifier, onPlatz: (Int) -> Unit) {
     val schema = MaterialTheme.colorScheme
-    val form = MaterialTheme.shapes.large
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().weicherSchatten(form, 6.dp).background(kartenFarbe(), form).padding(horizontal = 6.dp, vertical = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp),
     ) {
         repeat(PLAETZE) { an ->
             if (an == PLAETZE / 2) {
@@ -545,28 +570,48 @@ private fun LeisteBearbeiten(g: Gestaltung, gewaehlt: Int?, ziehen: Ziehen, onFa
     }
 }
 
-private class Aktion(val symbol: ImageVector, val titel: String, val tun: () -> Unit)
+private class Aktion(val symbol: ImageVector, val titel: String, val text: String? = null, val tun: () -> Unit)
 
-/** Unter der Leiste: was ausgewählt ist und was man damit machen kann, sonst kurz, wie es geht. */
+/** Blatt von unten: was ausgewählt ist und was man damit machen kann, jeweils mit einem Satz dazu. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Aktionen(titel: String?, aktionen: List<Aktion>) {
-    Column(Modifier.fillMaxWidth().animateContentSize().padding(top = 12.dp, bottom = 4.dp)) {
-        if (titel == null) {
-            Text(
-                "Antippen und wählen, was passieren soll. Oder lange drücken und dorthin ziehen, wo es hin soll.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        } else {
+private fun AktionenBlatt(titel: String, aktionen: List<Aktion>, onWeg: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onWeg, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
             Text(
                 titel,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.padding(start = 8.dp, bottom = 6.dp).semantics { heading() },
             )
-            Knopfreihe(aktionen)
+            aktionen.forEach { a ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.large)
+                        .clickable(role = Role.Button, onClick = a.tun)
+                        .heightIn(min = 60.dp)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                ) {
+                    de.gamingdoodz.familienzeit.ui.einstellungen.Kachel(a.symbol)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(a.titel, style = MaterialTheme.typography.titleMedium)
+                        a.text?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun Kopfknopf(symbol: ImageVector, titel: String, modifier: Modifier, onClick: () -> Unit) {
+    FilledTonalButton(onClick = onClick, modifier = modifier.heightIn(min = 52.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+        Icon(symbol, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        BegrenzteSchrift(1.1f) { KnopfText(titel, style = MaterialTheme.typography.titleMedium) }
     }
 }
 
@@ -681,7 +726,7 @@ private class Auswahl(val titel: String, val eintraege: List<Aktion>)
 
 private fun kachelWahl(titel: String, kacheln: List<Kachel>, onOrdner: (() -> Unit)? = null, onKachel: (Kachel) -> Unit) = Auswahl(
     titel,
-    listOfNotNull(onOrdner?.let { Aktion(Symbole.OrdnerPlus, "Neuer Ordner", it) }) + kacheln.map { k -> Aktion(k.symbol, k.titel) { onKachel(k) } },
+    listOfNotNull(onOrdner?.let { Aktion(Symbole.OrdnerPlus, "Neuer Ordner", tun = it) }) + kacheln.map { k -> Aktion(k.symbol, k.titel) { onKachel(k) } },
 )
 
 private fun platzWahl(titel: String, plaetze: List<Platz>, onPlatz: (Int) -> Unit) = Auswahl(

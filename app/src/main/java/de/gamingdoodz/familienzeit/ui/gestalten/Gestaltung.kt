@@ -10,6 +10,7 @@ import de.gamingdoodz.familienzeit.ui.heute.HEUTE_TITEL
 import de.gamingdoodz.familienzeit.ui.hilfe.HILFE_TITEL
 import de.gamingdoodz.familienzeit.ui.hilfe.Hilfe
 import de.gamingdoodz.familienzeit.ui.hilfe.Lage
+import de.gamingdoodz.familienzeit.ui.einstellungen.DESIGN_TITEL
 import de.gamingdoodz.familienzeit.ui.hilfe.Weg
 import de.gamingdoodz.familienzeit.ui.kalender.ABSTIMMUNGEN_TITEL
 import de.gamingdoodz.familienzeit.ui.kalender.Ansicht
@@ -29,9 +30,9 @@ const val IM_ORDNER = 8
 const val ORDNER_NAME_LAENGE = 14
 
 /** Überschriften auf „Alle Funktionen“. Dort steht nur, was man immer wieder benutzt; was man einmal einrichtet, bleibt in den Einstellungen (Kev 30.12.). */
-enum class KachelGruppe(val titel: String?) {
-    /** „Heute“ zeigt etwas aus allen Bereichen, gehört also zu keinem: ganz oben, breit und ohne Überschrift (Kev 31.12.). */
-    UEBERBLICK(null),
+enum class KachelGruppe(val titel: String) {
+    /** „Heute“ zeigt etwas aus allen Bereichen: eigene Gruppe ganz oben, aber eine Kachel wie alle anderen. */
+    UEBERBLICK("Überblick"),
     KALENDER("Kalender"),
     TEILEN("Teilen"),
     ZUHAUSE("Für zu Hause"),
@@ -60,7 +61,7 @@ enum class Kachel(
     val unter: String? = null,
 ) {
     KALENDER(KachelGruppe.KALENDER, "Kalender", { Symbole.Heute }, null, bereich = true, woerter = "termine woche monat tag planer agenda"),
-    HEUTE(KachelGruppe.UEBERBLICK, HEUTE_TITEL, { Symbole.Sonne }, Weg.HEUTE, bereich = true, woerter = "startseite übersicht bausteine widgets tag anfang"),
+    HEUTE(KachelGruppe.UEBERBLICK, HEUTE_TITEL, { Symbole.Sonne }, Weg.HEUTE, unter = "Alles Wichtige", bereich = true, woerter = "startseite übersicht bausteine widgets tag anfang"),
     GEBURTSTAGE(KachelGruppe.KALENDER, GEBURTSTAGE_TITEL, { Symbole.Torte }, Weg.GEBURTSTAGE, "Geburtstage", "alter liste jubiläum", bereich = true),
     FREIE_ZEIT(KachelGruppe.KALENDER, FREIE_ZEIT_TITEL, { Symbole.Uhr }, Weg.FREIE_ZEIT, woerter = "gemeinsam frei lücke ausflug", bereich = true),
 
@@ -98,7 +99,8 @@ enum class Kachel(
     WAND(null, "Wandmodus", { Symbole.Wand }, Weg.WAND, "Wand", "tablet küche flur"),
     HILFE(null, HILFE_TITEL, { Symbole.Frage }, Weg.HILFE, woerter = "tutorial anleitung erklärung"),
     EINSTELLUNGEN(null, "Einstellungen", { Symbole.Einstellungen }, Weg.EINSTELLUNGEN, woerter = "optionen"),
-    AUSSEHEN(null, "Aussehen", { Symbole.Sonne }, Weg.AUSSEHEN, woerter = "design farben dunkel schrift größe jahreszeit"),
+    AUSSEHEN(null, "Aussehen", { Symbole.Sonne }, Weg.AUSSEHEN, woerter = "schrift größe kontrast animation bewegung"),
+    DESIGN(null, DESIGN_TITEL, { Symbole.Sonne }, Weg.DESIGN, woerter = "farben hell dunkel nacht aussehen jahreszeit thema sonnig ruhig bunt klar weihnachten ostern"),
     ERINNERUNGEN(null, "Erinnerungen", { Symbole.Glocke }, Weg.ERINNERUNGEN, woerter = "benachrichtigung ruhezeit ton hinweis"),
     KONTO(null, "Konto und Geräte", { Symbole.Handy }, Weg.KONTO, woerter = "wiederherstellungscode neues handy tablet"),
     ANDERE_KALENDER(null, "Andere Kalender", { Symbole.Link }, Weg.ANDERE_KALENDER, woerter = "google outlook iphone alexa abo link"),
@@ -107,6 +109,9 @@ enum class Kachel(
     ;
 
     val kurz: String = kurz ?: titel
+
+    /** Für die Kachel: Lange Wörter bekommen eine weiche Trennstelle, damit sie auch schmal ganz zu lesen sind. */
+    val titelTrennbar: String get() = titel.replace("Geburtstagskalender", "Geburtstags\u00ADkalender")
     val symbol: ImageVector by lazy(symbol)
 
     /** Geht das auf diesem Handy und für diese Person? (Ausgeblendet zählt hier nicht.) */

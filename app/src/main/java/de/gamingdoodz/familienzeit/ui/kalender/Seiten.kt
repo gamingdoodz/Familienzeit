@@ -374,7 +374,8 @@ private fun HeuteZeigen(
                 if (karten().none { it.first == heuteNr }) zuHeute()
                 karten().firstOrNull { it.first == heuteNr }?.let { (_, oben, hoehe) ->
                     val weg = minOf(oben + hoehe - bildEnde() + luft, oben.toFloat())
-                    if (weg > 1f) liste.scrollBy(weg)
+                    // Der oberste Tag bleibt nicht halb verdeckt: weiter bis zum Anfang des nächsten (spätestens heute)
+                    if (weg > 1f) liste.scrollBy(karten().filter { it.second >= weg }.minOfOrNull { it.second }?.toFloat() ?: weg)
                 }
                 eigenes = false
             }
@@ -644,19 +645,19 @@ fun BlaetternPfeil(beschreibung: String, richtung: Int, onBlaettern: (Int) -> Un
     }
 }
 
-/** Handy quer: „Heute“ neben den Pfeilen in der Kopfzeile (nur wenn weggeblättert). */
+/** „Heute“ neben den Pfeilen in der Kopfzeile (nur wenn weggeblättert), auf schmalen Handys und quer nur das Symbol. */
 @Composable
-fun HeuteKnopf(onHeute: () -> Unit) {
+fun HeuteKnopf(onHeute: () -> Unit, mitText: Boolean = false) {
     val haptik = rememberHaptik()
     Surface(
         onClick = { haptik.tippen(); onHeute() },
         shape = CircleShape,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.size(48.dp).padding(3.dp),
+        modifier = (if (mitText) Modifier.height(48.dp) else Modifier.size(48.dp)).padding(3.dp),
     ) {
-        // Nur das Symbol: neben vier Symbolen rechts brauchen die Ansichten den Platz
-        Box(contentAlignment = Alignment.Center) { Icon(Symbole.Heute, contentDescription = "Heute", modifier = Modifier.size(22.dp)) }
+        if (mitText) Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp)) { KnopfText("Heute", style = MaterialTheme.typography.labelLarge) }
+        else Box(contentAlignment = Alignment.Center) { Icon(Symbole.Heute, contentDescription = "Heute", modifier = Modifier.size(22.dp)) }
     }
 }
 

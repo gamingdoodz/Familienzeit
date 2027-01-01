@@ -210,6 +210,12 @@ bild("01-kalender")
 tippe(r"^Neuer Termin$")
 schritt("Neuer Termin öffnet", da(r"Speichern", 10))
 bild("02-neuer-termin")
+# Mit offener Tastatur steht „Wann?“ auf kleinen Bildschirmen darunter: wie ein Mensch etwas hochschieben, Tastatur bleibt offen
+for _ in range(3):
+    if element(r"^\w\w\., \d+\. ") is not None and element(r"^\d{1,2}:\d\d$") is not None:
+        break
+    adb("shell", "input", "swipe", "540", "1150", "540", "800", "500")
+    time.sleep(1)
 n = element(r"^\w\w\., \d+\. ")
 if n is not None:
     tippe_element(n)
@@ -281,7 +287,7 @@ for _ in range(3):
 adb("shell", "input", "swipe", "540", "1500", "540", "1000", "400")
 time.sleep(1)
 tippe(r"Andere Kalender")
-schritt("Andere Kalender öffnet", da(r"Termine spiegeln", 8))
+schritt("Andere Kalender öffnet", da(r"Termine dort auch zeigen", 8))
 for _ in range(5):
     if da(r"^Abo-Link für .* erstellen$", 2):
         break

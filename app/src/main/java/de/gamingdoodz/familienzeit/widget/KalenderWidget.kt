@@ -298,11 +298,14 @@ private fun Pfeil(bild: Int, text: String, f: WidgetFarben, klick: Action, groes
 fun TermineInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     val context = LocalContext.current
     val kompakt = LocalSize.current.width < 240.dp
+    val tage = i.tage.map { t -> t.copy(termine = t.termine.filter { !it.vorbei }) }.filter { it.termine.isNotEmpty() }
+    // Flach: der erste Tag steht gleich im Titel, so bleibt Platz für den Termin
+    val tagImTitel = if (LocalSize.current.height < 150.dp) tage.firstOrNull() else null
     WidgetRahmen(f) {
         Kopf(
             oben = obenText(i.fuer, if (i.beispiel) "Nächste Termine · Beispiel" else "Nächste Termine"),
-            titel = if (LocalSize.current.width < 300.dp) "Was ansteht" else "Was bei uns ansteht",
-            titelKurz = if (LocalSize.current.width < 180.dp) "Termine" else "Was ansteht",
+            titel = tagImTitel?.titel ?: if (LocalSize.current.width < 300.dp) "Was ansteht" else "Was bei uns ansteht",
+            titelKurz = tagImTitel?.kurzTitel ?: if (LocalSize.current.width < 180.dp) "Termine" else "Was ansteht",
             f = f,
             klick = Ziele.kalender(context),
             plus = if (i.darfSchreiben) Ziele.neu(context, i.heute) else null,
@@ -310,11 +313,10 @@ fun TermineInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
             obenFarbe = obenFarbe(i, f),
         )
         Spacer(GlanceModifier.height(4.dp))
-        val tage = i.tage.map { t -> t.copy(termine = t.termine.filter { !it.vorbei }) }.filter { it.termine.isNotEmpty() }
         val eintraege = buildList {
             if (tage.isEmpty()) add(Eintrag.Leer("Die nächsten 4 Wochen sind frei", null))
             tage.forEach { tag ->
-                add(Eintrag.Tag(tag))
+                if (tag != tagImTitel) add(Eintrag.Tag(tag))
                 tag.termine.forEach { add(Eintrag.Termin(it)) }
             }
         }

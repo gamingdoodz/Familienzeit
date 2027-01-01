@@ -32,6 +32,8 @@ data class ListenTreffer(
     val personen: List<String> = emptyList(),
     /** Erledigt, im Wagen oder schon gegessen: blass. */
     val vorbei: Boolean = false,
+    /** false: nur mitten in einem Wort gefunden, steht darum weiter unten. */
+    val amAnfang: Boolean = true,
 )
 
 /**
@@ -70,6 +72,8 @@ object Listensuche {
         return woerter.all { w -> normal.any { w in it } }
     }
 
+    private fun anfang(woerter: List<String>, vararg texte: String) = Suche.amAnfang(woerter, texte.map { NormalText(it) })
+
     private fun einkauf(liste: List<Artikel>, woerter: List<String>): List<ListenTreffer> =
         (Einkauf.nachAbteilung(liste).flatMap { it.second } + Einkauf.erledigte(liste))
             .filter { passt(woerter, listOf(it.titel, it.notiz)) }
@@ -77,9 +81,10 @@ object Listensuche {
                 ListenTreffer(
                     FundArt.EINKAUF, a.id, Suche.markieren(a.titel, woerter), Einkauf.abteilung(a.abteilung).zeichen,
                     zusatz = listOf(a.menge, a.notiz, if (a.erledigt) "Im Wagen" else "").filter { it.isNotBlank() }.joinToString(" · "),
-                    vorbei = a.erledigt,
+                    vorbei = a.erledigt, amAnfang = anfang(woerter, a.titel, a.notiz),
                 )
             }
+            .sortedBy { !it.amAnfang }
 
     private fun aufgaben(listen: Listendaten, alle: List<Person>, woerter: List<String>, personen: Set<String>, heute: LocalDate): List<ListenTreffer> {
         val ids = alle.map { it.id }.toSet()
@@ -100,10 +105,11 @@ object Listensuche {
                 a to ListenTreffer(
                     FundArt.AUFGABE, a.id, Suche.markieren(Aufgaben.titelOhneBild(a), woerter), Aufgaben.bild(a),
                     zusatz = wann, personen = a.personen.filter { it in ids }, vorbei = fertig,
+                    amAnfang = Suche.amAnfang(woerter, (listOf(a.titel) + alle.filter { it.id in a.personen }.map { it.name }).map { NormalText(it) }),
                 )
             }
             .sortedWith(
-                compareBy<Pair<Aufgabe, ListenTreffer>>({ it.second.vorbei }, { it.first.tag ?: LocalDate.MAX }, { NormalText(it.second.titel.text).normal }),
+                compareBy<Pair<Aufgabe, ListenTreffer>>({ !it.second.amAnfang }, { it.second.vorbei }, { it.first.tag ?: LocalDate.MAX }, { NormalText(it.second.titel.text).normal }),
             )
             .map { it.second }
     }
@@ -118,9 +124,9 @@ object Listensuche {
                 FundArt.GERICHT, g.id, Suche.markieren(Essen.titelOhneBild(g), woerter), Essen.bild(g),
                 zusatz = tagText(g.tag, heute) + " · " + g.mahlzeit.text,
                 ausschnitt = if (inZutaten) Suche.kuerzen(Suche.markieren(g.zutaten, woerter)) else null,
-                vorbei = g.tag < heute,
+                vorbei = g.tag < heute, amAnfang = anfang(woerter, g.titel, g.zutaten),
             )
-        }
+        }.sortedBy { !it.amAnfang }
     }
 
     private val WOCHENTAGE = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")

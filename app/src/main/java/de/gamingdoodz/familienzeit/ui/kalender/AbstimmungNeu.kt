@@ -180,7 +180,7 @@ internal fun AbstimmungNeu(
                         }
                     }
                     MehrKarte {
-                        KlappZeile(Symbole.Einstellungen, "Mehr", (if (mehreres) "Mehreres geht" else "Eine Antwort") + if (anonym) ", anonym" else "") {
+                        KlappZeile(Symbole.Einstellungen, "Mehr", (if (mehreres) "Mehrere Antworten" else "Eine Antwort") + if (anonym) ", anonym" else "") {
                             Schalter("Anonym", "Niemand sieht, wer was gewählt hat. Ergebnis ab ${Umfrage.ANONYM_AB} Stimmen", anonym) { anonym = it }
                             Schalter("Mehrere Antworten", null, mehreres) { mehrere = it }
                             Schalter(if (anonym) "Gäste sehen das Ergebnis" else "Gäste sehen die Antworten", if (anonym) "Sonst sieht es nur die Familie" else "Sonst sieht sie nur die Familie", zeigen) { zeigen = it }

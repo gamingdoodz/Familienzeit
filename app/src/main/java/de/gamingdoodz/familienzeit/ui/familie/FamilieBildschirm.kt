@@ -602,8 +602,8 @@ private fun GesperrtZeile(gesperrt: Gesperrt, person: Person?, onEntsperren: () 
     val seit = Umwandlung.zeit(gesperrt.seit)?.atZone(ZoneId.systemDefault())?.format(seitDatum)
     val dazu = when (gesperrt.bildschirme) {
         0 -> null
-        1 -> "mit 1 Bildschirm"
-        else -> "mit ${gesperrt.bildschirme} Bildschirmen"
+        1 -> "auch 1 verbundener Bildschirm"
+        else -> "auch ${gesperrt.bildschirme} verbundene Bildschirme"
     }
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {

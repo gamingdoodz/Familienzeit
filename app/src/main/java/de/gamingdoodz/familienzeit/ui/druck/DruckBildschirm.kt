@@ -529,7 +529,7 @@ private fun PdfKnopf(enabled: Boolean, onSpeichern: () -> Unit, onTeilen: () -> 
     var offen by remember { mutableStateOf(false) }
     Box(modifier) {
         FilledTonalButton(onClick = { offen = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            KnopfText("PDF", style = MaterialTheme.typography.titleMedium)
+            KnopfText("Als PDF", style = MaterialTheme.typography.titleMedium)
         }
         DropdownMenu(expanded = offen, onDismissRequest = { offen = false }, containerColor = kartenFarbe()) {
             DropdownMenuItem(

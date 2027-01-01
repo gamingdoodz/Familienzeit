@@ -40,8 +40,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -331,13 +329,15 @@ private fun Suchfeld(text: String, onText: (String) -> Unit, onZurueck: () -> Un
 }
 
 /** Personen zum Eingrenzen, mit Bild. Mehrere gehen: dann reicht eine davon. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PersonenFilter(daten: Kalenderdaten, gewaehlt: Set<String>, onGewaehlt: (Set<String>) -> Unit) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+    // Umbrechen statt seitlich wischen: so sind alle gleich zu sehen
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        items(daten.personen, key = { it.id }) { p ->
+        daten.personen.forEach { p ->
             val an = p.id in gewaehlt
             FilterChip(
                 selected = an,
@@ -387,14 +387,14 @@ private fun Anfang(verlauf: List<String>, arten: Set<FundArt>, onVerlauf: (Strin
             bild = "🔎",
             titel = "Was suchst du?",
             text = if (arten.isEmpty()) {
-                "Titel, Ort, Notiz oder Name – auch ohne Internet.\nZum Beispiel „Turnen“, „Kita“ oder „Oma“."
+                "Such nach Titel, Ort, Notiz oder Name.\nZum Beispiel „Turnen“, „Kita“ oder „Oma“."
             } else {
                 val was = listOf("Termine") + listOfNotNull(
                     "Aufgaben".takeIf { FundArt.AUFGABE in arten },
                     "Gerichte".takeIf { FundArt.GERICHT in arten },
                     "Einkäufe".takeIf { FundArt.EINKAUF in arten },
                 )
-                "${namenListe(was)} – auch ohne Internet.\nZum Beispiel „Turnen“, „Lasagne“ oder „Oma“. Funktionen der App findest du hier auch, etwa „Papierkorb“."
+                "${namenListe(was)}, zum Beispiel „Turnen“, „Lasagne“ oder „Oma“.\nAuch Funktionen der App, etwa „Papierkorb“."
             },
         )
         Spacer(Modifier.weight(1.4f))
@@ -466,9 +466,12 @@ private fun Ergebnisse(
         }
         // Der Bereich, aus dem man kommt, steht oben; frühere Termine (oft viele) ganz unten
         val gruppen = ergebnis.listen.groupBy { it.art }
-        zuerst?.let { listenAbschnitt(it, gruppen[it].orEmpty(), daten, zwei, onListe) }
-        abschnitt("Termine", ergebnis.termine.kommend, daten, heute, zwei, onTreffer)
-        FundArt.entries.filter { it != zuerst }.forEach { listenAbschnitt(it, gruppen[it].orEmpty(), daten, zwei, onListe) }
+        // null = Termine. Wo das Gesuchte nur mitten im Wort steckt („Oma“ in „Tomaten“), kommt der Abschnitt später
+        val folge = listOfNotNull(zuerst) + null + FundArt.entries.filter { it != zuerst }
+        folge.sortedBy { a -> if (a == null) ergebnis.termine.kommend.none { it.amAnfang } else gruppen[a].orEmpty().none { it.amAnfang } }.forEach { a ->
+            if (a == null) abschnitt("Termine", ergebnis.termine.kommend, daten, heute, zwei, onTreffer)
+            else listenAbschnitt(a, gruppen[a].orEmpty(), daten, zwei, onListe)
+        }
         abschnitt("Frühere Termine", ergebnis.termine.vorbei, daten, heute, zwei, onTreffer)
     }
 }

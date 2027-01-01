@@ -209,11 +209,12 @@ fun PersonChip(person: Person, an: Boolean, onClick: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) {
+fun WannTeil(t: Termin, ohneWiederholung: Boolean, geburtstag: Boolean = false, onAendern: (Termin) -> Unit) {
     var dialog by remember { mutableStateOf<Wahl?>(null) }
     var letzteZeit by remember { mutableStateOf(t.von) }
 
-    Row(
+    // Ein Geburtstag ist immer ein ganzer Tag: dann reicht das Datum
+    if (!geburtstag) Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().schalterZeile(t.ganztaegig) { an ->
             if (an) letzteZeit = t.von
@@ -225,13 +226,13 @@ fun WannTeil(t: Termin, ohneWiederholung: Boolean, onAendern: (Termin) -> Unit) 
     }
 
     ZeitZeile(
-        "Beginn",
+        if (geburtstag) "Am" else "Beginn",
         datum(t.beginn),
         t.von?.let { uhrzeit.format(it) },
         onDatum = { dialog = Wahl.BEGINN_TAG },
         onZeit = { dialog = Wahl.BEGINN_ZEIT },
     )
-    ZeitZeile(
+    if (!geburtstag) ZeitZeile(
         "Ende",
         datum(t.ende),
         // Ende um Mitternacht als „24:00“, sonst stünde dort 0:00 am selben Tag (sieht aus wie vor dem Beginn)

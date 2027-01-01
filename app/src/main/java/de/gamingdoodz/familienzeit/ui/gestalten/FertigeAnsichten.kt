@@ -180,7 +180,7 @@ fun AnfangsAuswahl(lage: Lage, grossRuhig: Boolean, onGrossRuhig: (Boolean) -> U
     }
 }
 
-/** Die zwei Fragen, beim ersten Öffnen und später unter „Schnell einrichten“. */
+/** Die zwei Fragen, beim ersten Öffnen und später unter „Fertige Ansicht“. */
 @Composable
 internal fun ZweiFragen(wer: Wer?, was: Was?, onWer: (Wer) -> Unit, onWas: (Was) -> Unit) {
     Frage("Für wen ist der Kalender?", Wer.entries, wer, { it.titel }, { it.symbol }, onWer)

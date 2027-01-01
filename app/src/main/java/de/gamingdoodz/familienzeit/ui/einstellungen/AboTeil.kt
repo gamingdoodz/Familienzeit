@@ -386,7 +386,7 @@ internal val ABO_ANLEITUNGEN = listOf(
         "Link einfügen und speichern. Findet Sailfish keinen Kalender, fehlt ein Stück vom Link.",
         "Noch keine Termine da? In den Sailfish-Einstellungen das Webkalender-Konto öffnen und von Hand synchronisieren. Im Sailfish-Kalender muss FamilienZeit unter „Kalender verwalten“ eingeschaltet sein.",
         "Hier in der App steht unter dem Link, ob ihn schon ein Kalender geholt hat.",
-        "Auf Sailfish geht nur der Link, nicht „Termine spiegeln“ oben. Nötig ist Sailfish OS 3.3 oder neuer.",
+        "Auf Sailfish geht nur der Link, nicht „Termine dort auch zeigen“ oben. Nötig ist Sailfish OS 3.3 oder neuer.",
     ),
     "iPhone und iPad" to listOf(
         "Link kopieren und aufs iPhone schicken.",
@@ -402,7 +402,7 @@ internal val ABO_ANLEITUNGEN = listOf(
         "Link einfügen, Weiter, Abonnieren.",
     ),
     "Android ohne Google" to listOf(
-        "Am einfachsten oben „Termine spiegeln“ mit dem eigenen Kalender „FamilienZeit“: sofort aktuell, ohne Link.",
+        "Am einfachsten oben „Termine dort auch zeigen“ mit dem eigenen Kalender „FamilienZeit“: sofort aktuell, ohne Link.",
     ),
 )
 

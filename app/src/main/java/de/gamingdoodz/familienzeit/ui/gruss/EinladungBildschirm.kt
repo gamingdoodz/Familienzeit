@@ -225,7 +225,7 @@ fun EinladungBildschirm(
                                 Icon(Symbole.Weiter, contentDescription = null, modifier = Modifier.size(18.dp).rotate(90f))
                             }
                             DropdownMenu(expanded = anlassOffen, onDismissRequest = { anlassOffen = false }, shape = RoundedCornerShape(20.dp), containerColor = kartenFarbe()) {
-                                Einladungsart.entries.forEach { a ->
+                                Einladungsart.entries.sortedBy { it == Einladungsart.ALLGEMEIN }.forEach { a ->
                                     DropdownMenuItem(
                                         text = { KnopfText(a.titel, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Start) },
                                         onClick = {

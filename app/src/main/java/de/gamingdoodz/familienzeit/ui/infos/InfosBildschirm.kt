@@ -14,6 +14,8 @@ import de.gamingdoodz.familienzeit.ui.symbole.Bildsymbol
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -27,6 +29,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -74,6 +81,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Frist
@@ -178,7 +186,8 @@ fun InfosInhalt(
         containerColor = de.gamingdoodz.familienzeit.ui.jahreszeit.seitenGrund(),
         snackbarHost = { SnackbarHost(leiste) },
         topBar = {
-            Column(Modifier.statusBarsPadding()) {
+            // Quer liegt die Navigation am Rand: auch das Suchfeld bleibt daneben
+            Column(Modifier.statusBarsPadding().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))) {
                 de.gamingdoodz.familienzeit.ui.listen.ListenKopf("Für die ganze Familie", "Wichtige Infos", onZurueck)
                 if (infos.size > 5) Suchfeld(frage) { frage = it }
             }
@@ -220,7 +229,7 @@ fun InfosInhalt(
             if (fristen.isNotEmpty()) {
                 item(key = "fristen_kopf") { Kopf(Symbole.Sanduhr, "Fristen", MaterialTheme.colorScheme.primary) }
                 paarweise(fristen, zwei, key = { it.id }) { i, m ->
-                    InfoKarte(i, darfSchreiben, onAnrufen, onBearbeiten = { bearbeiten = i }, modifier = m, heute = heute, onErledigt = { onErledigt(i) })
+                    FristZeile(i, darfSchreiben, heute, onAnrufen, onBearbeiten = { bearbeiten = i }, onErledigt = { haptik.fertig(); onErledigt(i) }, modifier = m)
                 }
                 if (uebrige.isNotEmpty()) item(key = "infos_kopf") { Kopf(Symbole.Info, "Nummern und Notizen", MaterialTheme.colorScheme.primary) }
             }
@@ -295,13 +304,62 @@ private fun Suchfeld(frage: String, onFrage: (String) -> Unit) {
     )
 }
 
-/** Eine Info: Bild, Titel, wann sie abläuft, großer Knopf mit der Nummer, darunter die Notiz (lange drücken zum Kopieren). */
+/**
+ * Eine Frist in einer kurzen Zeile: Kreis zum Abhaken (erst, wenn sie ansteht), was und wann, rechts der Hörer.
+ * Antippen öffnet sie mit allem, was dazu notiert ist.
+ */
+@Composable
+private fun FristZeile(i: Info, darfSchreiben: Boolean, heute: LocalDate, onAnrufen: (String) -> Unit, onBearbeiten: () -> Unit, onErledigt: () -> Unit, modifier: Modifier = Modifier) {
+    val f = i.frist ?: return
+    val schema = MaterialTheme.colorScheme
+    val form = RoundedCornerShape(20.dp)
+    val nummer = Infos.waehlbar(i.telefon)
+    val titel = Infos.titelOhneBild(i)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .weicherSchatten(form, 3.dp)
+            .background(kartenFarbe(), form)
+            .clip(form)
+            .then(if (darfSchreiben) Modifier.oeffnen(onBearbeiten, "Bearbeiten", onBearbeiten) else Modifier)
+            .heightIn(min = 60.dp)
+            .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+    ) {
+        if (darfSchreiben && Fristen.stehtAn(f, heute)) {
+            IconButton(onClick = onErledigt, modifier = Modifier.semantics { contentDescription = "$titel erledigt" }) {
+                Box(Modifier.size(28.dp).border(2.dp, schema.primary, CircleShape))
+            }
+        } else {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Bildsymbol(Infos.bild(i), groesse = 26.dp, farbe = schema.primary) }
+        }
+        Column(Modifier.weight(1f).padding(start = 4.dp, end = 8.dp)) {
+            Text(titel, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                Fristen.rest(f.am, heute).replaceFirstChar { it.uppercase() } + " · " + Fristen.datumKurz(f.am),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = if (!f.am.isAfter(heute.plusDays(7))) schema.error else schema.primary,
+            )
+            // Wer nichts ändern darf, kann die Zeile nicht öffnen und liest die Notiz darum gleich ganz
+            if (i.notiz.isNotBlank()) Text(
+                i.notiz.trim(),
+                style = MaterialTheme.typography.bodySmall,
+                color = schema.onSurfaceVariant,
+                maxLines = if (darfSchreiben) 1 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (nummer.isNotBlank()) IconButton(onClick = { onAnrufen(nummer) }, modifier = Modifier.semantics { contentDescription = "${i.telefon} anrufen" }) {
+            Icon(Symbole.Telefon, contentDescription = null, tint = schema.primary)
+        }
+    }
+}
+
+/** Eine Info: Bild, Titel, großer Knopf mit der Nummer, darunter die Notiz (lange drücken zum Kopieren). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InfoKarte(
     i: Info, darfSchreiben: Boolean, onAnrufen: (String) -> Unit, onBearbeiten: () -> Unit, modifier: Modifier = Modifier,
-    heute: LocalDate = LocalDate.now(),
-    onErledigt: () -> Unit = {},
 ) {
     val schema = MaterialTheme.colorScheme
     val form = RoundedCornerShape(24.dp)
@@ -327,24 +385,7 @@ private fun InfoKarte(
             )
             if (i.oben) Icon(Symbole.Pin, contentDescription = "Oben angeheftet", tint = schema.tertiary, modifier = Modifier.padding(horizontal = 4.dp).size(18.dp))
         }
-        i.frist?.let { f ->
-            val knapp = !f.am.isAfter(heute.plusDays(7))
-            Text(
-                Fristen.rest(f.am, heute).replaceFirstChar { it.uppercase() },
-                style = MaterialTheme.typography.titleMedium,
-                color = if (knapp) schema.error else schema.primary,
-                modifier = Modifier.padding(end = 12.dp),
-            )
-            Text(
-                Fristen.datum(f.am) + (Fristen.TAKTE.firstOrNull { it.first == f.monate && f.monate > 0 }?.let { " · ${it.second.replaceFirstChar { c -> c.lowercase() }}" }.orEmpty()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = schema.onSurfaceVariant,
-                modifier = Modifier.padding(end = 12.dp),
-            )
-        }
-        // Erledigt erst, wenn es so weit ist: vorher gibt es nichts abzuhaken
-        val faellig = darfSchreiben && i.frist != null && Fristen.stehtAn(i.frist, heute)
-        if (nummer.isNotBlank() || faellig) {
+        if (nummer.isNotBlank()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp, end = 12.dp)) {
                 if (nummer.isNotBlank()) {
                     FilledTonalButton(
@@ -354,16 +395,6 @@ private fun InfoKarte(
                         Icon(Symbole.Telefon, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         KnopfText(i.telefon.trim(), style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    }
-                }
-                if (faellig) {
-                    FilledTonalButton(
-                        onClick = onErledigt,
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "${Infos.titelOhneBild(i)} erledigt" },
-                    ) {
-                        Icon(Symbole.Haken, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        KnopfText("Erledigt", style = MaterialTheme.typography.titleMedium, maxLines = 1)
                     }
                 }
             }
@@ -393,7 +424,7 @@ private fun NotrufZeile(n: Notruf, onAnrufen: (String) -> Unit) {
     ) {
         Bildsymbol(n.bild, groesse = 26.dp, farbe = schema.error)
         Spacer(Modifier.width(12.dp))
-        Text(n.titel, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        KnopfText(n.titel, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
         TextButton(
             onClick = { onAnrufen(n.nummer) },
             modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "${n.titel}, ${n.nummer.toList().joinToString(" ")} anrufen" },

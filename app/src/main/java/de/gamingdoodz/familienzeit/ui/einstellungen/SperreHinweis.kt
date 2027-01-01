@@ -67,13 +67,13 @@ internal fun sperreEinrichten(context: Context) {
 
 /** Unaufdringliche Karte oben im Kalender, wenn das Handy keine Bildschirmsperre hat. */
 @Composable
-fun SperreHinweis(einstellungen: Einstellungen, hatFamilie: Boolean) {
+fun SperreHinweis(einstellungen: Einstellungen, hatFamilie: Boolean, frei: Boolean = true) {
     val context = LocalContext.current
     val seit = remember {
         System.currentTimeMillis() - runCatching { context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime }.getOrDefault(System.currentTimeMillis())
     }
     SperreKarte(
-        sichtbar = zeigeSperreHinweis(sperreFehlt(), hatFamilie, seit, einstellungen.sperreHinweisWeg),
+        sichtbar = frei && zeigeSperreHinweis(sperreFehlt(), hatFamilie, seit, einstellungen.sperreHinweisWeg),
         onVerstanden = einstellungen::setzeSperreHinweisWeg,
         onEinrichten = { sperreEinrichten(context) },
     )

@@ -249,7 +249,7 @@ fun PersonBildschirm(
                             onClick = ::sichern,
                             enabled = kannSpeichern,
                             modifier = Modifier.padding(end = 8.dp),
-                        ) { KnopfText("Fertig") }
+                        ) { KnopfText("Speichern") }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),

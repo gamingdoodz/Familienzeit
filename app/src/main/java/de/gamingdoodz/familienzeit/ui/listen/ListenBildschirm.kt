@@ -72,6 +72,7 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -544,14 +545,14 @@ private fun SeitenReiter(gewaehlt: Boolean, titel: String, beschreibung: String,
 /** Symbol mit kleiner Zahl der offenen Sachen. */
 @Composable
 private fun SymbolMitZahl(symbol: ImageVector, n: Int, groesse: Dp = 24.dp, farbe: Color = LocalContentColor.current) {
-    Box {
+    // Die Zahl steht neben dem Symbol und verdeckt es nicht
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.wrapContentWidth(unbounded = true)) {
         Icon(symbol, contentDescription = null, tint = farbe, modifier = Modifier.size(groesse))
         if (n > 0) {
-            Badge(
-                containerColor = MaterialTheme.colorScheme.tertiary,
-                contentColor = MaterialTheme.colorScheme.onTertiary,
-                modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-4).dp),
-            ) { Text(if (n > 99) "99+" else "$n", style = MaterialTheme.typography.labelSmall) }
+            Spacer(Modifier.width(1.dp))
+            Badge(containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary) {
+                Text(if (n > 99) "99+" else "$n", style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
