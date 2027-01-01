@@ -16,12 +16,12 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,8 +111,8 @@ fun VorlagenSymbol(v: Vorlage, personen: List<Person>, groesse: Dp = 40.dp) {
 }
 
 /**
- * Oben im neuen Termin: zuerst die Vorlagen und Vorschläge zum Antippen, darunter immer sichtbar „Sprechen“, „Vom Foto“ und „QR-Code“.
- * Ohne Vorlagen reicht eine Reihe. Antippen einer Vorlage füllt alles aus, nur der Tag bleibt.
+ * Oben im neuen Termin: zwei Vorlagen oder Vorschläge zum Antippen (der Rest hinter „Mehr“), darunter immer sichtbar „Sprechen“, „Vom Foto“ und „QR-Code“.
+ * Antippen einer Vorlage füllt alles aus, nur der Tag bleibt.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -122,7 +123,7 @@ fun VorlagenLeiste(
     alsVorlageMoeglich: Boolean,
     onWahl: (Vorlage) -> Unit,
     onAlsVorlage: () -> Unit,
-    /** Ganz hinten: Vorlagen anlegen und ändern. */
+    /** Oben rechts: Vorlagen anlegen und ändern. */
     onVorlagen: (() -> Unit)? = null,
     /** Den Termin einfach sagen. */
     onSprechen: (() -> Unit)? = null,
@@ -137,34 +138,46 @@ fun VorlagenLeiste(
         onQr?.let { Triple(Symbole.Scannen, "QR-Code", it) },
     )
     if (vorlagen.isEmpty() && !alsVorlageMoeglich && wege.isEmpty()) return
-    // Mit Vorlagen bekommen die Wege eine eigene Reihe, damit beides ohne Wischen zu sehen ist
-    val zweiReihen = vorlagen.isNotEmpty()
+    val mitVorlagen = vorlagen.isNotEmpty()
+    // Ist schon eine weiter hinten gewählt, stehen gleich alle da
+    var alle by rememberSaveable { mutableStateOf(vorlagen.indexOfFirst { it.id == gewaehlt } >= ZUERST) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            if (zweiReihen || wege.isEmpty()) "Vorlagen" else "Schnell ausfüllen",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp),
-        )
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (!zweiReihen) wege.forEach { (symbol, text, onClick) -> WegChip(symbol, text, onClick) }
-            vorlagen.forEach { v -> VorlagenChip(v, personen, an = v.id == gewaehlt) { onWahl(v) } }
-            AnimatedVisibility(
-                visible = alsVorlageMoeglich,
-                enter = fadeIn(Bewegung.weich()) + scaleIn(Bewegung.weich()),
-                exit = fadeOut(Bewegung.weich()) + scaleOut(Bewegung.weich()),
+        // Die Knöpfe rund um Vorlagen stehen oben, so sind sie ohne Wischen zu sehen und nichts rutscht beim Tippen
+        FlowRow(itemVerticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                if (mitVorlagen || wege.isEmpty()) "Vorlagen" else "Schnell ausfüllen",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+            )
+            if (alsVorlageMoeglich) KopfKnopf("Als Vorlage", "Als Vorlage speichern", onAlsVorlage)
+            if (onVorlagen != null) KopfKnopf(if (mitVorlagen) "Bearbeiten" else "Vorlagen", "Vorlagen bearbeiten", onVorlagen)
+        }
+        if (mitVorlagen) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                WegChip(Symbole.Plus, "Als Vorlage", onAlsVorlage, umrandet = true)
-            }
-            if (onVorlagen != null) {
-                WegChip(Symbole.Stift, if (zweiReihen) "Bearbeiten" else "Vorlagen", onVorlagen, ansage = "Vorlagen bearbeiten", umrandet = zweiReihen)
+                // Für eine einzige weitere lohnt sich „Mehr“ nicht
+                val gezeigt = if (alle || vorlagen.size <= ZUERST + 1) vorlagen else vorlagen.take(ZUERST)
+                gezeigt.forEach { v -> VorlagenChip(v, personen, an = v.id == gewaehlt) { onWahl(v) } }
+                if (gezeigt.size < vorlagen.size) {
+                    Surface(
+                        onClick = { alle = true },
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = Color.Transparent,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Mehr Vorlagen" },
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 11.dp)) {
+                            KnopfText("Mehr", style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                        }
+                    }
+                }
             }
         }
-        if (zweiReihen && wege.isNotEmpty()) {
+        if (wege.isNotEmpty()) {
             if (LocalDensity.current.fontScale <= 1.35f) {
                 Row(Modifier.widthIn(max = 520.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     wege.forEach { (symbol, text, onClick) -> WegChip(symbol, text, onClick, Modifier.weight(1f), rand = 6.dp, abstand = 4.dp) }
@@ -179,7 +192,19 @@ fun VorlagenLeiste(
     }
 }
 
-/** Ein Weg zum Eintragen („Sprechen“, „Vom Foto“, „QR-Code“) oder ein Knopf rund um Vorlagen (umrandet). */
+/** So viele Vorlagen stehen gleich da, der Rest hinter „Mehr“. */
+private const val ZUERST = 2
+
+@Composable
+private fun KopfKnopf(text: String, ansage: String, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 10.dp),
+        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = ansage },
+    ) { KnopfText(text, maxLines = 1) }
+}
+
+/** Ein Weg zum Eintragen („Sprechen“, „Vom Foto“, „QR-Code“). */
 @Composable
 private fun WegChip(
     symbol: ImageVector,
@@ -188,19 +213,14 @@ private fun WegChip(
     modifier: Modifier = Modifier,
     rand: Dp = 14.dp,
     abstand: Dp = 6.dp,
-    ansage: String? = null,
-    umrandet: Boolean = false,
 ) {
     val schema = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
-        color = if (umrandet) Color.Transparent else schema.secondaryContainer,
-        contentColor = if (umrandet) schema.onSurface else schema.onSecondaryContainer,
-        border = if (umrandet) BorderStroke(1.dp, schema.outline) else null,
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .then(if (ansage != null) Modifier.semantics { contentDescription = ansage } else Modifier),
+        color = schema.secondaryContainer,
+        contentColor = schema.onSecondaryContainer,
+        modifier = modifier.heightIn(min = 48.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -250,10 +270,10 @@ private fun VorlagenChip(v: Vorlage, personen: List<Person>, an: Boolean, onClic
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 4.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = 4.dp, end = 11.dp, top = 4.dp, bottom = 4.dp),
         ) {
             Box {
-                VorlagenSymbol(v, personen, 40.dp)
+                VorlagenSymbol(v, personen, 38.dp)
                 androidx.compose.animation.AnimatedVisibility(
                     visible = an,
                     enter = scaleIn(spring(dampingRatio = 0.45f)) + fadeIn(),
@@ -268,7 +288,7 @@ private fun VorlagenChip(v: Vorlage, personen: List<Person>, an: Boolean, onClic
                     }
                 }
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             Column {
                 Text(v.titel, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val zeit = when {

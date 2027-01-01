@@ -19,6 +19,7 @@ Widgets besser lesbar | „Woche“, „Heute“ und „Nächste Termine“ zeig
 - Neue Aufgabe kürzer | Drei Vorschläge, der Rest hinter „Mehr“. Die Wochentage stehen in einer Reihe.
 - Suche findet genauer | Was mit dem Suchwort beginnt, steht zuerst.
 - Ruhigere Feste | Schnee, Ballons und Feuerwerk bleiben unten und fliegen nicht mehr durch Texte.
+- Vorlagen ohne Wischen | Im neuen Termin stehen zwei, der Rest hinter „Mehr“.
 - Geburtstag eintragen | Nur noch Name, Tag, Geburtsjahr und wer mitfeiert.
 - Texte klarer | Viele Erklärungen sind kürzer und ohne Fachwörter.
 - Nichts mehr abgeschnitten | Bei großer und kleiner Schrift bleiben Wörter auf Kacheln und Knöpfen ganz.

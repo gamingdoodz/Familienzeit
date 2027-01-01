@@ -138,7 +138,7 @@ enum class Thema(
     VORLAGEN(
         Abschnitt.EINTRAGEN, "Vorlagen",
         "Für Termine, die oft vorkommen, wie Turnen oder Kita. Im neuen Termin stehen sie direkt unter dem Titel. Antippen genügt. " +
-            "Anlegen und ändern: [Vorlagen](VORLAGEN), oder im neuen Termin ganz rechts in der Reihe.",
+            "Anlegen und ändern: [Vorlagen](VORLAGEN), oder im neuen Termin oben bei „Bearbeiten“.",
         { Symbole.Vorlage }, "häufig schnell ausfüllen", { it.schreiben },
     ),
     MUELL(
