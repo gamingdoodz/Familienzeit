@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F7F6F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1413" media="(prefers-color-scheme: dark)">
+<title>Notfall-Kopie · FamilienZeit</title>
+<link rel="icon" href="symbol.svg" type="image/svg+xml">
+<link rel="stylesheet" href="umfrage.css">
+<link rel="stylesheet" href="notfall.css">
+</head>
+<body>
+<main>
+<h1>Notfall-Kopie</h1>
+<p class="wo">Nur für den Betreiber von FamilienZeit. Alles hier passiert in deinem Browser, nichts wird an den Server geschickt.</p>
+
+<section class="karte">
+<h2>1. Schlüssel abholen</h2>
+<p>Nur einmal nötig. Bleib dabei in diesem Browser.</p>
+<button class="knopf" id="kopieren">Code kopieren</button>
+<p class="meldung" id="kopiert" role="status"></p>
+<textarea id="code" readonly hidden aria-label="Code zum Kopieren" rows="4"></textarea>
+<p>Öffne dann <a href="https://github.com/gamingdoodz/familienzeit/actions/workflows/schluessel-abholen.yml" target="_blank" rel="noopener">Schlüssel abholen</a> bei GitHub, tippe auf „Run workflow“, füge den Code ein und starte. Ist der Lauf grün, öffne ihn und lade unten bei „Artifacts“ die Datei „schluessel-verschlossen“ herunter.</p>
+<label for="verschlossen">Heruntergeladene Datei</label>
+<input type="file" id="verschlossen">
+<p class="meldung" id="abgeholt" role="status"></p>
+<button class="knopf" id="speichern" hidden>Schlüssel speichern</button>
+</section>
+
+<section class="karte">
+<h2>2. Kopie prüfen</h2>
+<p>Passt der Schlüssel zur Sicherung? Die Datei „sicherung-…“ kommt aus der Aufgabe <a href="https://github.com/gamingdoodz/familienzeit/actions/workflows/sicherung.yml" target="_blank" rel="noopener">Sicherung</a>: den obersten grünen Lauf öffnen, unten bei „Artifacts“.</p>
+<label for="schluessel">Schlüssel</label>
+<input type="file" id="schluessel">
+<label for="sicherung">Sicherung</label>
+<input type="file" id="sicherung">
+<button class="knopf" id="pruefen">Prüfen</button>
+<p class="meldung" id="geprueft" role="status"></p>
+<button class="neben rand" id="offen" hidden>Geöffnete Sicherung speichern (nur im Notfall)</button>
+</section>
+</main>
+<noscript><p class="laedt">Diese Seite braucht JavaScript: Nur so kann dein Browser die Dateien entschlüsseln.</p></noscript>
+<script src="notfall.js"></script>
+</body>
+</html>

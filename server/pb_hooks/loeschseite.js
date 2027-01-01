@@ -64,7 +64,7 @@ button.knopf:disabled{opacity:.55;cursor:default}
 
 <h2>Was noch eine Weile bleibt</h2>
 <ul>
-<li>Verschlüsselte Sicherungen: bis zu 7 Tage auf dem Server und bis zu 30 Tage an einem zweiten Ort. Danach werden sie automatisch gelöscht.</li>
+<li>Verschlüsselte Sicherungen: bis zu 7 Tage auf dem Server und bis zu 30 Tage an einem zweiten Ort, danach werden sie automatisch gelöscht. Eine einzelne verschlüsselte Notfall-Kopie kann der Betreiber bis zu 6 Monate aufbewahren.</li>
 <li>Es gibt keine Werbung, kein Tracking und keine Protokolle mit IP-Adressen.</li>
 </ul>
 </div>
