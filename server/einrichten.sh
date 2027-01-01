@@ -9,8 +9,12 @@
 #  - Speicherdeckel 300 MB, niedrige CPU-Priorität, wird bei Speichermangel vor allen anderen beendet
 #  - spielt alle 10 Minuten ein, was der Workflow „Lieferung“ gebracht hat (kein Zugang zu GitHub nötig)
 #  - meldet sich bei der Serverabsprache an
+#  - startet nicht, solange die gemeinsame Server-Verwaltung auf Pause oder aus steht (darf_laufen.py)
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Bitte mit sudo starten."; exit 1; }
+# Nur Exit 3 heißt nein: fehlt das Skript oder Python, läuft alles normal
+darf() { local r=0; python3 -I "$(dirname "$0")/darf_laufen.py" || r=$?; [ "$r" != 3 ]; }
+darf || { echo "Nichts eingerichtet, nach der Pause noch einmal starten."; exit 0; }
 
 PB_VER=0.40.6
 PB_SHA=d22c66ceb67ca92b7d767f36d826e848a276bcfa3c197ead20bf87c42208984f   # pocketbase_${PB_VER}_linux_arm64.zip
@@ -77,11 +81,16 @@ cat > /etc/systemd/system/familienzeit.service <<EOF
 Description=FamilienZeit Server (PocketBase)
 After=network-online.target
 Wants=network-online.target
+# Mehrmals schnell an und aus (Schalter der Server-Verwaltung) darf den Start nicht sperren, ab Werk wäre nach 5 Starts in 10 s Schluss
+StartLimitIntervalSec=60
+StartLimitBurst=30
 
 [Service]
 User=$U
 Group=$U
 WorkingDirectory=$D
+# Pause oder aus (gemeinsame Server-Verwaltung): Start still auslassen, auch nach einem Neustart des Servers. + = liest als root
+ExecCondition=+/bin/sh -c 'python3 -I $D/repo/server/darf_laufen.py; [ \$\$? -ne 3 ]'
 ExecStart=$D/pocketbase serve --http=127.0.0.1:$PORT --dir=$D/pb_data --hooksDir=$D/repo/server/pb_hooks --migrationsDir=$D/repo/server/pb_migrations --hooksWatch=false
 Restart=on-failure
 RestartSec=10

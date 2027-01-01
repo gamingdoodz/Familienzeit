@@ -24,7 +24,10 @@ if [ -d "$D/pb_data" ]; then
 fi
 mv "$T/neu" "$D/pb_data"
 chown -hR "$U:$U" "$D/pb_data"; chmod 750 "$D/pb_data"
-systemctl start familienzeit.service
-sleep 3
 echo "Zurückgespielt. Vorheriger Stand: ${ALT}"
-curl -s -m 5 http://127.0.0.1:8300/api/health; echo
+# Pause oder aus (gemeinsame Server-Verwaltung): nicht starten. Nur Exit 3 heißt nein
+r=0; python3 -I "$D/repo/server/darf_laufen.py" || r=$?
+if [ "$r" = 3 ]; then echo "Nicht gestartet, das macht die Server-Verwaltung."; exit 0; fi
+systemctl start familienzeit.service
+for _ in $(seq 45); do curl -sf -m 3 http://127.0.0.1:8300/api/health && { echo; exit 0; }; sleep 1; done
+echo "FamilienZeit antwortet nicht"; exit 1

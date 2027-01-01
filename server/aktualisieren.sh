@@ -8,6 +8,9 @@ D=/opt/familienzeit
 R=$D/repo
 OFFEN=$D/.neustart-offen
 AB="python3 $R/server/absprache.py"
+SEITEN=/var/lib/familienzeit-seiten
+# Pause oder aus (gemeinsame Server-Verwaltung)? Nur Exit 3 heißt nein, jeder Fehler gilt als ja
+darf() { python3 -I "$R/server/darf_laufen.py"; [ $? != 3 ]; }
 # Was in den Ordnern des Dienstes liegt, fasst root nur mit dessen Rechten an (sonst könnte ein gehackter Dienst root austricksen)
 als() { sudo -u "$U" "$@"; }
 
@@ -83,16 +86,40 @@ elif systemctl is-active -q familienzeit-neustart.timer; then
   systemctl stop familienzeit-neustart.timer; echo "Neustart abgesagt"   # Datei gelöscht = Termin abgesagt
 fi
 
+# Rechtliche Seiten als Dateien bereitlegen: Die Server-Verwaltung zeigt sie, solange FamilienZeit pausiert oder aus ist.
+# Einmal am Tag und nach jeder neuen Fassung, nur vollständige Seiten
+if [ -z "$(find "$SEITEN/datenschutz.html" -mmin -1200 2>/dev/null)" ] || [ "$R/LIEFERUNG" -nt "$SEITEN/datenschutz.html" ]; then
+  install -d -o root -g root -m 755 "$SEITEN"
+  # Datenschutz zuletzt: ihr Alter entscheidet, ob es beim nächsten Mal noch einmal versucht wird
+  for s in impressum konto-loeschen datenschutz; do
+    T=$(mktemp)
+    if curl -sf -m 10 -o "$T" "http://127.0.0.1:8300/$s" && grep -q '</html>' "$T"; then
+      install -o root -g root -m 644 "$T" "$SEITEN/.$s.neu" && mv -f "$SEITEN/.$s.neu" "$SEITEN/$s.html"
+    else
+      rm -f "$T"; break
+    fi
+    rm -f "$T"
+  done
+fi
+
 [ -f "$OFFEN" ] || exit 0
+darf || exit 0   # Pause: das Update bleibt vorgemerkt
 
 $AB melde update 1800
 if $AB warte 1500; then
+  if ! darf; then $AB melde leicht; exit 0; fi   # Pause kam während des Wartens
   $AB melde update 600
-  if [ -f "$D/.einrichten-offen" ]; then
+  EINRICHTEN=; [ ! -f "$D/.einrichten-offen" ] || EINRICHTEN=1
+  if [ -n "$EINRICHTEN" ]; then
     rm -f "$D/.einrichten-offen"
+    install -m 640 /dev/null "$D/einrichten.log"   # nur root darf hineinschreiben
     bash "$R/server/einrichten.sh" >"$D/einrichten.log" 2>&1 || echo "Einrichtung fehlgeschlagen, siehe $D/einrichten.log"
   else
     systemctl restart familienzeit.service
+  fi
+  if ! darf; then   # Pause kam mitten im Update: danach noch einmal
+    [ -z "$EINRICHTEN" ] || touch "$D/.einrichten-offen"
+    $AB melde leicht; exit 0
   fi
   rm -f "$OFFEN"
   sleep 3

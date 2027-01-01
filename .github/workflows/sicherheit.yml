@@ -36,7 +36,12 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v5
+      - name: Pause?
+        id: pause
+        run: bash werkzeuge/pause.sh "https://$FZ_HOST"
       - name: Ergebnis holen
+        if: steps.pause.outputs.pause != 'ja'
         env:
           ABRUF: ${{ secrets.SICHERUNG_ABRUF }}
           SCHLUESSEL: ${{ secrets.SICHERUNG_SCHLUESSEL }}

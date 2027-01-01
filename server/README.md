@@ -16,6 +16,7 @@ Die frühere Adresse https://familienzeit.valdrakor.duckdns.org bleibt dauerhaft
 - `neustart.sh` startet den ganzen Server zu einem vereinbarten Termin neu (`neustart-termin.txt`, löschen = absagen), über das Neustart-Tor des Spiels
 - `zurueckspielen.sh` Sicherung zurückspielen (siehe unten)
 - `aussensicherung/` öffentlicher Schlüssel und Abruf-Prüfwert für die Sicherung am zweiten Ort
+- `darf_laufen.py` liest den Schalter der gemeinsamen Server-Verwaltung (siehe „Pause und aus“)
 - `absprache.py` Anmeldung bei der Serverabsprache (Gruppe `neu`)
 - `test/einrichtung_test.sh` richtet alles auf einer Wegwerf-Maschine ein und greift es an (Workflow „Server“)
 - `test/regeln_test.py` prüft die Zugriffsregeln (läuft im Workflow „Server“)
@@ -78,6 +79,41 @@ Konto löschen löscht beim Ersteller die ganze Familie. Papierkorb nach 30 Tage
 Speicherdeckel 300 MB, niedrige Priorität.
 Verwalter-Zugang liegt nur auf dem Server in `/opt/familienzeit/verwalter.txt`.
 
+## Pause und aus
+Die gemeinsame Server-Verwaltung (Projekt Valdrakor) kann FamilienZeit anhalten. Sie schreibt `/var/lib/hofmeister/marken/familienzeit.json`
+(`{"v":1,"zustand":"pause"|"aus","seit":<ms>,"bis":<ms, 0 = ohne Ende>}`), hier wird nur gelesen (`darf_laufen.py`, Exit 3 = nicht starten).
+- Solange der Schalter gilt, startet nichts: der Dienst (`ExecCondition`, auch nach einem Neustart des Servers), `aktualisieren.sh`
+  (Updates bleiben vorgemerkt), `einrichten.sh`, `zurueckspielen.sh` (spielt zurück, startet aber nicht). Alle enden ohne Fehler.
+- Fehlt die Datei, ist sie kaputt, unbekannt oder abgelaufen, läuft alles normal. Abgelaufen startet den Dienst nicht von selbst.
+- Anhalten: Datei schreiben, dann `systemctl stop familienzeit.service`. Starten: Datei löschen, dann `systemctl start familienzeit.service`.
+  Der Timer `familienzeit-update` läuft weiter und bleibt an.
+- **Alles andere muss 503 liefern, nie 200 oder 404:** bei 200 hält die App Änderungen für gesendet, bei 404 verwirft sie sie.
+- Mit dem Kopf `X-Wartung: pause` (oder `aus`) überspringen die Workflows ihre Arbeit (`werkzeuge/pause.sh`), und die Web-Oberfläche zeigt „FamilienZeit macht Pause“.
+- Datenschutz, Impressum und Löschseite legt `aktualisieren.sh` täglich als Dateien nach `/var/lib/familienzeit-seiten`. Löschen selbst geht erst
+  wieder, wenn der Dienst läuft, die Seite nennt dann die Kontakt-Adresse.
+- Bei „aus“ über 30 Tage laufen die Sicherungen bei GitHub ab. Die auf dem Server (`pb_data/backups`) bleiben.
+
+Caddy während Pause oder aus, für beide Adressen (geprüft mit Caddy 2.10):
+```
+@rechtlich path /datenschutz /impressum /konto-loeschen
+handle @rechtlich {
+	root * /var/lib/familienzeit-seiten
+	rewrite * {path}.html
+	header Cache-Control no-cache
+	header X-Robots-Tag "noindex, nofollow"
+	header Referrer-Policy no-referrer
+	header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	file_server
+}
+handle {
+	header X-Wartung pause
+	header Retry-After 3600
+	header Cache-Control no-store
+	header Content-Type "text/html; charset=utf-8"
+	respond "<!doctype html>…" 503
+}
+```
+
 ## Abschottung
 - Programm, Server-Code, Skripte und Verwalter-Kennwort gehören root. Der Dienst (Benutzer `familienzeit`) darf nur in `pb_data`, `eingang`,
   `laden`, `aussen` und `anbieter.txt` schreiben. Grund: `aktualisieren.sh` läuft als root und startet Skripte aus `repo`.
@@ -103,6 +139,8 @@ Verwalter-Zugang liegt nur auf dem Server in `/opt/familienzeit/verwalter.txt`.
 2. `aktualisieren.sh` verschlüsselt die neueste Sicherung mit `aussensicherung/empfaenger.pem` nach `/opt/familienzeit/aussen/sicherung.p7m`.
 3. Workflow „Sicherung“ holt sie um 05:37 UTC ab, prüft, ob sie sich entschlüsseln lässt und die Datenbank heil ist,
    und hebt sie 30 Tage als Artefakt auf. Schlägt er fehl, schickt GitHub eine E-Mail.
+4. Danach startet er FamilienZeit mit der Sicherung in einer Wegwerf-Kopie ohne Netz und vergleicht Einträge und Fotos (`test/sicherung_probe.sh`).
+   `zurueckspielen.sh` selbst prüft `test/einrichtung_test.sh` bei jeder Änderung am Server, mit erfundenen Daten.
 Schlüssel: Workflow „Sicherungsschlüssel erzeugen“ (einmalig). Privater Schlüssel nur im Secret `SICHERUNG_SCHLUESSEL`,
 Abruf-Schlüssel im Secret `SICHERUNG_ABRUF` (im Repo steht nur sein SHA-256).
 

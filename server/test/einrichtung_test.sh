@@ -68,6 +68,96 @@ als mkdir -p $D/pb_data/backups; rm -f $D/aussen/sicherung.p7m
 familienzeit-update
 muss "Sicherung lesbar" sh -c "openssl cms -decrypt -binary -inform DER -inkey /tmp/s.pem -in $D/aussen/sicherung.p7m -out /tmp/s.zip && unzip -l /tmp/s.zip | grep data.db"
 
+echo "== Sicherung vollständig zurückspielen"
+# Familie mit Termin und Foto anlegen, sichern wie nachts, alles löschen, vom zweiten Ort zurückspielen, vergleichen
+cat >/tmp/inhalt.py <<'PY'
+import base64, hashlib, json, os, sqlite3, subprocess, sys, time, urllib.error, urllib.request
+B = "http://127.0.0.1:8300"; D = "/opt/familienzeit/pb_data"
+def req(m, p, body=None, tok=None):
+    r = urllib.request.Request(B + p, method=m, data=json.dumps(body).encode() if body is not None else None,
+                               headers={"Content-Type": "application/json", **({"Authorization": tok} if tok else {})})
+    for versuch in range(5):
+        try:
+            return json.loads(urllib.request.urlopen(r).read() or b"{}")
+        except urllib.error.HTTPError as e:   # eingebaute Anfrage-Bremse: kurz warten
+            if e.code != 429 or versuch == 4: raise
+            time.sleep(4)
+def anmelden(wer="users", name="sicher@x.de", pw="geheim12345"):
+    return req("POST", f"/api/collections/{wer}/auth-with-password", {"identity": name, "password": pw})
+def verwalter():
+    z = dict(l.strip().split(": ", 1) for l in open("/opt/familienzeit/verwalter.txt"))
+    return anmelden("_superusers", z["E-Mail"], z["Passwort"])["token"]
+if sys.argv[1] == "anlegen":
+    req("POST", "/api/collections/users/records", {"email": "sicher@x.de", "password": "geheim12345", "passwordConfirm": "geheim12345", "name": "Sicher"})
+    a = anmelden(); t = a["token"]
+    f = req("POST", "/api/collections/families/records", {"name": "Muster", "owner": a["record"]["id"]}, t)
+    p = req("POST", "/api/collections/persons/records", {"family": f["id"], "name": "Probe", "color": "#FF8800"}, t)
+    req("POST", "/api/collections/events/records", {"family": f["id"], "title": "Turnen", "start_at": "2026-12-14 15:00:00.000Z", "end_at": "2026-12-14 16:00:00.000Z", "persons": [p["id"]]}, t)
+    open("/tmp/bild.png", "wb").write(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"))
+    subprocess.run(["curl", "-sf", "-o", "/dev/null", "-X", "PATCH", "-H", "Authorization: " + t, "-F", "photo=@/tmp/bild.png;type=image/png", f"{B}/api/collections/persons/records/{p['id']}"], check=True)
+elif sys.argv[1] == "sichern":
+    req("POST", "/api/backups", {"name": "nacht.zip"}, verwalter())
+elif sys.argv[1] == "loeschen":
+    a = anmelden(); req("DELETE", f"/api/collections/users/records/{a['record']['id']}", None, a["token"])
+elif sys.argv[1] == "weg":
+    try: anmelden(); sys.exit("Konto ist noch da")
+    except urllib.error.HTTPError as e: assert e.code == 400, e
+elif sys.argv[1] == "app":   # So sieht es ein Handy: anmelden, Termine holen
+    a = anmelden(); s = req("GET", "/api/familienzeit/abgleich?v=5", None, a["token"])
+    assert [e["title"] for e in s["events"]] == ["Turnen"] and any(p.get("photo") for p in s["persons"]), s
+elif sys.argv[1] == "abdruck":   # alle Einträge und Dateien
+    db = sqlite3.connect(f"{D}/data.db"); aus = hashlib.sha256(); n = 0
+    for (t,) in db.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%' and name not like '\\_%' escape '\\' order by name").fetchall():
+        for z in sorted(map(repr, db.execute(f'select * from "{t}"'))): aus.update((t + z).encode()); n += 1
+    for o, _, ff in sorted(os.walk(f"{D}/storage")):
+        for f in sorted(ff): aus.update((o + f).encode() + open(os.path.join(o, f), "rb").read()); n += 1
+    print(n, aus.hexdigest())
+PY
+inhalt() { python3 -I /tmp/inhalt.py "$@"; }
+inhalt anlegen; muss "Handy sieht Termin und Foto" inhalt app
+rm -f $D/pb_data/backups/*.zip $D/aussen/sicherung.p7m
+vor=$(inhalt abdruck); inhalt sichern
+touch -d '10 minutes ago' $D/pb_data/backups/nacht.zip; familienzeit-update
+cp $D/aussen/sicherung.p7m /tmp/zweiter-ort.p7m
+inhalt loeschen; muss "Daten sind weg" inhalt weg
+muss "Zurückspielen vom zweiten Ort" bash $D/repo/server/zurueckspielen.sh /tmp/zweiter-ort.p7m /tmp/s.pem
+muss "Alle Einträge und Dateien gleich (${vor%% *})" [ "$(inhalt abdruck)" = "$vor" ]
+muss "Handy sieht wieder Termin und Foto" inhalt app
+inhalt loeschen
+muss "Zurückspielen vom Server selbst" bash $D/repo/server/zurueckspielen.sh $D/pb_data/backups/nacht.zip
+muss "Wieder alles gleich" [ "$(inhalt abdruck)" = "$vor" ]
+muss "Handy sieht wieder alles" inhalt app
+
+echo "== Pause und aus"
+M=/var/lib/hofmeister/marken/familienzeit.json; mkdir -p "$(dirname $M)"
+marke() { printf '%s' "$1" >$M; }
+ms() { echo $(($(date +%s%3N) + $1)); }
+steht() { [ "$(systemctl is-active familienzeit)" = inactive ]; }
+schalter() { local r=0; python3 -I $D/repo/server/darf_laufen.py >/dev/null || r=$?; echo $r; }
+rm -f $M; muss "Ohne Schalter: läuft" [ "$(schalter)" = 0 ]
+for s in '' '{' '[]' 'null' '{"v":2,"zustand":"pause","seit":1,"bis":0}' '{"zustand":"pause","seit":1,"bis":0}' '{"v":1,"zustand":"an","seit":1,"bis":0}' '{"v":1,"zustand":"pause"}' "{\"v\":1,\"zustand\":\"pause\",\"seit\":1,\"bis\":$(ms -1000)}"; do
+  marke "$s"; muss "Ungültig oder abgelaufen gilt als an: $s" [ "$(schalter)" = 0 ]
+done
+muss "Dienst startet trotz ungültigem Schalter" systemctl restart familienzeit
+for _ in $(seq 30); do lebt >/dev/null && break; sleep 1; done; muss "und läuft" lebt
+for z in pause aus; do
+  marke "{\"v\":1,\"zustand\":\"$z\",\"seit\":$(ms 0),\"bis\":0}"
+  systemctl stop familienzeit
+  systemctl start familienzeit || true; muss "$z: Dienst startet nicht" steht
+  touch $D/.neustart-offen $D/.einrichten-offen
+  muss "$z: Update-Lauf endet still" familienzeit-update; muss "$z: Update startet nichts" steht
+  muss "$z: Update bleibt vorgemerkt" test -e $D/.neustart-offen -a -e $D/.einrichten-offen
+  muss "$z: Einrichten endet still" bash $D/repo/server/einrichten.sh; muss "$z: Einrichten startet nichts" steht
+  muss "$z: Zurückspielen endet still" bash $D/repo/server/zurueckspielen.sh $D/pb_data/backups/nacht.zip; muss "$z: Zurückspielen startet nichts" steht
+done
+marke "{\"v\":1,\"zustand\":\"pause\",\"seit\":$(ms 0),\"bis\":$(ms 3600000)}"; muss "Pause mit Ende gilt" [ "$(schalter)" = 3 ]
+marke $'{\n  "v": 1,\n  "zustand": "aus",\n  "seit": 1,\n  "bis": 0\n}\n'; muss "Mehrzeilig geschrieben gilt auch" [ "$(schalter)" = 3 ]
+for s in datenschutz impressum konto-loeschen; do muss "Seite liegt bereit: $s" sudo -u nobody grep -q '</html>' /var/lib/familienzeit-seiten/$s.html; done
+rm $M; systemctl start familienzeit
+for _ in $(seq 30); do lebt >/dev/null && break; sleep 1; done; muss "Nach der Pause läuft es wieder" lebt
+muss "und zeigt denselben Stand" inhalt app
+familienzeit-update; muss "Vorgemerktes Update ist eingespielt" test ! -e $D/.neustart-offen; zeitplan_aus; muss "und läuft danach" lebt
+
 echo "== Neustart des ganzen Servers (nur gespielt)"
 cat >/tmp/tor.sh <<'TOR'
 neustart_tor() { exec 9>>/tmp/tor.lock; flock -w "$NEUSTART_SPERRE_S" 9 || return 1; echo "Tor frei"; }

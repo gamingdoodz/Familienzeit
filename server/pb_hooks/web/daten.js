@@ -77,7 +77,7 @@
   // ---------- Zustand ----------
   const S = {
     zugang: null, token: "", ich: null, familie: "", lage: "frei", stand: {}, roh: {}, schluessel: [], tresorId: "", stufe: 1,
-    wartet: false, getrennt: false, gesperrt: false, offline: false, zuletzt: 0, ferien: null,
+    wartet: false, getrennt: false, gesperrt: false, offline: false, pause: false, zuletzt: 0, ferien: null,
     personen: [], termine: [], vorlagen: [], einkauf: [], aufgaben: [], haken: [], essen: [], infos: [], zettel: [],
   }
   const hoerer = new Set()
@@ -102,9 +102,12 @@
       })
     } catch (e) {
       S.offline = true
+      S.pause = false
       throw new Fehler(0, "Keine Verbindung")
     }
-    S.offline = false
+    // 502 bis 504: Der Server selbst antwortet nicht (Störung, Update, Pause)
+    S.offline = r.status >= 502 && r.status <= 504
+    S.pause = S.offline && !!r.headers.get("X-Wartung")
     const text = await r.text()
     let j = {}
     try { j = text ? JSON.parse(text) : {} } catch (_) {}

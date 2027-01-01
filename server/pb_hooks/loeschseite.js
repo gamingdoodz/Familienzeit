@@ -86,7 +86,7 @@ function ableiten(passwort,text,n){
 }
 function anfrage(koerper){
   return fetch("/api/familienzeit/konto-loeschen",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(koerper)})
-    .then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok){var f=new Error(d.message||"Das hat nicht geklappt. Bitte später noch einmal.");f.status=r.status;throw f}return d})});
+    .then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(r.status>=502&&r.status<=504)throw new Error("FamilienZeit ist gerade nicht erreichbar. Bitte später noch einmal. Wenn es eilt, schreib an ${lib.KONTAKT}.");if(!r.ok){var f=new Error(d.message||"Das hat nicht geklappt. Bitte später noch einmal.");f.status=r.status;throw f}return d})});
 }
 var alt=false;
 function senden(pruefen){
