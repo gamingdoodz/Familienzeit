@@ -66,6 +66,9 @@ Lies E-Mails von diesen Anbietern. Sie kündigen dort Fristen und Änderungen an
   - Ab 31. August 2029 finden Leute mit neueren Handys die App ohne weitere Anpassung nicht mehr im Play Store. Wer sie schon hat, kann sie weiter nutzen.
   - Die Rechtsprüfung erinnert vier Monate und einen Monat vorher.
 - **Angaben in der Play Console.** Manche verlangt Google nur einmal, zum Beispiel ob du Händler bist (erledigt, steht auf „Kein Händler“) oder Bilder für aufklappbare Handys (ab April 2027, fertig in [play/eintrag/bilder/faltbar](play/eintrag/bilder/faltbar)).
+- **Zwei neue Google-Regeln im Jahr 2027:**
+  - Apps ohne Play Store: Handys mit Google-Diensten installieren nach und nach nur noch Apps, die bei Google angemeldet sind. Für die App aus dem Play Store meldet Google das meist selbst an. Die Datei (APK) hat einen anderen Schlüssel und muss vielleicht zusätzlich angemeldet werden: Play Console, Seite zur Entwicklerbestätigung. Ohne Google-Dienste (zum Beispiel Jolla) ändert sich nichts.
+  - Ab April 2027 sollen Apps mit Anmeldung nach einem Handywechsel von selbst angemeldet sein, mit einer Schnittstelle von Google. FamilienZeit hat keine Anmeldung, nur ein unsichtbares Gerätekonto. Ob Google sie trotzdem dazu zählt, ist offen. Falls ja, kommt eine Nachricht in der Play Console.
 - **Der Neustart des Servers nach manchen Updates.** Die Updates sind dann schon eingespielt, wirken aber erst danach ganz. Die Prüfung „Sicherheit“ meldet es.
 - **Ein neues Betriebssystem für den Server.** Das jetzige bekommt bis 2029 Sicherheitsupdates, die Prüfung „Sicherheit“ meldet sich vorher.
 - **Die Freigabe für alle im Play Store.** Die App ist im geschlossenen Test. Google verlangt für die Freigabe 12 Tester, die 14 Tage am Stück dabei sind.
