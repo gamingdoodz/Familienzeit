@@ -129,7 +129,8 @@ handle {
   Schlägt etwas fehl, schickt GitHub eine E-Mail. Einzelheiten der Prüfung sind verschlüsselt, im öffentlichen Protokoll stehen nur Bereiche.
 - Mittwochs: Workflow „PocketBase“ prüft neue Versionen (0.40.x nach 7 Tagen, größere nach 30) und spielt sie ein. Startet eine auf dem
   Server nicht, stellt `einrichten.sh` Version und Daten von vorher wieder her. Die Version steht nur in `einrichten.sh`.
-- Workflow „Sicherheit“ hält auch die Zeitpläne wach (GitHub schaltet sie in öffentlichen Repositories nach 60 ruhigen Tagen ab).
+- Workflow „Sicherheit“ hält auch die Zeitpläne wach (GitHub schaltet sie in öffentlichen Repositories nach 60 ruhigen Tagen ab):
+  Er schaltet sie jede Woche ein und macht nach 25 ruhigen Tagen einen kleinen Commit auf main (`werkzeuge/lebenszeichen.sh`).
 
 ## Schutz vor Überlastung
 - Bremsen pro Internet-Anschluss (Anfragen pro Zeit): Migration `1700000020_schutz.js`. Neue eigene Endpunkte ohne Konto dort bedenken.
@@ -152,3 +153,13 @@ Zurückspielen (mit root auf dem Server, z. B. über den Valdrakor-Runner):
 `sudo bash server/zurueckspielen.sh /opt/familienzeit/pb_data/backups/<datei>.zip` oder
 `sudo bash server/zurueckspielen.sh sicherung.p7m schluessel.pem` (Artefakt vom zweiten Ort).
 Der vorherige Stand bleibt als `pb_data.vorher-<Zeit>` liegen.
+
+## Server verloren
+Noch nie im Ganzen geübt. Geübt sind die einzelnen Teile: Einrichten auf einer frischen Maschine und Starten mit einer echten Sicherung.
+1. Neuen Ubuntu-Server (ARM) anlegen, Ports 80 und 443 öffnen, Caddy installieren.
+2. Bei DuckDNS die neue IP eintragen. Die frühere Adresse unter valdrakor gehört zum Projekt Valdrakor.
+3. Repository dorthin kopieren, `sudo bash server/einrichten.sh` starten, danach den Workflow „Lieferung“.
+4. Neueste Sicherung aus dem Workflow „Sicherung“ nehmen (Artefakt, 30 Tage) und mit `zurueckspielen.sh` einspielen.
+   Der private Schlüssel dazu liegt nur im Secret `SICHERUNG_SCHLUESSEL` und lässt sich dort nicht ansehen, nur in einem Workflow benutzen.
+   Ein Workflow muss die Sicherung also entschlüsseln und für den neuen Server neu verschlüsseln. Nie unverschlüsselt ablegen: Artefakte sind hier öffentlich.
+5. Workflows „Server“ und „Sicherheit“ von Hand starten und prüfen, ob beide grün sind.

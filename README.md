@@ -19,8 +19,12 @@ Diese Seite ist die Anleitung für den Betrieb: was von allein läuft, was bei P
 | Rechtsprüfung: Google-Regeln, Gesetze, Fristen, eigene Seiten | am 1. des Monats |
 | Schulferien | am 3. des Monats |
 | Müllkalender-Orte | am 5. des Monats |
+| Rezepte | alle drei Monate |
+| Neue App-Version zu den Testern in Google Play | nach jeder Änderung an der App, wenn alle Tests bestehen |
 
 Die genaue Uhrzeit schwankt, manchmal um einige Stunden. Das ist normal.
+
+GitHub schaltet Zeitpläne ab, wenn in einem öffentlichen Repository 60 Tage nichts passiert. Dagegen speichert die Prüfung „Sicherheit“ nach 25 ruhigen Tagen von selbst eine kleine Datei. Steht im [Bereich „Actions“](../../actions) bei einer Aufgabe trotzdem, dass sie abgeschaltet ist, tippe dort auf „Enable workflow“.
 
 ## Wenn eine E-Mail von GitHub kommt
 
@@ -51,6 +55,22 @@ Das letzte Ergebnis der Rechtsprüfung steht immer [hier](../../tree/rechtspruef
 3. Hilft das nicht: bei [Oracle Cloud](https://cloud.oracle.com) anmelden, Menü → Compute → Instances → den Server öffnen → „Reboot“. Dort laufen auch andere Projekte, die dann ein paar Minuten weg sind.
 4. Hat der Server dort eine neue IP-Adresse, muss sie bei [DuckDNS](https://www.duckdns.org) eingetragen werden.
 
+## Wenn der Server ganz weg ist
+
+Das ist unwahrscheinlich, zum Beispiel wenn Oracle ihn löscht. Die Kalender auf den Handys bleiben erhalten.
+
+1. App nicht deinstallieren und in der App nichts löschen oder abmelden. Die Kopie auf den Handys ist wertvoll.
+2. Schnell handeln: Die Sicherungen bei GitHub werden nach 30 Tagen gelöscht. Öffne die Aufgabe [„Sicherung“](../../actions/workflows/sicherung.yml), den letzten grünen Lauf, und lade unten bei „Artifacts“ die Datei herunter. Sie ist verschlüsselt.
+3. Für den Neuaufbau brauchst du jemanden mit Technikwissen. Die Schritte stehen in [server/README.md](server/README.md) unter „Server verloren“.
+
+## Wer was macht
+
+Auf dem Server laufen mehrere Projekte. Dieses hier kümmert sich nur um FamilienZeit und seine Datenbank. Um das, was alle gemeinsam nutzen, kümmert sich das Projekt Valdrakor: das Betriebssystem, den Webserver und den Schalter zum Anhalten einzelner Apps.
+
+Braucht ein Update einen Neustart, startet Valdrakor den Server von selbst neu: nachts, frühestens nach zwei Tagen und nur, wenn niemand spielt. Alles auf dem Server ist dann ein paar Minuten weg und kommt von selbst wieder. Passiert das über 30 Tage nicht, meldet es die Prüfung „Sicherheit“. Dann hilft ein Neustart von Hand bei Oracle, siehe oben unter „Wenn die App keine Verbindung hat“, Schritt 3.
+
+Den Zugang zum Server findest du in deinem Oracle-Konto und im Repository Valdrakor. Einzelheiten stehen hier absichtlich nicht, weil diese Seite öffentlich ist.
+
 ## Diese Zugänge brauchst du dauerhaft
 
 - **GitHub:** hier liegt der Code, von hier laufen alle Prüfungen und Sicherungen
@@ -71,7 +91,6 @@ Lies E-Mails von diesen Anbietern. Sie kündigen dort Fristen und Änderungen an
 - **Zwei neue Google-Regeln im Jahr 2027:**
   - Apps ohne Play Store: Handys mit Google-Diensten installieren nach und nach nur noch Apps, die bei Google angemeldet sind. Für die App aus dem Play Store meldet Google das meist selbst an. Die Datei (APK) hat einen anderen Schlüssel (Fingerabdruck beginnt mit 51:CD:51:32), der dort extra dazugehört: Play Console, Seite „Identitätsbestätigung für Android-Entwickler“, FamilienZeit, „Schlüssel hinzufügen“. Will Google einen Nachweis, baut ihn der Workflow „Schlüsselnachweis“. Ohne Google-Dienste (zum Beispiel Jolla) ändert sich nichts.
   - Ab April 2027 sollen Apps mit Anmeldung nach einem Handywechsel von selbst angemeldet sein, mit einer Schnittstelle von Google. FamilienZeit hat keine Anmeldung, nur ein unsichtbares Gerätekonto. Ob Google sie trotzdem dazu zählt, ist offen. Falls ja, kommt eine Nachricht in der Play Console.
-- **Der Neustart des Servers nach manchen Updates.** Die Updates sind dann schon eingespielt, wirken aber erst danach ganz. Die Prüfung „Sicherheit“ meldet es.
 - **Ein neues Betriebssystem für den Server.** Das jetzige bekommt bis 2029 Sicherheitsupdates, die Prüfung „Sicherheit“ meldet sich vorher.
 - **Die Freigabe für alle im Play Store.** Die App ist im geschlossenen Test. Google verlangt für die Freigabe 12 Tester, die 14 Tage am Stück dabei sind.
 
@@ -79,5 +98,5 @@ Lies E-Mails von diesen Anbietern. Sie kündigen dort Fristen und Änderungen an
 
 1. In den [Einstellungen des Repositorys](../../settings/access) unter „Collaborators“ den GitHub-Namen eintragen.
 2. Zuerst lesen: [KONTEXT.md](KONTEXT.md) (App, Entscheidungen, Aufbau) und [server/README.md](server/README.md) (Server).
-3. Ein Computer ist nicht nötig. Jede Änderung wird hier gebaut und getestet. Was auf `main` landet und alle Tests besteht, kommt von selbst zu den Testern in Google Play und auf den Server.
+3. Ein Computer ist nicht nötig. Jede Änderung wird hier gebaut und getestet. Was auf `main` landet und alle Tests besteht, kommt von selbst zu den Testern in Google Play und auf den Server. Ist der Test „Emulator“ rot, wird nichts in Google Play hochgeladen.
 4. Die Schlüssel liegen in den [Einstellungen unter „Secrets“](../../settings/secrets/actions). Man kann sie dort nur ersetzen, nicht ansehen. **Nie löschen oder neu erzeugen:** sonst lassen sich alte Sicherungen nicht mehr öffnen und die App ohne Play Store nicht mehr aktualisieren.

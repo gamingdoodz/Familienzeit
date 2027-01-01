@@ -1,7 +1,7 @@
 name: Müllkalender-Orte
 
 # Baut einmal im Monat das Verzeichnis der Orte, für die die App den Müllkalender automatisch findet
-# (werkzeuge/abfall_orte.py, Liste der Betriebe aus github.com/mampfes/hacs_waste_collection_schedule, MIT).
+# (werkzeuge/abfall_orte.py, Liste der Betriebe in werkzeuge/abfall_betriebe.json, übernommen aus github.com/mampfes/hacs_waste_collection_schedule, MIT).
 # Ergebnis server/daten/abfall-orte.json liegt der App bei. Gibt es Neues, wird die Datei gespeichert.
 on:
   schedule:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
-    paths: ["werkzeuge/abfall_orte.py", ".github/workflows/abfall.yml", "app/src/main/java/de/gamingdoodz/familienzeit/daten/Muell*.kt", "app/src/test/java/de/gamingdoodz/familienzeit/Muell*.kt"]
+    paths: ["werkzeuge/abfall_orte.py", "werkzeuge/abfall_betriebe.json", ".github/workflows/abfall.yml", "app/src/main/java/de/gamingdoodz/familienzeit/daten/Muell*.kt", "app/src/test/java/de/gamingdoodz/familienzeit/Muell*.kt"]
 
 permissions:
   contents: write
@@ -24,13 +24,11 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
-      - name: Liste der Betriebe holen
-        run: git clone -q --depth 1 https://github.com/mampfes/hacs_waste_collection_schedule /tmp/wcs
       - name: Orte abfragen
         env:
           # Bei Push auf einen Zweig Ortsteile vom letzten Mal behalten, neu geladen werden sie monatlich/per Hand
           FZ_OHNE_OSM: ${{ github.event_name == 'push' && '1' || '' }}
-        run: python3 werkzeuge/abfall_orte.py /tmp/wcs server/daten/abfall-orte.json Munningen Aalen Freiburg Göppingen Reutlingen Unterrombach Ebnat Häslach
+        run: python3 werkzeuge/abfall_orte.py server/daten/abfall-orte.json Munningen Aalen Freiburg Göppingen Reutlingen Unterrombach Ebnat Häslach
       - name: Speichern, wenn neu
         run: |
           if git diff --quiet -- server/daten/abfall-orte.json && git ls-files --error-unmatch server/daten/abfall-orte.json >/dev/null 2>&1; then echo "Nichts Neues."; exit 0; fi
@@ -61,6 +59,6 @@ jobs:
           set +e
           ./gradlew --no-daemon testDebugUnitTest -PohneBilder --tests '*MuellLiveTest' --tests '*MuellTest' -i > /tmp/test.log 2>&1
           ergebnis=$?
-          grep -E "Straßen|Suche|Abholungen|Arten:|Nächste:|FEHLER|FAILED|Exception|^e: " /tmp/test.log
+          grep -E "Straßen|Suche|Abholungen|Arten:|Nächste:|GESPERRT|LEER|FEHLER|FAILED|Exception|^e: " /tmp/test.log
           grep -h -A5 '<failure' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -40
           exit $ergebnis

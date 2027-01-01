@@ -21,12 +21,24 @@ env:
 
 jobs:
   # GitHub schaltet Zeitpläne in öffentlichen Repositories ab, wenn 60 Tage nichts passiert.
-  # Sicherung, Lieferung und Prüfungen sollen auch dann weiterlaufen.
+  # Sicherung, Lieferung und Prüfungen sollen auch dann weiterlaufen. GitHub sagt nicht genau, was als Aktivität zählt,
+  # deshalb doppelt: alle Zeitpläne einschalten und, wenn auf main 25 Tage nichts passiert ist, dort ein kleiner Commit.
+  # Er kommt vom eingebauten Zugang und startet darum keine anderen Workflows (keine neue App-Version).
   wach:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: write
     steps:
-      - env:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - name: Lebenszeichen auf main
+        run: bash werkzeuge/lebenszeichen.sh
+      - name: Zeitpläne einschalten
+        if: always()
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows?per_page=100" --jq '.workflows[] | select(.state == "active" or .state == "disabled_inactivity") | "\(.id) \(.name)"' |
