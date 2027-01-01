@@ -1,0 +1,130 @@
+Anforderungen an die technische Qualität in der Play Console
+Dieser Abschnitt „Anforderungen an die technische Qualität in der Play Console“ wird demnächst eingestellt und durch Optimierung der Arbeitsspeichernutzung ersetzt. Sieh dir die aktualisierten Informationen auf dieser Seite an. Dort findest du die neuesten Anforderungen und Empfehlungen.
+Die technischen Qualitätsanforderungen von Google Play tragen dazu bei, dass Nutzerinnen und Nutzer deiner Apps bei Google Play eine hohe Qualität geboten wird. Sie sind Teil der vier Säulen der Android-App-Qualität .
+Die Anforderungen an die technische Qualität bei Google Play sind in zwei Kategorien unterteilt:
+Aktuelle Anforderungen: Anforderungen, die derzeit aktiv durchgesetzt werden. Die Einhaltung dieser Standards ist wichtig, um die Stabilität, Leistung und Sichtbarkeit Ihrer App bei Google Play aufrechtzuerhalten.
+Bevorstehende Anforderungen: Neue Standards, die im Voraus angekündigt werden. Diese sind zwar noch nicht verpflichtend, aber Sie sollten die Übergangszeit nutzen, um Ihre App zu prüfen, empfohlene Tools und APIs zu integrieren und die Anforderungen zu erfüllen, bevor die Durchsetzung beginnt.
+Bevorstehende Anforderungen
+Wie am 26. August 2026 angekündigt , gelten demnächst neue technische Qualitätsanforderungen für Apps und Spiele, die bei Google Play veröffentlicht werden. Die Anforderungen an die Optimierung der Arbeitsspeichernutzung und die DEX-Codeoptimierung sind jetzt unter Google Play-Produktanforderungen veröffentlicht. In diesem Artikel werden die Zero-Tap-Wiederherstellung von Anmeldedaten und die aktuellen technischen Qualitätsanforderungen behandelt.
+Optimierung der Arbeitsspeichernutzung
+Ab dem 15. Februar 2027 müssen Apps und Spiele bei Google Play bestimmte Grenzwerte für die Arbeitsspeichernutzung einhalten. Die vollständigen Grenzwerte und Richtlinien findest du auf der Seite Google Play-Produktanforderungen .
+DEX-Codeoptimierung
+Ab dem 15. Februar 2027 müssen infrage kommende Apps und Spiele die Grenzwerte für die DEX-Codeoptimierung einhalten. Die vollständigen Grenzwerte und Richtlinien findest du auf der Seite Google Play-Produktanforderungen .
+Zero-Tap-Wiederherstellung von Anmeldedaten
+Ab April 2027 müssen Apps bei Google Play die Zero-Tap-Wiederherstellung von Anmeldedaten unterstützen. Weitere Informationen findest du unten.
+Zero-Tap-Wiederherstellung von Anmeldedaten
+Ab April 2027 müssen Apps, die Nutzerinnen und Nutzern die Anmeldung ermöglichen (optional oder obligatorisch), die Zero-Tap-Wiederherstellung von Anmeldedaten unterstützen, wenn Nutzerinnen und Nutzer von einem alten Android-Gerät zu einem neuen wechseln und ihre Daten entweder über eine Übertragung von Gerät zu Gerät oder über ein Cloud-Backup wiederherstellen. Manuelle Anmeldungen bei der Geräteeinrichtung führen nicht nur zu Problemen beim Onboarding und zu einer geringeren Nutzerbindung, sondern setzen Apps auch aktiv kritischen Sicherheitslücken wie Phishing und Anmeldedatendiebstahl aus. Die Android Restore Credentials API ist die primäre Methode, um diese Probleme zu beheben und diese Anforderung zu erfüllen. Sie ist ab Android 9 verfügbar.
+Ausnahmen und Geltungsbereich
+Apps, die bis zum 30. September 2026 oder früher in den Block Store eingebunden werden, um den Anmeldestatus von Nutzerinnen und Nutzern wiederherzustellen, gelten als konform mit dieser Anforderung.
+Dauerhaft private Apps und Apps für die Geräteverwaltung durch Unternehmen sind von dieser Anforderung ausgenommen.
+Apps, die strengen behördlichen oder Compliance-Anforderungen unterliegen, die sich auf die Funktionsweise der Anmeldefunktion auswirken (z. B. Finanzdienstleistungen oder Gesundheitswesen), können von der Richtlinie ausgenommen werden. Google Play wendet die meisten Ausnahmen automatisch auf Grundlage der Hauptfunktion deiner App an. Du musst also keinen Antrag im Voraus stellen.
+Spiele sind derzeit von dieser Anforderung ausgenommen. Entwicklerinnen und Entwickler können 2027 mit speziellen Anleitungen und maßgeschneiderten Lösungen für komplexe Anwendungsfälle zur Spieleauthentifizierung rechnen. Bei Spielen, die ein einzelnes Nutzerkonto unterstützen, empfehlen wir dringend die Verwendung der Restore Credentials API, um die Zero-Tap-Anmeldung zu unterstützen.
+Weitere Informationen zu den Anforderungen und Ausnahmen werden in den kommenden Monaten veröffentlicht.
+Integration und Tests
+Testen Sie Ihre Integration , um sicherzustellen, dass Nutzerinnen und Nutzer sich problemlos anmelden können und Sie diese Anforderung erfüllen. Der kürzlich veröffentlichte AI-Skill für die Wiederherstellung von Anmeldedaten kann Ihnen die Integration erleichtern.
+Betroffene Formfaktoren und Android-Versionen
+Diese Anforderung gilt nur für Smartphone- und Tablet-Formfaktoren. Die Restore Credentials API wird derzeit nicht für andere Formfaktoren unterstützt . Die Funktion zur Wiederherstellung von Anmeldedaten ist ab Android 9 verfügbar.
+Häufig gestellte Fragen zu den neuen Anforderungen
+Zero-Tap-Wiederherstellung von Anmeldedaten
+Wann sollten Anmeldedaten zur Wiederherstellung erstellt werden?
+Erstelle in den folgenden Situationen Anmeldedaten zur Wiederherstellung für angemeldete Nutzerinnen und Nutzer:
+Beim Start der App (z. B. in der Methode onCreate() der Haupt- Activity )
+Direkt nach der erfolgreichen Anmeldung der Nutzerin oder des Nutzers.
+So erhalten bereits angemeldete Nutzerinnen und Nutzer Anmeldedaten für die Wiederherstellung, ohne auf die nächste Anmeldung warten zu müssen.
+Wenn sich die Nutzerin oder der Nutzer abmeldet, lösche die Anmeldedaten für die Wiederherstellung. Weitere Informationen findest du im Artikel „Anmeldedaten mit Credential Manager wiederherstellen“ unter Wiederherstellungsschlüssel erstellen auf der Website für Android-Entwickler.
+Bleibt der Wiederherstellungsschlüssel erhalten, wenn eine App auf demselben Gerät deinstalliert und neu installiert wird?
+Nein. Der Wiederherstellungsschlüssel wird automatisch gelöscht, wenn eine App deinstalliert wird.
+Gilt diese Anforderung für alle Formfaktoren?
+Nein, die Anforderung für die Zero-Tap-Wiederherstellung von Anmeldedaten gilt nur für Smartphone- und Tablet-Formfaktoren.
+Gilt diese Anforderung, wenn Nutzerinnen und Nutzer nicht angemeldet sind, oder für Apps ohne Nutzerkonten?
+Nein. Die Anforderung soll einen aktiven Anmeldestatus bei Geräteübergängen aufrechterhalten.
+Apps ohne Nutzeranmeldung: Apps, die keine Nutzerkonten oder Anmeldefunktionen anbieten, sind nicht betroffen.
+Abgemeldete Nutzer*innen oder Gastnutzer*innen: Wenn eine Nutzerin bzw. ein Nutzer vor dem Gerätewechsel abgemeldet war, den Gastmodus verwendet hat oder sich abgemeldet hat, sollte deine App auf dem neuen Gerät genau im selben, nicht authentifizierten Zustand gestartet werden.
+Funktioniert die Restore Credentials API mit jeder Authentifizierungsmethode?
+Ja, die Restore Credentials API ist so konzipiert, dass sie mit jeder Authentifizierungsmethode funktioniert, da Apps einen Wiederherstellungsschlüssel speichern können.
+Werden bei der Restore Credentials API Autorisierungsbereiche oder zusätzliche Bestätigungsschritte (z. B. Multi-Faktor-Authentifizierung) berücksichtigt?
+Nein. Die Restore Credentials API ist ausschließlich für die Authentifizierung (Wiederherstellung der Nutzeridentität und -sitzung) vorgesehen. Sekundäre Autorisierungsanfragen wie OAuth-Berechtigungen oder Multi-Faktor-Authentifizierungen werden nicht verarbeitet.
+Wir empfehlen Ihnen eine zweistufige Vorgehensweise:
+Identität wiederherstellen: Verwenden Sie die Wiederherstellung von Anmeldedaten, um den primären Anmeldestatus der Nutzerinnen und Nutzer beim ersten Start auf dem neuen Gerät im Hintergrund wiederherzustellen.
+Kontextbezogene Autorisierung: Fordere bestimmte Ressourcenberechtigungen (z. B. Google Drive-Zugriff) erst dann an, wenn Nutzerinnen und Nutzer auf Funktionen zugreifen, für die sie erforderlich sind. Bei Bedarf kannst du auch eine Authentifizierung mit zusätzlichem Schritt (z. B. MFA) anfordern.
+Woher weiß ich, ob meine Integration die Anforderungen erfüllt?
+Die erfolgreiche Wiederherstellung der Nutzeranmeldung wird durch den erfolgreichen Abruf des Wiederherstellungsschlüssels bestimmt. Die Nutzerin oder der Nutzer wird dann automatisch angemeldet. Entwicklerinnen und Entwickler von Apps, die diese Anforderung nicht erfüllen, werden benachrichtigt.
+Woher weiß ich, ob meine App unter eine Ausnahme fällt?
+Google Play wendet die meisten Ausnahmen automatisch auf Grundlage der Hauptfunktion deiner App an. Du musst also nicht im Voraus den Support kontaktieren. Falls du in der Play Console eine Benachrichtigung zu deiner App erhalten hast und der Meinung bist, dass sie Anspruch auf eine Ausnahme hat, kannst du daraufhin eine Überprüfung beantragen. Weitere Informationen zu Ausnahmen werden zu einem späteren Zeitpunkt bereitgestellt.
+Wie verwalte ich Anwendungsfälle für die Multi-Faktor-Authentifizierung (MFA)?
+Die Restore Credentials API verarbeitet keine MFA-Abfragen und ist nicht dazu gedacht, die Sicherheitsrichtlinien deiner App zu umgehen. Nach dem Abrufen eines Wiederherstellungsschlüssels auf einem neuen Gerät muss Ihre App entscheiden, ob eine zusätzliche Bestätigung erforderlich ist. Es reicht aus, den Identitätskontext der Nutzerinnen und Nutzer wiederherzustellen, z. B. durch die Anzeige von „Willkommen zurück, Alex“. Beachte jedoch, dass eine Wiederherstellung von Gerät zu Gerät einen starken Besitznachweis darstellt und daher kein zusätzlicher MFA-Schritt erforderlich sein sollte.
+Für die direkte Übertragung von Gerät zu Gerät (D2D) müssen sich beide Geräte in physischer Nähe befinden, das Quellgerät muss entsperrt sein, die Kopplung muss ausdrücklich genehmigt werden, es muss eine verschlüsselte lokale Verbindung bestehen und es muss eine neue kryptografische WebAuthn-Signatur vorliegen, die von deinem Server verifiziert wird. Weitere Informationen findest du unter Sicherheit und Schlüsselschutz .
+Warum sind Spiele von dieser Anforderung ausgenommen?
+Spiele sind vorerst ausgenommen, da wir an maßgeschneiderten Lösungen für komplexe Authentifizierungsanwendungsfälle arbeiten, die bei Spielen häufig vorkommen. Spiele, die die Anmeldung mit einem einzigen Konto unterstützen, sollten die Restore Credentials API verwenden, um die Zero-Tap-Anmeldung zu unterstützen.
+Kann ich Block Store verwenden, um die Anforderungen für die Wiederherstellung von Anmeldedaten zu erfüllen?
+Ja, eine Integration mit Block Store kann als konform angesehen werden, aber nur, wenn die Integration bis zum 30. September 2026 abgeschlossen und in der Produktion war und der Anmeldestatus der Nutzerinnen und Nutzer erfolgreich wiederhergestellt wird. Andere Integrationstypen oder solche, die nach dem Stichtag abgeschlossen werden, gelten nicht als konform.
+Warum gibt es für Block Store-Integrationen ein Ablaufdatum am 30. September 2026?
+Der 30. September 2026 dient als klarer Meilenstein für Teams, die derzeit Block Store integrieren. So wird sichergestellt, dass vorhandene Implementierungen der Zero-Tap-Anmeldung weiterhin gültig sind, während zukünftige Integrationen auf den empfohlenen Credential Manager-Standard ausgerichtet werden.
+Was passiert, wenn sich Nutzerinnen und Nutzer auf dem alten Gerät abmelden oder ihr Konto löschen?
+Die App muss den Wiederherstellungsschlüssel aktiv löschen. Wenn die App deinstalliert wird, wird der Wiederherstellungsschlüssel automatisch gelöscht.
+Was ist mit Nutzerinnen und Nutzern im Gastmodus?
+Die Anforderung gilt nur für den authentifizierten Teil Ihrer App. Wenn Nutzerinnen und Nutzer auf dem alten Gerät als Gast angemeldet waren, sollte die App auf dem neuen Gerät im Gastmodus gestartet werden.
+Was mache ich mit Nutzerinnen und Nutzern, die mehrere Konten auf demselben Gerät verwenden?
+Damit die Anforderung erfüllt wird, muss in Ihrer App der Wiederherstellungsschlüssel für das aktuell aktive Nutzerkonto (oder das zuletzt aktive Konto) auf dem Quellgerät gespeichert werden. Weitere Informationen finden Sie in der Dokumentation zum Wiederherstellen von Anmeldedaten .
+Kann ich Benachrichtigungen an wiederhergestellte Nutzerinnen und Nutzer senden, ohne dass sie die Benachrichtigungsberechtigungen noch einmal erteilen müssen?
+Ja. Sicherungs- und Wiederherstellungsdienste übernehmen die Wiederherstellung von App-Berechtigungen, einschließlich Benachrichtigungsberechtigungen, vom vorherigen Gerät. So kannst du allgemeine Benachrichtigungen senden. In Kombination mit der Funktion „Anmeldedaten-Wiederherstellung“ kannst du Nutzerinnen und Nutzer außerdem auf dem neuen Gerät mit personalisierten Benachrichtigungen zu erneuten Interaktionen bewegen, ohne dass sie die App zuerst öffnen müssen.
+Erfüllen „Über Google anmelden“, andere föderierte Anmeldungen oder Passkeys die Anforderung zur Wiederherstellung von Anmeldedaten per Zero-Tap-Anmeldung?
+Nein. Bei der echten Zero-Tap-Wiederherstellung der Anmeldung landen die Nutzerinnen und Nutzer direkt im angemeldeten Zustand, wenn sie deine App auf einem neuen Gerät öffnen, ohne dass sie manuell etwas eingeben oder auf einen Button tippen müssen. Weder föderierte Anmeldeoptionen (z. B. „Über Google anmelden“, „Über Facebook anmelden“ oder „Über Apple anmelden“) noch für Nutzerinnen und Nutzer sichtbare Passkeys allein erfüllen die Anforderung, da sie weiterhin eine Nutzerinteraktion erfordern. Verknüpfe deine bestehende Anmeldemethode mit der Restore Credentials API , damit Sitzungen während der Geräteeinrichtung oder beim ersten Start im Hintergrund wiederhergestellt werden. Du musst „Über Google anmelden“ nicht hinzufügen – Anmeldedaten-Wiederherstellung funktioniert mit jeder primären Authentifizierungsmethode, einschließlich E‑Mail-Adresse und Passwort, OAuth, Passkeys und föderiertem SSO.
+Muss in meiner App android:allowBackup="true" festgelegt werden, damit Wiederherstellungsschlüssel übertragen werden Sollte ich die Cloud-Sicherung aktiviert lassen?
+Nein, android:allowBackup="true" ist für die Übertragung des Wiederherstellungsschlüssels nicht unbedingt erforderlich – die Google Play-Dienste speichern und übertragen den Wiederherstellungsschlüssel unabhängig von der automatischen Android-Sicherung. Der Schlüssel wird also auch dann auf andere Geräte übertragen, wenn android:allowBackup="false" festgelegt ist. Wir empfehlen jedoch dringend, beide Einstellungen für die Cloud-Sicherung aktiviert zu lassen:
+Behalte isCloudBackupEnabled = true (empfohlen, Standard): Behalte beim Aufrufen von createCredential() die Einstellung isCloudBackupEnabled = true bei, damit der Ende-zu-Ende-verschlüsselte Wiederherstellungsschlüssel auch bei Cloud-Backups übertragen wird – und nicht nur bei direkten Übertragungen von Gerät zu Gerät (D2D). Wechsle nur zu isCloudBackupEnabled = false , wenn E2eeUnavailableException ausgelöst wird (z. B. wenn die Nutzerin oder der Nutzer kein Cloud-Backup oder keine Displaysperre aktiviert hat) oder wenn rechtliche/regulatorische Richtlinien das Cloud-Backup von Anmeldeschlüsseln verbieten.
+android:allowBackup="true" beibehalten oder festlegen (empfohlen): Sofern Sicherheits- oder Compliance-Richtlinien die Sicherung von App-Daten nicht verbieten, empfehlen wir dringend, android:allowBackup="true" festzulegen. So kann deine App den Anmeldestatus im Hintergrund während der Geräteeinrichtung mit BackupAgent.onRestoreFinished() wiederherstellen (z. B. um Push-Benachrichtigungen fortzusetzen, bevor die Nutzerin oder der Nutzer deine App öffnet), sonstige App-Daten über die automatische Sicherung übertragen (wobei vertrauliche Dateien über dataExtractionRules ausgeschlossen werden) und Abläufe für die Cloud-Wiederherstellung in Android Studio testen. Wenn in deiner App android:allowBackup="false" beibehalten werden muss, rufe den Wiederherstellungsschlüssel beim ersten Start der App in der Activity.onCreate() deines Launchers ab.
+Weitere Informationen findest du unter Auswirkungen von „android:allowBackup“ auf die Schlüsselübertragung und das Testen und Wiederherstellungsschlüssel erstellen .
+Benötige ich zwei physische Android-Geräte oder muss ich das Gerät auf die Werkseinstellungen zurücksetzen, um die Anmeldedaten-Wiederherstellung zu testen?
+Nein. Du kannst die End-to-End-Abläufe für die Sicherung und Wiederherstellung auf einem einzelnen Android Studio-Emulator (mit einem Google Play-Systemimage) oder einem einzelnen physischen Testgerät testen, ohne das Gerät auf die Werkseinstellungen zurückzusetzen. Deinstalliere dazu die App zwischen Sicherung und Wiederherstellung und installiere sie dann neu:
+Android Studio Otter (2025.2.1) oder höher : Verwende die integrierten Aktionen App-Daten sichern und App-Daten wiederherstellen , die sowohl die Cloud- als auch die Gerät-zu-Gerät-Simulation unterstützen.
+Befehlszeile ( adb ): Löse Sicherungs- und Wiederherstellungszyklen mit adb shell bmgr -Befehlen aus.
+Automatisierte CI-Tests (experimentell): Verwende JUnit 5-Hosttests mit BackupRestoreController ( androidx.test.backup ).
+Eine detaillierte Anleitung findest du unter Anmeldedaten-Wiederherstellung testen .
+Fallen Apps, die mit plattformübergreifenden Frameworks (z. B. Flutter oder React Native) oder Authentifizierungs-SDKs von Drittanbietern erstellt wurden, darunter?
+Ja. Alle über Google Play vertriebenen Apps für Mobilgeräte und Tablets, die die Anmeldung von Nutzerinnen und Nutzern unterstützen, müssen die Wiederherstellung der Zero-Tap-Anmeldung unterstützen, unabhängig vom Entwicklungs-Framework oder Authentifizierungsanbieter (z. B. Firebase Authentication, Auth0, Amazon Cognito oder Supabase). Plattformübergreifende Frameworks wie Flutter und React Native werden unterstützt. Du kannst eigene Bindungen an die Android Restore Credentials API (im Credential Manager) über native Plattform-Bridges erstellen – etwa über Flutter-Plattformkanäle oder native Module von React Native – oder eine Open-Source-Bibliothek bzw. ein Plug-in nutzen, das diese Funktion bereits unterstützt.
+Wenn deine App Firebase Authentication verwendet, ist die native Unterstützung für die Wiederherstellung von Anmeldedaten für das erste Quartal 2027 als Upgrade der Android SDK-Version geplant (keine eigene Credential Manager-Integration erforderlich). Wenn du andere Authentifizierungs-SDKs von Drittanbietern verwendest, findest du in der Dokumentation deines Anbieters Informationen zur integrierten Unterstützung für die Wiederherstellung von Anmeldedaten. Weitere Informationen findest du unter Wiederherstellung von Anmeldedaten implementieren .
+Inwiefern überschneidet sich die Anforderung zur Zero-Tap-Wiederherstellung von Anmeldedaten mit dem Apps Experience Program (AEP)?
+Die Unterstützung der Zero-Tap-Wiederherstellung von Anmeldedaten ist bereits eine aktive Anforderung des Apps Experience Program (AEP) ( AEP-RC-GAA ), um die Teilnahmebedingungen für das AEP zu erfüllen. Dies ist unabhängig von der Google Play-Frist im April 2027. Qualifizierte Block Store-Integrationen, die am oder vor dem 30. September 2026 produktiv sind, sowie standardmäßige AEP-Ausnahmevisierungen gelten ebenfalls. Weitere Informationen findest du im AEP-Leitfaden zur Wiederherstellung von Anmeldedaten .
+Andere
+Sind diese Anforderungen optional?
+Alle auf dieser Seite aufgeführten Anforderungen sind obligatorisch. Wenn Produktanforderungen nicht erfüllt werden, kann sich das auf die Sichtbarkeit und die Veröffentlichungsmöglichkeiten einer App bei Google Play auswirken.
+Nützliches Infomaterial
+Codeoptimierung
+App-Optimierung mit R8 | App-Qualität | Android-Entwickler
+R8 im vollständigen Modus verwenden | App-Qualität | Android-Entwickler
+R8 Configuration Analyzer verwenden | App-Qualität | Android-Entwickler
+Arbeitsspeichernutzung (anonyme RSS + Auslagerung)
+Arbeitsspeichernutzung (anonyme RSS und Auslagerung) | App-Qualität | Android-Entwickler
+Nutzung des Bitmap-Arbeitsspeichers
+Nutzung des Bitmap-Arbeitsspeichers | App-Qualität | Android-Entwickler
+Anmeldedaten wiederherstellen
+Informationen zur Wiederherstellung von Anmeldedaten
+Offizielle Leitfäden: Anmeldedaten wiederherstellen
+Testmaterialien: Wiederherstellung von Anmeldedaten in Android Studio testen
+Fallstudie zur Wirkung in der Praxis: So hat Uber die Anzahl der manuellen Anmeldungen um 4 Millionen pro Jahr reduziert
+Skills
+Skills sind KI-optimierte, modulare Anweisungen und Ressourcen, die LLMs helfen, bestimmte Muster besser zu verstehen und auszuführen – sie entsprechen den Best Practices und Leitfäden zur Android-Entwicklung auf developer.android.com . Sie können sie über die Android-Befehlszeile oder andere LLM-basierte Tools verwenden.
+R8-Analyse-Skill: Analysiert die R8-Konfiguration einer App und die Keep-Regeln.
+Perfetto AI Skills: Verwende diese Option, um Heap-Dumps zu interpretieren und umsetzbare Vorschläge zur Verbesserung der Arbeitsspeicherleistung zu erhalten.
+Android Profiler Skill: Verwende diese Option, um Heap-Dumps zu interpretieren und umsetzbare Vorschläge zur Verbesserung der Arbeitsspeicherleistung zu erhalten.
+Restore Credentials Skill: Zur Unterstützung bei der Integration und beim Testen der Einrichtung zum Wiederherstellen von Anmeldedaten.
+Aktuelle Anforderungen
+Zu den bestehenden technischen Anforderungen von Google Play gehören Grenzwerte zu unerwünschtem Verhalten für eine Reihe von Vitalparametern sowie Anforderungen im Zusammenhang mit dem App Bundle, das Sie in die Play Console hochladen.
+Wichtige Parameter und Stabilität
+Google Play prüft die wichtigsten Leistungsmesswerte, um sicherzustellen, dass Apps die Stabilitätsstandards erfüllen. Wenn diese Grenzwerte überschritten werden, kann sich das auf die Sichtbarkeit Ihrer App im Google Play Store auswirken.
+Rate der vom Nutzer oder der Nutzerin wahrgenommenen Abstürze: Grenzwert von 1,09 % insgesamt (Durchschnitt über alle Geräte), 8 % pro Smartphone-Modell und 4 % pro Smartwatch-Modell. Weitere Informationen
+Rate der vom Nutzer oder der Nutzerin wahrgenommenen ANR-Fehler: Grenzwert von 0,47 % insgesamt (Durchschnitt über alle Geräte), 8 % pro Smartphone-Modell und 5 % pro Smartwatch-Modell. Weitere Informationen
+Übermäßige Teil-Wakelocks: Grenzwert von insgesamt 5 % (Durchschnitt über alle Geräte). Wenn das Gerät unnötig aktiv gehalten wird, entlädt sich der Akku schneller. Verwenden Sie Wakelocks daher richtig und erwägen Sie, WorkManager für Hintergrundaufgaben zu verwenden. Weitere Informationen
+Übermäßige Akkunutzung: Grenzwert von 1 % pro Smartwatch-Modell. Weitere Informationen
+Technische Anforderungen
+Google Play unterstützt eine Vielzahl von Geräten mit unterschiedlichen Hardwarekonfigurationen und ‑architekturen. Einige Architekturen sind für die Zukunft von Android von grundlegender Bedeutung. Daher müssen neue App-Bundles, die in die Play Console hochgeladen werden, diese Architekturen unterstützen, damit wir Ihre App auf diesen Geräten bereitstellen können.
+64-Bit-Unterstützung: Apps, die nativen Code enthalten, müssen reine 64-Bit-Architekturen unterstützen. Weitere Informationen
+Unterstützung von Speicherseiten mit 16 KB: Apps, die nativen Code enthalten, müssen Geräte mit Speicherseiten mit 16 KB unterstützen. Apps, die nur Java oder Kotlin verwenden, sind standardmäßig kompatibel. Weitere Informationen
+Unterstützung von 64-Bit-Wear OS und einer Arbeitsspeicher-Seitengröße von 16 KB: Ab dem 15. September 2026 erforderlich. Weitere Informationen
+Unterstützung für 64-Bit-Geräte und 16-KB-Speicherseiten für TV-Apps: Ab dem 1. August 2026 erforderlich. Weitere Informationen
+Diese Seite enthält möglicherweise Inhalte, die mithilfe von KI-Technologie übersetzt wurden. KI-Übersetzungen können Fehler enthalten.
+War das hilfreich?
+Wie können wir die Seite verbessern?
+Ja Nein
+Senden
