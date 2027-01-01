@@ -127,6 +127,7 @@ dependencies {
     implementation(libs.camerax.camera2)
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.view)
+    constraints { implementation(libs.guava) } // kommt mit CameraX, dort in einer älteren Fassung
     // Termine vom Foto: freie Texterkennung auf dem Handy (PaddleOCR-Modelle, nur auf Wunsch geladen; ONNX Runtime, MIT)
     implementation(libs.onnxruntime)
     // Termin per Sprache ohne Google-Dienste: Erkennung auf dem Handy (Vosk, Apache 2.0), Sprachpaket nur auf Wunsch laden

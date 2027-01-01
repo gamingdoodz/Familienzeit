@@ -18,15 +18,15 @@ def pakete(text):
     """Gruppe:Name und die Version, die wirklich genommen wird (hinter "->")."""
     gefunden = set()
     for z in text.splitlines():
-        m = re.search(r"--- ([\w.-]+:[\w.-]+)(?::([^\s]+))?(?: -> (\S+))?", z)
+        m = re.search(r"--- ([\w.-]+:[\w.-]+)(?::(\{[^}]*\}|\S+))?(?: -> (\S+))?", z)
         if not m or "(c)" in z:
             continue
-        ziel = m[3] or m[2]
+        ziel = m[3] or (m[2] if m[2] and m[2][0] != "{" else None)  # {prefer …}, {strictly …} ohne Pfeil: nur ein Wunsch
         name = m[1]
         if ziel and ziel.count(":") == 2:  # durch ein anderes Paket ersetzt
             name, ziel = ziel.rsplit(":", 1)
         if ziel:
-            gefunden.add((name, ziel.strip("{}")))
+            gefunden.add((name, ziel))
     return sorted(gefunden)
 
 

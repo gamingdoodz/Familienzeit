@@ -17,6 +17,7 @@ orgjson = "20260814"
 roborazzi = "1.82.0"
 onnxruntime = "1.32.0"
 camerax = "1.7.0"
+guava = "33.7.2-android"
 vosk = "0.3.75"
 jna = "5.18.1"
 
@@ -46,6 +47,7 @@ onnxruntime = { module = "com.microsoft.onnxruntime:onnxruntime-android", versio
 camerax-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 vosk-android = { module = "com.alphacephei:vosk-android", version.ref = "vosk" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
