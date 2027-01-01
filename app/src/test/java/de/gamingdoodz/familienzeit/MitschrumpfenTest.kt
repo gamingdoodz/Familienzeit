@@ -3,6 +3,8 @@ package de.gamingdoodz.familienzeit
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -77,6 +79,15 @@ class MitschrumpfenTest {
     @Test fun kleinBeiGrosserHandyschrift() = pruefen(1.15f, 0.88f, 0.88f)
     @Test fun kleineHandyschrift() = pruefen(0.85f, 1f, 0.85f)
     @Test fun normalBleibt() = pruefen(1.15f, 1f, 1f)
+
+    /** Beim Umstellen der Schrift bleibt die App, wo sie ist (offene Seite, Eingaben). */
+    @Test fun umstellenFaengtNichtVonVornAn() {
+        val schrift = mutableStateOf(1f)
+        var anfaenge = 0
+        compose.setContent { FamilienZeitTheme(dunkel = false, schrift = schrift.value) { remember { anfaenge++ }; Text("Seite") } }
+        listOf(0.88f, 1f, 1.15f, 0.88f, 1.3f).forEach { schrift.value = it; compose.waitForIdle() }
+        assertEquals(1, anfaenge)
+    }
 
     /** Dialoge, Blätter und Menüs direkt aus androidx würden bei kleiner Schrift nicht mitschrumpfen. */
     @Test fun nurEigeneFensterteile() {

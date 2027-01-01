@@ -44,13 +44,9 @@ fun FamilienZeitTheme(
         val dichte = LocalDensity.current
         val groesse = appSchrift(dichte.fontScale, schrift)
         CompositionLocalProvider(LocalContentColor provides farben.onSurface, LocalDesign provides werte) {
+            // Bei kleiner Schrift schrumpft das ganze Design mit
             val design = designFaktor(dichte.fontScale, schrift)
-            when {
-                // Kleine Schrift: das ganze Design schrumpft mit
-                design < 1f -> KleineresDesign(design, groesse / design, content)
-                schrift == 1f -> content()
-                else -> CompositionLocalProvider(LocalDensity provides Density(dichte.density, groesse), content = content)
-            }
+            Designgroesse(design, groesse / design, content)
         }
     }
 }

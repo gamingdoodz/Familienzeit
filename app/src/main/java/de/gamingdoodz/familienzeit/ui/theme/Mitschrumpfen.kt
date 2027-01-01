@@ -27,33 +27,42 @@ private data class Kleiner(val dichte: Density, val fenster: Configuration)
 private val LocalKleiner = staticCompositionLocalOf<Kleiner?> { null }
 
 /**
- * Alles in [inhalt] um [faktor] kleiner, auch der Text; [schrift] ist die Vergrößerung, die zusätzlich nur für Text gilt.
- * Der Platz zählt dann als entsprechend größer ([Kleiner.fenster]).
+ * Alles in [inhalt] um [faktor] kleiner, auch der Text (1 = wie immer); [schrift] ist die Vergrößerung, die zusätzlich
+ * nur für Text gilt. Der Platz zählt dann als entsprechend größer ([Kleiner.fenster]).
+ * [inhalt] steht immer an derselben Stelle, ohne Verzweigung: sonst finge die App beim Umstellen der Schrift von vorn an.
  */
 @Composable
-internal fun KleineresDesign(faktor: Float, schrift: Float, inhalt: @Composable () -> Unit) {
+internal fun Designgroesse(faktor: Float, schrift: Float, inhalt: @Composable () -> Unit) {
     val dichte = LocalDensity.current
     val fenster = LocalConfiguration.current
-    val kleiner = remember(dichte, fenster, faktor, schrift) {
+    val neu = remember(dichte, fenster, faktor, schrift) {
         Kleiner(
-            Density(dichte.density * faktor, schrift),
-            Configuration(fenster).apply {
+            if (faktor == 1f && schrift == dichte.fontScale) dichte else Density(dichte.density * faktor, schrift),
+            if (faktor == 1f) fenster else Configuration(fenster).apply {
                 screenWidthDp = (fenster.screenWidthDp / faktor).roundToInt()
                 screenHeightDp = (fenster.screenHeightDp / faktor).roundToInt()
                 smallestScreenWidthDp = (fenster.smallestScreenWidthDp / faktor).roundToInt()
             },
         )
     }
-    CompositionLocalProvider(LocalKleiner provides kleiner) { Mitschrumpfen(inhalt) }
+    CompositionLocalProvider(
+        LocalKleiner provides neu.takeIf { faktor < 1f },
+        LocalDensity provides neu.dichte,
+        LocalConfiguration provides neu.fenster,
+        content = inhalt,
+    )
 }
 
 /**
  * Für eigene Fenster (Dialoge, Blätter, Menüs): Compose setzt dort die Größe des Handys wieder ein.
- * Die Bausteine in Fensterteile.kt machen das schon.
+ * Die Bausteine in Fensterteile.kt machen das schon. Ab „Normal“ bleibt es bei der Größe des Handys.
  */
 @Composable
 internal fun Mitschrumpfen(inhalt: @Composable () -> Unit) {
     val kleiner = LocalKleiner.current
-    if (kleiner == null) inhalt()
-    else CompositionLocalProvider(LocalDensity provides kleiner.dichte, LocalConfiguration provides kleiner.fenster, content = inhalt)
+    CompositionLocalProvider(
+        LocalDensity provides (kleiner?.dichte ?: LocalDensity.current),
+        LocalConfiguration provides (kleiner?.fenster ?: LocalConfiguration.current),
+        content = inhalt,
+    )
 }
