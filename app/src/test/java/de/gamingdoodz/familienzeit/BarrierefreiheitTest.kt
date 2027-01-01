@@ -464,9 +464,11 @@ class BarrierefreiheitTest {
         }
         schritt("Weitere Seiten beim Anpassen") {
             compose.ausMenue("Anpassen"); warten()
-            listOf("Schnell einrichten", "Ansichten im Kalender", "Auf ein anderes Handy").forEach { s ->
+            text("Design").performScrollTo().tippen(); warten(); pruefeMitScrollen(); zurueck()
+            text("Freie Zeit").performScrollTo().tippen(); warten(); pruefe(); zurueck()
+            listOf("Fertige Ansicht", "Ansichten im Kalender", "Auf ein anderes Handy").forEach { s ->
                 text(s).performScrollTo().tippen(); warten(); pruefeMitScrollen()
-                if (s == "Schnell einrichten") { text("Überspringen").tippen(); warten(); pruefeMitScrollen(); zurueck() }
+                if (s == "Fertige Ansicht") { text("Überspringen").tippen(); warten(); pruefeMitScrollen(); zurueck() }
                 zurueck()
             }
             zurueck()

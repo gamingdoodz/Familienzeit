@@ -41,15 +41,16 @@ fun zeigeBundeslandHinweis(hatFamilie: Boolean, istErsteller: Boolean, hatBundes
 
 /**
  * Einmalige Karte oben im Kalender: Feiertage und Schulferien kommen erst mit einem Bundesland.
+ * [frei] false: gerade steht schon ein anderer Hinweis da. Gibt zurück, ob dieser hier an der Reihe ist oder wartet.
  * „Bundesland wählen“ öffnet gleich die Auswahl, „Nicht nötig“ blendet die Karte für immer aus (geht weiter in den Einstellungen).
  */
 @Composable
-fun BundeslandHinweis(einstellungen: Einstellungen, konto: Konto) {
+fun BundeslandHinweis(einstellungen: Einstellungen, konto: Konto, frei: Boolean = true): Boolean {
     var waehlen by rememberSaveable { mutableStateOf(false) }
     val haptik = rememberHaptik()
     val sichtbar = zeigeBundeslandHinweis(konto.hatFamilie, konto.istErsteller, konto.bundesland != null, einstellungen.bundeslandHinweisWeg)
     AnimatedVisibility(
-        visible = sichtbar,
+        visible = sichtbar && frei,
         enter = fadeIn(Bewegung.weich()) + expandVertically(Bewegung.weich()),
         exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
     ) {
@@ -90,4 +91,5 @@ fun BundeslandHinweis(einstellungen: Einstellungen, konto: Konto) {
     if (waehlen) {
         BundeslandWaehlen(aktuell = konto.bundesland, konto = konto, einstellungen = einstellungen, onSchliessen = { waehlen = false })
     }
+    return sichtbar
 }

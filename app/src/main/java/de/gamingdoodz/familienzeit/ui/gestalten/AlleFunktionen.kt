@@ -47,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import de.gamingdoodz.familienzeit.ui.heute.HEUTE_ZEILE
 import de.gamingdoodz.familienzeit.ui.hilfe.HILFE_TITEL
 import de.gamingdoodz.familienzeit.ui.hilfe.Lage
 import de.gamingdoodz.familienzeit.ui.listen.ListenKopf
@@ -91,7 +90,6 @@ fun AlleFunktionenBildschirm(
             Modifier.padding(innen).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
         ) {
             val gruppen = KachelGruppe.entries.map { it to gestaltung.kacheln(it, lage) }.filter { it.second.isNotEmpty() }
-            gruppen.filter { it.first.titel == null }.forEach { (_, kacheln) -> BreiteKacheln(kacheln) { k, m -> FunktionsKachel(k, m, breit = true) { tippe(k) } } }
             if (gruppen.isEmpty()) {
                 Text(
                     "Alles, was du brauchst, steht unten in der Leiste. Was ausgeblendet ist, holst du mit „$ANPASSEN_TITEL“ zurück.",
@@ -101,7 +99,7 @@ fun AlleFunktionenBildschirm(
                 )
             }
             gruppen.forEach { (gruppe, kacheln) ->
-                GruppenTitel(gruppe.titel ?: return@forEach)
+                GruppenTitel(gruppe.titel)
                 Kachelgitter(kacheln) { k, m -> FunktionsKachel(k, m) { tippe(k) } }
             }
             if (quer) {
@@ -132,14 +130,6 @@ internal fun GruppenTitel(titel: String) {
     )
 }
 
-/** Kacheln ohne Gruppe: untereinander, jede so breit wie die Seite. */
-@Composable
-internal fun BreiteKacheln(kacheln: List<Kachel>, kachel: @Composable (Kachel, Modifier) -> Unit) {
-    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        kacheln.forEach { kachel(it, Modifier.fillMaxWidth()) }
-    }
-}
-
 /** Kacheln nebeneinander, so viele wie gut hineinpassen (bei großer Schrift weniger), alle einer Reihe gleich hoch. */
 @Composable
 internal fun Kachelgitter(kacheln: List<Kachel>, kachel: @Composable (Kachel, Modifier) -> Unit) {
@@ -156,7 +146,7 @@ internal fun Kachelgitter(kacheln: List<Kachel>, kachel: @Composable (Kachel, Mo
     }
 }
 
-/** Kachel mit Symbol im Kreis und Namen darunter, [breit] mit dem Namen daneben. [mehr] für Rand und Zustand beim Anpassen. */
+/** Kachel mit Symbol im Kreis und Namen darunter. [mehr] für Rand und Zustand beim Anpassen. */
 @Composable
 internal fun FunktionsKachel(
     k: Kachel,
@@ -164,7 +154,6 @@ internal fun FunktionsKachel(
     mehr: Modifier = Modifier,
     /** false, solange die Kachel gezogen wird. */
     antippbar: Boolean = true,
-    breit: Boolean = false,
     onClick: () -> Unit,
 ) {
     val form = MaterialTheme.shapes.large
@@ -181,22 +170,6 @@ internal fun FunktionsKachel(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(42.dp).background(schema.primaryContainer.copy(alpha = 0.8f), CircleShape),
         ) { Icon(k.symbol, contentDescription = null, tint = schema.primary, modifier = Modifier.size(24.dp)) }
-    }
-    if (breit) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = karte.heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            symbol()
-            BegrenzteSchrift(1.5f) {
-                Column(Modifier.weight(1f).clearAndSetSemantics {}) {
-                    Text(k.titel, style = MaterialTheme.typography.titleMedium, color = schema.onSurface)
-                    if (k == Kachel.HEUTE) Text(HEUTE_ZEILE, style = MaterialTheme.typography.bodySmall, color = schema.onSurfaceVariant)
-                }
-            }
-        }
-        return
     }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

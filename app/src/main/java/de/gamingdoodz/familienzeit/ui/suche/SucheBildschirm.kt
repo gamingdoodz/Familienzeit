@@ -466,9 +466,12 @@ private fun Ergebnisse(
         }
         // Der Bereich, aus dem man kommt, steht oben; frühere Termine (oft viele) ganz unten
         val gruppen = ergebnis.listen.groupBy { it.art }
-        zuerst?.let { listenAbschnitt(it, gruppen[it].orEmpty(), daten, zwei, onListe) }
-        abschnitt("Termine", ergebnis.termine.kommend, daten, heute, zwei, onTreffer)
-        FundArt.entries.filter { it != zuerst }.forEach { listenAbschnitt(it, gruppen[it].orEmpty(), daten, zwei, onListe) }
+        // null = Termine. Wo das Gesuchte nur mitten im Wort steckt („Oma“ in „Tomaten“), kommt der Abschnitt später
+        val folge = listOfNotNull(zuerst) + null + FundArt.entries.filter { it != zuerst }
+        folge.sortedBy { a -> if (a == null) ergebnis.termine.kommend.none { it.amAnfang } else gruppen[a].orEmpty().none { it.amAnfang } }.forEach { a ->
+            if (a == null) abschnitt("Termine", ergebnis.termine.kommend, daten, heute, zwei, onTreffer)
+            else listenAbschnitt(a, gruppen[a].orEmpty(), daten, zwei, onListe)
+        }
         abschnitt("Frühere Termine", ergebnis.termine.vorbei, daten, heute, zwei, onTreffer)
     }
 }

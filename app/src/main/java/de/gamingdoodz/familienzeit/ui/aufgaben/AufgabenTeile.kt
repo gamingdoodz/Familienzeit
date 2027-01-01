@@ -76,6 +76,7 @@ import de.gamingdoodz.familienzeit.ui.theme.PersonFarben
 import de.gamingdoodz.familienzeit.ui.theme.istDunkel
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+import de.gamingdoodz.familienzeit.ui.listen.WochentagWahl
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -111,7 +112,6 @@ private fun artHinweis(p: Pflicht, personen: List<Person>, heute: LocalDate): St
 }
 
 private val WOCHENTAG_LANG = listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
-private val WOCHENTAG_KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
 /**
  * Eine Aufgabe auf der Liste: großer runder Haken, Bild, Titel fett, darunter wann und wie oft,
@@ -296,6 +296,9 @@ fun PersonWahl(person: Person?, name: String, sterne: Int?, an: Boolean, groesse
     }
 }
 
+/** So viele Vorschläge stehen gleich da, der Rest hinter „Mehr“. */
+private const val ZUERST = 3
+
 /** Häufige Ämtchen zum schnellen Ausfüllen. */
 private val VORSCHLAEGE = listOf(
     "Zimmer aufräumen", "Tisch decken", "Spülmaschine ausräumen", "Müll rausbringen", "Hausaufgaben",
@@ -321,6 +324,7 @@ fun AufgabeBearbeiten(
     var wochentag by remember { mutableStateOf(aufgabe.tag?.dayOfWeek ?: heute.dayOfWeek) }
     var sterne by remember { mutableStateOf(if (aufgabe.id.isBlank() && aufgabe.titel.isBlank()) 1 else aufgabe.sterne) }
     var tagWaehlen by remember { mutableStateOf(false) }
+    var alleVorschlaege by remember { mutableStateOf(false) }
     val neu = aufgabe.id.isBlank()
 
     fun fertig(): Aufgabe {
@@ -353,7 +357,7 @@ fun AufgabeBearbeiten(
                 )
                 if (neu && titel.isBlank()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        VORSCHLAEGE.forEach { v ->
+                        (if (alleVorschlaege) VORSCHLAEGE else VORSCHLAEGE.take(ZUERST)).forEach { v ->
                             SuggestionChip(
                                 onClick = { titel = v },
                                 label = { KnopfText(v, maxLines = 1) },
@@ -361,6 +365,12 @@ fun AufgabeBearbeiten(
                                 shape = CircleShape,
                             )
                         }
+                        if (!alleVorschlaege) SuggestionChip(
+                            onClick = { alleVorschlaege = true },
+                            label = { KnopfText("Mehr …", maxLines = 1) },
+                            shape = CircleShape,
+                            modifier = Modifier.semantics { contentDescription = "Mehr Vorschläge" },
+                        )
                     }
                 }
                 if (personen.isNotEmpty()) {
@@ -456,17 +466,7 @@ fun AufgabeBearbeiten(
                     }
                     AufgabenTakt.WOECHENTLICH -> {
                         Text("An welchem Tag", style = MaterialTheme.typography.labelLarge)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            DayOfWeek.entries.forEach { d ->
-                                FilterChip(
-                                    selected = wochentag == d,
-                                    onClick = { wochentag = d },
-                                    label = { KnopfText(WOCHENTAG_KURZ[d.value - 1]) },
-                                    shape = CircleShape,
-                                    modifier = Modifier.semantics { contentDescription = WOCHENTAG_LANG[d.value - 1] },
-                                )
-                            }
-                        }
+                        WochentagWahl(gewaehlt = wochentag) { wochentag = it }
                     }
                     else -> Unit
                 }

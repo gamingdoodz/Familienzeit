@@ -90,7 +90,7 @@ class EinstellungenBilder {
                         laedt = false, fehler = null, code = CodeLage.DA, codeFehler = null, sperreFehlt = !dunkel,
                         onName = {}, onAbmelden = {}, onNochmal = {}, onVerbinden = {}, onHolen = {}, onVerloren = {},
                         onCode = {}, onNeuerCode = {}, onLoeschen = {},
-                        gruppe = { Gruppe(it) },
+                        gruppe = { Gruppe(inhalt = it) },
                         ueberschrift = { t ->
                             Text(t, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, top = 16.dp))
                         },

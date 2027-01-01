@@ -187,7 +187,7 @@ class HilfeBilder {
         // Unterseite der Einstellungen: Zurück führt wieder zur Hilfe
         knopf("Aussehen").apply { performScrollTo() }.tippen(); warten()
         wort("AUSSEHEN"); warten()
-        assertTrue(compose.onAllNodes(hasText("Hell oder dunkel")).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(compose.onAllNodes(hasText("Gut lesbar")).fetchSemanticsNodes().isNotEmpty())
         zurueck()
         assertTrue(linkDa("AUSSEHEN"))
         // Ansicht: gleich zum Kalender, dort ist sie gewählt

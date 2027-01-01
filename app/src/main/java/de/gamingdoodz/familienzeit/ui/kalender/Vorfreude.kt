@@ -5,7 +5,18 @@ import androidx.compose.ui.graphics.compositeOver
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.semantics
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
+import de.gamingdoodz.familienzeit.ui.theme.rememberHaptik
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,9 +29,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -82,18 +90,26 @@ fun VorfreudeLeiste(liste: List<Vorfreude>, daten: Kalenderdaten, onTermin: (Ter
             )
             return@BegrenzteSchrift
         }
-        LazyRow(
-            modifier = modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        // Der nächste ganz lesbar, die übrigen auf Wunsch darunter: kein seitliches Schieben, nichts abgeschnitten
+        var alle by rememberSaveable { mutableStateOf(false) }
+        val haptik = rememberHaptik()
+        Column(
+            modifier.fillMaxWidth().animateContentSize().padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            itemsIndexed(liste, key = { _, v -> v.termin.id + v.tag }) { index, v ->
-                VorfreudeKarte(
-                    v,
-                    daten,
-                    onClick = { onTermin(v.termin) },
-                    modifier = Modifier.erscheinen(index).widthIn(max = 290.dp),
-                )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VorfreudeKarte(liste[0], daten, onClick = { onTermin(liste[0].termin) }, modifier = Modifier.weight(1f))
+                FilledTonalButton(
+                    onClick = { haptik.tippen(); alle = !alle },
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = if (alle) "Weniger Countdowns" else "Alle ${liste.size} Countdowns" },
+                ) { KnopfText(if (alle) "Weniger" else "Alle ${liste.size}") }
+            }
+            if (alle) {
+                // Viele Countdowns auf kleinem Bildschirm: scrollen, damit der Kalender sichtbar bleibt
+                Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    liste.drop(1).forEach { v -> VorfreudeKarte(v, daten, onClick = { onTermin(v.termin) }, modifier = Modifier.fillMaxWidth()) }
+                }
             }
         }
     }
@@ -127,7 +143,7 @@ private fun VorfreudeKarte(v: Vorfreude, daten: Kalenderdaten, onClick: () -> Un
                 Text(
                     Bildwahl.titel(v.termin, daten),
                     style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(

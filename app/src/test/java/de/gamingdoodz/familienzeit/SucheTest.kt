@@ -46,6 +46,13 @@ class SucheTest {
         assertEquals(listOf("Kinderturnen"), titel("TURN"))
     }
 
+    /** Was mit dem Suchwort beginnt, steht vor dem, wo es nur mitten im Wort steckt. */
+    @Test fun wortanfangZuerst() {
+        val d = Kalenderdaten(personen, listOf(Termin("a", "Tomaten pflanzen", heute), Termin("b", "Essen bei Oma", heute.plusDays(5))))
+        assertEquals(listOf("Essen bei Oma", "Tomaten pflanzen"), Suche.suchen(d, "oma", heute = heute).kommend.map { it.termin.titel })
+        assertEquals(listOf(true, false), Suche.suchen(d, "oma", heute = heute).kommend.map { it.amAnfang })
+    }
+
     @Test fun umlauteUndAkzenteEgal() {
         assertEquals(listOf("Kaffee"), titel("cafe"))
         assertEquals(listOf("Kaffee"), titel("schoene"))

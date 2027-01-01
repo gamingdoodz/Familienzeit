@@ -464,6 +464,15 @@ private const val HOECHSTENS = 60
 fun treibgut(r: Random = Random(5)): List<Treibgut> =
     List(HOECHSTENS) { i -> Treibgut((i * 0.7548777f + 0.08f * r.nextFloat()) % 1f, (i * 0.5698403f + 0.08f * r.nextFloat()) % 1f, r.nextFloat(), r.nextFloat(), i) }
 
+/**
+ * Erst ab hier (Anteil der Höhe) bewegt sich etwas, über der Landschaft unten: oben stehen Titel, Knöpfe und
+ * Überschriften ohne Karte, und durch Text soll nichts fliegen.
+ */
+internal const val BEWEGT_AB = 0.58f
+
+/** 0 an der oberen Grenze der Bewegung, darunter weich bis 1. */
+internal fun DrawScope.einblenden(y: Float): Float = ((y - size.height * BEWEGT_AB) / (size.height * 0.10f)).coerceIn(0f, 1f)
+
 fun DrawScope.treibenZeichnen(j: Jahreszeit, teile: List<Treibgut>, zeit: Float, kraft: Float, f: Zart) {
     // Was nicht fällt oder steigt, hat seinen eigenen Weg
     when (j) {
@@ -472,7 +481,8 @@ fun DrawScope.treibenZeichnen(j: Jahreszeit, teile: List<Treibgut>, zeit: Float,
         Jahreszeit.HALLOWEEN -> return fledermaeuse(teile, zeit, kraft, f)
         else -> Unit
     }
-    val flaeche = size.width / density * size.height / density
+    val ab = size.height * BEWEGT_AB
+    val flaeche = size.width / density * (size.height - ab) / density
     // Schnee fällt dichter, Blätter und Blasen einzeln
     val platz = when (j) {
         Jahreszeit.WINTER, Jahreszeit.WEIHNACHTEN -> 9_000f
@@ -484,43 +494,44 @@ fun DrawScope.treibenZeichnen(j: Jahreszeit, teile: List<Treibgut>, zeit: Float,
         else -> return
     }
     val steigt = j == Jahreszeit.SOMMER || j == Jahreszeit.GEBURTSTAG || j == Jahreszeit.VALENTINSTAG
-    val anzahl = (flaeche / platz).toInt().coerceIn(6, teile.size)
+    val anzahl = (flaeche / platz).toInt().coerceIn(5, teile.size)
     // Ballons sind mit Schnur höher als alles andere
     val rand = (if (j == Jahreszeit.GEBURTSTAG) 62f else 24f) * density
-    val weg = size.height + 2 * rand
+    val weg = size.height - ab + rand
     for (i in 0 until anzahl) {
         val t = teile[i]
         // dp pro Sekunde: gemächlich, auf jedem Bildschirm gleich schnell
         val tempo = (18f + 16f * t.tempo) * density
         val z = (t.phase + zeit * tempo / weg) % 1f
-        val y = if (steigt) size.height + rand - weg * z else -rand + weg * z
+        val y = if (steigt) size.height + rand - weg * z else ab + weg * z
+        val k = kraft * einblenden(y)
         val welle = sin((zeit * (0.10f + 0.08f * t.tempo) + t.phase) * 2f * PI.toFloat())
         val x = t.x * size.width + welle * (12f + 14f * t.groesse) * density
         val drehung = zeit * (t.tempo - 0.5f) * 70f + t.phase * 360f
         translate(x, y) {
             when (j) {
                 Jahreszeit.FRUEHLING -> rotate(drehung, Offset.Zero) {
-                    val rosa = f.wahl(0xFFEC7FA9, 0xFFF8BBD0).leiser(kraft)
+                    val rosa = f.wahl(0xFFEC7FA9, 0xFFF8BBD0).leiser(k)
                     // Meist einzelne Blütenblätter, dazwischen eine ganze Blüte
-                    if (t.nr % 4 == 0) bluete((6f + 3f * t.groesse) * density, rosa, f(Color(0xFFFFC53D)).leiser(kraft))
+                    if (t.nr % 4 == 0) bluete((6f + 3f * t.groesse) * density, rosa, f(Color(0xFFFFC53D)).leiser(k))
                     else drawOval(rosa, Offset(-3f * density, -5f * density), Size((5f + 2f * t.groesse) * density, (9f + 3f * t.groesse) * density))
                 }
                 Jahreszeit.SOMMER -> {
                     val r = (7f + 11f * t.groesse) * density
-                    val farbe = f.wahl(0xFF3E9CC4, 0xFF9FDCF5).leiser(kraft)
+                    val farbe = f.wahl(0xFF3E9CC4, 0xFF9FDCF5).leiser(k)
                     drawCircle(farbe.copy(alpha = farbe.alpha * 0.25f), r, Offset.Zero)
                     drawCircle(farbe, r, Offset.Zero, style = Stroke(1.3f * density))
                     drawArc(farbe, 195f, 60f, false, Offset(-r * 0.7f, -r * 0.7f), Size(r * 1.4f, r * 1.4f), style = Stroke(r * 0.13f, cap = StrokeCap.Round))
                 }
-                Jahreszeit.HERBST -> rotate(drehung + welle * 30f, Offset.Zero) { blatt((9f + 6f * t.groesse) * density, laub(t.nr, f).leiser(kraft)) }
+                Jahreszeit.HERBST -> rotate(drehung + welle * 30f, Offset.Zero) { blatt((9f + 6f * t.groesse) * density, laub(t.nr, f).leiser(k)) }
                 Jahreszeit.WINTER, Jahreszeit.WEIHNACHTEN -> rotate(drehung * 0.5f, Offset.Zero) {
-                    val farbe = f.wahl(0xFF6FA8D6, 0xFFFFFFFF).leiser(kraft)
+                    val farbe = f.wahl(0xFF6FA8D6, 0xFFFFFFFF).leiser(k)
                     // Kleine Punkte weit hinten, größere als Kristall
                     if (t.nr % 3 == 0) flocke((5f + 4f * t.groesse) * density, farbe) else drawCircle(farbe, (1.6f + 1.8f * t.groesse) * density, Offset.Zero)
                 }
-                Jahreszeit.GEBURTSTAG -> ballonFlug(t, welle, f, kraft)
-                Jahreszeit.VALENTINSTAG -> herzFlug(t, welle, f, kraft)
-                Jahreszeit.KARNEVAL -> rotate(drehung * 1.5f, Offset.Zero) { konfettiFall(t, zeit, f, kraft) }
+                Jahreszeit.GEBURTSTAG -> ballonFlug(t, welle, f, k)
+                Jahreszeit.VALENTINSTAG -> herzFlug(t, welle, f, k)
+                Jahreszeit.KARNEVAL -> rotate(drehung * 1.5f, Offset.Zero) { konfettiFall(t, zeit, f, k) }
                 Jahreszeit.SILVESTER, Jahreszeit.OSTERN, Jahreszeit.HALLOWEEN -> Unit
             }
         }
@@ -532,7 +543,7 @@ fun DrawScope.treibenZeichnen(j: Jahreszeit, teile: List<Treibgut>, zeit: Float,
  * zugleich zu sehen, und alles blendet weich ein und aus (kein Blitzen).
  */
 private fun DrawScope.raketen(teile: List<Treibgut>, zeit: Float, kraft: Float, f: Zart) {
-    val anzahl = (size.width / density * size.height / density / 55_000f).toInt().coerceIn(3, 14)
+    val anzahl = (size.width / density * size.height * (1f - BEWEGT_AB) / density / 40_000f).toInt().coerceIn(3, 10)
     for (i in 0 until anzahl) {
         val t = teile[i]
         val dauer = 6.5f + 3f * t.tempo
@@ -542,18 +553,18 @@ private fun DrawScope.raketen(teile: List<Treibgut>, zeit: Float, kraft: Float, 
         if (z >= 1f) continue
         // Jede Runde woanders und in anderer Farbe
         val nr = i * 5 + runde * 7
-        val ort = Offset(size.width * (0.08f + 0.84f * zufall(nr)), size.height * (0.1f + 0.62f * zufall(nr + 3)))
+        val ort = Offset(size.width * (0.08f + 0.84f * zufall(nr)), size.height * (0.66f + 0.2f * zufall(nr + 3)))
         val farbe = raketenFarbe(nr, f)
         val steigen = 0.32f
         if (z < steigen) {
             val s = z / steigen
-            val y = ort.y + 150f * density * (1f - s) * (1f - s)
+            val y = ort.y + 110f * density * (1f - s) * (1f - s)
             val schweif = 22f * density * (1f - s)
             drawLine(farbe.leiser(kraft * min(1f, s * 3f)), Offset(ort.x, y), Offset(ort.x, y + schweif), 2f * density, StrokeCap.Round)
         } else {
             val p = (z - steigen) / (1f - steigen)
             val offen = 1f - (1f - p) * (1f - p) * (1f - p)
-            val r = (34f + 26f * t.groesse) * density
+            val r = (28f + 20f * t.groesse) * density
             strahlen(ort, r, offen, kraft * min(1f, p * 6f) * (1f - p * p), farbe, raketenFarbe(nr + 1, f), fall = 14f * density * p * p)
         }
     }

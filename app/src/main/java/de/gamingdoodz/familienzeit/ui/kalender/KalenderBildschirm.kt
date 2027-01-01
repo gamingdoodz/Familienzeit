@@ -348,11 +348,12 @@ fun KalenderBildschirm(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = if (quer && blaetternNach != null) 4.dp else 20.dp, end = 12.dp, top = if (familie != null || quer) 4.dp else 12.dp, bottom = if (quer) 4.dp else 8.dp),
+                    .padding(start = if (!offen && blaetternNach != null) 4.dp else 20.dp, end = 12.dp, top = if (familie != null || quer) 4.dp else 12.dp, bottom = if (quer) 4.dp else 6.dp),
             ) {
                 // Alles außer der Pille teilt sich den Rest: so bleibt sie in jeder Ansicht ganz rechts an derselben Stelle
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                if (quer) blaetternNach?.let { BlaetternPfeil(pfeilZurueck, -1, it) }
+                // Pfeile neben dem Titel statt in einer eigenen Zeile: mehr Platz für die Termine
+                if (!offen) blaetternNach?.let { BlaetternPfeil(pfeilZurueck, -1, it) }
                 Column(
                     Modifier
                         .weight(1f, fill = !quer)
@@ -398,6 +399,10 @@ fun KalenderBildschirm(
                 if (quer) blaetternNach?.let { b ->
                     BlaetternPfeil(pfeilWeiter, 1, b)
                     if (!zeigtHeute) HeuteKnopf(zurueckZuHeute)
+                } else if (!offen) blaetternNach?.let { b ->
+                    // „Heute“ links vom Pfeil: so bleibt der Pfeil beim Weiterblättern unter dem Finger
+                    if (!zeigtHeute) HeuteKnopf(zurueckZuHeute, mitText = LocalConfiguration.current.screenWidthDp >= 400 && LocalDensity.current.fontScale <= 1.1f)
+                    BlaetternPfeil(pfeilWeiter, 1, b)
                 }
                 // Handy quer: Ansichten mit in der Kopfzeile, so bleibt mehr Höhe für den Kalender
                 if (quer) {
@@ -444,21 +449,6 @@ fun KalenderBildschirm(
                 exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
             ) {
                 VorfreudeLeiste(vorfreude, daten, onTermin = zeigeTermin)
-            }
-            // Blättern per Knopf (Wischen findet nicht jeder): fest über der Seite, nichts verdeckt die Knöpfe.
-            // Weggeblättert: „Heute“ in der Mitte (früher schwebend links unten, da verdeckte er Termine).
-            if (!quer && !offen) blaetternNach?.let { b ->
-                when (ansicht) {
-                    Ansicht.TAG -> Blaettern("Vortag", "Nächster Tag", b, onHeute = zurueckZuHeute.takeIf { !zeigtHeute })
-                    Ansicht.MONAT -> Blaettern(
-                        "Voriger Monat", "Nächster Monat", b,
-                        kurzZurueck = "Voriger", kurzWeiter = "Nächster", onHeute = zurueckZuHeute.takeIf { !zeigtHeute },
-                    )
-                    else -> Blaettern(
-                        "Vorige Woche", "Nächste Woche", b,
-                        kurzZurueck = "Vorige", kurzWeiter = "Nächste", onHeute = zurueckZuHeute.takeIf { !zeigtHeute },
-                    )
-                }
             }
             // Nach unten ziehen: sofort abgleichen
             PullToRefreshBox(

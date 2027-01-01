@@ -159,6 +159,21 @@ fun GeburtstagsBildschirm(
                         KnopfText("Neuer Geburtstag", style = MaterialTheme.typography.titleMedium)
                     }
                 }
+            }
+            // Foldable und Tablet quer: je zwei Monate nebeneinander
+            paarweise(monate.entries.toList(), zwei, key = { "m${it.key}" }, abstand = 16.dp) { (monat, liste), m ->
+                Column(m.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        monatJahr.format(monat),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 12.dp, start = 4.dp).semantics { heading() },
+                    )
+                    liste.forEach { t -> GeburtstagsKarte(t, heute, daten, onClick = { offen = t }) }
+                }
+            }
+            // Importieren braucht man selten: unter der Liste
+            if (darfSchreiben) {
                 if (onKontakte != null) {
                     item(key = "kontakte") {
                         TextButton(onClick = onKontakte, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -176,18 +191,6 @@ fun GeburtstagsBildschirm(
                             KnopfText(STAMMBAUM_TITEL)
                         }
                     }
-                }
-            }
-            // Foldable und Tablet quer: je zwei Monate nebeneinander
-            paarweise(monate.entries.toList(), zwei, key = { "m${it.key}" }, abstand = 16.dp) { (monat, liste), m ->
-                Column(m.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        monatJahr.format(monat),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 12.dp, start = 4.dp).semantics { heading() },
-                    )
-                    liste.forEach { t -> GeburtstagsKarte(t, heute, daten, onClick = { offen = t }) }
                 }
             }
         }

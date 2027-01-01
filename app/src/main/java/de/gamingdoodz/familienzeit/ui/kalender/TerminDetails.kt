@@ -240,8 +240,8 @@ fun TerminDetailsInhalt(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         Button(
                             onClick = { teilen = true },
-                            // Bei Geburtstagen ist „Gruß senden“ der wichtigste Knopf
-                            colors = if (mitGruss) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
+                            // Bei Geburtstagen ist „Gruß senden“ der wichtigste Knopf, sonst „Bearbeiten“, wenn man darf
+                            colors = if (mitGruss || bearbeitbar) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
                             contentPadding = KNOPF_RAND,
                             modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                         ) {
@@ -249,7 +249,7 @@ fun TerminDetailsInhalt(
                             Spacer(Modifier.width(8.dp))
                             KnopfText("Teilen", style = MaterialTheme.typography.titleMedium)
                         }
-                        if (bearbeitbar) FilledTonalButton(
+                        if (bearbeitbar) Button(
                             onClick = {
                                 when {
                                     termin.wiederholung == null -> onBearbeiten?.invoke(Auftrag(termin.id, termin.beginn))
@@ -257,6 +257,7 @@ fun TerminDetailsInhalt(
                                     else -> serieFragen = true
                                 }
                             },
+                            colors = if (mitGruss) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
                             contentPadding = KNOPF_RAND,
                             modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                         ) {

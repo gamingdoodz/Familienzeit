@@ -528,14 +528,14 @@ internal fun DrawScope.fledermaeuse(teile: List<Treibgut>, zeit: Float, kraft: F
 }
 
 /**
- * Alles, was fliegt statt zu fallen: von einer Seite zur anderen, jede zweite Runde auf anderer Höhe. [zeichnen] bekommt
+ * Alles, was fliegt statt zu fallen: von einer Seite zur anderen, jede Runde auf anderer Höhe, immer unterhalb von [BEWEGT_AB]. [zeichnen] bekommt
  * das Teilchen, seine Zeit für den Flügelschlag und die Richtung.
  */
 private inline fun DrawScope.quer(
     teile: List<Treibgut>, zeit: Float, flaeche: Float, hoechstens: Int, tempo: Float, hub: Float,
     zeichnen: DrawScope.(Treibgut, Float, Boolean) -> Unit,
 ) {
-    val anzahl = (size.width / density * size.height / density / flaeche).toInt().coerceIn(4, hoechstens)
+    val anzahl = (size.width / density * size.height * (1f - BEWEGT_AB) / density / flaeche).toInt().coerceIn(4, hoechstens)
     val rand = 30f * density
     val weg = size.width + 2 * rand
     for (i in 0 until anzahl) {
@@ -546,7 +546,7 @@ private inline fun DrawScope.quer(
         val nachRechts = i % 2 == 0
         val x = if (nachRechts) -rand + weg * z else size.width + rand - weg * z
         val hoch = zufall(i * 5 + runde * 3 + 2)
-        val y = size.height * (0.06f + 0.84f * hoch) + welle(zeit * 0.11f + t.phase) * hub * density + welle(zeit * 0.37f + t.phase * 3f) * 6f * density
+        val y = size.height * (BEWEGT_AB + 0.08f + 0.28f * hoch) + welle(zeit * 0.11f + t.phase) * hub * density + welle(zeit * 0.37f + t.phase * 3f) * 6f * density
         translate(x, y) { zeichnen(t, zeit + t.phase * 5f, nachRechts) }
     }
 }

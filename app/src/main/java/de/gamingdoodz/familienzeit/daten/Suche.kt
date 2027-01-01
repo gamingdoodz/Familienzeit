@@ -28,6 +28,8 @@ data class Treffer(
     /** Ausschnitt aus Notiz, Bringen oder Abholen, wenn dort etwas gefunden wurde. */
     val ausschnitt: Pair<Fundstelle, Markiert>?,
     val kommend: Boolean,
+    /** false: nur mitten in einem Wort gefunden („Oma“ in „Tomaten“), steht darum weiter unten. */
+    val amAnfang: Boolean = true,
 )
 
 data class Suchergebnis(val kommend: List<Treffer>, val vorbei: List<Treffer>) {
@@ -45,6 +47,7 @@ data class Suchergebnis(val kommend: List<Treffer>, val vorbei: List<Treffer>) {
  * - Alle Wörter müssen irgendwo vorkommen: in Titel, Ort, Notiz, bei den Personen oder wer bringt/abholt.
  * - Groß/klein, Umlaute und Akzente sind egal: „muller“, „mueller“ und „Müller“ finden dasselbe.
  * - Teile von Wörtern reichen: „turn“ findet „Kinderturnen“.
+ * - Was mit dem Suchwort anfängt, steht zuerst: „oma“ findet erst Oma, dann „Tomaten“.
  * - [personen] grenzt zusätzlich ein (mindestens eine davon muss dabei sein).
  * - Serien erscheinen einmal, mit dem nächsten Termin. Geburtstage findet man über den Namen oder „Geburtstag“.
  */
@@ -63,7 +66,7 @@ object Suche {
             val felder = felder(t, daten)
             if (!woerter.all { w -> felder.any { (_, text) -> w in text.normal } }) continue
             val (vorkommen, istKommend) = zeigeVorkommen(t, heute) ?: continue
-            val treffer = treffer(vorkommen, felder, woerter, istKommend)
+            val treffer = treffer(vorkommen, felder, woerter, istKommend).copy(amAnfang = amAnfang(woerter, felder.map { it.second }))
             if (istKommend) kommend += treffer else vorbei += treffer
         }
 
@@ -74,13 +77,20 @@ object Suche {
             val g = daten.geburtstageAm(tag).firstOrNull { it.geburtstagVon == p.id } ?: continue
             val text = NormalText(g.titel + " Geburtstag")
             if (!woerter.all { it in text.normal || it in NormalText(p.name).normal }) continue
-            kommend += Treffer(g, tag, markieren(g.titel, woerter), null, null, kommend = true)
+            kommend += Treffer(g, tag, markieren(g.titel, woerter), null, null, kommend = true, amAnfang = amAnfang(woerter, listOf(text, NormalText(p.name))))
         }
 
         return Suchergebnis(
-            kommend = kommend.sortedWith(compareBy<Treffer>({ it.tag }, { it.termin.von }, { it.termin.titel })),
-            vorbei = vorbei.sortedWith(compareByDescending<Treffer> { it.tag }.thenByDescending { it.termin.von }).take(MAX_VORBEI),
+            kommend = kommend.sortedWith(compareBy<Treffer>({ !it.amAnfang }, { it.tag }, { it.termin.von }, { it.termin.titel })),
+            vorbei = vorbei.sortedWith(compareBy<Treffer> { !it.amAnfang }.thenByDescending { it.tag }.thenByDescending { it.termin.von }).take(MAX_VORBEI),
         )
+    }
+
+    /** Beginnt in einem der [texte] ein Wort mit jedem der [woerter]? Sonst steht es nur mitten im Wort. */
+    fun amAnfang(woerter: List<String>, texte: List<NormalText>): Boolean = woerter.all { w ->
+        texte.any { t ->
+            generateSequence(t.normal.indexOf(w)) { t.normal.indexOf(w, it + 1) }.takeWhile { it >= 0 }.any { it == 0 || !t.normal[it - 1].isLetterOrDigit() }
+        }
     }
 
     /** Suchwörter, schon vereinfacht. */
