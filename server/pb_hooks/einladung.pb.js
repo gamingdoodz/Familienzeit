@@ -26,10 +26,11 @@ routerAdd("GET", "/e/{code}", (e) => {
   if (!v) schutz.codeFalsch(e, code)
   const h = e.response.header()
   h.set("Cache-Control", "no-store")
-  h.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+  const nonce = $security.randomString(24) // nur unser eigenes Skript läuft
+  h.set("Content-Security-Policy", `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`)
   h.set("Referrer-Policy", "no-referrer")
   h.set("X-Robots-Tag", "noindex, nofollow")
-  return e.html(v ? 200 : 404, lib.einladungsSeite(code, v))
+  return e.html(v ? 200 : 404, lib.einladungsSeite(code, v, nonce))
 })
 
 // ---------- Android App Links: Links zu /e/ öffnen direkt die App ----------

@@ -57,7 +57,9 @@ module.exports = {
   darf(e) {
     let soll = ""
     try { soll = toString($os.readFile(`${__hooks}/../aussensicherung/abruf.sha256`)).trim().toLowerCase() } catch (_) {}
-    return soll.length === 64 && $security.equal($security.sha256(e.request.header.get("X-Abruf") || ""), soll)
+    const gut = soll.length === 64 && $security.equal($security.sha256(e.request.header.get("X-Abruf") || ""), soll)
+    if (!gut) require(`${__hooks}/schutz.js`).melde(e.app, "abruf")
+    return gut
   },
 
   // „<commit> <Zeitpunkt>“ des laufenden Server-Codes, leer solange er noch aus git kommt

@@ -100,6 +100,14 @@ jobs:
             # Uhr des Servers: höchstens 2 Minuten daneben (Zeiten in der App, Einladungen, Abgleich hängen daran)
             dort=$(curl -s -m 20 -I "https://$h/api/health" | tr -d '\r' | sed -n 's/^[Dd]ate: //p' | tail -1); hier=$(date +%s)
             ab=$(( $(date -d "$dort" +%s) - hier )); echo "Uhr: $dort, Abweichung $ab s"; [ -n "$dort" ] && [ "${ab#-}" -le 120 ] || gut=0
+            # Ohne Verschlüsselung kommt man nicht hinein, Kopfzeilen zum Schutz sind da, fremde Seiten dürfen nicht mitlesen
+            code=$(curl -s -m 20 -o /dev/null -w '%{http_code} %{redirect_url}' "http://$h/web/") || true
+            echo "http: $code"; case "$code" in 30?" https://$h/"*) ;; *) gut=0 ;; esac
+            curl -s -m 20 -o /dev/null -D kopf.txt -H 'Origin: https://fremd.example' "https://$h/web/" || gut=0
+            for k in strict-transport-security x-content-type-options x-frame-options referrer-policy permissions-policy content-security-policy; do
+              grep -qi "^$k:" kopf.txt || { echo "Kopfzeile fehlt: $k"; gut=0; }
+            done
+            if grep -qi '^access-control-allow-origin:' kopf.txt; then echo "Fremde Seiten dürfen mitlesen"; gut=0; fi
             # Verwaltung muss von außen zu sein
             for p in /_/ /api/settings; do
               code=$(curl -s -m 20 -o /dev/null -w '%{http_code}' "https://$h$p") || true

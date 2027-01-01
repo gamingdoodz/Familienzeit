@@ -91,7 +91,7 @@ Group=$U
 WorkingDirectory=$D
 # Pause oder aus (gemeinsame Server-Verwaltung): Start still auslassen, auch nach einem Neustart des Servers. + = liest als root
 ExecCondition=+/bin/sh -c 'python3 -I $D/repo/server/darf_laufen.py; [ \$\$? -ne 3 ]'
-ExecStart=$D/pocketbase serve --http=127.0.0.1:$PORT --dir=$D/pb_data --hooksDir=$D/repo/server/pb_hooks --migrationsDir=$D/repo/server/pb_migrations --hooksWatch=false
+ExecStart=$D/pocketbase serve --http=127.0.0.1:$PORT --dir=$D/pb_data --hooksDir=$D/repo/server/pb_hooks --migrationsDir=$D/repo/server/pb_migrations --hooksWatch=false --origins=$(printf "https://%s," $HOSTS | sed "s/,$//")
 Restart=on-failure
 RestartSec=10
 # sparsam: Spiel, Broker und Hitradar gehen vor

@@ -924,6 +924,27 @@ if os.environ.get("PB_DATEN"):
         check("Auch in der Datenbank ohne Konto und Zeit", len(z)==3 and all(r==("",w[1],w[1]) for r in z) and w[0]==",".join(sorted([wwid,wbid])))
 s,_=um({"aktion":"antwort_weg","id":AID,"antwort":"x"*15}); s2,_=um({"aktion":"aendern","id":AID,"anonym":False}); check("Anonym bleibt anonym", s==400 and anon()["anonym"] is True)
 s,_=um({"aktion":"antworten","id":AID,"inhalt":"","schein":"a"*32}); a1=anon(); s2,_=um({"aktion":"antworten","id":AID,"inhalt":X("E"),"schein":"e"*32}); check("Stimme zurückziehen und neu abstimmen", s==200 and a1["stimmen"]==2 and a1["gestimmt"] is False and s2==200 and anon()["stimmen"]==3)
+# ---------- Kopfzeilen, Skripte nur mit Einmal-Kennung, Abgewehrtes wird gezählt ----------
+def kopf(p):
+    try:
+        with urllib.request.urlopen(B+p) as x: return x.headers, x.read().decode()
+    except urllib.error.HTTPError as e: return e.headers, e.read().decode()
+import re
+for p in ("/e/ZZZZZZZZ","/k/ZZZZZZZZ","/konto-loeschen"):
+    k1,h1=kopf(p); k2,_=kopf(p); n=re.search(r"script-src 'nonce-(\w{24})'",k1["Content-Security-Policy"] or "")
+    check(f"{p}: nur das eigene Skript läuft", bool(n) and h1.count("<script")==1 and f'<script nonce="{n[1]}">' in h1 and n[1] not in k2["Content-Security-Policy"])
+k1,_=kopf("/web/"); check("Kopfzeilen zum Schutz", all(k1[x] for x in ("Strict-Transport-Security","X-Content-Type-Options","X-Frame-Options","Referrer-Policy","Permissions-Policy")) and "'unsafe-inline'" not in k1["Content-Security-Policy"].split("script-src")[1].split(";")[0])
+s,_=req("GET","/api/collections/persons/records?filter="+urllib.parse.quote("family.abos_via_family.id != ''"),None,W); check("Filter verraten nichts aus gesperrten Sammlungen", s==400)
+if os.environ.get("PB_DATEN"):
+    s,_=von("10.2.3.1","POST","/api/familienzeit/geraet/anmelden",{"id":"x"*15,"geheim":"y"}); s2,_=von("10.2.3.1","GET","/api/settings"); check("Abgelehnte Anmeldung und gesperrter Weg", s==404 and s2==404)
+    warte=time.time()+75; z={}
+    while True:
+        try: z=next(reversed(json.load(open(os.environ["PB_DATEN"]+"/auffaellig.json")).values()))
+        except (OSError,ValueError,StopIteration): pass
+        if z.get("anmeldungen") and z.get("wege") or time.time()>warte: break
+        time.sleep(5)
+    check(f"Abgewehrtes gezählt, ohne Adressen {z}", z.get("anmeldungen",0)>0 and z.get("wege",0)>0 and "10.2." not in open(os.environ["PB_DATEN"]+"/auffaellig.json").read())
+
 s,h=roh("/u"); check("Seite für Gäste", s==200 and "umfrage.js" in h)
 
 print("ALLES OK" if ok else "FEHLER"); sys.exit(0 if ok else 1)

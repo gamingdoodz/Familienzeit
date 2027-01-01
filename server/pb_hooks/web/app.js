@@ -460,7 +460,7 @@
     const p = x.person ? FZ.person(x.person) : null
     const mit = (x.mit || []).map(FZ.person).filter(Boolean)
     const fuer = p ? " für " + e(p.name) : mit.length ? " für " + e(namenListe(mit.map((m) => m.name))) + " zusammen" : ""
-    return `<button class="zeile ${x.haken ? "erledigt" : ""}" data-a="aufgabe" data-id="${x.a.id}" data-p="${e(x.person)}" data-tag="${x.tag}" aria-label="${e(x.a.titel)}${fuer}${x.haken ? ", erledigt" : ""}"><span class="haken">${sym("Haken")}</span>${p ? bild(p) : mit.length ? `<span class="bilder">${mit.slice(0, 3).map((m) => bild(m)).join("")}</span>` : ""}<span class="text">${e(x.a.titel)}${x.ueber ? ' <span class="schild">überfällig</span>' : ""}</span>${sterne(x.a.sterne)}</button>`
+    return `<button class="zeile ${x.haken ? "erledigt" : ""}" data-a="aufgabe" data-id="${x.a.id}" data-p="${e(x.person)}" data-tag="${e(x.tag)}" aria-label="${e(x.a.titel)}${fuer}${x.haken ? ", erledigt" : ""}"><span class="haken">${sym("Haken")}</span>${p ? bild(p) : mit.length ? `<span class="bilder">${mit.slice(0, 3).map((m) => bild(m)).join("")}</span>` : ""}<span class="text">${e(x.a.titel)}${x.ueber ? ' <span class="schild">überfällig</span>' : ""}</span>${sterne(x.a.sterne)}</button>`
   }
   function aufgabenSeite() {
     const nur = U.aufgabenPerson
@@ -488,7 +488,7 @@
       for (const [slot, name] of SLOTS) {
         const g = S.essen.filter((x) => x.tag === tag && x.slot === slot)
         if (g.length) h += `<div style="display:flex;flex-direction:column;gap:6px">${g.map((x) => `<button class="gericht" data-a="gericht" data-id="${x.id}">${e(x.titel)}${x.zutaten ? `<small>${e(x.zutaten)}</small>` : ""}</button>`).join("")}</div>`
-        else h += FZ.darfSchreiben() ? `<button class="gericht leer" data-a="gericht" data-tag="${tag}" data-slot="${slot}" aria-label="${name} am ${e(datumLang(tag))} eintragen">${sym("Plus")}</button>` : `<div class="gericht leer"></div>`
+        else h += FZ.darfSchreiben() ? `<button class="gericht leer" data-a="gericht" data-tag="${tag}" data-slot="${e(slot)}" aria-label="${name} am ${e(datumLang(tag))} eintragen">${sym("Plus")}</button>` : `<div class="gericht leer"></div>`
       }
     }
     return h + "</div></div>"
