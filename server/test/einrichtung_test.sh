@@ -135,7 +135,7 @@ ms() { echo $(($(date +%s%3N) + $1)); }
 steht() { [ "$(systemctl is-active familienzeit)" = inactive ]; }
 schalter() { local r=0; python3 -I $D/repo/server/darf_laufen.py >/dev/null || r=$?; echo $r; }
 rm -f $M; muss "Ohne Schalter: läuft" [ "$(schalter)" = 0 ]
-for s in '' '{' '[]' 'null' '{"v":2,"zustand":"pause","seit":1,"bis":0}' '{"v":1,"zustand":"an","seit":1,"bis":0}' '{"v":1,"zustand":"pause"}' "{\"v\":1,\"zustand\":\"pause\",\"seit\":1,\"bis\":$(ms -1000)}"; do
+for s in '' '{' '[]' 'null' '{"v":2,"zustand":"pause","seit":1,"bis":0}' '{"zustand":"pause","seit":1,"bis":0}' '{"v":1,"zustand":"an","seit":1,"bis":0}' '{"v":1,"zustand":"pause"}' "{\"v\":1,\"zustand\":\"pause\",\"seit\":1,\"bis\":$(ms -1000)}"; do
   marke "$s"; muss "Ungültig oder abgelaufen gilt als an: $s" [ "$(schalter)" = 0 ]
 done
 muss "Dienst startet trotz ungültigem Schalter" systemctl restart familienzeit
@@ -151,6 +151,7 @@ for z in pause aus; do
   muss "$z: Zurückspielen endet still" bash $D/repo/server/zurueckspielen.sh $D/pb_data/backups/nacht.zip; muss "$z: Zurückspielen startet nichts" steht
 done
 marke "{\"v\":1,\"zustand\":\"pause\",\"seit\":$(ms 0),\"bis\":$(ms 3600000)}"; muss "Pause mit Ende gilt" [ "$(schalter)" = 3 ]
+marke $'{\n  "v": 1,\n  "zustand": "aus",\n  "seit": 1,\n  "bis": 0\n}\n'; muss "Mehrzeilig geschrieben gilt auch" [ "$(schalter)" = 3 ]
 for s in datenschutz impressum konto-loeschen; do muss "Seite liegt bereit: $s" sudo -u nobody grep -q '</html>' /var/lib/familienzeit-seiten/$s.html; done
 rm $M; systemctl start familienzeit
 for _ in $(seq 30); do lebt >/dev/null && break; sleep 1; done; muss "Nach der Pause läuft es wieder" lebt
