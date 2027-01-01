@@ -121,7 +121,7 @@ class GestaltenBilder {
         // Kachel antippen: volle Leiste, also tauschen
         knopf("Freie Zeit").performScrollTo().tippen(); warten()
         foto("ge_12_kachel")
-        knopf("In die Leiste").tippen(); warten()
+        knopf("Unten in die Leiste legen").tippen(); warten()
         knopf("Einkauf").tippen(); warten()
         // Ausgeblendetes ist überall weg und kommt zurück
         knopf("Einkauf").performScrollTo().tippen(); warten()
@@ -262,7 +262,7 @@ class GestaltenBilder {
     @Test fun fertigeAnsichten() {
         starten()
         compose.ausMenue("Anpassen"); warten()
-        knopf("Schnell einrichten").performScrollTo().tippen(); warten()
+        knopf("Fertige Ansicht").performScrollTo().tippen(); warten()
         // Erst die zwei Fragen, dann der passende Vorschlag; Zurück führt wieder zu den Fragen
         knopf("Familie mit Kindern").tippen(); knopf("Alles auf einer Seite").tippen(); warten()
         foto("ge_29_fragen")
@@ -276,7 +276,7 @@ class GestaltenBilder {
         foto("ge_31_mit_kindern")
         knopf("Rückgängig").tippen(); warten()
         assertEquals(Gestaltung.standard(), einstellungen.gestaltung)
-        knopf("Schnell einrichten").performScrollTo().tippen(); warten()
+        knopf("Fertige Ansicht").performScrollTo().tippen(); warten()
         knopf("Überspringen").tippen(); warten()
         FertigeAnsicht.entries.forEach { a -> knopf(a.titel).tippen(); warten(); foto("ge_32_${a.name.lowercase()}") }
         knopf("Groß und ruhig").performScrollTo().tippen(); warten()
@@ -292,6 +292,42 @@ class GestaltenBilder {
         einstellungen.setzeStartseite(eigene)
         einstellungen.nimmSeite(FertigeAnsicht.KALENDER)
         assertEquals(eigene, einstellungen.startseite)
+    }
+
+    /** „Design“ aus „Anpassen“: Antippen ändert nur die Vorschau, es gilt mit „Speichern“, der Entwurf der Leiste bleibt. */
+    @Test fun design() {
+        starten()
+        compose.ausMenue("Anpassen"); warten()
+        ziehe("Platz 1: Kalender", "Platz 3: Aufgaben")
+        knopf("Design").performScrollTo().tippen(); warten()
+        foto("ge_40_design")
+        fun waehle(name: String) { compose.onNode(hasContentDescription("Design $name:", substring = true)).performScrollTo().tippen(); warten() }
+        waehle("Ostern")
+        foto("ge_41_design_ostern")
+        assertEquals(de.gamingdoodz.familienzeit.ui.theme.Design.SONNIG, einstellungen.design)
+        zurueck()
+        knopf("Verwerfen").tippen(); warten()
+        assertEquals(de.gamingdoodz.familienzeit.ui.theme.Design.SONNIG, einstellungen.design)
+        assertTrue("zurück bei Anpassen", da("Platz 1: Aufgaben"))
+        knopf("Design").performScrollTo().tippen(); warten()
+        knopf("Dunkel").tippen(); waehle("Silvester")
+        foto("ge_42_design_silvester")
+        knopf("Speichern").tippen(); warten()
+        assertEquals(de.gamingdoodz.familienzeit.ui.theme.Design.SILVESTER, einstellungen.design)
+        assertEquals(de.gamingdoodz.familienzeit.einstellungen.Darstellung.DUNKEL, einstellungen.darstellung)
+        assertTrue("Entwurf der Leiste ist noch da", da("Platz 1: Aufgaben"))
+        assertEquals(Gestaltung.standard(), einstellungen.gestaltung)
+        // Mit der Jahreszeit: einschalten, speichern, eine Kachel schaltet es wieder aus
+        knopf("Design").performScrollTo().tippen(); warten()
+        compose.onNode(hasText("Mit der Jahreszeit wechseln")).performScrollTo().tippen(); warten()
+        foto("ge_43_design_unten")
+        knopf("Speichern").tippen(); warten()
+        assertTrue(einstellungen.mitJahreszeit)
+        knopf("Design").performScrollTo().tippen(); warten()
+        waehle("Ruhig")
+        knopf("Speichern").tippen(); warten()
+        assertTrue(!einstellungen.mitJahreszeit)
+        assertEquals(de.gamingdoodz.familienzeit.ui.theme.Design.RUHIG, einstellungen.design)
     }
 
     /** Mit Kinderschutz fragt Anpassen nach der PIN. */
@@ -313,6 +349,10 @@ class GestaltenBilder {
         compose.menuePunkt("Anpassen"); warten()
         knopf("Platz 1: Einkauf").tippen(); warten()
         foto("ge_schrift200_anpassen")
+        zurueckBlatt()
+        foto("ge_schrift200_anpassen_ohne")
+        knopf("Design").performScrollTo().tippen(); warten()
+        foto("ge_schrift200_design")
     }
 
     @Config(qualifiers = "de-rDE-w832dp-h384dp-land-450dpi")
@@ -332,6 +372,9 @@ class GestaltenBilder {
         foto("ge_${name}_anpassen")
         knopf("Ordner bearbeiten").tippen(); warten()
         foto("ge_${name}_ordnerseite")
+        knopf("Fertig").tippen(); warten()
+        knopf("Design").performScrollTo().tippen(); warten()
+        foto("ge_${name}_design")
     }
 
     @Test fun dunkel() {
@@ -364,6 +407,8 @@ class GestaltenBilder {
         knopf("Speichern").tippen(); warten()
         if (nochmal) { compose.ausMenue("Anpassen"); warten() }
     }
+
+    private fun zurueckBlatt() = frageWeg()
 
     private fun frageWeg() {
         (org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed()

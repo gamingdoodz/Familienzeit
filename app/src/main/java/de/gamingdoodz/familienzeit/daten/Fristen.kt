@@ -64,6 +64,11 @@ object Fristen {
 
     fun datum(tag: LocalDate): String = DATUM.format(tag)
 
+    private val KURZ = DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.GERMANY)
+
+    /** „10. Feb. 2027“, damit Rest und Datum in eine Zeile passen. */
+    fun datumKurz(tag: LocalDate): String = KURZ.format(tag)
+
     /** „noch 6 Wochen“, „morgen“, „seit 3 Tagen abgelaufen“. */
     fun rest(am: LocalDate, heute: LocalDate): String {
         val tage = ChronoUnit.DAYS.between(heute, am)

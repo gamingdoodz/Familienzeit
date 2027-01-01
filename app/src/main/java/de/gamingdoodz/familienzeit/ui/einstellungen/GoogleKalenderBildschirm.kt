@@ -337,7 +337,7 @@ private fun SpiegelTeil(
                 .heightIn(min = 48.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Termine spiegeln", style = MaterialTheme.typography.titleMedium)
+                Text("Termine dort auch zeigen", style = MaterialTheme.typography.titleMedium)
                 Text(
                     status,
                     style = MaterialTheme.typography.bodyMedium,
@@ -404,7 +404,7 @@ private fun SpiegelTeil(
                     Switch(checked = a.geburtstage, onCheckedChange = null)
                 }
                 Text(
-                    "Ändere Termine nur in FamilienZeit, der andere Kalender folgt von selbst. Auch erinnern tut dich FamilienZeit. " +
+                    "Ändere Termine nur in FamilienZeit, der andere Kalender folgt von selbst. Erinnerungen kommen weiter von FamilienZeit. " +
                         "Private Termine bleiben draußen.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = schema.onSurfaceVariant,

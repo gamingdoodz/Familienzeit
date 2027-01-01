@@ -1,5 +1,11 @@
 package de.gamingdoodz.familienzeit.ui.theme
 
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,6 +70,41 @@ fun KnopfText(
     )
 }
 
+/**
+ * Für Kacheln, die alle gleich hoch sein sollen (`height(IntrinsicSize.Max)`): [KnopfText] meldet sonst die Höhe der
+ * vollen Schrift, also zwei Zeilen, obwohl er danach kleiner auf eine passt. Dann bliebe unten ein leerer Streifen.
+ */
+@Composable
+fun Modifier.echteHoehe(text: String, style: TextStyle): Modifier {
+    val messer = rememberTextMeasurer()
+    return this then EchteHoehe { breite ->
+        val grenzen = Constraints(maxWidth = breite)
+        var ohneWortbruch: TextLayoutResult? = null
+        var letzte: TextLayoutResult? = null
+        var faktor = 1f
+        while (faktor >= KLEINSTE - 0.001f) {
+            val r = messer.measure(AnnotatedString(text), style.copy(fontSize = style.fontSize * faktor), constraints = grenzen)
+            if (r.lineCount <= 1 && !r.hasVisualOverflow) return@EchteHoehe r.size.height
+            if (ohneWortbruch == null && !r.trenntWort()) ohneWortbruch = r
+            letzte = r
+            faktor -= 0.05f
+        }
+        (ohneWortbruch ?: letzte)?.size?.height ?: 0
+    }
+}
+
+private class EchteHoehe(private val rechne: (Int) -> Int) : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val p = measurable.measure(constraints)
+        return layout(p.width, p.height) { p.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        if (width == Constraints.Infinity || width <= 0) measurable.maxIntrinsicHeight(width) else rechne(width)
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = maxIntrinsicHeight(measurable, width)
+}
+
 private data class Einzeilig(private val volle: TextUnit) : TextAutoSize {
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
         var ohneWortbruch: TextUnit? = null
@@ -106,10 +147,13 @@ fun <T> Umschalter(
     val messer = rememberTextMeasurer()
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val rand = with(LocalDensity.current) { 10.dp.toPx() } * 2
-        val woerter = werte.map { messer.measure(titel(it), stil, softWrap = false, maxLines = 1).size.width + 2f }
+        fun breiten(faktor: Float) = werte.map { messer.measure(titel(it), stil.copy(fontSize = stil.fontSize * faktor), softWrap = false, maxLines = 1).size.width + 2f }
         val platz = constraints.maxWidth.toFloat()
-        val passtGleich = woerter.max() + rand <= platz / werte.size
-        val faktor = ((platz - rand * werte.size) / woerter.sum()).coerceIn(0.5f, 1f)
+        val passtGleich = breiten(1f).max() + rand <= platz / werte.size
+        // Nachmessen statt rechnen: große Schrift wächst auf neueren Handys nicht gleichmäßig
+        var faktor = 1f
+        while (!passtGleich && faktor > 0.5f && breiten(faktor).sum() + rand * werte.size > platz) faktor -= 0.05f
+        val woerter = breiten(faktor)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             werte.forEachIndexed { i, wert ->
                 SegmentedButton(
@@ -117,7 +161,7 @@ fun <T> Umschalter(
                     onClick = { onWahl(wert) },
                     enabled = enabled,
                     shape = SegmentedButtonDefaults.itemShape(index = i, count = werte.size),
-                    modifier = Modifier.weight(if (passtGleich) 1f else woerter[i] * faktor + rand).heightIn(min = 48.dp),
+                    modifier = Modifier.weight(if (passtGleich) 1f else woerter[i] + rand).heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                     icon = {},
                 ) {

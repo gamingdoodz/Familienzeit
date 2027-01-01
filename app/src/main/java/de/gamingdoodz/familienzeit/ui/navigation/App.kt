@@ -608,6 +608,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
             Weg.KINDER_UND_WAND -> zurSeite(Seite.KINDER)
             Weg.ERINNERUNGEN -> zurSeite(Seite.BENACHRICHTIGUNGEN)
             Weg.AUSSEHEN -> zurSeite(Seite.AUSSEHEN)
+            Weg.DESIGN -> zurSeite(Seite.DESIGN)
             Weg.KALENDER_EINSTELLUNGEN -> zurSeite(Seite.KALENDER)
             Weg.ALLE_FUNKTIONEN -> zumBereich(Kachel.ALLE_FUNKTIONEN)
             Weg.ANPASSEN -> navigator.geheZu(Ziel.ANPASSEN)
@@ -787,9 +788,10 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                                     onGezeigt = { zeigeAnsicht = null },
                                     hinweis = {
                                         androidx.compose.foundation.layout.Column {
-                                            de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen) { oeffneHilfe() }
-                                            de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto)
-                                            de.gamingdoodz.familienzeit.ui.einstellungen.SperreHinweis(einstellungen, konto.hatFamilie)
+                                            // Immer nur ein Hinweis auf einmal, sonst bleibt vom Kalender zu wenig übrig
+                                            val neuerungen = de.gamingdoodz.familienzeit.ui.einstellungen.NeuerungenHinweis(einstellungen) { oeffneHilfe() }
+                                            val bundesland = de.gamingdoodz.familienzeit.ui.einstellungen.BundeslandHinweis(einstellungen, konto, frei = !neuerungen)
+                                            de.gamingdoodz.familienzeit.ui.einstellungen.SperreHinweis(einstellungen, konto.hatFamilie, frei = !neuerungen && !bundesland)
                                         }
                                     },
                                     fremde = fremde(),
@@ -899,6 +901,7 @@ private fun Hauptteil(einstellungen: Einstellungen, konto: Konto, kalender: Kale
                 onSeiteDazu = einstellungen::nimmSeite,
                 grossRuhig = einstellungen.grossRuhig,
                 onGrossRuhig = einstellungen::setzeGrossRuhig,
+                design = { zurueck -> de.gamingdoodz.familienzeit.ui.einstellungen.DesignBildschirm(einstellungen, kalender.daten, zurueck) },
             ) }
             Ziel.SICHERHEIT -> de.gamingdoodz.familienzeit.ui.einstellungen.SicherheitBildschirm(
                 konto,

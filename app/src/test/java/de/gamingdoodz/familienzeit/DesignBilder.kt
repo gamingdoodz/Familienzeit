@@ -153,13 +153,10 @@ class DesignBilder {
         foto("d_0_einstellungen")
         compose.onAllNodes(hasText("Aussehen") and hasClickAction()).onFirst().tippen(); warten()
         foto("d_0_auswahl")
-        compose.onAllNodes(hasText("Bewegter Hintergrund") and hasClickAction()).onFirst().performScrollTo(); warten()
-        foto("d_0_auswahl_jahreszeit")
-        compose.onAllNodes(hasText("Selbst eine aussuchen") and hasClickAction()).onFirst().tippen(); warten()
-        compose.onNodeWithContentDescription("Design Geburtstag", substring = true).performScrollTo(); warten()
-        foto("d_0_auswahl_feste_1")
-        compose.onNodeWithContentDescription("Design Silvester", substring = true).performScrollTo(); warten()
-        foto("d_0_auswahl_feste_2")
+        compose.onAllNodes(hasText("Design") and hasClickAction()).onFirst().tippen(); warten()
+        foto("d_0_design")
+        compose.onNodeWithContentDescription("Design Geburtstag:", substring = true).performScrollTo().tippen(); warten()
+        foto("d_0_design_fest")
     }
 
     @Test

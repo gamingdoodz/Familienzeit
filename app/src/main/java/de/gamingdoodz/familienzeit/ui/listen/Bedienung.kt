@@ -1,7 +1,18 @@
 package de.gamingdoodz.familienzeit.ui.listen
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import java.time.DayOfWeek
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +94,33 @@ fun LeereSeite(titel: String, text: String, knopf: String?, onKnopf: () -> Unit,
             Spacer(Modifier.size(if (flach) 8.dp else 20.dp))
             Button(onClick = { haptik.tippen(); onKnopf() }, modifier = Modifier.heightIn(min = 52.dp)) {
                 KnopfText(knopf, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
+private val TAG_KURZ = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+private val TAG_LANG = listOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
+
+/** Die sieben Wochentage, immer alle in einer Reihe. [tage] in der Reihenfolge, in der sie stehen sollen. */
+@Composable
+fun WochentagWahl(tage: List<DayOfWeek> = DayOfWeek.entries, gewaehlt: DayOfWeek?, modifier: Modifier = Modifier, onWahl: (DayOfWeek) -> Unit) {
+    val schema = MaterialTheme.colorScheme
+    val haptik = rememberHaptik()
+    Row(modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        tage.forEach { d ->
+            val an = d == gewaehlt
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
+                    .clip(CircleShape)
+                    .background(if (an) schema.primary else schema.surfaceVariant.copy(alpha = 0.6f))
+                    .selectable(an, role = Role.RadioButton) { haptik.tippen(); onWahl(d) }
+                    .semantics(mergeDescendants = true) { contentDescription = TAG_LANG[d.value - 1] },
+            ) {
+                KnopfText(TAG_KURZ[d.value - 1], style = MaterialTheme.typography.labelLarge, color = if (an) schema.onPrimary else schema.onSurface)
             }
         }
     }

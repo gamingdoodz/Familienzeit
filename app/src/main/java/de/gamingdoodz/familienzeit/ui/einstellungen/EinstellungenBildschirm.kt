@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.echteHoehe
 import de.gamingdoodz.familienzeit.ui.theme.AlertDialog
 import de.gamingdoodz.familienzeit.ui.theme.KartenSpalten
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import de.gamingdoodz.familienzeit.ui.theme.kartenFarbe
 import de.gamingdoodz.familienzeit.ui.theme.weicherSchatten
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -103,6 +105,7 @@ import de.gamingdoodz.familienzeit.ui.theme.hintergrundFarbenMoeglich
 /** Unterseiten der Einstellungen. Die Startseite zeigt nur Kacheln mit kurzen Namen. */
 internal enum class Seite(val titel: String) {
     AUSSEHEN("Aussehen"),
+    DESIGN(DESIGN_TITEL),
     KALENDER("Kalender"),
     BENACHRICHTIGUNGEN("Erinnerungen"),
     KINDER("Kinder und Wand"),
@@ -160,14 +163,14 @@ private val SUCHE = listOf(
     Treffer("Wichtige Infos", ALLE_FUNKTIONEN_TITEL, Kachel.INFOS.ziel(), "kinderarzt kita wlan telefon nummer"),
     Treffer("Personen", "Familie", Kachel.FAMILIE.ziel(), "farbe foto geburtstag kind ohne handy"),
     Treffer(SICHERHEIT_TITEL, "Einstellungen", Kachel.SICHERHEIT.ziel(), "verschlüsselung verschlüsselt datensicherheit privat server sieht lesen sicher schlüssel hacker bildschirmsperre abo-link"),
-    Treffer("Design", "Aussehen", Seite.AUSSEHEN.ziel(), "farben sonnig ruhig bunt klar thema"),
-    Treffer("Mit der Jahreszeit wechseln", "Aussehen", Seite.AUSSEHEN.ziel(), "frühling sommer herbst winter weihnachten advent silvester neujahr geburtstag ostern karneval fasching halloween valentinstag feste design thema"),
+    Treffer("Design", "Aussehen", Seite.DESIGN.ziel(), "farben sonnig ruhig bunt klar thema"),
+    Treffer("Mit der Jahreszeit wechseln", "Design", Seite.DESIGN.ziel(), "frühling sommer herbst winter weihnachten advent silvester neujahr geburtstag ostern karneval fasching halloween valentinstag feste design thema"),
     Treffer("Animationen", "Aussehen", Seite.AUSSEHEN.ziel(), "bewegung ruhig aus"),
     Treffer("Bewegter Hintergrund", "Aussehen", Seite.AUSSEHEN.ziel(), "animation schnee blüten blätter feuerwerk ballons konfetti herzen schmetterlinge fledermäuse jahreszeit"),
-    Treffer("Hell oder dunkel", "Aussehen", Seite.AUSSEHEN.ziel(), "dunkelmodus nacht schwarz"),
+    Treffer("Hell oder dunkel", "Design", Seite.DESIGN.ziel(), "dunkelmodus nacht schwarz"),
     Treffer("Schriftgröße", "Aussehen", Seite.AUSSEHEN.ziel(), "schrift größer kleiner lesen text"),
     Treffer("Mehr Kontrast", "Aussehen", Seite.AUSSEHEN.ziel(), "lesbar sehen"),
-    Treffer("Farben vom Hintergrundbild", "Aussehen", Seite.AUSSEHEN.ziel(), "material you"),
+    Treffer("Farben vom Hintergrundbild", "Design", Seite.DESIGN.ziel(), "material you"),
     Treffer("Erinnerungen an Termine", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel(), "benachrichtigung ton"),
     Treffer("Nur meine Termine", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel()),
     Treffer("Wenn jemand etwas ändert", "Erinnerungen", Seite.BENACHRICHTIGUNGEN.ziel(), "hinweis neu geändert gelöscht"),
@@ -259,10 +262,15 @@ internal fun EinstellungenBildschirm(
         when {
             seite == Seite.LIZENZEN || seite == Seite.IMPRESSUM || seite == Seite.NEUERUNGEN -> seite = Seite.UEBER
             startSeite != null && seite == startSeite -> onZurueck()
+            seite == Seite.DESIGN -> seite = Seite.AUSSEHEN
             else -> seite = null
         }
     }
     BackHandler(enabled = seite != null || frage.isNotEmpty()) { if (seite != null) hoch() else frage = "" }
+    if (seite == Seite.DESIGN) {
+        DesignBildschirm(einstellungen, kalender?.daten, onZurueck = hoch)
+        return
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -290,7 +298,8 @@ internal fun EinstellungenBildschirm(
                 if (s == null) Startseite(einstellungen, konto, kalender, frage, { frage = it }, oeffnen)
                 // Foldable und Tablet quer: Karten in zwei Spalten
                 else KartenSpalten { when (s) {
-                    Seite.AUSSEHEN -> AussehenEinstellungen(einstellungen)
+                    Seite.DESIGN -> Unit // eigener Bildschirm, siehe oben
+                    Seite.AUSSEHEN -> AussehenEinstellungen(einstellungen) { seite = Seite.DESIGN }
                     Seite.KALENDER -> {
                         Gruppe { KalenderEinstellungen(einstellungen) { Ueberschrift(it) } }
                         Gruppe { FeiertagsEinstellungen(einstellungen, konto) { Ueberschrift(it) } }
@@ -313,7 +322,7 @@ internal fun EinstellungenBildschirm(
                         onHolen = { onWillkommen(Schritt.WIEDERHERSTELLEN) },
                         onDiesesAbmelden = { dialog = TRENNEN },
                         onLoeschen = { dialog = LOESCHEN },
-                        gruppe = { Gruppe(it) },
+                        gruppe = { Gruppe(inhalt = it) },
                         ueberschrift = { Ueberschrift(it) },
                     )
                     Seite.UEBER -> Gruppe {
@@ -334,9 +343,9 @@ internal fun EinstellungenBildschirm(
                         Eintrag(Symbole.Person, "Impressum", "Wer die App anbietet, Kontakt") { seite = Seite.IMPRESSUM }
                         Fehlerbericht()
                     }
-                    Seite.LIZENZEN -> LizenzenSeite({ Gruppe(it) }) { Ueberschrift(it) }
-                    Seite.IMPRESSUM -> ImpressumSeite({ Gruppe(it) }) { Ueberschrift(it) }
-                    Seite.NEUERUNGEN -> NeuerungenSeite({ Gruppe(it) }) { Ueberschrift(it) }
+                    Seite.LIZENZEN -> LizenzenSeite({ Gruppe(inhalt = it) }) { Ueberschrift(it) }
+                    Seite.IMPRESSUM -> ImpressumSeite({ Gruppe(inhalt = it) }) { Ueberschrift(it) }
+                    Seite.NEUERUNGEN -> NeuerungenSeite({ Gruppe(inhalt = it) }) { Ueberschrift(it) }
                 } }
                 Spacer(Modifier.height(24.dp))
             }
@@ -493,12 +502,14 @@ private fun GrosseKachel(k: KachelEintrag, zusatz: String?, modifier: Modifier, 
                 )
             }
         }
-        Text(
+        KnopfText(
             k.titel,
+            modifier = Modifier.echteHoehe(k.titel, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Start,
         )
     }
 }
@@ -517,18 +528,18 @@ private fun Eintrag(symbol: ImageVector, titel: String, text: String, onClick: (
 }
 
 @Composable
-private fun AussehenEinstellungen(einstellungen: Einstellungen) {
+private fun AussehenEinstellungen(einstellungen: Einstellungen, onDesign: () -> Unit) {
     val haptik = rememberHaptik()
-    // Was man am häufigsten sucht, zuerst; auf dem Foldable steht es links, die Designs rechts
+    // Was man am häufigsten sucht, zuerst; Farben, hell und dunkel haben eine eigene Seite mit Vorschau
     Column {
         Gruppe {
-            Ueberschrift("Hell oder dunkel")
-            Umschalter(
-                Darstellung.entries,
-                einstellungen.darstellung,
-                titel = { it.titel },
-                onWahl = einstellungen::setzeDarstellung,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            ListItem(
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                headlineContent = { Text(DESIGN_TITEL) },
+                supportingContent = { Text("Gerade ${einstellungen.design.titel}, hell oder dunkel") },
+                leadingContent = { Kachel(Symbole.Sonne) },
+                trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
+                modifier = Modifier.padding(top = 6.dp).clickable(role = Role.Button) { haptik.tippen(); onDesign() },
             )
         }
         Gruppe {
@@ -538,33 +549,6 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
         }
     }
     Column {
-        Gruppe {
-            Ueberschrift("Design")
-            DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit == null })
-            if (hintergrundFarbenMoeglich) {
-                Schaltzeile("Farben vom Hintergrundbild", "Farben deines Handys", einstellungen.hintergrundFarben, einstellungen::setzeHintergrundFarben)
-            }
-        }
-        Gruppe {
-            Ueberschrift("Jahreszeiten und Feste")
-            Schaltzeile("Mit der Jahreszeit wechseln", "Gerade ${einstellungen.jahreszeit.titel}", einstellungen.mitJahreszeit, einstellungen::setzeMitJahreszeit)
-            // Die vielen Kacheln erst auf Wunsch, außer eine davon ist fest gewählt
-            var alle by rememberSaveable { mutableStateOf(!einstellungen.mitJahreszeit && einstellungen.design.jahreszeit != null) }
-            if (alle) {
-                Unterzeile("Jahreszeiten")
-                DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit?.fest == false })
-                Unterzeile("Feste")
-                DesignWahl(einstellungen, Design.entries.filter { it.jahreszeit?.fest == true })
-            } else {
-                ListItem(
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    headlineContent = { Text("Selbst eine aussuchen") },
-                    supportingContent = { Text("Von Frühling bis Halloween") },
-                    trailingContent = { Icon(Symbole.Weiter, contentDescription = null) },
-                    modifier = Modifier.clickable(role = Role.Button) { haptik.tippen(); alle = true },
-                )
-            }
-        }
         Gruppe {
             Ueberschrift("Bewegung")
             Schaltzeile("Animationen", "Beim Wechseln, Abhaken und Eintragen", einstellungen.animationen, einstellungen::setzeAnimationen)
@@ -576,7 +560,7 @@ private fun AussehenEinstellungen(einstellungen: Einstellungen) {
 }
 
 @Composable
-private fun Schaltzeile(titel: String, text: String, an: Boolean, onAendern: (Boolean) -> Unit) {
+internal fun Schaltzeile(titel: String, text: String, an: Boolean, onAendern: (Boolean) -> Unit) {
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         headlineContent = { Text(titel) },
@@ -607,13 +591,13 @@ private fun Unterzeile(text: String) {
     )
 }
 
-/** Zusammengehörige Einstellungen auf einer weißen Karte. */
+/** Zusammengehörige Einstellungen auf einer weißen Karte. [rand] false: die Seite hält selbst Abstand. */
 @Composable
-internal fun Gruppe(inhalt: @Composable ColumnScope.() -> Unit) {
+internal fun Gruppe(rand: Boolean = true, inhalt: @Composable ColumnScope.() -> Unit) {
     val form = MaterialTheme.shapes.large
     Column(
         Modifier
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = if (rand) 16.dp else 0.dp, vertical = 6.dp)
             .weicherSchatten(form, 3.dp)
             .fillMaxWidth()
             .clip(form)

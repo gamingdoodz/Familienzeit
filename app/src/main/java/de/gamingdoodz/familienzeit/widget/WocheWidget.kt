@@ -39,28 +39,33 @@ fun WocheInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
     val groesse = LocalSize.current
     // Schmal passen sieben Tage nicht nebeneinander: dann nur die Liste
     val mitLeiste = groesse.width >= 230.dp
-    val mitListe = groesse.height >= 240.dp || !mitLeiste
+    // Mittelhoch: kleiner Kopf, unter der Leiste trotzdem die nächsten Termine
+    val hoch = groesse.height >= 240.dp || !mitLeiste
+    val mitListe = hoch || groesse.height >= 180.dp
+    // Heute nur, was noch kommt
+    val tage = i.tage.map { t -> t.copy(termine = t.termine.filter { !it.vorbei }) }.filter { it.termine.isNotEmpty() }
+    // Klein und ohne Leiste: der erste Tag steht gleich im Titel, so bleibt Platz für den Termin
+    val tagImTitel = if (!mitLeiste && groesse.height < 150.dp) tage.firstOrNull() else null
     WidgetRahmen(f) {
         Kopf(
             // Flach: nur eine Zeile, damit die Leiste Platz hat
-            oben = if (!mitListe) "" else obenText(i.fuer, (if (i.beispiel) "Nächste 7 Tage · Beispiel" else "Nächste 7 Tage") + if (groesse.width >= 300.dp && i.fuer == null) " · " + de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.kwText(i.heute) else ""),
-            titel = if (groesse.width < 300.dp) WidgetInhalt.kurzZeitraum(i.tage) else i.zeitraum,
+            oben = if (!hoch) "" else obenText(i.fuer, (if (i.beispiel) "Nächste 7 Tage · Beispiel" else "Nächste 7 Tage") + if (groesse.width >= 300.dp && i.fuer == null) " · " + de.gamingdoodz.familienzeit.ui.kalender.Zeitraum.kwText(i.heute) else ""),
+            titel = tagImTitel?.kurzTitel ?: if (groesse.width < 300.dp) WidgetInhalt.kurzZeitraum(i.tage) else i.zeitraum,
             f = f,
             klick = Ziele.kalender(context),
-            plus = if (i.darfSchreiben && mitListe) Ziele.neu(context, i.heute) else null,
-            kompakt = !mitListe || !mitLeiste,
+            plus = if (i.darfSchreiben && hoch) Ziele.neu(context, i.heute) else null,
+            kompakt = !hoch || !mitLeiste,
             obenFarbe = obenFarbe(i, f),
         )
-        Spacer(GlanceModifier.height(if (mitListe) 10.dp else 6.dp))
-        if (mitLeiste) Wochenleiste(i, f, kreis = if (mitListe) 32.dp else 28.dp)
+        Spacer(GlanceModifier.height(if (hoch) 10.dp else 6.dp))
+        if (mitLeiste) Wochenleiste(i, f, kreis = if (hoch) 32.dp else 28.dp)
         if (mitListe) {
             if (mitLeiste) Spacer(GlanceModifier.height(4.dp))
-            // Heute nur, was noch kommt
-            val tage = i.tage.map { t -> t.copy(termine = t.termine.filter { !it.vorbei }) }.filter { it.termine.isNotEmpty() }
             val eintraege = buildList {
                 if (tage.isEmpty()) add(Eintrag.Leer("Eine ruhige Woche", null))
                 tage.forEach { tag ->
-                    add(Eintrag.Tag(tag))
+                    // Wenig Platz: „Heute“ ist schon in der Leiste hervorgehoben
+                    if (tag != tagImTitel && (hoch || tag.tag != i.heute)) add(Eintrag.Tag(tag))
                     tag.termine.forEach { add(Eintrag.Termin(it)) }
                 }
             }

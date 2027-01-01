@@ -41,7 +41,9 @@ fun HeuteInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
             obenFarbe = obenFarbe(i, f),
         )
         val schilder = listOfNotNull(heute.besonderes, "Beispielfamilie".takeIf { i.beispiel })
-        if (schilder.isNotEmpty() && !kompakt) {
+        // Flach: der Termin ist wichtiger als das Schild
+        val niedrig = LocalSize.current.height < 150.dp
+        if (schilder.isNotEmpty() && !kompakt && !niedrig) {
             Spacer(GlanceModifier.height(6.dp))
             Row {
                 schilder.forEachIndexed { n, s ->
@@ -50,7 +52,7 @@ fun HeuteInhalt(i: WidgetInhalt, f: WidgetFarben, scrollen: Boolean = true) {
                 }
             }
         }
-        Spacer(GlanceModifier.height(10.dp))
+        Spacer(GlanceModifier.height(if (niedrig) 4.dp else 10.dp))
         val noch = i.nochHeute
         val morgen = i.morgen
         val eintraege = buildList {

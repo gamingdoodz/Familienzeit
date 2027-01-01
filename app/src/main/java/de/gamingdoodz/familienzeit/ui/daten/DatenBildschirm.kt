@@ -239,9 +239,9 @@ fun DatenInhalt(
             } else {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (darfSchreiben) {
-                        WegKarte(Symbole.Importieren, "Importieren", "Aus ICS-Datei, Link, Foto oder anderer App", onImportieren)
+                        WegKarte(Symbole.Importieren, "Importieren", "Aus Kalenderdatei, Link, Foto oder anderer App", onImportieren)
                     }
-                    WegKarte(Symbole.Exportieren, "Exportieren", "Termine als ICS-Datei weitergeben", onExport)
+                    WegKarte(Symbole.Exportieren, "Exportieren", "Termine als Kalenderdatei weitergeben", onExport)
                     WegKarte(
                         Symbole.Sicherung,
                         "Sicherung",

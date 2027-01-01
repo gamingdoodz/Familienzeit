@@ -131,14 +131,14 @@ private fun frischInstalliert(context: Context): Boolean = runCatching {
 
 /**
  * Karte oben im Kalender nach einem Update: was neu ist, bis „Gelesen“ oder „Ansehen“.
- * Bei einer neuen Installation wird alles still als gesehen gemerkt.
+ * Bei einer neuen Installation wird alles still als gesehen gemerkt. Gibt zurück, ob die Karte gerade da ist.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NeuerungenHinweis(einstellungen: Einstellungen, onHilfe: (() -> Unit)? = null) {
+fun NeuerungenHinweis(einstellungen: Einstellungen, onHilfe: (() -> Unit)? = null): Boolean {
     val context = LocalContext.current
     val alle = remember { Neuerungen.laden(context) }
-    val neueste = alle.firstOrNull()?.datum ?: return
+    val neueste = alle.firstOrNull()?.datum ?: return false
     val gesehenAm = einstellungen.neuerungenGesehen?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     val alleSchluessel = remember(alle) { Neuerungen.alleSchluessel(alle) }
     val merken = { einstellungen.setzeNeuerungenGesehen(alleSchluessel, neueste) }
@@ -219,4 +219,5 @@ fun NeuerungenHinweis(einstellungen: Einstellungen, onHilfe: (() -> Unit)? = nul
             }
         }
     }
+    return punkte.isNotEmpty()
 }

@@ -90,6 +90,6 @@ object Zeitraum {
             val m = monat(heute).plusMonths(versatz.toLong())
             jahr.format(m) to monatKurz.format(m)
         }
-        Ansicht.LISTE -> "Ab heute" to "Termine"
+        Ansicht.LISTE -> "Ab heute" to "Agenda"
     }
 }

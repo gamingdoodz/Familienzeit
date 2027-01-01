@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.onLongClick
 import de.gamingdoodz.familienzeit.ui.listen.oeffnen
 import de.gamingdoodz.familienzeit.ui.listen.langeAuf
@@ -38,6 +40,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
@@ -100,7 +107,7 @@ private val tagMonatKurz = DateTimeFormatter.ofPattern("d. MMM", Zeitraum.DEUTSC
 /**
  * Familienplaner wie an der Kühlschranktür: Zeilen sind die Tage, Spalten die Personen.
  * Läuft fortlaufend nach unten weiter, jede Woche mit einem Trenner. Die Personen stehen fest oben.
- * Termine mehrerer Personen stehen in jeder ihrer Spalten. Bei vielen Personen lässt sich seitlich schieben.
+ * Ein Termin mehrerer Personen ist ein breiter Balken, wo ihre Spalten nebeneinander liegen, sonst steht er in jeder Spalte. Bei vielen Personen lässt sich seitlich schieben.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -184,7 +191,8 @@ private fun WochenTrenner(montag: LocalDate, heute: LocalDate) {
             .semantics(mergeDescendants = true) { heading() },
     ) {
         Text(wann, style = MaterialTheme.typography.labelLarge, color = schema.primary)
-        Text(
+        // Bei sehr großer Schrift reicht der Platz nur für die KW, die Tage stehen ja links
+        if (LocalDensity.current.fontScale <= 1.35f) KnopfText(
             "  ·  $spanne",
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             color = schema.onSurfaceVariant,
@@ -325,29 +333,60 @@ private fun PlanerZeile(
                     }
                 }
             }
+            val stuecke = remember(termine, spalten) { termine.flatMap { t -> nachbarn(spalten.map { it.zeigt(t) }).map { t to it } } }
             Row(Modifier.fillMaxHeight().horizontalScroll(seitlich)) {
-                spalten.forEach { s ->
-                    Box(Modifier.width(1.dp).fillMaxHeight().background(linie))
-                    Column(
-                        Modifier.width(breite - 1.dp).padding(3.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        termine.filter(s::zeigt).forEach { t ->
-                            PlanerEintrag(t, tag, daten, s.person, vorbei = istVorbei(t, tag, heute, jetzt), onClick = { onTermin(t) })
+                Layout(
+                    modifier = Modifier.fillMaxHeight().drawBehind {
+                        repeat(spalten.size) { i -> drawRect(linie, Offset(i * breite.toPx(), 0f), Size(1.dp.toPx(), size.height)) }
+                    },
+                    content = {
+                        stuecke.forEach { (t, teil) ->
+                            PlanerEintrag(
+                                t, tag, daten, spalten.subList(teil.first, teil.last + 1).mapNotNull { it.person },
+                                vorbei = istVorbei(t, tag, heute, jetzt), onClick = { onTermin(t) },
+                            )
                         }
+                    },
+                ) { messbar, grenzen ->
+                    val spalte = breite.toPx()
+                    val rand = 3.dp.roundToPx()
+                    val strich = 1.dp.roundToPx()
+                    val luecke = 4.dp.roundToPx()
+                    // Jeder Balken rutscht so weit nach oben, wie es alle seine Spalten zulassen
+                    val voll = IntArray(spalten.size) { rand }
+                    val orte = messbar.mapIndexed { i, m ->
+                        val teil = stuecke[i].second
+                        val b = (spalte * teil.count() - 2 * rand - strich).toInt().coerceAtLeast(0)
+                        val p = m.measure(Constraints(minWidth = b, maxWidth = b))
+                        val y = teil.maxOf { voll[it] }
+                        teil.forEach { voll[it] = y + p.height + luecke }
+                        Triple(p, (spalte * teil.first).toInt() + strich + rand, y)
                     }
+                    val hoehe = if (orte.isEmpty()) 0 else voll.max() - luecke + rand
+                    layout((spalte * spalten.size).toInt(), hoehe.coerceIn(grenzen.minHeight, grenzen.maxHeight)) { orte.forEach { (p, x, y) -> p.place(x, y) } }
                 }
             }
         }
     }
 }
 
-/** Kleiner Termin im Planer: Uhrzeit und Titel auf zarter Personenfarbe. */
+/** Zusammenhängende Stücke aus [dabei]: [ja, ja, nein, ja] gibt 0..1 und 3..3. */
+internal fun nachbarn(dabei: List<Boolean>): List<IntRange> = buildList {
+    var anfang = -1
+    dabei.forEachIndexed { i, an ->
+        if (an && anfang < 0) anfang = i
+        if (!an && anfang >= 0) { add(anfang until i); anfang = -1 }
+    }
+    if (anfang >= 0) add(anfang..dabei.lastIndex)
+}
+
+/** Kleiner Termin im Planer: Uhrzeit und Titel auf zarter Personenfarbe. [leute]: über deren Spalten er liegt, ihre Farben stehen am Rand. */
 @Composable
-private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, spalte: Person?, vorbei: Boolean, onClick: () -> Unit) {
+private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, leute: List<Person>, vorbei: Boolean, onClick: () -> Unit) {
     val personen = daten.personenVon(termin)
     val lange = langeAuf(termin, onClick)
-    val farbe = if (spalte != null) farbeVon(spalte) else farbenVon(termin, personen).first()
+    val farben = if (leute.isNotEmpty()) leute.map { farbeVon(it) } else farbenVon(termin, personen).take(1)
+    val farbe = farben.first()
     val schema = MaterialTheme.colorScheme
     val beschreibung = terminBeschreibung(termin, tag, personen, vorbei)
     val tf = terminFarben(farbe, kraeftig = termin.ganztaegig, vorbei = vorbei)
@@ -367,7 +406,10 @@ private fun PlanerEintrag(termin: Termin, tag: LocalDate, daten: Kalenderdaten, 
             .graphicsLayer { alpha = if (vorbei) VORBEI_ALPHA else 1f }
             .height(IntrinsicSize.Min),
     ) {
-        if (tf.streifen) Box(Modifier.width(4.dp).fillMaxHeight().background(farbe)) else Spacer(Modifier.width(2.dp))
+        // Gemeinsamer Termin: ein Streifen je Person, auch in Designs, die sonst keinen haben
+        if (tf.streifen || farben.size > 1) Column(Modifier.width(4.dp).fillMaxHeight()) {
+            farben.forEach { Box(Modifier.weight(1f).fillMaxWidth().background(it)) }
+        } else Spacer(Modifier.width(2.dp))
         Column(Modifier.padding(start = 5.dp, end = 3.dp, top = 5.dp, bottom = 5.dp)) {
             BegrenzteSchrift {
                 // Ganztägiges braucht keine Zeile „Ganztags“: die kräftigere Farbe zeigt es schon

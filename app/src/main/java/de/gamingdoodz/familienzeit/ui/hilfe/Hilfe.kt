@@ -20,7 +20,7 @@ enum class Weg {
     TUTORIAL, TAG, WOCHE, MONAT, PLANER, AGENDA, NEUER_TERMIN, SUCHE, EINKAUF, AUFGABEN, ESSEN, INFOS, PINNWAND,
     FAMILIE, EINLADEN, MUELL, FERIEN, IMPORTIEREN, SICHERN, FOTO, SPRACHE, VORLAGEN, PAPIERKORB,
     KINDER, WAND, KINDER_UND_WAND, DRUCKEN, GEBURTSTAGE, FREIE_ZEIT, KARTEN, ABSTIMMUNGEN, TERMINE_TEILEN, WIDGET,
-    ERINNERUNGEN, AUSSEHEN, KALENDER_EINSTELLUNGEN, KONTO, SICHERHEIT, ANDERE_KALENDER,
+    ERINNERUNGEN, AUSSEHEN, DESIGN, KALENDER_EINSTELLUNGEN, KONTO, SICHERHEIT, ANDERE_KALENDER,
     MEHRERE_FAMILIEN, COMPUTER, ALLE_FUNKTIONEN, ANPASSEN, HILFE, EINSTELLUNGEN, HEUTE,
 }
 
@@ -87,7 +87,7 @@ enum class Thema(
     ANSICHTEN(
         Abschnitt.KALENDER, "Ansichten",
         "Oben im Kalender wechselst du zwischen [Tag](TAG), [Woche](WOCHE) und [Monat](MONAT). Dazu gibt es [Planer](PLANER) und [Agenda](AGENDA), ein- und ausblenden kannst du sie unter [Anpassen](ANPASSEN). " +
-            "Im Planer hat jede Person eine eigene Spalte, die Agenda zeigt alles, was kommt. " +
+            "Im Planer hat jede Person eine eigene Spalte, gemeinsame Termine gehen als Balken darüber. Die Agenda zeigt alles, was kommt. " +
             "Welche zuerst kommt, legst du in den [Einstellungen für den Kalender](KALENDER_EINSTELLUNGEN) fest.",
         { Symbole.Woche }, "wechseln startansicht übersicht spalten",
     ),
@@ -138,7 +138,7 @@ enum class Thema(
     VORLAGEN(
         Abschnitt.EINTRAGEN, "Vorlagen",
         "Für Termine, die oft vorkommen, wie Turnen oder Kita. Im neuen Termin stehen sie direkt unter dem Titel. Antippen genügt. " +
-            "Anlegen und ändern: [Vorlagen](VORLAGEN), oder im neuen Termin ganz rechts in der Reihe.",
+            "Anlegen und ändern: [Vorlagen](VORLAGEN), oder im neuen Termin oben bei „Bearbeiten“.",
         { Symbole.Vorlage }, "häufig schnell ausfüllen", { it.schreiben },
     ),
     MUELL(
@@ -148,7 +148,7 @@ enum class Thema(
     ),
     IMPORTIEREN(
         Abschnitt.EINTRAGEN, "Termine übernehmen",
-        "Vom Handy-Kalender, aus einer ICS-Datei, über einen Link oder aus einer anderen Familien-App: [Importieren](IMPORTIEREN). Fehlt einem Termin etwas, zum Beispiel das Geburtsjahr, wird es ergänzt. " +
+        "Vom Handy-Kalender, aus einer .ics-Datei, über einen Link oder aus einer anderen Familien-App: [Importieren](IMPORTIEREN). Fehlt einem Termin etwas, zum Beispiel das Geburtsjahr, wird es ergänzt. " +
             "Auch Geburtstage aus einem Stammbaum gehen, zum Beispiel von MyHeritage oder Ancestry, und aus deinen Kontakten: nur die, die du auswählst.",
         { Symbole.Importieren }, "import umzug wechseln google samsung outlook familywall cozi timetree ics stammbaum geburtstage myheritage ancestry gedcom kontakte adressbuch telefonbuch vcf", { it.schreiben },
     ),
@@ -267,7 +267,8 @@ enum class Thema(
     ),
     AUSSEHEN(
         Abschnitt.EINSTELLEN, "Aussehen",
-        "Hell oder dunkel, Schriftgröße, Farben und Designs zu Jahreszeiten und Festen: [Aussehen](AUSSEHEN).",
+        "Unter [Design](DESIGN) suchst du Farben aus, hell oder dunkel, auch zu Jahreszeiten und Festen. Die Vorschau zeigt gleich, wie dein Kalender aussieht, „Speichern“ übernimmt es. " +
+            "Schriftgröße, Kontrast und Bewegung stehen unter [Aussehen](AUSSEHEN).",
         { Symbole.Sonne }, "design dunkel schrift größer farbe weihnachten",
     ),
     WIDGET(
@@ -295,8 +296,10 @@ enum class Thema(
     ANPASSEN(
         Abschnitt.EINSTELLEN, "App selbst gestalten",
         "Unter [Anpassen](ANPASSEN) legst du fest, was unten in der Leiste steht, machst Ordner und blendest aus, was du nicht brauchst. " +
+            "Tippe an, was du ändern möchtest, und wähle aus. Oder drücke lange und zieh es an seinen Platz. " +
+            "Oben geht es zum [Design](DESIGN) und zu „Fertige Ansicht“. " +
             "Was du änderst, gilt erst mit „Speichern“ und nur auf diesem Handy. Eingetragenes bleibt erhalten, und „Zurücksetzen“ holt die übliche Leiste zurück. " +
-            "„Schnell einrichten“ stellt zwei Fragen und macht dir einen passenden Vorschlag. Unter „Ansichten im Kalender“ schaltest du zum Beispiel Planer und Agenda dazu. „Auf ein anderes Handy“ gibt alles per QR-Code weiter.",
+            "„Fertige Ansicht“ stellt zwei Fragen und macht dir einen passenden Vorschlag. Unter „Ansichten im Kalender“ schaltest du zum Beispiel Planer und Agenda dazu. „Auf ein anderes Handy“ gibt alles per QR-Code weiter.",
         { Symbole.Stift }, "leiste ordner verschieben sortieren funktionen ausblenden ausschalten abschalten weniger einschalten",
     ),
     ;

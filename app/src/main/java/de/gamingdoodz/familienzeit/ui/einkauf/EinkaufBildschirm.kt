@@ -319,7 +319,7 @@ fun EinkaufInhalt(
                 }
             }
             val zeile: @Composable (Artikel) -> Unit = { a ->
-                Zeile(a, darfSchreiben, darfAbhaken, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.gesucht(a.id == hell, MaterialTheme.shapes.medium))
+                Zeile(a, darfSchreiben, darfAbhaken, onAbhaken, onBearbeiten = { bearbeiten = a }, modifier = Modifier.gesucht(a.id == hell, MaterialTheme.shapes.medium, seitlich = 10.dp))
             }
             val offenTeil: LazyListScope.() -> Unit = {
                 if (offen == 0 && liste.isNotEmpty()) {
@@ -598,8 +598,9 @@ private fun Karte(modifier: Modifier = Modifier, inhalt: @Composable ColumnScope
             .fillMaxWidth()
             .weicherSchatten(form, 3.dp)
             .background(kartenFarbe(), form)
-            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
-            .animateContentSize(),
+            // Vor dem Innenabstand: schneidet beim Wachsen ab, der Rahmen nach der Suche steht aber etwas über
+            .animateContentSize()
+            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
         content = inhalt,
     )
 }

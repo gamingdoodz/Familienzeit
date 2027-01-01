@@ -136,9 +136,10 @@ fun GeburtstagsBildschirm(
         val zwei = doppelt()
         LazyColumn(
             state = stand,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = innen.calculateTopPadding() + 4.dp, bottom = innen.calculateBottomPadding() + 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = innen.calculateBottomPadding() + 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxSize(),
+            // Unter dem Kopf abschneiden: er ist durchsichtig, sonst liefe die Liste durch den Titel
+            modifier = Modifier.padding(top = innen.calculateTopPadding()).fillMaxSize(),
         ) {
             if (monate.isEmpty()) item(key = "leer") {
                 LeereSeite(
@@ -158,6 +159,21 @@ fun GeburtstagsBildschirm(
                         KnopfText("Neuer Geburtstag", style = MaterialTheme.typography.titleMedium)
                     }
                 }
+            }
+            // Foldable und Tablet quer: je zwei Monate nebeneinander
+            paarweise(monate.entries.toList(), zwei, key = { "m${it.key}" }, abstand = 16.dp) { (monat, liste), m ->
+                Column(m.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        monatJahr.format(monat),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 12.dp, start = 4.dp).semantics { heading() },
+                    )
+                    liste.forEach { t -> GeburtstagsKarte(t, heute, daten, onClick = { offen = t }) }
+                }
+            }
+            // Importieren braucht man selten: unter der Liste
+            if (darfSchreiben) {
                 if (onKontakte != null) {
                     item(key = "kontakte") {
                         TextButton(onClick = onKontakte, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -175,18 +191,6 @@ fun GeburtstagsBildschirm(
                             KnopfText(STAMMBAUM_TITEL)
                         }
                     }
-                }
-            }
-            // Foldable und Tablet quer: je zwei Monate nebeneinander
-            paarweise(monate.entries.toList(), zwei, key = { "m${it.key}" }, abstand = 16.dp) { (monat, liste), m ->
-                Column(m.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        monatJahr.format(monat),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 12.dp, start = 4.dp).semantics { heading() },
-                    )
-                    liste.forEach { t -> GeburtstagsKarte(t, heute, daten, onClick = { offen = t }) }
                 }
             }
         }

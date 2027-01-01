@@ -62,7 +62,7 @@ import de.gamingdoodz.familienzeit.ui.einstellungen.Kachel as SymbolKreis
 
 /** Was man außer Leiste und Kacheln noch anpassen kann, je eine eigene kleine Seite. */
 enum class AnpassSeite(val titel: String, symbol: () -> ImageVector) {
-    FERTIG("Schnell einrichten", { Symbole.Vorlage }),
+    FERTIG("Fertige Ansicht", { Symbole.Vorlage }),
     ANSICHTEN("Ansichten im Kalender", { Symbole.Woche }),
     WEITERGEBEN("Auf ein anderes Handy", { Symbole.Handy }),
     ;
@@ -80,7 +80,8 @@ enum class AnpassSeite(val titel: String, symbol: () -> ImageVector) {
 @Composable
 internal fun MehrAnpassen(g: Gestaltung, onSeite: (AnpassSeite) -> Unit) {
     // Ohne Rand der Gruppe: die Seite hält schon Abstand
-    AnpassSeite.entries.forEach { s ->
+    // Die fertigen Ansichten haben oben einen eigenen Knopf
+    (AnpassSeite.entries - AnpassSeite.FERTIG).forEach { s ->
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -113,7 +114,7 @@ internal fun AnpassUnterseite(
     onGrossRuhig: (Boolean) -> Unit,
     onZurueck: () -> Unit,
 ) {
-    // „Schnell einrichten“ beginnt mit den zwei Fragen vom ersten Öffnen, danach kommt der passende Vorschlag
+    // „Fertige Ansicht“ beginnt mit den zwei Fragen vom ersten Öffnen, danach kommt der passende Vorschlag
     var wer by rememberSaveable { mutableStateOf<Wer?>(null) }
     var was by rememberSaveable { mutableStateOf<Was?>(null) }
     var fragen by rememberSaveable { mutableStateOf(seite == AnpassSeite.FERTIG) }

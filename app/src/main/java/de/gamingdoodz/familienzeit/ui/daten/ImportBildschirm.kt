@@ -676,7 +676,9 @@ private fun Vorschau(
     val ergaenzbar = ergebnis?.ergaenzt.orEmpty()
     val ergaenzen = ergaenzbar.filterIndexed { i, _ -> i !in nicht } + derselbe.sorted().mapNotNull { vielleicht[it].ergaenzung }
     val zahl = ((ergebnis?.termine?.size ?: 0) + dazu.size).coerceAtMost(HOECHSTENS)
-    val gezeigt by animateIntAsState(zahl, tween(600), label = "Anzahl")
+    // Kommt nichts Neues dazu, zählt oben, was ergänzt wird (statt einer großen Null)
+    val nurErgaenzt = zahl == 0 && ergaenzen.isNotEmpty()
+    val gezeigt by animateIntAsState(if (nurErgaenzt) ergaenzen.size else zahl, tween(600), label = "Anzahl")
     val liste = remember(ergebnis) { Uebernahme.vorschau(ergebnis?.termine.orEmpty()) }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -704,7 +706,7 @@ private fun Vorschau(
                                     color = schema.onPrimaryContainer,
                                 )
                                 Text(
-                                    if (zahl == 1) "$wort kommt dazu" else "${wort}e kommen dazu",
+                                    if (nurErgaenzt) { if (ergaenzen.size == 1) "$wort wird ergänzt" else "${wort}e werden ergänzt" } else if (zahl == 1) "$wort kommt dazu" else "${wort}e kommen dazu",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = schema.onPrimaryContainer,
                                     modifier = Modifier.padding(bottom = 8.dp),
@@ -713,7 +715,7 @@ private fun Vorschau(
                             ergebnis?.let { e ->
                                 val notizen = buildList {
                                     if (e.serien > 0 && !geburtstage) add(if (e.serien == 1) "1 Serie" else "${e.serien} Serien")
-                                    if (ergaenzen.isNotEmpty()) add(if (ergaenzen.size == 1) "1 wird ergänzt" else "${ergaenzen.size} werden ergänzt")
+                                    if (ergaenzen.isNotEmpty() && !nurErgaenzt) add(if (ergaenzen.size == 1) "1 wird ergänzt" else "${ergaenzen.size} werden ergänzt")
                                     if (e.doppelt > 0) add("${e.doppelt} schon da")
                                     if (e.vergangen > 0) add("${e.vergangen} vergangen")
                                     if (e.abgesagt > 0) add("${e.abgesagt} abgesagt")
@@ -971,7 +973,7 @@ private fun VielleichtZeile(
                                 "Im Kalender: ${p.vorhanden.titel} · ${wannText(p.vorhanden)}",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = schema.onSurfaceVariant,
-                                maxLines = 2,
+                                maxLines = 4,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }

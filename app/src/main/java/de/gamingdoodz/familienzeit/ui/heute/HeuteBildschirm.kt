@@ -80,7 +80,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import de.gamingdoodz.familienzeit.daten.Pflicht
 import de.gamingdoodz.familienzeit.daten.Termin
-import de.gamingdoodz.familienzeit.ui.gestalten.ANPASSEN_TITEL
 import de.gamingdoodz.familienzeit.ui.gestalten.Kachel
 import de.gamingdoodz.familienzeit.ui.gestalten.speicherfrage
 import de.gamingdoodz.familienzeit.ui.hilfe.Lage
@@ -444,9 +443,9 @@ private fun BearbeitenKopf(zurueckMoeglich: Boolean, onRueckgaengig: () -> Unit,
         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = if (quer) 4.dp else 12.dp, bottom = if (quer) 4.dp else 8.dp).heightIn(min = 56.dp),
     ) {
         IconButton(onClick = onZurueck) { Icon(Symbole.Zurueck, contentDescription = "Zurück") }
-        BegrenzteSchrift(1.4f) {
+        BegrenzteSchrift(1.1f) {
             KnopfText(
-                ANPASSEN_TITEL, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Start, maxLines = 1,
+                "Heute anpassen", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Start, maxLines = 2,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
         }

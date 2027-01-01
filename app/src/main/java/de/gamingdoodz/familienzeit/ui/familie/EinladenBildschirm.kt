@@ -400,7 +400,7 @@ private fun RollenWahl(rolle: Rolle, gewaehlt: Boolean, modifier: Modifier = Mod
         modifier = modifier,
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(rolle.titel, style = MaterialTheme.typography.titleMedium)
+            KnopfText(rolle.titel, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Start)
             Spacer(Modifier.height(2.dp))
             Text(
                 if (rolle == Rolle.KIND) "Darf ansehen und Aufgaben abhaken" else "Darf Termine ändern",

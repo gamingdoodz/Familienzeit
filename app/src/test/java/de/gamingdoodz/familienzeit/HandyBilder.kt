@@ -212,7 +212,7 @@ open class HandyBilder {
         compose.onNodeWithContentDescription("Blatt groß").assertExists()
         foto("h_44_drucken_gross")
         compose.onNodeWithContentDescription("Schließen").tippen(); warten(1500)
-        compose.onAllNodes(hasText("PDF") and hasClickAction()).onFirst().tippen(); warten(1500)
+        compose.onAllNodes(hasText("Als PDF") and hasClickAction()).onFirst().tippen(); warten(1500)
         compose.onNodeWithText("Verschicken").assertExists()
         foto("h_44_drucken_pdf")
     }

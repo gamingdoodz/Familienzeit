@@ -41,9 +41,11 @@ internal fun speicherfrage(aktiv: Boolean, geaendert: Boolean, onSpeichern: () -
     val wache = LocalUngespeichert.current
     if (aktiv && wache != null) {
         DisposableEffect(wache) {
-            val f: (() -> Unit) -> Unit = { jetzt(it) }
+            // Liegt die Seite über einer anderen, die auch fragt („Design“ über „Anpassen“), kommt danach deren Frage
+            val darunter = wache.fragen
+            val f: (() -> Unit) -> Unit = { tun -> jetzt { if (darunter != null) darunter(tun) else tun() } }
             wache.fragen = f
-            onDispose { if (wache.fragen === f) wache.fragen = null }
+            onDispose { if (wache.fragen === f) wache.fragen = darunter }
         }
     }
     danach?.let { tun ->

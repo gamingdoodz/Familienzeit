@@ -45,7 +45,10 @@ data class WidgetTag(
     val schulfrei: Boolean,
     /** Personenfarben der Termine an diesem Tag (höchstens 3, für die Punkte in der Wochenleiste). */
     val punkte: List<Int>,
-)
+) {
+    /** Für schmale Widgets: "Heute", "Morgen" oder "Mi, 16.12." */
+    val kurzTitel: String get() = if ("," in titel) "$kurz, ${tag.dayOfMonth}.${tag.monthValue}." else titel
+}
 
 /** Alles, was die Widgets zeigen. */
 data class WidgetInhalt(

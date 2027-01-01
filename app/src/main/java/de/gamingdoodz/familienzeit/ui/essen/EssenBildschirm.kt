@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import de.gamingdoodz.familienzeit.ui.listen.WochentagWahl
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -223,7 +225,9 @@ fun EssenInhalt(
         snackbarHost = { SnackbarHost(leiste) },
         topBar = { Kopf(montag, heute, onWoche, onZurueck, offline) },
     ) { innen ->
-        val rollen = rememberLazyListState()
+        // Diese Woche beginnt beim heutigen Tag, die vergangenen stehen schmal darüber
+        val heuteNr = woche.indexOfFirst { it.first == heute }.coerceAtLeast(0)
+        val rollen = androidx.compose.runtime.key(montag) { rememberLazyListState(initialFirstVisibleItemIndex = heuteNr.takeIf { !doppelt() } ?: 0) }
         val rechts = rememberLazyListState()
         // Foldable und Tablet quer: die ganze Woche auf einen Blick, links vier Tage, rechts drei und der Einkauf
         val zwei = doppelt()
@@ -339,6 +343,55 @@ private fun Kopf(montag: LocalDate, heute: LocalDate, onWoche: (LocalDate) -> Un
     }
 }
 
+/** Ein vergangener Tag: eine schmale Zeile, damit heute und die nächsten Tage den Platz haben. Antippen ändert oder trägt nach. */
+@Composable
+private fun VergangenerTag(tag: LocalDate, gerichte: List<Gericht>, darfSchreiben: Boolean, onNeu: () -> Unit, onGericht: (Gericht) -> Unit, hell: String?) {
+    val schema = MaterialTheme.colorScheme
+    val form = RoundedCornerShape(18.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(kartenFarbe().copy(alpha = 0.6f), form)
+            .then(if (gerichte.any { it.id == hell }) Modifier.border(2.dp, schema.primary, form) else Modifier)
+            .padding(horizontal = 10.dp),
+    ) {
+        Text(
+            WOCHENTAG[tag.dayOfWeek.value - 1] + " ${tag.dayOfMonth}.",
+            style = MaterialTheme.typography.labelLarge,
+            color = schema.onSurfaceVariant,
+            maxLines = 1,
+            modifier = Modifier.widthIn(min = 60.dp).semantics { contentDescription = "${WOCHENTAG_LANG[tag.dayOfWeek.value - 1]}, ${tag.dayOfMonth}. ${MONATE[tag.monthValue - 1]}" },
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            if (gerichte.isEmpty()) {
+                Text(
+                    "Nichts eingetragen",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = schema.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth()
+                        .then(if (darfSchreiben) Modifier.clickable(role = Role.Button, onClickLabel = "Gericht eintragen") { onNeu() } else Modifier)
+                        .heightIn(min = 48.dp).wrapContentHeight(),
+                )
+            }
+            gerichte.forEach { g ->
+                Text(
+                    Essen.titelOhneBild(g),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = schema.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
+                        .then(if (darfSchreiben) Modifier.clickable(role = Role.Button, onClickLabel = "Ändern") { onGericht(g) } else Modifier)
+                        .semantics { contentDescription = "${g.mahlzeit.text}: ${Essen.titelOhneBild(g)}" }
+                        .heightIn(min = 48.dp).wrapContentHeight(),
+                )
+            }
+        }
+    }
+}
+
 /** Ein Tag: Datum links (heute farbig), rechts die Gerichte und „Was gibt es?“. */
 @Composable
 private fun TagKarte(
@@ -356,11 +409,15 @@ private fun TagKarte(
     val form = RoundedCornerShape(24.dp)
     val istHeute = tag == heute
     val vorbei = tag < heute
+    if (vorbei) {
+        VergangenerTag(tag, gerichte, darfSchreiben, onNeu, onGericht, hell)
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .weicherSchatten(form, if (vorbei) 0.dp else 4.dp)
-            .background(if (vorbei) kartenFarbe().copy(alpha = 0.6f) else kartenFarbe(), form)
+            .weicherSchatten(form, 4.dp)
+            .background(kartenFarbe(), form)
             .then(if (istHeute) Modifier.border(2.dp, schema.primary.copy(alpha = 0.6f), form) else Modifier)
             .padding(10.dp),
         verticalAlignment = Alignment.Top,
@@ -385,7 +442,7 @@ private fun TagKarte(
                 "${tag.dayOfMonth}",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = if (istHeute) schema.onPrimary else if (vorbei) schema.onSurfaceVariant else schema.onSurface,
+                color = if (istHeute) schema.onPrimary else schema.onSurface,
             )
         }
         Spacer(Modifier.width(10.dp))
@@ -500,16 +557,8 @@ private fun GerichtBearbeiten(
         title = { Text(if (neu) "Was gibt es?" else "Gericht ändern", modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (0L until 7L).map { montag.plusDays(it) }.forEach { t ->
-                        FilterChip(
-                            selected = tag == t,
-                            onClick = { tag = t },
-                            label = { KnopfText(WOCHENTAG[t.dayOfWeek.value - 1].lowercase().replaceFirstChar { it.uppercase() }) },
-                            shape = CircleShape,
-                            modifier = Modifier.semantics { contentDescription = WOCHENTAG_LANG[t.dayOfWeek.value - 1] },
-                        )
-                    }
+                WochentagWahl((0L until 7L).map { montag.plusDays(it) }.map { it.dayOfWeek }, tag.dayOfWeek.takeIf { tag >= montag && tag < montag.plusDays(7) }) { d ->
+                    tag = (0L until 7L).map { montag.plusDays(it) }.first { it.dayOfWeek == d }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Mahlzeit.entries.forEach { m ->

@@ -8,7 +8,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 const val HEUTE_TITEL = "Heute"
-const val HEUTE_ZEILE = "Das Wichtigste aus allen Bereichen"
 
 /** Wie hoch ein Baustein sein darf: größer zeigt mehr, abgeschnitten wird nie etwas. */
 enum class Groesse(val titel: String, val zeilen: Int) {

@@ -49,7 +49,7 @@ object Infos {
         return liste.filter { i ->
             val text = Einkauf.schluessel(i.titel + " " + i.notiz) + " " + nurZiffern(i.telefon)
             woerter.all { it in text }
-        }
+        }.sortedBy { i -> !Suche.amAnfang(woerter, listOf(NormalText(i.titel), NormalText(i.notiz), NormalText(nurZiffern(i.telefon)))) }
     }
 
     /** Nummer zum Wählen: nur Ziffern und ein führendes Plus. Leer, wenn keine Ziffern drin sind. */

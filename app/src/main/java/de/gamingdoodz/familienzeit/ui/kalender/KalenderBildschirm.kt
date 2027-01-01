@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.gestures.scrollBy
 import de.gamingdoodz.familienzeit.ui.theme.seitlich
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -185,10 +188,19 @@ fun KalenderBildschirm(
     val tagSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val wochenSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     // Planer läuft fortlaufend nach unten; oben steht die aktuelle Woche (mit dem Vortag im Blick)
+    // Mo–Do ab dem Wochenband (die ganze Woche bis heute ist zu sehen), Fr–So ab Mittwoch. Im niedrigen Querformat ab gestern
+    val planerStart = heute.dayOfWeek.value.let { if (niedrig()) it - 1 else if (it <= 4) 0 else 3 }
     val planerListe = rememberLazyListState(
-        // Mo–Do ab dem Wochenband (die ganze Woche bis heute ist zu sehen), Fr–So ab Mittwoch
-        initialFirstVisibleItemIndex = planerIndex(0) + if (heute.dayOfWeek.value <= 4) 0 else 3,
+        initialFirstVisibleItemIndex = planerIndex(0) + planerStart,
     )
+    // Das Wochenband bleibt oben stehen und läge sonst halb über dem ersten Tag
+    var planerAusgerichtet by rememberSaveable { mutableStateOf(planerStart == 0) }
+    LaunchedEffect(ansicht) {
+        if (ansicht != Ansicht.PLANER || planerAusgerichtet) return@LaunchedEffect
+        val sichtbar = snapshotFlow { planerListe.layoutInfo.visibleItemsInfo }.first { it.size > 1 }
+        planerAusgerichtet = true
+        sichtbar.firstOrNull { it.index % PLANER_JE_WOCHE == 0 }?.let { planerListe.scrollBy(-it.size.toFloat()) }
+    }
     val planerVersatz by remember { derivedStateOf { planerVersatz(planerListe.firstVisibleItemIndex) } }
     val monatsSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val seiten: PagerState? = when (ansicht) {
@@ -348,11 +360,12 @@ fun KalenderBildschirm(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = if (quer && blaetternNach != null) 4.dp else 20.dp, end = 12.dp, top = if (familie != null || quer) 4.dp else 12.dp, bottom = if (quer) 4.dp else 8.dp),
+                    .padding(start = if (!offen && blaetternNach != null) 4.dp else 20.dp, end = 12.dp, top = if (familie != null || quer) 4.dp else 12.dp, bottom = if (quer) 4.dp else 6.dp),
             ) {
                 // Alles außer der Pille teilt sich den Rest: so bleibt sie in jeder Ansicht ganz rechts an derselben Stelle
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                if (quer) blaetternNach?.let { BlaetternPfeil(pfeilZurueck, -1, it) }
+                // Pfeile neben dem Titel statt in einer eigenen Zeile: mehr Platz für die Termine
+                if (!offen) blaetternNach?.let { BlaetternPfeil(pfeilZurueck, -1, it) }
                 Column(
                     Modifier
                         .weight(1f, fill = !quer)
@@ -398,6 +411,10 @@ fun KalenderBildschirm(
                 if (quer) blaetternNach?.let { b ->
                     BlaetternPfeil(pfeilWeiter, 1, b)
                     if (!zeigtHeute) HeuteKnopf(zurueckZuHeute)
+                } else if (!offen) blaetternNach?.let { b ->
+                    // „Heute“ links vom Pfeil: so bleibt der Pfeil beim Weiterblättern unter dem Finger
+                    if (!zeigtHeute) HeuteKnopf(zurueckZuHeute, mitText = LocalConfiguration.current.screenWidthDp >= 400 && LocalDensity.current.fontScale <= 1.1f)
+                    BlaetternPfeil(pfeilWeiter, 1, b)
                 }
                 // Handy quer: Ansichten mit in der Kopfzeile, so bleibt mehr Höhe für den Kalender
                 if (quer) {
@@ -444,21 +461,6 @@ fun KalenderBildschirm(
                 exit = fadeOut(Bewegung.weich()) + shrinkVertically(Bewegung.weich()),
             ) {
                 VorfreudeLeiste(vorfreude, daten, onTermin = zeigeTermin)
-            }
-            // Blättern per Knopf (Wischen findet nicht jeder): fest über der Seite, nichts verdeckt die Knöpfe.
-            // Weggeblättert: „Heute“ in der Mitte (früher schwebend links unten, da verdeckte er Termine).
-            if (!quer && !offen) blaetternNach?.let { b ->
-                when (ansicht) {
-                    Ansicht.TAG -> Blaettern("Vortag", "Nächster Tag", b, onHeute = zurueckZuHeute.takeIf { !zeigtHeute })
-                    Ansicht.MONAT -> Blaettern(
-                        "Voriger Monat", "Nächster Monat", b,
-                        kurzZurueck = "Voriger", kurzWeiter = "Nächster", onHeute = zurueckZuHeute.takeIf { !zeigtHeute },
-                    )
-                    else -> Blaettern(
-                        "Vorige Woche", "Nächste Woche", b,
-                        kurzZurueck = "Vorige", kurzWeiter = "Nächste", onHeute = zurueckZuHeute.takeIf { !zeigtHeute },
-                    )
-                }
             }
             // Nach unten ziehen: sofort abgleichen
             PullToRefreshBox(

@@ -269,7 +269,7 @@ internal fun KontoInhalt(
         KontoZeile(
             KontoSymbole.QrCode,
             "Weiteres Gerät verbinden",
-            if (code == CodeLage.DA) "Zeigt hier einen QR-Code" else "Geht, sobald dein Code da ist",
+            if (code == CodeLage.DA) "Zeigt hier einen QR-Code" else "Geht, sobald du Internet hast",
             an = code == CodeLage.DA,
             onClick = onVerbinden,
         )

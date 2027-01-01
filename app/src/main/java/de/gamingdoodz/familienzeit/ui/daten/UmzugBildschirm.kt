@@ -395,7 +395,7 @@ private fun Woher(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Abschnitt("Termine holen")
-        WegKarte(Symbole.Datei, "ICS-Datei", "Kalenderdatei auswählen", onDatei)
+        WegKarte(Symbole.Datei, "Kalenderdatei", "Endet meist auf .ics", onDatei)
         WegKarte(Symbole.Link, "Kalender-Link", "Link aus einem anderen Kalender einfügen", onLink)
         WegKarte(Symbole.Handy, "Kalender auf diesem Handy", "Google, Samsung, Outlook und andere", onHandy)
         WegKarte(Symbole.Kamera, "Foto", "Elternbrief, Terminkarte, Wandkalender", onFoto)
