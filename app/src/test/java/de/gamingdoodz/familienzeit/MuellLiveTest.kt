@@ -92,8 +92,18 @@ class MuellLiveTest {
             Triple("Essen", "aio3", null),
             Triple("Adelebsen", "aio3", null),
         ).forEach { (o, s, st) ->
-            runCatching { pruefen(o, s, st) }.onFailure { fehler += "$o: $it"; println("FEHLER $o: $it") }
+            // Ein zweiter Versuch, falls ein Server kurz nicht antwortet
+            runCatching { runCatching { pruefen(o, s, st) }.getOrElse { Thread.sleep(3000); pruefen(o, s, st) } }.onFailure {
+                val text = it.message.orEmpty()
+                if (o in LASSEN_GITHUB_NICHT_DURCH && ("Keine Verbindung" in text || "(403)" in text)) println("GESPERRT $o: $text")
+                else { fehler += "$o: $it"; println("FEHLER $o: $it") }
+            }
         }
         assertTrue(fehler.joinToString("\n"), fehler.isEmpty())
+    }
+
+    private companion object {
+        /** Diese Betriebe sperren Rechenzentren aus, Handys kommen durch. Jeder andere Fehler bei ihnen zählt weiter. */
+        val LASSEN_GITHUB_NICHT_DURCH = setOf("Kummerfeld", "Aachen", "Celle", "Darmstadt")
     }
 }

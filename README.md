@@ -18,8 +18,12 @@ Diese Seite ist die Anleitung für den Betrieb: was von allein läuft, was bei P
 | Rechtsprüfung: Google-Regeln, Gesetze, Fristen, eigene Seiten | am 1. des Monats |
 | Schulferien | am 3. des Monats |
 | Müllkalender-Orte | am 5. des Monats |
+| Rezepte | alle drei Monate |
+| Neue App-Version zu den Testern in Google Play | nach jeder Änderung an der App, wenn alle Tests bestehen |
 
 Die genaue Uhrzeit schwankt, manchmal um einige Stunden. Das ist normal.
+
+GitHub schaltet Zeitpläne ab, wenn in einem öffentlichen Repository 60 Tage nichts passiert. Dagegen speichert die Prüfung „Sicherheit“ nach 25 ruhigen Tagen von selbst eine kleine Datei. Steht im [Bereich „Actions“](../../actions) bei einer Aufgabe trotzdem, dass sie abgeschaltet ist, tippe dort auf „Enable workflow“.
 
 ## Wenn eine E-Mail von GitHub kommt
 
@@ -49,6 +53,20 @@ Das letzte Ergebnis der Rechtsprüfung steht immer [hier](../../tree/rechtspruef
 3. Hilft das nicht: bei [Oracle Cloud](https://cloud.oracle.com) anmelden, Menü → Compute → Instances → den Server öffnen → „Reboot“. Dort laufen auch andere Projekte, die dann ein paar Minuten weg sind.
 4. Hat der Server dort eine neue IP-Adresse, muss sie bei [DuckDNS](https://www.duckdns.org) eingetragen werden.
 
+## Wenn der Server ganz weg ist
+
+Das ist unwahrscheinlich, zum Beispiel wenn Oracle ihn löscht. Die Kalender auf den Handys bleiben erhalten.
+
+1. App nicht deinstallieren und in der App nichts löschen oder abmelden. Die Kopie auf den Handys ist wertvoll.
+2. Schnell handeln: Die Sicherungen bei GitHub werden nach 30 Tagen gelöscht. Öffne die Aufgabe [„Sicherung“](../../actions/workflows/sicherung.yml), den letzten grünen Lauf, und lade unten bei „Artifacts“ die Datei herunter. Sie ist verschlüsselt.
+3. Für den Neuaufbau brauchst du jemanden mit Technikwissen. Die Schritte stehen in [server/README.md](server/README.md) unter „Server verloren“.
+
+## Wer was macht
+
+Auf dem Server laufen mehrere Projekte. Dieses hier kümmert sich nur um FamilienZeit und seine Datenbank. Um das, was alle gemeinsam nutzen, kümmert sich das Projekt Valdrakor: das Betriebssystem, den Webserver und den Schalter zum Anhalten einzelner Apps.
+
+Den Zugang zum Server findest du in deinem Oracle-Konto und im Repository Valdrakor. Einzelheiten stehen hier absichtlich nicht, weil diese Seite öffentlich ist.
+
 ## Diese Zugänge brauchst du dauerhaft
 
 - **GitHub:** hier liegt der Code, von hier laufen alle Prüfungen und Sicherungen
@@ -77,5 +95,5 @@ Lies E-Mails von diesen Anbietern. Sie kündigen dort Fristen und Änderungen an
 
 1. In den [Einstellungen des Repositorys](../../settings/access) unter „Collaborators“ den GitHub-Namen eintragen.
 2. Zuerst lesen: [KONTEXT.md](KONTEXT.md) (App, Entscheidungen, Aufbau) und [server/README.md](server/README.md) (Server).
-3. Ein Computer ist nicht nötig. Jede Änderung wird hier gebaut und getestet. Was auf `main` landet und alle Tests besteht, kommt von selbst zu den Testern in Google Play und auf den Server.
+3. Ein Computer ist nicht nötig. Jede Änderung wird hier gebaut und getestet. Was auf `main` landet und alle Tests besteht, kommt von selbst zu den Testern in Google Play und auf den Server. Ist der Test „Emulator“ rot, wird nichts in Google Play hochgeladen.
 4. Die Schlüssel liegen in den [Einstellungen unter „Secrets“](../../settings/secrets/actions). Man kann sie dort nur ersetzen, nicht ansehen. **Nie löschen oder neu erzeugen:** sonst lassen sich alte Sicherungen nicht mehr öffnen und die App ohne Play Store nicht mehr aktualisieren.
