@@ -81,6 +81,9 @@ cat > /etc/systemd/system/familienzeit.service <<EOF
 Description=FamilienZeit Server (PocketBase)
 After=network-online.target
 Wants=network-online.target
+# Mehrmals schnell an und aus (Schalter der Server-Verwaltung) darf den Start nicht sperren, ab Werk wäre nach 5 Starts in 10 s Schluss
+StartLimitIntervalSec=60
+StartLimitBurst=30
 
 [Service]
 User=$U
