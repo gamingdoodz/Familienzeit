@@ -20,7 +20,7 @@ flock -n 9 || exit 0
 # Stand des letzten Updates (ok, fehler, laeuft) und Meldung an die gemeinsame Server-Verwaltung, bei jedem Lauf, auch in der Pause.
 # Die Datei dort legt die Verwaltung an, geschrieben wird sie mit den Rechten des Dienstes. Fehler hier stören das Update nie
 STAND=$D/.update-stand
-ergebnis() { echo "$1 $(date +%s%3N)" >"$STAND"; }
+ergebnis() { [ -f "$STAND" ] || install -m 644 /dev/null "$STAND"; echo "$1 $(date +%s%3N)" >"$STAND"; }   # nur root schreibt
 status() {
   [ -f "${FZ_STATUS:=/var/lib/hofmeister/extern/familienzeit.json}" ] || return 0
   python3 -I "$R/server/status.py" | als python3 -I "$R/server/status.py" --schreiben "$FZ_STATUS" || echo "Status nicht geschrieben"
