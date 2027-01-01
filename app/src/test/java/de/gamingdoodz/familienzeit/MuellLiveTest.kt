@@ -76,6 +76,7 @@ class MuellLiveTest {
     @Test fun echteBetriebe() {
         assumeTrue(System.getenv("FZ_MUELL_LIVE") == "1")
         val fehler = mutableListOf<String>()
+        val leer = mutableListOf<String>()
         listOf(
             Triple("Munningen", "awido", "Laub"),
             Triple("Wemding", "awido", null),
@@ -96,9 +97,12 @@ class MuellLiveTest {
             runCatching { runCatching { pruefen(o, s, st) }.getOrElse { Thread.sleep(3000); pruefen(o, s, st) } }.onFailure {
                 val text = it.message.orEmpty()
                 if (o in LASSEN_GITHUB_NICHT_DURCH && ("Keine Verbindung" in text || "(403)" in text)) println("GESPERRT $o: $text")
+                // Einzelne Betriebe stellen die Termine fürs neue Jahr erst spät ein. Bei mehreren zugleich stimmt etwas nicht.
+                else if ("ohne kommende Termine" in text) { leer += o; println("LEER $o: $text") }
                 else { fehler += "$o: $it"; println("FEHLER $o: $it") }
             }
         }
+        if (leer.size > 2) fehler += "Ohne kommende Termine: $leer"
         assertTrue(fehler.joinToString("\n"), fehler.isEmpty())
     }
 
