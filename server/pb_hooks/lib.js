@@ -514,7 +514,7 @@ module.exports = {
   },
 
   // Schöne, schlanke Einladungsseite (hell und dunkel, ohne fremde Dateien)
-  einladungsSeite(code, v) {
+  einladungsSeite(code, v, nonce) {
     const lesbar = code.slice(0, 4) + "-" + code.slice(4)
     const kaestchen = code.split("").map((c, i) => (i === 4 ? '<span class="luecke"></span>' : "") + `<span class="k" style="--i:${i}">${esc(c)}</span>`).join("")
     const app = `intent://e/${code}#Intent;scheme=familienzeit;package=${PAKET};S.browser_fallback_url=${encodeURIComponent(HERUNTERLADEN)};end`
@@ -554,7 +554,7 @@ ${STIL}</style></head>
 </div>
 <footer>FamilienZeit · Der Familienkalender · <a href="/impressum">Impressum</a></footer>
 </main>
-<script>
+<script nonce="${nonce}">
 (function(){
 var k=document.getElementById("kopieren");
 if(k)k.onclick=function(){var t=${JSON.stringify(lesbar)};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){k.textContent="Kopiert ✓";setTimeout(function(){k.textContent="Code kopieren"},2000)},function(){k.textContent=t})};

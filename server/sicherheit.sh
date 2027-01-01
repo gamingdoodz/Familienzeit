@@ -110,6 +110,18 @@ pruefen() {
     offen familienzeit "der Dienst kann seinen eigenen Code ändern"
   fi
   ss -H -ltn 'sport = :8300' | grep -v '127\.0\.0\.1:8300' && offen familienzeit "PocketBase ist direkt von außen erreichbar"
+  # Nur Anzahlen je Tag, ohne Adressen (pb_hooks/schutz.js). Die Datei gehört dem Dienst, darum nur mit dessen Rechten lesen.
+  # "wege" (Versuche, die Verwaltung zu öffnen) machen Suchprogramme im Internet ständig: nur anzeigen.
+  echo "Abgewehrt:"; sudo -u "$U" head -c 5000 "$D/pb_data/auffaellig.json" >"$T/auf" 2>/dev/null; cat "$T/auf"; echo
+  if ! python3 -I - "$T/auf" <<'PY'
+import json, sys, datetime
+try: tage = json.load(open(sys.argv[1]))
+except ValueError: sys.exit(0)
+ab = str(datetime.date.today() - datetime.timedelta(days=7))
+viel = {"anmeldungen": 1000, "codes": 300, "abruf": 200}
+sys.exit(any(int(w.get(a, 0)) > n for t, w in tage.items() if t >= ab for a, n in viel.items()))
+PY
+  then offen angriff "sehr viele abgelehnte Versuche an einem Tag"; fi
   echo "Platz:"; df -h / | tail -1
   [ "$(df -P / | awk 'NR==2 {print $5}' | tr -d %)" -lt 90 ] || offen platz "Platte fast voll"
 }

@@ -119,6 +119,10 @@ handle {
   `laden`, `aussen` und `anbieter.txt` schreiben. Grund: `aktualisieren.sh` läuft als root und startet Skripte aus `repo`.
 - `aktualisieren.sh` fasst Dateien des Dienstes nur mit dessen Rechten an (`als …`). Neue Skripte für root ebenso schreiben.
 - Neuer Ordner zum Schreiben: in `einrichten.sh` bei `eigen` eintragen.
+- Webseiten: Kopfzeilen für alle setzt `schutz.js`, die Skriptregeln (CSP) jede Seite selbst. Eingebettete Skripte nur mit `nonce`, nie `unsafe-inline`.
+  Fremde Internetseiten dürfen nicht mitlesen (`--origins` in `einrichten.sh`, nur unsere Adressen).
+- Abgewehrtes wird gezählt (abgelehnte Anmeldungen, falsche Codes, falscher Abrufschlüssel, gesperrte Wege): nur Anzahl je Tag, keine Adressen,
+  in `pb_data/auffaellig.json`, 8 Tage. Auffällig viele meldet `sicherheit.sh` als „angriff“.
 
 ## Läuft von allein (auch ohne dass jemand etwas tut)
 - Täglich: Sicherung, Erreichbarkeit, Lieferung, Selbstprüfung des Servers. Montags holt der Workflow „Sicherheit“ deren Ergebnis ab.

@@ -40,7 +40,10 @@ jobs:
 
       - name: Verschlüsselten Wert speichern
         if: inputs.wert != ''
+        env:
+          WERT: ${{ inputs.wert }}
+          KEY_ID: ${{ inputs.key_id }}
         run: |
           gh api -X PUT "repos/$REPO/actions/secrets/PLAY_SERVICE_ACCOUNT_JSON" \
-            -f encrypted_value="${{ inputs.wert }}" -f key_id="${{ inputs.key_id }}"
+            -f encrypted_value="$WERT" -f key_id="$KEY_ID"
           echo "Secret PLAY_SERVICE_ACCOUNT_JSON gespeichert."

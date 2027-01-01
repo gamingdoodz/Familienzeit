@@ -139,7 +139,8 @@ routerAdd("GET", "/k/{code}", (e) => {
   const app = `intent://k/${code}#Intent;scheme=familienzeit;package=${lib.PAKET};S.browser_fallback_url=${encodeURIComponent(lib.HERUNTERLADEN)};end`
   const h = e.response.header()
   h.set("Cache-Control", "no-store")
-  h.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+  const nonce = $security.randomString(24) // nur unser eigenes Skript läuft
+  h.set("Content-Security-Policy", `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`)
   h.set("Referrer-Policy", "no-referrer")
   return e.html(200, `<!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
@@ -151,7 +152,7 @@ routerAdd("GET", "/k/{code}", (e) => {
 <div class="code-box"><p class="klein">Oder in der App unter Einstellungen → Familie → Bildschirme diesen Code eingeben</p>
 <div class="code">${code.split("").map((c, i) => (i === 4 ? '<span class="luecke"></span>' : "") + `<span class="k" style="--i:${i}">${lib.esc(c)}</span>`).join("")}</div></div>
 </div><footer>FamilienZeit · Der Familienkalender</footer></main>
-<script>(function(){var o=document.getElementById("oeffnen"),fp=(location.hash||"").slice(1);if(/^[0-9a-f]{16}$/.test(fp))o.href=o.href.replace("intent://k/${code}#","intent://k/${code}/"+fp+"#");if(/Android/i.test(navigator.userAgent))setTimeout(function(){location.href=o.href},300)})()</script>
+<script nonce="${nonce}">(function(){var o=document.getElementById("oeffnen"),fp=(location.hash||"").slice(1);if(/^[0-9a-f]{16}$/.test(fp))o.href=o.href.replace("intent://k/${code}#","intent://k/${code}/"+fp+"#");if(/Android/i.test(navigator.userAgent))setTimeout(function(){location.href=o.href},300)})()</script>
 </body></html>`)
 })
 

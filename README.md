@@ -13,6 +13,7 @@ Diese Seite ist die Anleitung für den Betrieb: was von allein läuft, was bei P
 | Prüfung, ob der Server erreichbar ist | täglich |
 | Sicherheitsupdates des Servers | täglich |
 | Sicherheitsprüfung des Servers | täglich, Ergebnis montags |
+| Suche nach bekannten Lücken in den Bausteinen der App | dienstags |
 | Neue Versionen der Datenbank, mit Test und Rückweg | mittwochs |
 | Prüfung der Lizenzen freier Quellen | montags |
 | Rechtsprüfung: Google-Regeln, Gesetze, Fristen, eigene Seiten | am 1. des Monats |
@@ -37,6 +38,7 @@ GitHub schaltet Zeitpläne ab, wenn in einem öffentlichen Repository 60 Tage ni
 | Server | App-Server nicht erreichbar oder Platz knapp | sofort nachsehen |
 | Sicherung | die tägliche Sicherung fehlt | in den nächsten Tagen |
 | Sicherheit | am Server ist etwas offen, der Grund steht im Protokoll | in den nächsten Tagen |
+| Lücken | ein Baustein der App hat eine bekannte Schwachstelle, im Protokoll steht, welche Version hilft | in den nächsten Wochen, am besten mit jemandem mit Technikwissen |
 | Lieferung | neue Dateien sind nicht auf dem Server angekommen | kann warten |
 | Freigabe | der Server weiß nicht, welche Version im Play Store freigegeben ist. Der Hinweis auf neue Versionen kommt dann später | kann warten |
 | PocketBase | neue Version der Datenbank hat den Test nicht bestanden, die alte läuft weiter | kann warten |

@@ -4,11 +4,14 @@
 
 routerUse((e) => {
   const s = require(`${__hooks}/schutz.js`)
-  if (!s.anfrage(e)) return e.next()
+  const gross = s.anfrage(e)
   try {
     return e.next()
+  } catch (err) {
+    s.abgelehnt(e)
+    throw err
   } finally {
-    s.grossFertig($app)
+    if (gross) s.grossFertig($app)
   }
 })
 
@@ -34,6 +37,10 @@ onRecordUpdateRequest((e) => {
   if (e.record.getUnsavedFiles("photo").length && s.platz($app) !== "ok") throw new ApiError(507, "Gerade sind keine neuen Fotos möglich. Bitte später noch mal.")
   e.next()
 }, "persons")
+
+cronAdd("familienzeit_auffaellig", "* * * * *", () => {
+  require(`${__hooks}/schutz.js`).auffaelligSpeichern($app)
+})
 
 cronAdd("familienzeit_schutz", "7 * * * *", () => {
   require(`${__hooks}/schutz.js`).aufraeumen($app)

@@ -1,7 +1,7 @@
 // Webseite „Konto und Daten löschen“ (Google Play verlangt sie neben dem Knopf in der App).
 // Wird mit require geladen, ist selbst kein Hook. Ohne Anmeldung: man weist sich mit dem Wiederherstellungscode aus.
 
-module.exports = function loeschSeite(lib) {
+module.exports = function loeschSeite(lib, nonce) {
   return `<!doctype html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -70,7 +70,7 @@ button.knopf:disabled{opacity:.55;cursor:default}
 </div>
 <footer>FamilienZeit · <a href="/datenschutz">Datenschutz</a> · <a href="/impressum">Impressum</a></footer>
 </main>
-<script>
+<script nonce="${nonce}">
 (function(){
 var $=function(i){return document.getElementById(i)};
 var code="";
