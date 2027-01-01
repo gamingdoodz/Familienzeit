@@ -66,12 +66,27 @@ jobs:
           rm -f "$RUNNER_TEMP/d.db"
           echo "Sicherung ist lesbar und vollständig."
 
+      # Damit eine heruntergeladene Kopie auch ohne GitHub reicht: Programmcode und Anleitung dazu, alles außer dem Schlüssel
+      - name: Notfall-Kopie packen
+        if: steps.pause.outputs.pause != 'ja'
+        env:
+          PRIVAT: ${{ github.event.repository.private }}
+        run: |
+          set -euo pipefail
+          mkdir notfall
+          cp sicherung.p7m notfall/
+          cp werkzeuge/notfall_liesmich.txt notfall/LIESMICH.txt
+          # Privat ist der Platz bei GitHub knapp, dann nur der Server-Teil
+          teil=(); [ "$PRIVAT" != true ] || teil=(server README.md KONTEXT.md)
+          git archive --format=zip -o notfall/code.zip HEAD "${teil[@]}"
+          ls -l notfall
+
       - name: Aufheben (30 Tage)
         if: steps.pause.outputs.pause != 'ja'
         uses: actions/upload-artifact@v7
         with:
           name: sicherung-${{ steps.holen.outputs.tag }}
-          path: sicherung.p7m
+          path: notfall/
           retention-days: 30
           compression-level: 0
           overwrite: true

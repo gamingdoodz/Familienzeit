@@ -1,0 +1,20 @@
+FamilienZeit: Notfall-Kopie
+
+In diesem Ordner liegt alles, um FamilienZeit ohne GitHub und ohne den alten Server wieder aufzubauen.
+Nur der Schlüssel (familienzeit-schluessel.txt) liegt absichtlich nicht dabei.
+
+- sicherung.p7m   alle Daten des Servers von diesem Tag, verschlüsselt
+- code.zip        der Programmcode, mit Anleitungen: README.md, server/README.md und KONTEXT.md
+
+Sicherung öffnen
+Auf einem Computer mit Linux oder Mac (OpenSSL 3), Schlüssel und Sicherung im selben Ordner:
+
+openssl cms -decrypt -binary -inform DER -inkey familienzeit-schluessel.txt -in sicherung.p7m -out sicherung.zip
+
+Die Datei sicherung.zip enthält die Datenbank data.db (SQLite, für PocketBase) und die Fotos.
+Auch darin bleiben die Termine und andere Inhalte der Familien verschlüsselt. Lesen können sie nur die Handys der Familien.
+Geöffnet nie ins Internet stellen und nach Gebrauch löschen.
+
+Server neu aufbauen
+Schritte in code.zip, Datei server/README.md, Abschnitt „Server verloren“. Zurückspielen auf dem neuen Server:
+sudo bash server/zurueckspielen.sh sicherung.p7m familienzeit-schluessel.txt

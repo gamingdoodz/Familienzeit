@@ -60,8 +60,21 @@ Das letzte Ergebnis der Rechtsprüfung steht immer [hier](../../tree/rechtspruef
 Das ist unwahrscheinlich, zum Beispiel wenn Oracle ihn löscht. Die Kalender auf den Handys bleiben erhalten.
 
 1. App nicht deinstallieren und in der App nichts löschen oder abmelden. Die Kopie auf den Handys ist wertvoll.
-2. Schnell handeln: Die Sicherungen bei GitHub werden nach 30 Tagen gelöscht. Öffne die Aufgabe [„Sicherung“](../../actions/workflows/sicherung.yml), den letzten grünen Lauf, und lade unten bei „Artifacts“ die Datei herunter. Sie ist verschlüsselt.
+2. Schnell handeln: Die Sicherungen bei GitHub werden nach 30 Tagen gelöscht. Öffne die Aufgabe [„Sicherung“](../../actions/workflows/sicherung.yml), den letzten grünen Lauf, und lade unten bei „Artifacts“ die Datei herunter. Sie ist verschlüsselt. Geht GitHub nicht, nimm deine eigene Notfall-Kopie (nächster Abschnitt).
 3. Für den Neuaufbau brauchst du jemanden mit Technikwissen. Die Schritte stehen in [server/README.md](server/README.md) unter „Server verloren“.
+
+## Deine Notfall-Kopie
+
+Server und Sicherungen hängen an deinen Konten bei Oracle und GitHub. Mit einer eigenen Kopie geht es auch weiter, wenn GitHub einmal wegfällt. Sie besteht aus zwei Dateien:
+
+- **Der Schlüssel** (`familienzeit-schluessel.txt`). Den holst du nur einmal, auf der Seite [Notfall-Kopie](https://familienzeit-app.duckdns.org/web/notfall.html). Dort stehen die Schritte, sie gehen am Handy. Er ist so geheim wie ein Passwort: niemandem schicken, nicht ins Repository legen.
+- **Eine Sicherung.** Aufgabe [„Sicherung“](../../actions/workflows/sicherung.yml) öffnen, den obersten grünen Lauf, unten bei „Artifacts“ die Datei `sicherung-…` herunterladen. Darin liegen auch der Programmcode und eine Anleitung.
+
+Bewahre beide nicht nur auf dem Handy auf, und nicht am selben Ort. Ob sie zusammenpassen, prüft Teil 2 derselben Seite.
+
+**Alle drei Monate** eine neue Sicherung herunterladen und die alte löschen. Länger als sechs Monate darf keine liegen bleiben, das steht so in der Datenschutzerklärung. Der Schlüssel bleibt derselbe.
+
+**Ohne GitHub öffnen:** ZIP entpacken, `LIESMICH.txt` lesen. Darin steht der Befehl zum Öffnen und wie der Server neu aufgebaut wird. Dafür brauchst du jemanden mit Technikwissen und einen Computer.
 
 ## Wer was macht
 
