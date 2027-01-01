@@ -65,6 +65,8 @@ Das ist unwahrscheinlich, zum Beispiel wenn Oracle ihn löscht. Die Kalender auf
 
 Auf dem Server laufen mehrere Projekte. Dieses hier kümmert sich nur um FamilienZeit und seine Datenbank. Um das, was alle gemeinsam nutzen, kümmert sich das Projekt Valdrakor: das Betriebssystem, den Webserver und den Schalter zum Anhalten einzelner Apps.
 
+Braucht ein Update einen Neustart, startet Valdrakor den Server von selbst neu: nachts, frühestens nach zwei Tagen und nur, wenn niemand spielt. Alles auf dem Server ist dann ein paar Minuten weg und kommt von selbst wieder. Passiert das über 30 Tage nicht, meldet es die Prüfung „Sicherheit“. Dann hilft ein Neustart von Hand bei Oracle, siehe oben unter „Wenn die App keine Verbindung hat“, Schritt 3.
+
 Den Zugang zum Server findest du in deinem Oracle-Konto und im Repository Valdrakor. Einzelheiten stehen hier absichtlich nicht, weil diese Seite öffentlich ist.
 
 ## Diese Zugänge brauchst du dauerhaft
@@ -87,7 +89,6 @@ Lies E-Mails von diesen Anbietern. Sie kündigen dort Fristen und Änderungen an
 - **Zwei neue Google-Regeln im Jahr 2027:**
   - Apps ohne Play Store: Handys mit Google-Diensten installieren nach und nach nur noch Apps, die bei Google angemeldet sind. Für die App aus dem Play Store meldet Google das meist selbst an. Die Datei (APK) hat einen anderen Schlüssel (Fingerabdruck beginnt mit 51:CD:51:32), der dort extra dazugehört: Play Console, Seite „Identitätsbestätigung für Android-Entwickler“, FamilienZeit, „Schlüssel hinzufügen“. Will Google einen Nachweis, baut ihn der Workflow „Schlüsselnachweis“. Ohne Google-Dienste (zum Beispiel Jolla) ändert sich nichts.
   - Ab April 2027 sollen Apps mit Anmeldung nach einem Handywechsel von selbst angemeldet sein, mit einer Schnittstelle von Google. FamilienZeit hat keine Anmeldung, nur ein unsichtbares Gerätekonto. Ob Google sie trotzdem dazu zählt, ist offen. Falls ja, kommt eine Nachricht in der Play Console.
-- **Der Neustart des Servers nach manchen Updates.** Die Updates sind dann schon eingespielt, wirken aber erst danach ganz. Die Prüfung „Sicherheit“ meldet es.
 - **Ein neues Betriebssystem für den Server.** Das jetzige bekommt bis 2029 Sicherheitsupdates, die Prüfung „Sicherheit“ meldet sich vorher.
 - **Die Freigabe für alle im Play Store.** Die App ist im geschlossenen Test. Google verlangt für die Freigabe 12 Tester, die 14 Tage am Stück dabei sind.
 

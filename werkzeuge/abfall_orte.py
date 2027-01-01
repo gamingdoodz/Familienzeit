@@ -4,33 +4,25 @@ Verzeichnis der Orte, für die FamilienZeit den Müllkalender automatisch findet
 
 Welche Abfallbetriebe welches System nutzen, steht im freien Projekt
 github.com/mampfes/hacs_waste_collection_schedule (MIT-Lizenz, Steffen Zimmermann und Mitwirkende).
-Dieses Skript liest dort nur die Listen der Betriebe aus (AWIDO, AbfallNavi, Jumomind/MyMuell, Abfall+/abfall.io)
-und fragt dann bei jedem Betrieb die Orte ab. Ergebnis: eine kleine JSON-Datei, die der App beiliegt.
+Die Listen der Betriebe (AWIDO, AbfallNavi, Jumomind/MyMuell, Abfall+/abfall.io) liegen als abfall_betriebe.json daneben:
+so hängt der Monatslauf nicht davon ab, wie das Projekt seinen Code umbaut. Dieses Skript fragt bei jedem Betrieb die Orte ab. Ergebnis: eine kleine JSON-Datei, die der App beiliegt.
 Die Abfuhrtermine selbst holt später das Handy direkt beim Betrieb.
 
-Aufruf: abfall_orte.py <pfad zu hacs_waste_collection_schedule> <ausgabe.json> [Prüf-Ort ...]
+Aufruf: abfall_orte.py <ausgabe.json> [Prüf-Ort ...]
 """
-import ast
 import concurrent.futures as cf
 import datetime
 import html
 import json
+import os
 import re
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 
-QUELLE = "custom_components/waste_collection_schedule/waste_collection_schedule"
+BETRIEBE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "abfall_betriebe.json")
 UA = {"User-Agent": "FamilienZeit-Verzeichnis", "Accept-Encoding": "identity"}
-
-
-def liste_aus(datei, name):
-    baum = ast.parse(open(datei, encoding="utf-8").read())
-    for knoten in baum.body:
-        if isinstance(knoten, ast.Assign) and any(getattr(z, "id", None) == name for z in knoten.targets):
-            return ast.literal_eval(knoten.value)
-    raise SystemExit(f"{name} nicht in {datei}")
 
 
 def holen(url, params=None):
@@ -131,22 +123,6 @@ def aio3_orte(kennung, adresse):
         else:
             orte.append((name, f"c:{c['id']}|{c.get('idHouseNumber') or ''}"))
     return orte
-
-
-def aio_schluessel_aus_ics(wcs, bekannt):
-    """Weitere Abfall+-Schlüssel aus den Kalender-Link-Beispielen (doc/ics/yaml) sammeln."""
-    import glob
-    gefunden = []
-    for datei in sorted(glob.glob(f"{wcs}/doc/ics/yaml/*.yaml")):
-        text = open(datei, encoding="utf-8").read()
-        titel = (re.search(r"^title:\s*(.+)$", text, re.M) or [None, ""])[1].strip()
-        for m in re.finditer(r"^\s{2}([^\n:]+):\s*\n\s+url:\s*https://api\.abfall\.io/?\?key=([0-9a-f]{32})", text, re.M):
-            name, k = m.group(1).strip(), m.group(2)
-            if k in bekannt:
-                continue
-            bekannt.add(k)
-            gefunden.append({"service_id": k, "title": name if "abfall" in titel.lower() and "io" in titel.lower() else titel, "url": ""})
-    return gefunden
 
 
 ORTSTEILE_URL = "https://raw.githubusercontent.com/openpotato/openplzapi.data/main/src/de/osm/streets.csv"
@@ -281,13 +257,10 @@ def alle_ortsteil_quellen():
 
 
 def main():
-    wcs, ausgabe, *pruefen = sys.argv[1:]
-    awido = liste_aus(f"{wcs}/{QUELLE}/source/awido_de.py", "SERVICE_MAP")
-    navi = liste_aus(f"{wcs}/{QUELLE}/service/AbfallnaviDe.py", "SERVICE_DOMAINS")
-    jumo = liste_aus(f"{wcs}/{QUELLE}/source/jumomind_de.py", "SERVICE_MAP")
-    aio = liste_aus(f"{wcs}/{QUELLE}/service/AbfallIO.py", "SERVICE_MAP")
-    aio3 = liste_aus(f"{wcs}/{QUELLE}/service/AbfallIOGraphQL.py", "SERVICE_MAP")
-    aio3 += aio_schluessel_aus_ics(wcs, {s["service_id"] for s in aio + aio3})
+    ausgabe, *pruefen = sys.argv[1:]
+    with open(BETRIEBE, encoding="utf-8") as f:
+        listen = json.load(f)
+    awido, navi, jumo, aio, aio3 = (listen[k] for k in ("awido", "navi", "jumo", "aio", "aio3"))
 
     auftraege = []  # (system, kennung, name, adresse)
     gesehen = set()
