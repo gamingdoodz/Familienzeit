@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.einstellungen
 
+import de.gamingdoodz.familienzeit.ui.theme.echteHoehe
 import de.gamingdoodz.familienzeit.ui.theme.AlertDialog
 import de.gamingdoodz.familienzeit.ui.theme.KartenSpalten
 import androidx.compose.ui.graphics.graphicsLayer
@@ -503,6 +504,7 @@ private fun GrosseKachel(k: KachelEintrag, zusatz: String?, modifier: Modifier, 
         }
         KnopfText(
             k.titel,
+            modifier = Modifier.echteHoehe(k.titel, MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,

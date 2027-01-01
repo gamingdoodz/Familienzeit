@@ -245,7 +245,7 @@ fun Einrichten(
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Tipp: Im Termin „Tage bis dahin zählen“ einschalten, dann zählt er auch oben im Kalender.",
+                        "Tipp: Schalte im Termin „Countdown“ ein, dann zählt er auch oben im Kalender.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

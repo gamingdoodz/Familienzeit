@@ -148,7 +148,7 @@ enum class Thema(
     ),
     IMPORTIEREN(
         Abschnitt.EINTRAGEN, "Termine übernehmen",
-        "Vom Handy-Kalender, aus einer ICS-Datei, über einen Link oder aus einer anderen Familien-App: [Importieren](IMPORTIEREN). Fehlt einem Termin etwas, zum Beispiel das Geburtsjahr, wird es ergänzt. " +
+        "Vom Handy-Kalender, aus einer .ics-Datei, über einen Link oder aus einer anderen Familien-App: [Importieren](IMPORTIEREN). Fehlt einem Termin etwas, zum Beispiel das Geburtsjahr, wird es ergänzt. " +
             "Auch Geburtstage aus einem Stammbaum gehen, zum Beispiel von MyHeritage oder Ancestry, und aus deinen Kontakten: nur die, die du auswählst.",
         { Symbole.Importieren }, "import umzug wechseln google samsung outlook familywall cozi timetree ics stammbaum geburtstage myheritage ancestry gedcom kontakte adressbuch telefonbuch vcf", { it.schreiben },
     ),

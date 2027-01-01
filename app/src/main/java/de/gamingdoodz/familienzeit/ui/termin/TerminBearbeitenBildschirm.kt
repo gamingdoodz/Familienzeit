@@ -241,7 +241,7 @@ fun TerminBearbeitenBildschirm(
                 }
 
                 Zweispaltig(abstand = 14.dp, links = {
-                Abschnitt(Symbole.Familie, "Für wen?") {
+                Abschnitt(Symbole.Familie, if (mitGeburtsjahr) "Wer feiert mit?" else "Für wen?") {
                     PersonenWahl(
                         personen = daten.personen,
                         gewaehlt = entwurf.personen,
@@ -250,7 +250,7 @@ fun TerminBearbeitenBildschirm(
                 }
 
                 Abschnitt(Symbole.Uhr, "Wann?") {
-                    WannTeil(entwurf, ohneWiederholung = true) { entwurf = it }
+                    WannTeil(entwurf, ohneWiederholung = true, geburtstag = mitGeburtsjahr && entwurf.ganztaegig && entwurf.beginn == entwurf.ende) { entwurf = it }
                     if (mitGeburtsjahr) {
                         OutlinedTextField(
                             value = geburtsjahr,

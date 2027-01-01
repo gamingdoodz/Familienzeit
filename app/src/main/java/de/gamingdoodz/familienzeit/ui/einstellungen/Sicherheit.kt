@@ -134,7 +134,7 @@ internal fun sicherheitsPunkte(lage: SicherheitsLage): List<SicherheitsPunkt> = 
     if (lage.gaestelinks > 0) add(
         SicherheitsPunkt(
             if (lage.gaestelinks == 1) "1 Link für Gäste ist an" else "${lage.gaestelinks} Links für Gäste sind an",
-            "Wer einen hat, sieht nur diesen einen Termin oder diese Abstimmung und kann antworten. Abschalten: „Wer kommt?“ im Termin oder unter „Alle Funktionen“ die Abstimmungen, dort auf „Mehr“.",
+            "Wer einen hat, sieht nur diesen einen Termin oder diese Abstimmung und kann antworten. Abschalten: „Wer kommt?“ im Termin oder unter „Alle Funktionen“ die Abstimmungen, dort auf die drei Striche.",
             achtung = true,
         ),
     )

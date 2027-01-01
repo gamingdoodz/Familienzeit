@@ -281,7 +281,7 @@ for _ in range(3):
 adb("shell", "input", "swipe", "540", "1500", "540", "1000", "400")
 time.sleep(1)
 tippe(r"Andere Kalender")
-schritt("Andere Kalender öffnet", da(r"Termine spiegeln", 8))
+schritt("Andere Kalender öffnet", da(r"Termine dort auch zeigen", 8))
 for _ in range(5):
     if da(r"^Abo-Link für .* erstellen$", 2):
         break

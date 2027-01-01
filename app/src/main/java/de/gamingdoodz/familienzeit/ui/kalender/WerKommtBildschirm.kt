@@ -610,7 +610,7 @@ private fun AbstimmungsKopf(u: Umfrage, aufgeklappt: Boolean, ueber: String, abg
         val stand = when {
             !offen -> "Beendet"
             i.schluss != null -> "Bis ${tagMonat.format(i.schluss.minusSeconds(1).atZone(ZoneId.systemDefault()))}"
-            i.mehrere -> "Mehreres geht"
+            i.mehrere -> "Mehrere Antworten möglich"
             else -> null
         }
         Leise(listOfNotNull(ueber.ifEmpty { null }, "Von ${i.von}".takeIf { i.von.isNotEmpty() }, "Anonym".takeIf { u.anonym }, stand).joinToString(" · "))

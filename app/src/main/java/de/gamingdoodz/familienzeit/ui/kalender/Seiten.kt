@@ -374,7 +374,8 @@ private fun HeuteZeigen(
                 if (karten().none { it.first == heuteNr }) zuHeute()
                 karten().firstOrNull { it.first == heuteNr }?.let { (_, oben, hoehe) ->
                     val weg = minOf(oben + hoehe - bildEnde() + luft, oben.toFloat())
-                    if (weg > 1f) liste.scrollBy(weg)
+                    // Der oberste Tag bleibt nicht halb verdeckt: weiter bis zum Anfang des nächsten (spätestens heute)
+                    if (weg > 1f) liste.scrollBy(karten().filter { it.second >= weg }.minOfOrNull { it.second }?.toFloat() ?: weg)
                 }
                 eigenes = false
             }

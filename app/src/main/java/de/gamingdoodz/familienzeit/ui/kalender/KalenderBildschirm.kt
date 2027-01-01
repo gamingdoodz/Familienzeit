@@ -1,5 +1,8 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.gestures.scrollBy
 import de.gamingdoodz.familienzeit.ui.theme.seitlich
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -185,10 +188,19 @@ fun KalenderBildschirm(
     val tagSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val wochenSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     // Planer läuft fortlaufend nach unten; oben steht die aktuelle Woche (mit dem Vortag im Blick)
+    // Mo–Do ab dem Wochenband (die ganze Woche bis heute ist zu sehen), Fr–So ab Mittwoch. Im niedrigen Querformat ab gestern
+    val planerStart = heute.dayOfWeek.value.let { if (niedrig()) it - 1 else if (it <= 4) 0 else 3 }
     val planerListe = rememberLazyListState(
-        // Mo–Do ab dem Wochenband (die ganze Woche bis heute ist zu sehen), Fr–So ab Mittwoch
-        initialFirstVisibleItemIndex = planerIndex(0) + if (heute.dayOfWeek.value <= 4) 0 else 3,
+        initialFirstVisibleItemIndex = planerIndex(0) + planerStart,
     )
+    // Das Wochenband bleibt oben stehen und läge sonst halb über dem ersten Tag
+    var planerAusgerichtet by rememberSaveable { mutableStateOf(planerStart == 0) }
+    LaunchedEffect(ansicht) {
+        if (ansicht != Ansicht.PLANER || planerAusgerichtet) return@LaunchedEffect
+        val sichtbar = snapshotFlow { planerListe.layoutInfo.visibleItemsInfo }.first { it.size > 1 }
+        planerAusgerichtet = true
+        sichtbar.firstOrNull { it.index % PLANER_JE_WOCHE == 0 }?.let { planerListe.scrollBy(-it.size.toFloat()) }
+    }
     val planerVersatz by remember { derivedStateOf { planerVersatz(planerListe.firstVisibleItemIndex) } }
     val monatsSeiten = rememberPagerState(initialPage = Zeitraum.START) { Zeitraum.SEITEN }
     val seiten: PagerState? = when (ansicht) {

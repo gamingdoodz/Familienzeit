@@ -1,5 +1,11 @@
 package de.gamingdoodz.familienzeit.ui.theme
 
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.LayoutModifier
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,6 +68,41 @@ fun KnopfText(
         textAlign = textAlign,
         autoSize = if (volle.isSp) Einzeilig(volle) else null,
     )
+}
+
+/**
+ * Für Kacheln, die alle gleich hoch sein sollen (`height(IntrinsicSize.Max)`): [KnopfText] meldet sonst die Höhe der
+ * vollen Schrift, also zwei Zeilen, obwohl er danach kleiner auf eine passt. Dann bliebe unten ein leerer Streifen.
+ */
+@Composable
+fun Modifier.echteHoehe(text: String, style: TextStyle): Modifier {
+    val messer = rememberTextMeasurer()
+    return this then EchteHoehe { breite ->
+        val grenzen = Constraints(maxWidth = breite)
+        var ohneWortbruch: TextLayoutResult? = null
+        var letzte: TextLayoutResult? = null
+        var faktor = 1f
+        while (faktor >= KLEINSTE - 0.001f) {
+            val r = messer.measure(AnnotatedString(text), style.copy(fontSize = style.fontSize * faktor), constraints = grenzen)
+            if (r.lineCount <= 1 && !r.hasVisualOverflow) return@EchteHoehe r.size.height
+            if (ohneWortbruch == null && !r.trenntWort()) ohneWortbruch = r
+            letzte = r
+            faktor -= 0.05f
+        }
+        (ohneWortbruch ?: letzte)?.size?.height ?: 0
+    }
+}
+
+private class EchteHoehe(private val rechne: (Int) -> Int) : LayoutModifier {
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val p = measurable.measure(constraints)
+        return layout(p.width, p.height) { p.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int =
+        if (width == Constraints.Infinity || width <= 0) measurable.maxIntrinsicHeight(width) else rechne(width)
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int): Int = maxIntrinsicHeight(measurable, width)
 }
 
 private data class Einzeilig(private val volle: TextUnit) : TextAutoSize {

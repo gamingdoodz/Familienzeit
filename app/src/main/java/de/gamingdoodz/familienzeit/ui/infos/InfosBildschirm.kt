@@ -336,7 +336,7 @@ private fun FristZeile(i: Info, darfSchreiben: Boolean, heute: LocalDate, onAnru
         Column(Modifier.weight(1f).padding(start = 4.dp, end = 8.dp)) {
             Text(titel, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                Fristen.rest(f.am, heute).replaceFirstChar { it.uppercase() } + " · " + Fristen.datum(f.am),
+                Fristen.rest(f.am, heute).replaceFirstChar { it.uppercase() } + " · " + Fristen.datumKurz(f.am),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = if (!f.am.isAfter(heute.plusDays(7))) schema.error else schema.primary,
             )

@@ -1,5 +1,7 @@
 package de.gamingdoodz.familienzeit.ui.kalender
 
+import de.gamingdoodz.familienzeit.ui.theme.KnopfText
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.onLongClick
 import de.gamingdoodz.familienzeit.ui.listen.oeffnen
 import de.gamingdoodz.familienzeit.ui.listen.langeAuf
@@ -189,7 +191,8 @@ private fun WochenTrenner(montag: LocalDate, heute: LocalDate) {
             .semantics(mergeDescendants = true) { heading() },
     ) {
         Text(wann, style = MaterialTheme.typography.labelLarge, color = schema.primary)
-        Text(
+        // Bei sehr großer Schrift reicht der Platz nur für die KW, die Tage stehen ja links
+        if (LocalDensity.current.fontScale <= 1.35f) KnopfText(
             "  ·  $spanne",
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             color = schema.onSurfaceVariant,

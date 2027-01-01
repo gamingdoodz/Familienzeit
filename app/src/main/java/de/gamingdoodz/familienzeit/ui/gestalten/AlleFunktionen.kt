@@ -1,5 +1,6 @@
 package de.gamingdoodz.familienzeit.ui.gestalten
 
+import de.gamingdoodz.familienzeit.ui.theme.echteHoehe
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -183,7 +184,8 @@ internal fun FunktionsKachel(
             if (' ' in k.titel) {
                 Text(k.titel, style = stil, color = schema.onSurface, textAlign = TextAlign.Center, modifier = Modifier.clearAndSetSemantics {})
             } else {
-                KnopfText(k.titelTrennbar, style = stil.copy(hyphens = Hyphens.Auto), color = schema.onSurface, modifier = Modifier.clearAndSetSemantics {})
+                val trennbar = stil.copy(hyphens = Hyphens.Auto)
+                KnopfText(k.titelTrennbar, style = trennbar, color = schema.onSurface, modifier = Modifier.echteHoehe(k.titelTrennbar, trennbar).clearAndSetSemantics {})
             }
         }
         k.unter?.let {
